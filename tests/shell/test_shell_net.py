@@ -35,7 +35,9 @@ import sqlite3
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
 from contextlib import closing
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +50,7 @@ from tests.shell.recorder import (
     ALL_SCENARIOS,
     CONSENT_ID,
     HANG_STARTED,
+    HISTORY_TEMPLATE_ENV,
     OTHER_LINE,
     PLANTED,
     QUIT_STARTED,
@@ -61,11 +64,24 @@ from tests.shell.recorder import (
 from polyglotic_desktop.adapters.run_health import QUIT_DEADLINE_SECONDS
 from polyglotic_desktop.adapters.sqlite_outbox import VERSION, SqliteOutbox
 
-RECORDED_PATH = Path(__file__).with_name("recorded_order.json")
+
+@cache
+def _baseline() -> str:
+    # Other journeys import the launcher without comparing lifecycle traces.
+    return Path(__file__).with_name("recorded_order.json").read_text(encoding="utf-8")
 
 
-def load_recorded(path: Path = RECORDED_PATH) -> dict[str, dict[str, Any]]:
-    recorded: dict[str, dict[str, Any]] = json.loads(path.read_bytes())
+@pytest.fixture(scope="module", autouse=True)
+def lifecycle_history(recording_seed: Path) -> Iterator[None]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(HISTORY_TEMPLATE_ENV, str(recording_seed / "history.db"))
+        yield
+
+
+def load_recorded(payload: str | None = None) -> dict[str, dict[str, Any]]:
+    recorded: dict[str, dict[str, Any]] = json.loads(
+        _baseline() if payload is None else payload
+    )
     for row in recorded.values():
         for field in SHARED_FIELDS:
             if isinstance(source := row.get(field), str):
@@ -77,11 +93,14 @@ def record_in_subprocess(
     scenario: str,
     work_dir: Path,
     *,
+    record_quit: bool = False,
     fault: str | None = None,
     pack_feed: str | None = None,
 ) -> dict[str, Any]:
     """Run `tests.shell.recorder` in a fresh offscreen Python subprocess."""
-    done, _ = run_recorder(scenario, work_dir, fault=fault, pack_feed=pack_feed)
+    done, _ = run_recorder(
+        scenario, work_dir, record_quit=record_quit, fault=fault, pack_feed=pack_feed
+    )
     assert done.returncode == 0, (
         f"recorder failed for {scenario!r} (fault={fault!r}, exit={done.returncode}):\n"
         f"STDOUT:\n{done.stdout[-2000:]}\nSTDERR:\n{done.stderr[-2000:]}"
@@ -154,6 +173,7 @@ def test_sample_dictionaries_are_independent_and_replace_only_the_samples(
     assert extra.read_bytes() == b"installed pack"
 
 
+@pytest.mark.usefixtures("shell_consent")
 def test_consent_seed_is_private_and_preserves_existing_outbox(tmp_path: Path) -> None:
     first = tmp_path / "first"
     second = tmp_path / "second"
@@ -184,19 +204,17 @@ def test_consent_seed_is_private_and_preserves_existing_outbox(tmp_path: Path) -
 def test_recorded_baseline_covers_all_scenarios() -> None:
     recorded = load_recorded()
     assert tuple(recorded) == ALL_SCENARIOS
-    assert baseline_json(recorded) == RECORDED_PATH.read_text(encoding="utf-8")
+    assert baseline_json(recorded) == _baseline()
 
 
-def test_shared_traces_keep_each_scenarios_own_observations(tmp_path: Path) -> None:
-    path = tmp_path / RECORDED_PATH.name
+def test_shared_traces_keep_each_scenarios_own_observations() -> None:
     recorded: dict[str, dict[str, Any]] = {
         "first": {"start": ["open"], "stop": [], "connections": {"quit": 1}},
         "early": {"start": [], "stop": []},
         "changed": {"start": ["open"], "stop": [], "connections": {"quit": 2}},
         "again": {"start": ["open"], "stop": [], "connections": {"quit": 1}},
     }
-    path.write_text(baseline_json(recorded), encoding="utf-8")
-    loaded = load_recorded(path)
+    loaded = load_recorded(baseline_json(recorded))
     assert loaded == recorded
     loaded["again"]["connections"]["quit"] = 3
     loaded["again"]["start"].append("extra")
@@ -209,7 +227,9 @@ def test_normal_run_is_identical_across_three_runs(tmp_path: Path) -> None:
     independent runs and matches the committed shell-net baseline."""
     expected = load_recorded()["normal_tray_quit"]
     runs = [
-        record_in_subprocess("normal_tray_quit", tmp_path / f"run-{index}")
+        record_in_subprocess(
+            "normal_tray_quit", tmp_path / f"run-{index}", record_quit=index == 0
+        )
         for index in range(3)
     ]
     assert runs[0] == runs[1] == runs[2]
@@ -348,6 +368,7 @@ def run_recorder(
     work_dir: Path,
     *,
     hang: str | None = None,
+    record_quit: bool = False,
     fault: str | None = None,
     pack_feed: str | None = None,
     timeout: float = 120,
@@ -355,6 +376,8 @@ def run_recorder(
     """The recorder as `record_in_subprocess` runs it, for a run that may
     end without writing its trace; and the time it ended."""
     cmd = recorder_command(scenario, work_dir / "run")
+    if record_quit:
+        cmd.append("--record-quit")
     if fault is not None:
         cmd.extend(["--fault", fault])
     if pack_feed is not None:
@@ -386,7 +409,7 @@ def test_each_quit_source_takes_the_one_path_and_removes_the_note(
     source: str, tmp_path: Path
 ) -> None:
     scenario = QUIT_SOURCES[source]
-    recorded = record_in_subprocess(scenario, tmp_path)
+    recorded = record_in_subprocess(scenario, tmp_path, record_quit=True)
     assert_matches_net(recorded, load_recorded()[scenario])
     _assert_quit(tmp_path, recorded)
     if scenario == "quit_windows_session_end":
@@ -498,7 +521,6 @@ def test_a_required_update_exit_does_not_offer_a_crash_report(
 ) -> None:
     # Unlike ordinary Restart now, the updater's forced-restart API exits
     # the process before Qt gets to run the close path.
-    make_sample_dictionaries(tmp_path / "run" / "dictionaries")
     done = subprocess.run(
         [
             sys.executable,
@@ -509,7 +531,7 @@ def test_a_required_update_exit_does_not_offer_a_crash_report(
                 "from tests.shell import recorder\n"
                 "from polyglotic_desktop.adapters.run_health import hard_exit\n"
                 "recorder._FakeUpdater.restart_into = lambda *_: hard_exit(0)\n"
-                "recorder.run_scenario('quit_update_restart_forced', Path(sys.argv[1]))"
+                "recorder.run_scenario('quit_update_restart_forced', Path(sys.argv[1]), record_quit=True)"
             ),
             str(tmp_path / "run"),
         ],

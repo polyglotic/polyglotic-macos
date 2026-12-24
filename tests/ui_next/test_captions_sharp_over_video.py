@@ -16,7 +16,11 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import EN, finished_updates
 from tools.recorded_captions import APP, MIC
 
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, CaptionStyle, Ink
+from polyglotic_desktop.ui_next.render.caption_layout import (
+    CaptionLayout,
+    CaptionStyle,
+    Ink,
+)
 from polyglotic_desktop.ui_next.views.caption_window import TextEdge
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 

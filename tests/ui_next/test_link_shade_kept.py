@@ -4,8 +4,11 @@ calculation."""
 import pytest
 from PySide6.QtGui import QColor
 
-from polyglotic_desktop.ui_next import caption_layout
-from polyglotic_desktop.ui_next.caption_layout import LINK_CONTRAST, Ink, link_ink
+from polyglotic_desktop.ui_next.render.caption_layout import (
+    LINK_CONTRAST,
+    Ink,
+    link_ink,
+)
 from polyglotic_desktop.ui_next.views.contrast import _mix, contrast
 
 PANEL = "#1b2431"
@@ -26,14 +29,16 @@ def gliding(start: float) -> list[QColor]:
 def test_a_glides_inks_share_one_contrast_search(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from polyglotic_desktop.ui_next.render import caption_types
+
     searched = []
-    real = caption_layout.readable_through
+    real = caption_types.readable_through
 
     def counted(*args: object) -> str:
         searched.append(args)
         return real(*args)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(caption_layout, "readable_through", counted)
+    monkeypatch.setattr(caption_types, "readable_through", counted)
     ink = Ink(panel=PANEL, panel_opacity=0.72)
     for row in gliding(0.6025):
         link_ink(QColor("#e040fb"), ink, row)

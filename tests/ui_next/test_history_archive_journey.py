@@ -46,7 +46,9 @@ def history_app(
         )
         learning = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
         desktop = DesktopApp(store, learning, ChangingAppList())
-        built = new_interface(desktop, store, learning, per_app=True)
+        built = new_interface(
+            desktop, store, learning, per_app=True, history_start=KeepFor.FOREVER
+        )
         window = built.hub.window
         window.resize(1100, 800)
         window.show()
@@ -65,7 +67,7 @@ def history_app(
 
 
 def _history(built: Interface) -> HistoryPage:
-    page = built.hub.window.pages["history"]
+    page = built.history_page
     assert isinstance(page, HistoryPage)
     return page
 
@@ -149,7 +151,7 @@ def test_history_search_finds_old_unicode_metadata_before_scrolling(
         save_history(seed, history_path())
     built = history_app()
     window = built.hub.window
-    QTest.mouseClick(window.nav_buttons["history"], Qt.MouseButton.LeftButton)
+    window.go_to("history")
     page = _history(built)
 
     assert _search(page, "STRASSE") == [
@@ -193,7 +195,7 @@ def test_history_metadata_scroll_reaches_the_next_result_batch(
     monkeypatch.setattr(archive, "search_match_kinds", classify)
     monkeypatch.setattr(archive, "space_used", space_used)
     window = built.hub.window
-    QTest.mouseClick(window.nav_buttons["history"], Qt.MouseButton.LeftButton)
+    window.go_to("history")
     page = _history(built)
     page.refresh()
     first = _search(page, "needle")
@@ -301,7 +303,7 @@ def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
 
     built = history_app()
     window = built.hub.window
-    QTest.mouseClick(window.nav_buttons["history"], Qt.MouseButton.LeftButton)
+    window.go_to("history")
     page = _history(built)
     assert _search(page, "übung café INDEXED") == ["indexed-accent"]
     assert _search(page, "ÜBUNG CAFÉ PENDING") == ["pending-accent"]

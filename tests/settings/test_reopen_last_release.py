@@ -6,17 +6,19 @@ import shutil
 import stat
 import subprocess
 import sys
+import zipfile
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from tests.release_sources import extract_or_skip
+from tests.release_sources import import_or_skip
 from tools.release_src_cache import (
     RELEASE_SRC_CACHE_ENV,
     make_writable,
     rmtree_writable,
+    set_readonly_tree,
 )
 from tools.settings_corpus import reopen as reopen_module
 from tools.settings_corpus.corpus import corpus_cases
@@ -28,7 +30,10 @@ from tools.settings_corpus.reopen import (
     ReleaseSourceUnavailable,
     ReleaseWriter,
     extract_release_src,
+    load_release_src,
     provision_release_writers,
+    release_command,
+    release_import_path,
     reopen_batch,
     verify_round_trip_batch,
 )
@@ -296,6 +301,12 @@ def test_missing_historical_ref_archives_a_verified_alias_tree(
     source = extract_release_src(missing, tmp_path / "extracted", repo_root=repo)
     assert "public-alias" in (source / "polyglotic_desktop" / "__init__.py").read_text()
 
+    imports = release_import_path(missing, tmp_path / "imports", repo_root=repo)
+    marker = subprocess.check_output(
+        release_command(imports, "print(polyglotic_desktop.MARKER)"), text=True
+    )
+    assert marker.strip() == "public-alias"
+
 
 def test_missing_historical_ref_rejects_the_wrong_alias_tree(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -310,6 +321,10 @@ def test_missing_historical_ref_rejects_the_wrong_alias_tree(
     with pytest.raises(ReleaseSourceUnavailable, match="has desktop tree"):
         extract_release_src(missing, tmp_path / "extracted", repo_root=repo)
     assert not (tmp_path / "extracted" / "src").exists()
+    with pytest.raises(ReleaseSourceUnavailable, match="has desktop tree"):
+        release_import_path(
+            missing, tmp_path / "imports", repo_root=repo, provision=False
+        )
 
 
 def test_writer_without_alias_reports_the_required_commit(tmp_path: Path) -> None:
@@ -372,7 +387,7 @@ def test_public_settings_writer_objects_are_provisioned_before_reopen(
 
     assert provisioned == (alias_one, alias_two)
     assert not (checkout / ".git" / "FETCH_HEAD").exists()
-    source = extract_or_skip(requested_one, tmp_path / "archive", repo_root=checkout)
+    source = load_release_src(requested_one, tmp_path / "archive", repo_root=checkout)
     assert (source / "polyglotic_desktop" / "_fixture_writer.py").read_text() == (
         "MARKER = 'public-writer-one'\n"
     )
@@ -461,14 +476,14 @@ def test_missing_writer_fails_on_ci_instead_of_skipping(
     )
     monkeypatch.setenv("CI", "true")
     with pytest.raises(BaseException) as on_ci:  # a skip must not pass as a fail
-        extract_or_skip(missing, tmp_path / "on_ci", repo_root=repo)
+        import_or_skip(missing, tmp_path / "on_ci", repo_root=repo)
     assert on_ci.type is pytest.fail.Exception, on_ci.value
     assert PROVISION_COMMAND in str(on_ci.value)
     assert str(on_ci.value).startswith("provisioning on first use failed")
 
     monkeypatch.delenv("CI")
     with pytest.raises(pytest.skip.Exception):
-        extract_or_skip(missing, tmp_path / "off_ci", repo_root=repo)
+        import_or_skip(missing, tmp_path / "off_ci", repo_root=repo)
 
 
 def test_missing_writer_is_provisioned_from_origin_on_first_use(
@@ -479,6 +494,7 @@ def test_missing_writer_is_provisioned_from_origin_on_first_use(
     the writer's commit is fetched from `origin` on first use."""
     publisher = _empty_repo(tmp_path / "publisher")
     writer, tree = _scratch_commit(publisher, "origin-writer")
+    reader, reader_tree = _scratch_commit(publisher, "import-writer")
     _scratch_commit(publisher, "today")
     origin = _bare_public(publisher, tmp_path / "origin.git")
     checkout = tmp_path / "fresh-clone"
@@ -497,16 +513,23 @@ def test_missing_writer_is_provisioned_from_origin_on_first_use(
     )
     monkeypatch.setattr(
         "tools.settings_corpus.reopen.RELEASE_WRITERS",
-        _writers((writer, tree, None)),
+        _writers((writer, tree, None), (reader, reader_tree, None)),
     )
     monkeypatch.setattr(
         "tools.settings_corpus.reopen.PUBLIC_REMOTE",
         str(tmp_path / "deliberately-unreachable.git"),
     )
     monkeypatch.setenv("CI", "true")
+    # Both loaders must provision on first use. Fetch the older writer
+    # first so its history cannot include the newer one.
+    assert _git(checkout, "rev-parse", "--is-shallow-repository") == "true"
+    assert writer != reader
     assert not _has(checkout, writer)
+    assert not _has(checkout, reader)
+    fetch_head = checkout / ".git" / "FETCH_HEAD"
+    assert not fetch_head.exists()
 
-    source = extract_or_skip(writer, tmp_path / "archive", repo_root=checkout)
+    source = load_release_src(writer, tmp_path / "archive", repo_root=checkout)
 
     package = source / "polyglotic_desktop"
     assert {path.name for path in package.iterdir()} == {
@@ -516,7 +539,25 @@ def test_missing_writer_is_provisioned_from_origin_on_first_use(
     assert (package / "_fixture_writer.py").read_text() == (
         "MARKER = 'origin-writer'\n"
     )
-    assert not (checkout / ".git" / "FETCH_HEAD").exists()
+    assert _has(checkout, writer)
+    assert not fetch_head.exists()
+
+    with pytest.raises(ReleaseSourceUnavailable, match="No snapshot alias"):
+        release_import_path(
+            reader, tmp_path / "local", repo_root=checkout, provision=False
+        )
+    assert not _has(checkout, reader)
+    imports = import_or_skip(reader, tmp_path / "imports", repo_root=checkout)
+    marker = subprocess.check_output(
+        release_command(
+            imports,
+            "from polyglotic_desktop import _fixture_writer; print(_fixture_writer.MARKER)",
+        ),
+        text=True,
+    )
+    assert marker.strip() == "import-writer"
+    assert _has(checkout, reader)
+    assert not fetch_head.exists()
 
 
 def test_extract_release_src_extracts_only_python_files(tmp_path: Path) -> None:
@@ -550,6 +591,14 @@ def test_extract_release_src_extracts_only_python_files(tmp_path: Path) -> None:
     assert not (source / "polyglotic_desktop" / "assets").exists()
     assert not (source / "polyglotic_desktop" / "data").exists()
 
+    imports = release_import_path(commit, tmp_path / "imports", repo_root=repo)
+    with zipfile.ZipFile(imports.parent) as archive:
+        assert {item.filename for item in archive.infolist() if not item.is_dir()} == {
+            f"src/{name}" for name in extracted
+        }
+        for name in extracted:
+            assert archive.read(f"src/{name}") == (source / name).read_bytes()
+
 
 def test_release_src_cache_reuses_tree_and_bypasses_non_repo_root(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -562,6 +611,8 @@ def test_release_src_cache_reuses_tree_and_bypasses_non_repo_root(
     other_dest = tmp_path / "other-dest"
     other_src = extract_release_src(other_commit, other_dest, repo_root=other_repo)
     assert other_src == other_dest / "src"
+    other_imports = release_import_path(other_commit, other_dest, repo_root=other_repo)
+    assert other_imports.is_relative_to(other_dest)
     assert not cache_dir.exists()
 
     main_repo = _empty_repo(tmp_path / "main-repo")
@@ -604,6 +655,18 @@ def test_release_src_cache_reuses_tree_and_bypasses_non_repo_root(
         )
         assert archive_calls == 1
         assert third == cache_dir.resolve() / tree_sha / "src"
+
+        # Both formats must coexist, even when the second commit only changed docs.
+        imports = release_import_path(
+            commit_one, tmp_path / "dest-1", repo_root=main_repo
+        )
+        assert imports == release_import_path(
+            commit_two, tmp_path / "dest-2", repo_root=main_repo
+        )
+        assert archive_calls == 2
+        assert imports.is_relative_to(cache_dir)
+        assert imports.parent.is_file()
+        assert (first / "polyglotic_desktop/__init__.py").is_file()
     finally:
         rmtree_writable(cache_dir)
 
@@ -630,7 +693,7 @@ def test_release_src_cache_recovers_from_damaged_or_missing_sentinel(
         make_writable(entry_dir / ".ready")
         (entry_dir / ".ready").unlink()
         (cached_src / "polyglotic_desktop" / "stale.py").write_text("STALE = 1\n")
-        reopen_module._set_readonly_tree(entry_dir)
+        set_readonly_tree(entry_dir)
 
         rebuilt = extract_release_src(commit, tmp_path / "dest-2", repo_root=repo)
         assert rebuilt == cached_src
@@ -642,7 +705,7 @@ def test_release_src_cache_recovers_from_damaged_or_missing_sentinel(
         make_writable(rebuilt / "polyglotic_desktop")
         make_writable(rebuilt / "polyglotic_desktop" / "__init__.py")
         (rebuilt / "polyglotic_desktop" / "__init__.py").unlink()
-        reopen_module._set_readonly_tree(entry_dir)
+        set_readonly_tree(entry_dir)
 
         repaired = extract_release_src(commit, tmp_path / "dest-3", repo_root=repo)
         assert repaired == cached_src
@@ -682,3 +745,115 @@ def test_release_src_cache_is_readonly_and_reopen_writes_no_bytecode(
         )
     finally:
         rmtree_writable(cache_dir)
+
+
+def test_release_imports_repair_corruption_and_never_fall_back_to_candidate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache_dir = tmp_path / "shared-cache"
+    monkeypatch.setenv(RELEASE_SRC_CACHE_ENV, str(cache_dir))
+    repo = _empty_repo(tmp_path / "repo")
+    commit, _ = _scratch_commit(repo, "historical")
+    monkeypatch.setattr(reopen_module, "REPO_ROOT", repo)
+    try:
+        source = release_import_path(commit, tmp_path / "one", repo_root=repo)
+        archive = source.parent
+        assert not archive.stat().st_mode & stat.S_IWUSR
+        assert not list(cache_dir.rglob("*.py"))
+        # This writer lacks ui.settings. An editable candidate is still on
+        # sys.path under -I, and must never fill in the missing module.
+        probe = release_command(source, "import polyglotic_desktop.ui.settings")
+        missing_module = subprocess.run(
+            probe, capture_output=True, text=True, check=False
+        )
+        assert (
+            missing_module.returncode and "ModuleNotFoundError" in missing_module.stderr
+        )
+
+        # A module fixture can retain this command or path across cache damage.
+        held = release_command(source, "print(polyglotic_desktop.MARKER)")
+        # Keep a readable ZIP with a valid package but replace its contents.
+        make_writable(archive)
+        with zipfile.ZipFile(archive, "w") as damaged:
+            damaged.writestr("src/polyglotic_desktop/__init__.py", "MARKER = 'wrong'")
+        for command in (
+            held,
+            release_command(source, "print(polyglotic_desktop.MARKER)"),
+        ):
+            rejected = subprocess.run(
+                command, capture_output=True, text=True, check=False
+            )
+            assert rejected.returncode and "release archive" in rejected.stderr
+            assert not rejected.stdout
+        repaired = release_import_path(commit, tmp_path / "two", repo_root=repo)
+        assert repaired == source
+        marker = subprocess.check_output(
+            release_command(repaired, "print(polyglotic_desktop.MARKER)"), text=True
+        )
+        assert marker.strip() == "historical"
+        assert not list(cache_dir.rglob("*.pyc"))
+
+        make_writable(archive)
+        archive.write_bytes(b"truncated")
+        truncated = subprocess.run(probe, capture_output=True, text=True, check=False)
+        assert truncated.returncode and "damaged release archive" in truncated.stderr
+        missing_package = subprocess.run(
+            release_command(tmp_path / "missing", "import polyglotic_desktop"),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert (
+            missing_package.returncode
+            and "missing release package" in missing_package.stderr
+        )
+    finally:
+        rmtree_writable(cache_dir)
+
+
+def test_contested_repair_keeps_the_other_readers_import_path_live(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache = tmp_path / "shared"
+    monkeypatch.setenv(RELEASE_SRC_CACHE_ENV, str(cache))
+    repo = _empty_repo(tmp_path / "repo")
+    commit, _ = _scratch_commit(repo, "shipped")
+    monkeypatch.setattr(reopen_module, "REPO_ROOT", repo)
+    try:
+        source = release_import_path(commit, tmp_path / "first", repo_root=repo)
+        entry = source.parent.parent
+        make_writable(source.parent)
+        source.parent.write_bytes(b"damaged")
+
+        # Pause the first repair at the rename. A peer returns a source path
+        # and tries to use it while the damaged entry is out of the way.
+        rename = Path.rename
+        observed: list[str] = []
+
+        def interleave(path: Path, target: Path) -> Path:
+            if path != entry:
+                return rename(path, target)
+            patch.undo()
+            peer = release_import_path(commit, tmp_path / "peer", repo_root=repo)
+            moved = rename(path, target)
+            observed.append(
+                subprocess.check_output(
+                    release_command(peer, "print(polyglotic_desktop.MARKER)"), text=True
+                ).strip()
+            )
+            return moved
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, "rename", interleave)
+            repaired = release_import_path(commit, tmp_path / "last", repo_root=repo)
+        assert observed == ["shipped"]
+        assert repaired == source
+        assert list(cache.iterdir()) == [entry]
+        assert (
+            subprocess.check_output(
+                release_command(repaired, "print(polyglotic_desktop.MARKER)"), text=True
+            ).strip()
+            == "shipped"
+        )
+    finally:
+        rmtree_writable(cache)

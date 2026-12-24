@@ -39,12 +39,13 @@ def test_the_strip_showing_doesnt_move_the_notice(window: CaptionWindow) -> None
     window._show_band(True)
     assert window.notice.geometry() == at_rest
     # ...in the gap between the strip's label and its buttons
-    assert window.buttons["links"].isVisible()
+    assert window.local_view.button.isVisible()
     for widget in (
         window.tag,
         window.chip,
         window.mic_button,
         window.usage_ring,
+        window.local_view.button,
         *window.buttons.values(),
     ):
         if widget.isVisible():

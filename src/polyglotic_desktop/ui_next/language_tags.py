@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QEvent, QRect, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
+from PySide6.QtCore import QEvent, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPaintEvent
 from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 from polyglotic_desktop.core.learning.languages import learned_code
 from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.languages import spoken_name
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.languages import spoken_name
 from polyglotic_desktop.ui_next.lookup_card import dialect_name
 from polyglotic_desktop.ui_next.views.contrast import readable_on
 from polyglotic_desktop.ui_next.views.history_tiles import TAG_ALPHA
@@ -139,17 +139,13 @@ class LanguageTag(QLabel):
     """Tinted rounded language pill shared with History's session rows."""
 
     def __init__(
-        self,
-        code: str,
-        text: str | None = None,
-        parent: QWidget | None = None,
+        self, code: str, text: str | None = None, parent: QWidget | None = None
     ) -> None:
         super().__init__(text if text is not None else spoken_tag_text(code), parent)
         self.code = code.strip()
-        self.pill_bg = ""
-        self.pill_fg = ""
+        self.pill_bg = self.pill_fg = ""
+        self._px = 0
         self._surface: tuple[bool, str, str] | None = None
-        self._styling = False
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -161,42 +157,44 @@ class LanguageTag(QLabel):
             self._surface = surface
             self._apply_style()
 
+    def sizeHint(self) -> QSize:
+        fm = QFontMetrics(pill_font(self.font(), 12))
+        return QSize(fm.horizontalAdvance(self.text()) + 14, fm.height() + 2)
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
     def _apply_style(self) -> None:
-        if self._styling:
-            return
-        self._styling = True
-        try:
-            if self._surface is not None:
-                dark, surface_bg, fallback_dim = self._surface
-                self.pill_bg, self.pill_fg = tag_colours_for(
-                    self.code,
-                    dark=dark,
-                    surface_bg=surface_bg,
-                    fallback_dim=fallback_dim,
-                )
-            else:
-                theme = style.current()
-                self.pill_bg, self.pill_fg = tag_colours(
-                    self.code, theme, theme["SURFACE"]
-                )
-            px = style.px(12)
-            radius = max(8, (px + 6) // 2)
-            sheet = (
-                f"QLabel {{ background: {self.pill_bg}; color: {self.pill_fg}; "
-                f"border: none; border-radius: {radius}px; "
-                f"padding: 1px 7px; font-weight: 600; font-size: {px}px; }}"
+        if self._surface is not None:
+            dark, surface_bg, fallback_dim = self._surface
+            colours = tag_colours_for(
+                self.code, dark=dark, surface_bg=surface_bg, fallback_dim=fallback_dim
             )
-            if self.styleSheet() != sheet:
-                self.setStyleSheet(sheet)
-        finally:
-            self._styling = False
+        else:
+            theme = style.current()
+            colours = tag_colours(self.code, theme, theme["SURFACE"])
+        px = style.px(12)
+        if colours != (self.pill_bg, self.pill_fg) or px != self._px:
+            self.pill_bg, self.pill_fg = colours
+            self._px = px
+            self.updateGeometry()
+            self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        del event
+        radius = float(max(8, ((self._px or style.px(12)) + 6) // 2))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(self.pill_bg))
+        painter.drawRoundedRect(QRectF(self.rect()), radius, radius)
+        painter.setFont(pill_font(self.font(), 12))
+        painter.setPen(QColor(self.pill_fg))
+        painter.drawText(self.rect(), int(self.alignment()), self.text())
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
-        if not self._styling and event.type() in (
-            QEvent.Type.StyleChange,
-            QEvent.Type.FontChange,
-        ):
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange):
             self._apply_style()
 
 
@@ -206,9 +204,9 @@ TAG_GAP = 6
 """Space between a row's heard-count text and its painted language tag pill."""
 
 
-def pill_font(base: QFont) -> QFont:
+def pill_font(base: QFont, size: int = 11) -> QFont:
     font = QFont(base)
-    font.setPixelSize(style.px(11))
+    font.setPixelSize(style.px(size))
     font.setWeight(QFont.Weight.DemiBold)
     return font
 

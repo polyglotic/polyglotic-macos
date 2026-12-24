@@ -157,5 +157,5 @@ def test_light_dark_panel_switch_latency(qapp: QApplication) -> None:
                     f"max={total_ms_s[-1]:.2f} ms"
                 )
         assert window.look.panel == "dark"
-        assert panel._look.panel == "dark"
+        assert panel.lifecycle.look.panel == "dark"
         assert popover.panel.buttons[popover.panel._values.index("dark")].isChecked()

@@ -26,9 +26,9 @@ from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.settings import ARRIVALS, AppSettings, Settings
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.arrivals import ENTRY_GAP_PX, Arrival, effective
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.cards import GLIDE_FASTEST, Glide
@@ -180,19 +180,23 @@ def test_nothing_jumps_the_text_rises_into_place_and_the_new_caption_follows(
     window: CaptionWindow, clock: Clock
 ) -> None:
     before = tops(window)
-    key = arrive(window)
+    prior = {line.key for line in window.view.lines}
+    arrive(window)
+    arrived = [line.key for line in window.view.lines if line.key not in prior]
+    key = arrived[0]
     first = tops(window)
     kept = before.keys() & first.keys()
     assert len(kept) >= 2
     assert all(first[k] == pytest.approx(before[k]) for k in kept)  # no jump
-    newest = max(before)
+    newest = next(reversed(before))
     gap = first[key] - first[newest]
     clock.now += 0.15
     moving = tops(window)
     visible = kept & moving.keys()
     assert visible and all(moving[k] < first[k] for k in visible)
+    order = {line.key: i for i, line in enumerate(window.view.lines)}
     # A line still visible at the start may now have left through the top.
-    assert all(k < min(visible) for k in kept - visible)
+    assert all(order[k] < min(order[v] for v in visible) for k in kept - visible)
     assert moving[key] - moving[newest] < gap  # closing on the line above
     clock.now += GLIDE_SETTLE_SEC
     rest = tops(window)
@@ -272,10 +276,10 @@ def test_the_frame_timer_runs_while_it_slides_and_stops_at_rest(
     window: CaptionWindow, clock: Clock
 ) -> None:
     arrive(window)
-    assert window.arriving and window._tick_timer.isActive()
+    assert window.arriving and window._layout.tick_timer.isActive()
     clock.now += GLIDE_SETTLE_SEC
     window._tick()
-    assert not window.arriving and not window._tick_timer.isActive()
+    assert not window.arriving and not window._layout.tick_timer.isActive()
 
 
 def test_a_slide_ends_painted_at_rest_however_late_its_last_frame(
@@ -478,12 +482,15 @@ def test_back_at_the_newest_it_slides_from_what_was_last_seen(
     sweep = window.canvas._live_return
     sweep.setCurrentTime(sweep.duration())
     clock.now += 2.0
-    key = arrive(window, 1)  # before the window paints again
+    prior = {line.key for line in window.view.lines}
+    arrive(window, 1)  # before the window paints again
+    arrived = [line.key for line in window.view.lines if line.key not in prior]
+    key = arrived[0]
     first = tops(window)
     assert window.arriving
     clock.now += GLIDE_SETTLE_SEC
     rest = tops(window)
-    older = first.keys() & rest.keys() - {key}
+    older = first.keys() & rest.keys() - set(arrived)
     assert older
     for old in older:
         assert first[old] == pytest.approx(rest[old])
@@ -513,7 +520,7 @@ def test_editing_an_earlier_original_does_not_restart_the_arrival_slide(
         before = tops(window)
         speed = window.canvas.glide.speed
         assert speed < 0
-        edited, newest = sorted(before)[-2:]
+        edited, newest = list(before)[-2:]
         revision = replace(second, clauses=(Clause("Some more words. " * 11),))
         window.receive(revision)
         assert window.canvas.glide.speed == pytest.approx(speed)
@@ -737,7 +744,7 @@ def test_pre_paint_startup_updates_settle_while_painted_empty_window_glides(
         unpainted.clock = clock
         unpainted.show()
         assert unpainted.canvas.isVisible()
-        assert unpainted.canvas._drawn_revision < 0
+        assert unpainted.canvas._paint.drawn_revision < 0
 
         assert unpainted.receive(first)
         assert not unpainted.arriving
@@ -746,9 +753,10 @@ def test_pre_paint_startup_updates_settle_while_painted_empty_window_glides(
 
         qapp.processEvents()
         unpainted.canvas.repaint()
-        assert unpainted.canvas._drawn_revision >= 0
+        assert unpainted.canvas._paint.drawn_revision >= 0
         assert not unpainted.arriving
-        assert len(unpainted.canvas.placed) == 2
+        assert len(unpainted.canvas.placed) == len(unpainted.view.lines)
+        assert len(unpainted.view.parent_captions_of(unpainted.view.lines)) == 2
 
         assert unpainted.receive(third)
         assert unpainted.arriving
@@ -757,7 +765,7 @@ def test_pre_paint_startup_updates_settle_while_painted_empty_window_glides(
 
     painted_empty = opened(qapp, clock, captions=0)
     try:
-        assert painted_empty.canvas._drawn_revision >= 0
+        assert painted_empty.canvas._paint.drawn_revision >= 0
         assert not painted_empty.view.lines
         assert painted_empty.receive(first)
         assert painted_empty.arriving

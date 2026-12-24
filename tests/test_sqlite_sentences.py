@@ -11,7 +11,11 @@ from pathlib import Path
 
 import pytest
 from tests.sqlite_files import MemoryDatabase
-from tools.settings_corpus.reopen import ReleaseSourceUnavailable, extract_release_src
+from tools.settings_corpus.reopen import (
+    REPO_ROOT,
+    ReleaseSourceUnavailable,
+    _archive_desktop_py,
+)
 
 from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
 from polyglotic_desktop.ports.learning import (
@@ -49,9 +53,9 @@ def test_a_saved_sentence_comes_back_whole_after_reopening(learning_file: Path) 
     again.close()
 
 
-def _write_ten_edits(path: Path) -> None:
+def _ten_edits() -> bytes:
     """Write the same edits in the current store."""
-    store = SqliteLearningStore(path)
+    store = SqliteLearningStore(":memory:")
     store.save_sentence(_sentence(1))
     store.save_sentence(_sentence(2))
     for edit in range(10):
@@ -62,7 +66,10 @@ def _write_ten_edits(path: Path) -> None:
                 translation=f"fixed translation {edit}",
             )
         )
+    assert not store._db.in_transaction
+    image = store._db.serialize()
     store.close()
+    return image
 
 
 def test_last_release_refuses_new_file_and_its_ten_edits_migrate(
@@ -70,18 +77,47 @@ def test_last_release_refuses_new_file_and_its_ten_edits_migrate(
 ) -> None:
     commit = "29173f36f"
     try:
-        release_src = extract_release_src(commit, tmp_path / "release-0.1.13")
+        archive = _archive_desktop_py(REPO_ROOT, commit, commit)
     except ReleaseSourceUnavailable:
         pytest.skip(f"0.1.13 git history is unavailable ({commit})")
 
     new_file = tmp_path / "new.sqlite"
-    _write_ten_edits(new_file)
-    before = new_file.read_bytes()
+    before = _ten_edits()
+    new_file.write_bytes(before)
     old_file = tmp_path / "old.sqlite"
     script = """
+import importlib.abc
+import importlib.util
+import io
 import sys
+import tarfile
 from pathlib import Path
-sys.path[:0] = [sys.argv[1], sys.argv[2]]
+
+# Load the shipped modules from Git's archive on stdin. The child needs only
+# the learning adapter and its imports, never a checkout of the entire app.
+archive = tarfile.open(fileobj=io.BytesIO(sys.stdin.buffer.read()))
+sources = {member.name for member in archive if member.isfile()}
+
+class Release(importlib.abc.MetaPathFinder, importlib.abc.SourceLoader):
+    def find_spec(self, fullname, path, target=None):
+        if fullname.split(".")[0] == "polyglotic_desktop":
+            return importlib.util.spec_from_loader(fullname, self)
+
+    def get_filename(self, fullname):
+        name = "src/" + fullname.replace(".", "/")
+        for suffix in ("/__init__.py", ".py"):
+            if name + suffix in sources:
+                return name + suffix
+        raise ModuleNotFoundError(fullname)
+
+    def is_package(self, fullname):
+        # Tar members use forward slashes even on Windows.
+        return self.get_filename(fullname).endswith("/__init__.py")
+
+    def get_data(self, path):
+        return archive.extractfile(path).read()
+
+sys.meta_path.insert(0, Release())
 from polyglotic_desktop.adapters.sqlite_learning import LearningStoreFormatError, SqliteLearningStore
 from datetime import UTC, datetime
 from polyglotic_desktop.ports.learning import StoredCategory, StoredSentence, StoredSentencePart
@@ -102,19 +138,21 @@ def sentence(n, category="saved"):
 
 
 try:
-    SqliteLearningStore(Path(sys.argv[3])).close()
+    SqliteLearningStore(Path(sys.argv[1])).close()
 except LearningStoreFormatError as error:
     print(error)
 else:
     raise AssertionError("0.1.13 accepted a newer file")
 from dataclasses import replace
-store = SqliteLearningStore(Path(sys.argv[4]))
+store = SqliteLearningStore(":memory:")
 store.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
 store.save_category(StoredCategory("trip", "Trip", "#ff7a9a", 1))
 store.save_sentence(sentence(1))
 store.save_sentence(sentence(2, "trip"))
 for edit in range(10):
     store.save_sentence(replace(sentence(1), original=f"corrected sentence {edit}", translation=f"fixed translation {edit}"))
+assert not store._db.in_transaction
+Path(sys.argv[2]).write_bytes(store._db.serialize())
 store.close()
 
 """
@@ -125,19 +163,16 @@ store.close()
             "-B",
             "-c",
             script,
-            str(release_src),
-            str(Path(__file__).resolve().parents[1]),
             str(new_file),
             str(old_file),
-            str(Path(__file__).resolve()),
         ],
         cwd=tmp_path,
         capture_output=True,
-        text=True,
+        input=archive,
         check=True,
     )
     assert (
-        opened.stdout.strip()
+        opened.stdout.decode().strip()
         == f"learning data version {VERSION}; this app reads up to 11"
     )
     assert new_file.read_bytes() == before

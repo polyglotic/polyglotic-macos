@@ -40,8 +40,8 @@ from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main.pack_start import JAPANESE_DICTIONARY
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import fonts
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.kit import fonts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 

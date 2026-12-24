@@ -1,8 +1,0 @@
-{
-  "by": 48,
-  "date": "2026-12-17",
-  "dimension": "physical_lines",
-  "new_ceiling": 181058,
-  "prior_ceiling": 181010,
-  "reason": "Scope grouped History saves to the pressed session, validate bookmark endpoints and clean up Save Strip callbacks and editor fallbacks"
-}

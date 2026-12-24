@@ -6,11 +6,7 @@ import contextlib
 import logging
 import os
 import sys
-from collections.abc import (
-    Callable,
-    Mapping,
-    MutableMapping,
-)
+from collections.abc import Callable, Mapping, MutableMapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -61,9 +57,7 @@ from polyglotic_desktop.ports.system import (
     TypeText,
     TypingPermission,
 )
-from polyglotic_desktop.ui import (
-    icons,
-)
+from polyglotic_desktop.ui import icons
 from polyglotic_desktop.ui_next.hotkeys_card import (
     hotkey_names as settings_hotkey_names,
 )
@@ -119,7 +113,6 @@ class OsAdapters:
     app_capture: Callable[[int, str, AppCaptureTrial | None], AudioCapture]
     everything_else_capture: Callable[[int, AppCaptureTrial | None], AudioCapture]
     system_capture: Callable[[str | None], AudioCapture]
-    speaker_capture: Callable[[str | None], AudioCapture]
     mic_capture: Callable[[str | None], AudioCapture]
     """Everything an output plays, and a mic: the device chosen by its id
     (None: Windows' default, also while the one chosen is unplugged)."""
@@ -157,7 +150,6 @@ class OsAdapters:
     """Bind dictation key press, release and shortcut callbacks."""
     type_text: TypeText
     keyboard_window: KeyboardWindow
-    type_text_for: Callable[[str, int], bool]
     windows_build: Callable[[], str] = lambda: ""
     """Windows' build and update (`19045.5131`), for the log's line on
     capturing apps one by one (decision 0076)."""
@@ -173,7 +165,6 @@ class OsAdapters:
     (`ui_next.first_window`, decision 0113)."""
     activate_from_tray: Callable[[], None] | None = None
     window_is_ours: Callable[[int], bool] = lambda _window: False
-    clipboard_typing: bool = False
     typing_permission: TypingPermission | None = None
     """Accessibility permission for typing on macOS."""
     mic_permission: MicPermission | None = None
@@ -280,6 +271,12 @@ def programs_library_path(environ: Mapping[str, str] | None = None) -> str:
     return "the app's" if mine else "the system's"
 
 
+def _credentials_factory(
+    store_cls: Callable[..., CredentialStore],
+) -> Callable[[str | None], CredentialStore]:
+    return lambda target: store_cls(target) if target else store_cls()
+
+
 def os_adapters(system: str = sys.platform) -> OsAdapters:
     """Import only the current platform's adapters. Raise `NoOsAdapters`
     for an unsupported system."""
@@ -324,10 +321,6 @@ def os_adapters(system: str = sys.platform) -> OsAdapters:
         said = RecordedVoices(voices.WindowsVoices(), recordings)
         return SpeakerThread(said, voices.WaveOut)
 
-    def credentials(target: str | None) -> CredentialStore:
-        store = windows_credentials.WindowsCredentialStore
-        return store(target) if target else store()
-
     def metered() -> bool:
         """Imported when first asked - a pack's download, or an update found
         (on the updates' thread): never on the interface thread at the start."""
@@ -342,10 +335,9 @@ def os_adapters(system: str = sys.platform) -> OsAdapters:
         everything_else_capture=capture.EverythingElseCapture,
         windows_build=windows.windows_build,
         system_capture=capture.SystemCapture,
-        speaker_capture=partial(capture.SystemCapture, strict_device=True),
         mic_capture=capture.MicCapture,
         outputs_playing=devices.outputs_playing,
-        credentials=credentials,
+        credentials=_credentials_factory(windows_credentials.WindowsCredentialStore),
         hotkeys=hotkeys.GlobalHotkeys,
         sound_out=sound.PlayAloud,
         speaker=speaker,
@@ -369,7 +361,6 @@ def os_adapters(system: str = sys.platform) -> OsAdapters:
         hold_key=hotkeys.HoldKey,
         type_text=text_input.type_text,
         keyboard_window=text_input.keyboard_window,
-        type_text_for=text_input.type_text_for,
         window_is_ours=text_input.window_is_ours,
         common_apps=categories.COMMON_APPS,
         app_name=categories.known_name,
@@ -410,9 +401,6 @@ def macos_adapters() -> OsAdapters:
         said = RecordedVoices(voices.MacVoices(), recordings)
         return SpeakerThread(said, voices.AudioPlayer)
 
-    def credentials(service: str | None) -> CredentialStore:
-        return keychain.KeychainStore(service) if service else keychain.KeychainStore()
-
     def dictation_key(
         key: str,
         on_down: Callable[[], None],
@@ -429,10 +417,9 @@ def macos_adapters() -> OsAdapters:
         app_capture=capture.AppCapture,
         everything_else_capture=capture.EverythingElseCapture,
         system_capture=capture.SystemCapture,
-        speaker_capture=capture.SpeakerCapture,
         mic_capture=capture.MicCapture,
         outputs_playing=devices.outputs_playing,
-        credentials=credentials,
+        credentials=_credentials_factory(keychain.KeychainStore),
         hotkeys=hotkeys.MacHotkeys,
         sound_out=not_yet.NoSound,
         speaker=speaker,
@@ -454,7 +441,6 @@ def macos_adapters() -> OsAdapters:
         hold_key=dictation_key,
         type_text=text_input.type_text,
         keyboard_window=text_input.keyboard_window,
-        type_text_for=text_input.type_text_for,
         window_is_ours=text_input.window_is_ours,
         typing_permission=text_input.Permission(),
         mic_permission=mic_permission.Permission(),
@@ -508,21 +494,6 @@ def linux_adapters() -> OsAdapters:
             if w.isVisible()
         )
 
-    def paste(text: str, window: int) -> bool:
-        if (
-            not window
-            or text_input.keyboard_window() != window
-            or own_window(window)
-            or "PYTEST_CURRENT_TEST" in os.environ
-        ):
-            return False
-        QApplication.clipboard().setText(text)
-        return text_input.paste(window)
-
-    def credentials(entry: str | None) -> CredentialStore:
-        store = secret_service.SecretServiceStore
-        return store(entry) if entry else store()
-
     def start_at_sign_in(executable: str) -> StartWithWindows:
         found = startup.XdgAutostart(executable)
         found.follow()  # Keep sign-in working when the AppImage moves.
@@ -548,10 +519,9 @@ def linux_adapters() -> OsAdapters:
         app_capture=capture.AppCapture,
         everything_else_capture=capture.EverythingElseCapture,
         system_capture=capture.SystemCapture,
-        speaker_capture=partial(capture.SystemCapture, strict_device=True),
         mic_capture=capture.MicCapture,
         outputs_playing=devices.outputs_playing,
-        credentials=credentials,
+        credentials=_credentials_factory(secret_service.SecretServiceStore),
         hotkeys=hotkeys.for_this_session,
         sound_out=sound_out,
         speaker=speaker,
@@ -577,9 +547,7 @@ def linux_adapters() -> OsAdapters:
         list_voices_at_start=False,  # Start speech-dispatcher on demand.
         type_text=not_yet.type_nothing,
         keyboard_window=text_input.keyboard_window,
-        type_text_for=paste,
         window_is_ours=own_window,
-        clipboard_typing=wayland,
         metered=hints.metered,
         system_mode=hints.prefers,
         sound_devices=devices.sound_devices,

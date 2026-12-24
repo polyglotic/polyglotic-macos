@@ -1,8 +1,0 @@
-{
-  "by": 74,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 179002,
-  "prior_ceiling": 178928,
-  "reason": "guards Windows History relocation and SQLite open with a destination mutex shared across Direct and Store launches."
-}

@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-14",
-  "dimension": "files",
-  "new_ceiling": 470,
-  "prior_ceiling": 469,
-  "reason": "Reconcile #2009 against main ba852459e after History, Words and Settings joins. Net growth 22566 Python lines and 35 files, prior entries cover 22006 and 34."
-}

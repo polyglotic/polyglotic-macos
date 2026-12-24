@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-11",
-  "dimension": "files",
-  "new_ceiling": 441,
-  "prior_ceiling": 440,
-  "reason": "adds ui_next/explain.py: the info button and the described choice menu, shared beyond Settings."
-}

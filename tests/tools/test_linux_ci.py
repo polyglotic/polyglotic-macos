@@ -20,11 +20,18 @@ def run_lane(
     lane: str,
     *,
     with_time: bool = True,
+    with_cache: bool = False,
     options: str = "",
     quiet: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     project = Path(__file__).resolve().parents[2]
-    (root / "pytest.ini").write_text("[pytest]\nmarkers = timing: wall clock\n")
+    config = root / "pytest.ini"
+    if not config.exists():
+        config.write_text("[pytest]\nmarkers = timing: wall clock\n")
+    # Each batch gets a fresh cache which the lane immediately deletes.
+    # Only the scratch cleanup probe needs pytest to populate it.
+    if not with_cache:
+        options = f"-p no:cacheprovider {options}"
     env = root / "env"
     handoff = (
         dict(line.split("=", 1) for line in env.read_text().splitlines())
@@ -256,6 +263,46 @@ def test_incomplete_or_erroneous_batches_never_narrow_timing(
     assert not (tmp_path / "env").exists()
 
 
+def test_functional_batches_share_pack_inputs_without_moving_unrelated_tests() -> None:
+    journey = "tests/sandbox/test_cli_app_journey.py"
+    fonts = "tests/test_font_packs.py"
+    meanings = "tests/ui/test_meanings_in_learners_language.py"
+    downloads = "tests/test_pack_downloads.py"
+    riders = "tests/test_pack_riders.py"
+    publisher = "tests/tools/test_publish_packs.py"
+    delivery = "tests/ui/test_pack_delivery.py"
+    serial = "tests/shell/test_stalled_scan.py"
+    plan = [
+        [journey, "tests/sandbox/test_startup_update_factory.py"],
+        [
+            fonts,
+            "tests/test_meanings_riders.py",
+            downloads,
+            "tests/test_pack_list.py",
+            riders,
+        ],
+        ["tests/tools/test_packs.py", publisher],
+        [meanings, delivery],
+        [serial],
+    ]
+    assert linux_ci._functional_batches(plan) == [
+        [
+            *plan[0],
+            fonts,
+            "tests/test_meanings_riders.py",
+            downloads,
+            riders,
+            publisher,
+            meanings,
+            delivery,
+        ],
+        ["tests/test_pack_list.py"],
+        ["tests/tools/test_packs.py"],
+        [serial],
+    ]
+    assert plan[2] == ["tests/tools/test_packs.py", publisher]
+
+
 def test_timing_handoff_rejects_incomplete_or_cross_batch_lists(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -272,7 +319,7 @@ def test_timing_handoff_rejects_incomplete_or_cross_batch_lists(
     for invalid in (None, "[", "{}", '["a.py"]'):
         if invalid is not None:
             second.write_text(invalid)
-        linux_ci._handoff(batches, tmp_path)
+        linux_ci._handoff(batches, tmp_path, batches)
         assert not env.exists()
 
 
@@ -280,22 +327,27 @@ def test_timing_handoff_handles_mixed_marks_and_recollects_changed_files(
     tmp_path: Path,
 ) -> None:
     tests = tmp_path / "tests"
-    tests.mkdir()
-    plain = tests / "test_plain.py"
+    # Size balancing splits the two pack consumers around an unrelated file.
+    # Functional collection shares their build. Timing must still validate
+    # the manifest against the original file order and leave out the plain test.
+    (tests / "tools").mkdir(parents=True)
+    (tests / "ui").mkdir()
+    plain = tests / "tools/test_plain.py"
     plain.write_text(
         "from pathlib import Path\nPath('collected').touch()\ndef test_plain(): pass\n"
     )
-    (tests / "test_mixed.py").write_text(
+    (tests / "tools/test_packs.py").write_text(
         "import pytest\n"
         "@pytest.mark.parametrize('x', [1, pytest.param(2, marks=pytest.mark.timing)])\n"
         "def test_mixed(x): assert x > 0\n"
     )
-    (tests / "test_timed.py").write_text(
+    (tests / "ui/test_basic_dictionaries.py").write_text(
         "import pytest\npytestmark = pytest.mark.timing\ndef test_timed(): pass\n"
     )
     ordinary = run_lane(tmp_path, "functional")
     assert ordinary.returncode == 0, ordinary.stdout + ordinary.stderr
     assert ordinary.stdout.strip().endswith("2 passed")
+    assert "functional batch 1/2 (2 files)" in ordinary.stdout
     collected = tmp_path / "collected"
     collected.unlink()
     timing = run_lane(tmp_path, "timing", quiet=True)
@@ -436,7 +488,7 @@ def test_second():
         assert not Path(path).exists(), path
 """
     )
-    result = run_lane(tmp_path, "functional")
+    result = run_lane(tmp_path, "functional", with_cache=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.strip().endswith("2 passed")
     for path in (tmp_path / "locations").read_text().splitlines():
@@ -551,6 +603,14 @@ def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
     scratch_bytes_by_batch[6] = 2 * 1024 * 1024  # 2.00 MiB peak
     commands: list[list[str]] = []
 
+    # The real lane below covers traversal. Here each simulated child leaves
+    # a logical size for its own work directory until the lane measures it.
+    pending_sizes: dict[Path, int] = {}
+
+    def measure_scratch(path: Path) -> int:
+        assert path.is_dir()
+        return pending_sizes.pop(path)
+
     class FakePopen:
         def __init__(
             self,
@@ -565,7 +625,9 @@ def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
             batch_dir = Path(command[command.index("--ci-batch") + 1])
             index = int(batch_dir.name)
             scratch = batch_dir / "work"
-            (scratch / "payload.bin").write_bytes(b"x" * scratch_bytes_by_batch[index])
+            assert not pending_sizes  # The pool runs one batch at a time.
+            assert scratch.is_dir() and scratch == Path(env["TMPDIR"])
+            pending_sizes[scratch] = scratch_bytes_by_batch[index]
             stderr.write(stderr_by_batch[index])
             stderr.flush()
             (batch_dir / "report.xml").write_text(
@@ -594,6 +656,7 @@ def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
         linux_ci, "which", lambda name: "/usr/bin/time" if name == "time" else None
     )
     monkeypatch.setattr(linux_ci, "WorkerPool", FakePool)
+    monkeypatch.setattr(linux_ci, "_directory_size", measure_scratch)
     monkeypatch.setattr(linux_ci.subprocess, "Popen", FakePopen)
 
     code = linux_ci._run(
@@ -613,13 +676,14 @@ def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
         assert ("-o", "tmp_path_retention_policy=failed") in itertools.pairwise(command)
 
     # Every batch's work directory was cleaned up after measuring scratch size.
+    assert not pending_sizes
     for index in range(1, 13):
         assert not (tmp_path / "lane" / str(index) / "work").exists()
 
     # Lane total fs_out (150+100+400+50+1200+300+800+200+600+900+700 = 5400)
     # and peak scratch (2.00 MiB / 2097152 bytes) are printed in the summary.
     assert "total fs_out=5400 blocks" in captured.out, captured.out
-    assert "2.00 MiB (2097152 bytes)" in captured.out, captured.out
+    assert "peak scratch=2.00 MiB (2097152 bytes)" in captured.out, captured.out
 
     # Top 10 writers are ordered descending by fs_out, with batch 5 (50) and
     # batch 1 (missing) omitted from the top 10.
@@ -631,6 +695,7 @@ def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
     expected_order = [6, 11, 8, 12, 10, 4, 7, 9, 2, 3]
     for line, expected_batch in zip(writer_lines, expected_order, strict=True):
         assert line.startswith(f"  batch {expected_batch}:"), line
+        assert f"({scratch_bytes_by_batch[expected_batch]} bytes)" in line
         assert f"tests/test_b{expected_batch:02d}.py" in line
         assert f"tests/test_extra_{expected_batch:02d}.py" in line
     assert "fs_out=1200 blocks" in writer_lines[0]
@@ -697,7 +762,16 @@ def test_write(size):
     ]
     assert "test_write[" not in metrics[0] and "test_write[" not in result.stdout
 
-    command = [sys.executable, "-m", "pytest", "-q", "-p", "tools.pytest_empty_ok"]
+    command = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-p",
+        "tools.pytest_empty_ok",
+    ]
     ordinary = subprocess.run(
         [*command, "tests/test_output.py::test_write[1]"],
         cwd=tmp_path,
@@ -720,19 +794,25 @@ from pathlib import Path
 
 
 def test_writes_to_tmpdir():
-    (Path(os.environ["TMPDIR"]) / "blob.bin").write_bytes(b"a" * 65536)
+    # Real directory entries exercise recursive stat and summation without
+    # writing payloads. Both files must still exist when the batch exits.
+    scratch = Path(os.environ["TMPDIR"])
+    with (scratch / "blob.bin").open("wb") as blob:
+        blob.truncate(65536)
+    nested = scratch / "nested"
+    nested.mkdir()
+    with (nested / "part.bin").open("wb") as part:
+        part.truncate(1)
 """
     )
+    # Exclude pytest's cache so measuring the enclosing batch also fails.
     result = run_lane(tmp_path, "functional")
     output = result.stdout + result.stderr
     assert result.returncode == 0, output
     assert "functional disk summary:" in result.stdout, output
-    assert "peak scratch=" in result.stdout, output
+    assert "peak scratch=0.06 MiB (65537 bytes)" in result.stdout, output
     assert "functional top 10 writers by fs_out:" in result.stdout, output
     assert "tests/test_scratch.py" in result.stdout, output
-    # Scratch size includes at least the 65536-byte file written to TMPDIR.
-    match = re.search(r"peak scratch=\d+\.\d+ MiB \((\d+) bytes\)", result.stdout)
-    assert match is not None and int(match.group(1)) >= 65536, result.stdout
     assert result.stdout.strip().endswith("1 passed")
 
 
@@ -843,12 +923,18 @@ def test_linux_crash_names_the_test(tmp_path: Path, with_time: bool) -> None:
         pytest.skip("GNU time unavailable")
     tests = tmp_path / "tests"
     tests.mkdir()
+    # Keep a 280 kB prelude, with real text beyond the 64 KiB tail limit.
+    # The earlier 210 kB only need to put the tail far from the start.
     (tests / "test_native_failure.py").write_text(
         "import os, resource, sys\n"
         "def test_abort_during_lookup(capsys):\n"
         "    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n"
         "    with capsys.disabled():\n"
-        "        sys.stderr.buffer.write(b'prelude' * 40000 + b'\\xff lookup started\\n')\n"
+        "        if sys.stderr.buffer.seekable():\n"
+        "            sys.stderr.buffer.seek(210_000, os.SEEK_CUR)\n"
+        "        else:\n"
+        "            sys.stderr.buffer.write(b'prelude' * 30_000)\n"
+        "        sys.stderr.buffer.write(b'prelude' * 10_000 + b'\\xff lookup started\\n')\n"
         "        sys.stderr.flush()\n"
         "    os.abort()\n",
         encoding="utf-8",
@@ -862,7 +948,9 @@ def test_linux_crash_names_the_test(tmp_path: Path, with_time: bool) -> None:
     )
     assert missing
     assert before.index("functional batch 1/2") < before.index("functional batch 2/2")
+    assert "prelude" not in before
     assert tail.endswith("1 passed, 1 reports missing\n")
+    assert "prelude" in tail
     assert "Fatal Python error: Aborted" in tail
     assert re.search(
         r'test_native_failure\.py", line \d+ in test_abort_during_lookup', tail
@@ -911,7 +999,9 @@ def redirected_batches(
         "def test_before_redirect(pytestconfig):\n"
         "    path = pytestconfig.getoption('ci_batch') / 'faulthandler.log'\n"
         "    with path.open('ab') as log:\n"
-        "        log.write(b'prelude' * 40000 + b'\\xff ready\\n')\n"
+        # Append mode ignores seeks. Extend the file for the same sparse prefix.
+        "        log.truncate(log.tell() + 210_000)\n"
+        "        log.write(b'prelude' * 10_000 + b'\\xff ready\\n')\n"
         "def test_abort_after_redirect(capsys):\n"
         "    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n"
         "    with capsys.disabled():\n"

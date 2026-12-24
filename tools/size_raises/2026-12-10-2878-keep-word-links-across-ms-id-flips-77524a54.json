@@ -1,8 +1,0 @@
-{
-  "by": 153,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 148817,
-  "prior_ceiling": 148664,
-  "reason": "keep word links across ms/id flips (the language table's close_to), per-language size changes, reading lines below the original, and settled rows a finished caption refines"
-}

@@ -1,8 +1,0 @@
-{
-  "by": 78,
-  "date": "2026-12-09",
-  "dimension": "physical_lines",
-  "new_ceiling": 142365,
-  "prior_ceiling": 142287,
-  "reason": "allowance cap reset time, Get Plus link, and notice wrapping"
-}

@@ -37,7 +37,7 @@ from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.history_page import HistoryPage
-from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 
 UTC_ZONE = QTimeZone(b"UTC")
 
@@ -123,7 +123,14 @@ def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row
     )
     apps = ChangingAppList()
     desktop = DesktopApp(store, None, apps)
-    built = new_interface(desktop, store, None, per_app=True, archive_path=path)
+    built = new_interface(
+        desktop,
+        store,
+        None,
+        per_app=True,
+        archive_path=path,
+        history_start=KeepFor.FOREVER,
+    )
     try:
         assert built.history is not None and built.history_page is not None
         sources = sources_with_sample(FakePipeline(), apps)
@@ -164,8 +171,8 @@ def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row
             for i in range(session_page.transcript.count())
         )
         assert "สวัสดี" in transcript_text and "xin chào" in transcript_text
-        assert any(ln.by_you for ln in session_page._lines)
-        assert any(not ln.by_you for ln in session_page._lines)
+        assert any(ln.by_you for ln in session_page._nav.lines)
+        assert any(not ln.by_you for ln in session_page._nav.lines)
         session_page.close()
     finally:
         built.close()
@@ -284,7 +291,14 @@ def test_orphaned_open_sessions_close_on_restart_and_only_owned_shows_live_now(
     )
     apps = ChangingAppList()
     desktop = DesktopApp(store, None, apps)
-    built = new_interface(desktop, store, None, per_app=True, archive_path=path)
+    built = new_interface(
+        desktop,
+        store,
+        None,
+        per_app=True,
+        archive_path=path,
+        history_start=KeepFor.FOREVER,
+    )
     try:
         assert built.history is not None
         assert built.history_archive is not None
@@ -425,7 +439,9 @@ def test_retention_treats_recovered_sessions_like_ordinary_sessions(
         }
     )
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True, archive_path=path)
+    built = new_interface(
+        desktop, store, None, per_app=True, archive_path=path, history_start=KeepFor.ASK
+    )
     try:
         assert built.history_archive is not None and built.history_page is not None
         archive = built.history_archive

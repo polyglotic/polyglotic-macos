@@ -11,12 +11,11 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QVBoxLayout,
     QWidget,
 )
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
+from polyglotic_desktop.ui_next.kit import form, style
+from polyglotic_desktop.ui_next.kit.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.views.caption_window import END_CARD_SEC
 
 
@@ -29,11 +28,18 @@ def _trn(text: str, count: int) -> str:
 
 
 def caption_area(parent: QWidget) -> QRect:
-    """Where the card goes: the captions' own rectangle, never an attached
-    Side panel's."""
+    """The captions' own rectangle, never an attached Side panel's."""
     return (
         parent.caption_rect() if isinstance(parent, CaptionTopLevel) else parent.rect()
     )
+
+
+def _quiet_label(text: str, name: str, parent: QWidget) -> QLabel:
+    lbl = form.named(QLabel(text, parent), name)
+    lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    lbl.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    lbl.setWordWrap(True)
+    return lbl
 
 
 class EndSessionCard(QFrame):
@@ -52,18 +58,18 @@ class EndSessionCard(QFrame):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("caption.end_session")
-        theme = style.current()
+        t = style.current()
         self.setStyleSheet(
-            style.stylesheet(theme)
+            style.stylesheet(t)
             + f"""
-QFrame#caption\\.end_session {{ background: {theme["BG"]}; }}
+QFrame#caption\\.end_session {{ background: {t["BG"]}; }}
 QPushButton[kind="inline"] {{
-    color: {theme["TEXT_DIM"]}; background: transparent; border: none;
+    color: {t["TEXT_DIM"]}; background: transparent; border: none;
     border-bottom: 1px solid transparent; padding: 0;
 }}
 QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
-    color: {theme["TEXT"]}; background: transparent;
-    border-bottom: 1px solid {theme["TEXT"]};
+    color: {t["TEXT"]}; background: transparent;
+    border-bottom: 1px solid {t["TEXT"]};
 }}
 """
         )
@@ -75,16 +81,14 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         parent.installEventFilter(self)
         self.setGeometry(caption_area(parent))
 
-        layout = QVBoxLayout(self)
+        layout = form.column(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         if captions is not None:
-            count = QLabel(_trn("%n caption(s)", captions), self)
-            count.setObjectName("caption.end_session.count")
-            count.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            count.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            count.setWordWrap(True)
-            layout.addWidget(count)
-
+            layout.addWidget(
+                _quiet_label(
+                    _trn("%n caption(s)", captions), "caption.end_session.count", self
+                )
+            )
         if saved or new_words or review is not None:
             summary = QHBoxLayout()
             summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -94,8 +98,7 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
                     saved=_trn("%n saved", saved),
                     new_words=_trn("%n new word(s)", new_words),
                 )
-                totals = QLabel(text, self)
-                totals.setObjectName("caption.end_session.totals")
+                totals = form.named(QLabel(text, self), "caption.end_session.totals")
                 totals.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 totals.setWordWrap(True)
                 summary.addWidget(totals)
@@ -105,17 +108,18 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
                 )
             layout.addLayout(summary)
 
-        self.line = QVBoxLayout()
-        self.line.setSpacing(0)
+        self.line = form.column(spacing=0)
         self.line.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addLayout(self.line)
         if kept:
             self._show_kept()
         else:
-            message = QLabel(self.never_keep_reason(), self)
-            message.setObjectName("caption.end_session.status")
-            message.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            message.setWordWrap(True)
+            message = _quiet_label(
+                self.never_keep_reason(), "caption.end_session.status", self
+            )
+            message.setAlignment(
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+            )
             self.line.addWidget(message)
 
         self._timer = QTimer(
@@ -135,27 +139,24 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
                 self._timer.stop()
                 watched.removeEventFilter(self)
                 return super().eventFilter(watched, event)
-            # A panel opening, closing or changing sides moves the captions inside
-            # their window, so a move is followed as well as a resize.
-            if kind in (QEvent.Type.Resize, QEvent.Type.Move):
-                parent = self.parentWidget()
-                if parent is not None:
-                    area = caption_area(parent)
-                    if area != self.geometry():
-                        resized = area.size() != self.size()
-                        self.setGeometry(area)
-                        if resized:
-                            self._layout_quiet_line()
+            if (
+                kind in (QEvent.Type.Resize, QEvent.Type.Move)
+                and (parent := self.parentWidget()) is not None
+            ):
+                area = caption_area(parent)
+                if area != self.geometry():
+                    resized = area.size() != self.size()
+                    self.setGeometry(area)
+                    if resized:
+                        self._layout_quiet_line()
         return super().eventFilter(watched, event)
 
     def _clear_line(self) -> None:
         while self.line.count():
             item = self.line.takeAt(0)
-            if item is not None:
-                widget = item.widget()
-                if widget is not None:
-                    widget.hide()
-                    widget.deleteLater()
+            if item is not None and (widget := item.widget()) is not None:
+                widget.hide()
+                widget.deleteLater()
 
     def _quiet_line(
         self,
@@ -166,68 +167,53 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
     ) -> None:
         """Put an indivisible separator/action after the whole status text."""
         self._clear_line()
-        row = QWidget(self)
-        row.setObjectName("caption.end_session.quiet_line")
+        row = form.named(QWidget(self), "caption.end_session.quiet_line")
         row_layout = QHBoxLayout(row)
         row_layout.setContentsMargins(0, 0, 0, 0)
         row_layout.setSpacing(6)
-
-        status = QLabel(status_text, row)
-        status.setObjectName("caption.end_session.status")
+        status = form.named(QLabel(status_text, row), "caption.end_session.status")
         status.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        row_layout.addWidget(status)
 
-        action_group = QWidget(row)
-        action_group.setObjectName("caption.end_session.action_group")
+        action_group = form.named(QWidget(row), "caption.end_session.action_group")
         action_layout = QHBoxLayout(action_group)
         action_layout.setContentsMargins(0, 0, 0, 0)
         action_layout.setSpacing(6)
-        separator = QLabel("·", action_group)
-        separator.setObjectName("caption.end_session.separator")
+        separator = form.named(
+            QLabel("·", action_group), "caption.end_session.separator"
+        )
         separator.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        action_layout.addWidget(separator)
-        button = QPushButton(action_text, action_group)
-        button.setObjectName(name)
-        button.setProperty("kind", "inline")
+        button = form.named(QPushButton(action_text, action_group), name, kind="inline")
         button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         button.clicked.connect(action)
-        action_layout.addWidget(button)
-        row_layout.addWidget(action_group)
+        form.fill(action_layout, separator, button)
+        form.fill(row_layout, status, action_group)
         self.line.addWidget(row, alignment=Qt.AlignmentFlag.AlignCenter)
         self._quiet_row = row
         self._layout_quiet_line()
 
     def _layout_quiet_line(self) -> None:
-        # A narrow card wraps before the inseparable dot/action pair.  The
-        # status remains a whole translated string, so a line never ends in a dot.
         row = self._quiet_row
         if row is None:
             return
-        row_layout = row.layout()
-        assert isinstance(row_layout, QBoxLayout)
-        card_layout = self.layout()
-        assert card_layout is not None
+        row_layout, card_layout = row.layout(), self.layout()
+        assert isinstance(row_layout, QBoxLayout) and card_layout is not None
         margins = card_layout.contentsMargins()
         available = max(0, self.width() - margins.left() - margins.right())
-        horizontal_width = 0
-        for index in range(row_layout.count()):
-            item = row_layout.itemAt(index)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                horizontal_width += widget.sizeHint().width()
-        horizontal_width += row_layout.spacing() * max(0, row_layout.count() - 1)
-        direction = (
+        width = sum(
+            w.sizeHint().width()
+            for i in range(row_layout.count())
+            if (item := row_layout.itemAt(i)) is not None
+            and (w := item.widget()) is not None
+        ) + row_layout.spacing() * max(0, row_layout.count() - 1)
+        row_layout.setDirection(
             QBoxLayout.Direction.TopToBottom
-            if horizontal_width > available
+            if width > available
             else QBoxLayout.Direction.LeftToRight
         )
-        row_layout.setDirection(direction)
         row_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
     def _button(self, text: str, action: Callable[[], None], name: str) -> QPushButton:
-        button = QPushButton(text, self)
-        button.setObjectName(name)
-        button.setProperty("kind", "small")
+        button = form.named(QPushButton(text, self), name, kind="small")
         button.setMinimumWidth(button.sizeHint().width() + 24)
         button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         button.clicked.connect(action)
@@ -248,10 +234,7 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
     def dont_keep(self) -> None:
         self._discard = True
         self._quiet_line(
-            self.not_kept_reason(),
-            _tr("Undo"),
-            self.undo,
-            "caption.end_session.undo",
+            self.not_kept_reason(), _tr("Undo"), self.undo, "caption.end_session.undo"
         )
 
     def undo(self) -> None:
@@ -270,7 +253,6 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
             self._delete()
             self._discard = False
         self.hide()
-        parent = self.parent()
-        if parent is not None:
+        if (parent := self.parent()) is not None:
             parent.removeEventFilter(self)
         self.deleteLater()

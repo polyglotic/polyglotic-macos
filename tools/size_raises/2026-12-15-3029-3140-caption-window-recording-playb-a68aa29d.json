@@ -1,8 +1,0 @@
-{
-  "by": 602,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 169651,
-  "prior_ceiling": 169049,
-  "reason": "caption-window recording playback R6 (+602 physical source lines over origin/main ed658f1a8: +550 from joined playback diff plus +52 from r6-candidate.patch; preserved bit-identical to native-verified R6 tree)."
-}

@@ -1,12 +1,10 @@
 """Dictation: hold a key, speak, let go - the words typed where the cursor is.
 
-The learner's mic,
-while they hold the dictation key, is a source of its own on the listening
-session (`DICTATION`, category mic): each piece of a hold goes to the
-server as one finished caption, never translated (no targets), heard in
-the language chosen for dictation or detected. Its answer becomes the text
-typed into the program that has the keyboard - never a caption line,
-never kept.
+Standalone dictation uses its own microphone source on the listening
+session (`DICTATION`, category mic). Each piece goes to the server as a
+finished caption with automatic language detection and no translation.
+The answer goes to the program that has the keyboard and stays out of
+the caption feed and history.
 
 - **One hold, one piece of speech**, sent when the key is let go, so the
   speech model sees the whole of it and punctuates and capitalises it as a
@@ -44,7 +42,6 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.history import is_cjk, join_text
 from polyglotic_desktop.core.listening.sources import DICTATION, Source
-from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES
 from polyglotic_desktop.core.listening.timing import (
     FINAL_MAX_SEC,
     CaptionId,
@@ -79,13 +76,6 @@ whose release was missed) never leaves the mic open."""
 ENGLISH = Language("en")
 _FILLERS = re.compile(r"\b(?:um+|uh+|erm|er|hmm+)\b[,.]?\s*", re.IGNORECASE)
 
-DICTATION_LANGUAGES: tuple[Language, ...] = SPOKEN_LANGUAGES
-"""Every language dictation can be set to: the spoken languages, the
-speech model's own list (`core.listening.spoken`). Set to one, the model is told the
-language and never detects another; Mandarin comes back in Simplified
-characters and Cantonese in Hong Kong Traditional (the server's
-`core/translation/scripts.py`)."""
-
 
 class Said(StrEnum):
     """What the sign says once a hold is over and nothing more is coming."""
@@ -98,8 +88,6 @@ class Said(StrEnum):
     NO_ANSWER = "no_answer"
     NO_SERVER = "no_server"  # the session can't be answered now
     WINDOW_CHANGED = "window_changed"
-    OWN_WINDOW = "own_window"
-    COPIED = "copied"
     NOT_TYPED = "not_typed"  # the OS took none of it
     NOT_ALLOWED = "not_allowed"  # the OS hasn't given the app leave to type
     SIGN_IN = "sign_in"
@@ -139,15 +127,8 @@ class _Piece:
 class Dictation:
     """The learner's holds of the dictation key and their pieces, in order."""
 
-    def __init__(
-        self,
-        new_id: Callable[[], CaptionId] | None = None,
-        source: Source = DICTATION_SOURCE,
-        text_of: Callable[[CaptionUpdate], str] | None = None,
-    ) -> None:
+    def __init__(self, new_id: Callable[[], CaptionId] | None = None) -> None:
         self._new_id = new_id or (lambda: CaptionId(str(uuid.uuid4())))
-        self._source = source
-        self._text_of = text_of
         self.hold = 0
         """The current (or last) hold's number, from 1."""
         self._pressed: float | None = None
@@ -159,6 +140,8 @@ class Dictation:
         """Only the preceding piece's ID and prefix length, never its text."""
         self._typed: set[int] = set()
         """The holds some of whose text was typed."""
+        self._failed: set[int] = set()
+        """The holds where at least one microphone piece failed."""
         self.said: Said | None = None
         """The last outcome the sign should say; None once a new hold starts."""
 
@@ -207,7 +190,7 @@ class Dictation:
         hold = self.hold if hold is None else hold
         piece = self._wait_piece(hold, target, last, now + ANSWER_WITHIN_SEC)
         return TranscriptionRequest(
-            piece.caption_id, SpeechKind.FINISHED, self._source, start, end
+            piece.caption_id, SpeechKind.FINISHED, DICTATION_SOURCE, start, end
         )
 
     def wait_for_captions(self, now: float, target: int) -> CaptionId:
@@ -227,6 +210,13 @@ class Dictation:
             self._released = False
         return piece
 
+    def piece_failed(self, hold: int | None = None) -> None:
+        """A non-final piece of hold number `hold` (the current one's if None)
+        failed before it could be sent. The hold itself keeps waiting for its
+        remaining pieces."""
+        hold = self.hold if hold is None else hold
+        self._failed.add(hold)
+
     def nothing_cut(self, hold: int | None = None, mic_failed: bool = False) -> None:
         """Hold number `hold`'s last piece (the current one's if None) had
         no audio: the mic gave nothing - and said it failed, if
@@ -236,22 +226,14 @@ class Dictation:
             if not self._released:
                 return
             self._released = False
+        if mic_failed:
+            self._failed.add(hold)
         if not any(p.hold == hold for p in self._waiting):
             self._over(hold)
-            if mic_failed and self.said is Said.NOTHING_HEARD:
-                self.said = Said.NO_MIC
 
-    def answer(
-        self,
-        update: CaptionUpdate,
-        chosen: Language | None = None,
-    ) -> list[ToType]:
-        """The server's answer to a piece: the text now ready to type, in
-        order - none while an earlier piece waits. Answers to pieces this
-        doesn't know (cancelled, given up) and live updates are ignored.
-        `chosen`: the language dictation is set to (None: Detect) - its
-        text rules apply whatever the server labels the line, so English
-        set is English typed."""
+    def answer(self, update: CaptionUpdate) -> list[ToType]:
+        """Return text in order, waiting for earlier pieces to be answered.
+        Ignore live updates and replies for cancelled or expired pieces."""
         if update.kind is CaptionKind.LIVE:
             return []
         piece = next(
@@ -259,14 +241,13 @@ class Dictation:
         )
         if piece is None:
             return []
-        language = chosen or update.language
-        piece.continues = update.continues if self._text_of is None else None
+        piece.continues = update.continues
         if update.kind is not CaptionKind.FINISHED:
             piece.text = ""
-        elif self._text_of is not None:
-            piece.text = self._text_of(update)
         else:
-            piece.text = dictated_text([c.original for c in update.clauses], language)
+            piece.text = dictated_text(
+                [c.original for c in update.clauses], update.language
+            )
         return self._take_answers()
 
     def answer_text(self, caption_id: CaptionId, text: str) -> list[ToType]:
@@ -314,6 +295,7 @@ class Dictation:
             return False
         self._pressed, self._released, self._waiting = None, False, []
         self._typed.clear()
+        self._failed.clear()
         self.said = Said.CANCELLED
         return True
 
@@ -327,6 +309,7 @@ class Dictation:
         self._pressed, self._released = None, False
         self._waiting = [p for p in self._waiting if p.hold != self.hold]
         self._typed.discard(self.hold)
+        self._failed.discard(self.hold)
         self.said = None
         return True
 
@@ -337,6 +320,7 @@ class Dictation:
             return False
         self._waiting, self._released = [], False
         self._typed.clear()
+        self._failed.clear()
         if self._pressed is None:
             self.said = Said.NO_ANSWER
         return True
@@ -350,6 +334,7 @@ class Dictation:
             return False
         self._pressed, self._released, self._waiting = None, False, []
         self._typed.clear()
+        self._failed.clear()
         self.said = Said.NO_SERVER
         return True
 
@@ -358,8 +343,13 @@ class Dictation:
         hold is under way."""
         typed = hold in self._typed
         self._typed.discard(hold)
+        failed = hold in self._failed
+        self._failed.discard(hold)
         if hold == self.hold and self._pressed is None:
-            self.said = Said.TYPED if typed else Said.NOTHING_HEARD
+            if typed:
+                self.said = Said.TYPED
+            else:
+                self.said = Said.NO_MIC if failed else Said.NOTHING_HEARD
 
 
 def dictated_text(originals: Sequence[str], language: Language | None) -> str:

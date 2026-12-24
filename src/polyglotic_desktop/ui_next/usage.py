@@ -22,8 +22,8 @@ from polyglotic_desktop.core.shared.open_beta import (
     UsageMeter,
 )
 from polyglotic_desktop.core.shared.tunables import tunable
-from polyglotic_desktop.ui_next import maintenance, style
-from polyglotic_desktop.ui_next.maintenance import clock_time, pc_zone
+from polyglotic_desktop.ui_next.kit import maintenance, style
+from polyglotic_desktop.ui_next.kit.maintenance import clock_time, pc_zone
 
 RING_STROKE = tunable(
     "usage_ring.stroke",

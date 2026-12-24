@@ -17,7 +17,7 @@ from polyglotic_desktop.ui.settings import (
 )
 
 SRC = Path(__file__).parents[2] / "src" / "polyglotic_desktop"
-READ_HERE = {"ui/settings.py": {"built_ins", "preset_values", "own_presets"}}
+READ_HERE = {"ui/settings_codecs.py": {"built_ins", "preset_values", "own_presets"}}
 """Retired keys a module may still read, never changing them:
 `_before_built_ins_7` reads a 0.1.x file's version to tell an old default
 from a choice, and `_on_everyday` reads Everyday's saved values and which
@@ -28,7 +28,9 @@ position (`views.caption_window.Preset`) and the retired hotkey's name."""
 LINK_INK_FIELDS = {"said_in_link_colours", "translation_in_link_colours"}
 OTHER_USES = {
     "core/listening/sources.py": {"type_theirs"},  # saved source identity
-    "ui_next/caption_layout.py": LINK_INK_FIELDS,
+    "ui_next/render/caption_layout.py": LINK_INK_FIELDS,
+    "ui_next/render/caption_links.py": LINK_INK_FIELDS,
+    "ui_next/render/caption_types.py": LINK_INK_FIELDS,
     "ui_next/views/panels.py": LINK_INK_FIELDS,
 }
 """These names still belong to the source enum and the in-memory link inks."""
@@ -60,9 +62,14 @@ RUNTIME_READS = {
     },
     "ui_next/caption/canvas.py": {"style.link_gap"},
     "ui_next/caption/presentation.py": {"look.link_detail"},
-    "ui_next/caption_layout.py": {
+    "ui_next/render/caption_layout.py": {
         "style.link_gap",
         "self.style.link_gap",
+        "ink.said_in_link_colours",
+        "ink.translation_in_link_colours",
+    },
+    "ui_next/render/caption_links.py": {
+        "style.link_gap",
         "ink.said_in_link_colours",
         "ink.translation_in_link_colours",
     },
@@ -70,11 +77,12 @@ RUNTIME_READS = {
         "look.said_in_link_colours",
         "look.translation_in_link_colours",
     },
-    "ui_next/transcript_canvas.py": {"look.reading_size"},
+    "ui_next/surfaces/canvas_types.py": {"look.reading_size"},
     "ui_next/views/panels.py": {
         "before.said_in_link_colours",
         "before.translation_in_link_colours",
     },
+    "ui_next/views/surface_display.py": {"self.base.link_detail"},
 }
 RUNTIME_WRITES = {
     "connection/listening.py": {"protocol.Settings": {"translate_live"}},
@@ -95,6 +103,9 @@ RUNTIME_WRITES = {
     },
     "ui_next/views/panels.py": {
         "replace(look)": {"said_in_link_colours", "translation_in_link_colours"},
+    },
+    "ui_next/views/surface_display.py": {
+        "replace(self.base)": LINK_INK_FIELDS,
     },
 }
 
@@ -271,7 +282,7 @@ def test_no_module_reads_a_retired_setting() -> None:
             RETIRED - READ_HERE.get(here, set()) - OTHER_USES.get(here, set()) - SHARED
         )
         tree = ast.parse(path.read_bytes(), filename=str(path))
-        skip = registry(tree) if here == "ui/settings.py" else set()
+        skip = registry(tree) if here == "ui/settings_codecs.py" else set()
         skip |= runtime_fields(here, tree)
         for node in ast.walk(tree):
             if id(node) in skip:

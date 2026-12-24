@@ -12,14 +12,27 @@ from tests.ui_next.test_caption_window import window_of
 from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, StripLabels
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.settings_popover import (
     BAR_ROWS,
     COLUMN_ROWS,
     KEYBOARD_BAR_ROWS,
     ROWS,
 )
+from polyglotic_desktop.ui_next.views import placement
+
+
+def _icon_least(window: CaptionWindow) -> int:
+    insets = window._panel_insets()
+    return (
+        window.tag.dot_width
+        + window._band.buttons_width()
+        + window._icon_chip_width
+        + 2 * placement.CORNER_ZONE
+        + insets.left
+        + insets.right
+    )
 
 
 @pytest.fixture
@@ -61,21 +74,29 @@ def test_labels_shorten_at_measured_widths_and_keep_all_icons_at_the_minimum(
     assert window.strip_labels is StripLabels.FULL
     assert window.tag.width() == window.tag.sizeHint().width()
     least = window._minimum().width
+    full_least = window._band.full_strip_least()
     states: dict[StripLabels, int] = {}
-    for width in range(least, window.width() + 1):
+    for width in range(full_least, window.width() + 1):
         window.resize(width, 300)
         assert window.chip.isVisible()
         states.setdefault(window.strip_labels, width)
     assert list(states) == [StripLabels.ICONS, StripLabels.SHORT, StripLabels.FULL]
-    assert states[StripLabels.ICONS] == least
+    assert states[StripLabels.ICONS] == full_least
     window.resize(states[StripLabels.FULL], 300)
     # the chip's full words only beside the source's whole name
     assert window.tag.width() >= whole_name(window)
     assert window.chip.text() == "Detect → English  ▾"
     window.resize(states[StripLabels.SHORT], 300)
     assert window.chip.text() == "→ EN  ▾"
-    window.resize(least, 300)
+    window.resize(full_least, 300)
     assert window.mic_button.isVisible()
+    assert window.tag.dot_only
+    assert window.strip_labels is StripLabels.ICONS
+    window.resize(least, 300)
+    assert window.band.minimumSizeHint().width() <= window.band.width()
+    assert window.buttons["settings"].isVisible()
+    assert window.buttons["stop"].isVisible()
+    assert window._band.overflow_button.isVisible()
     assert window.tag.dot_only
     assert window.strip_labels is StripLabels.ICONS
     assert window._minimum().width == least
@@ -140,7 +161,7 @@ def test_the_source_s_name_gives_way_last(
 def test_below_icon_minimum_the_gear_opens_the_folded_language_dropdown(
     qapp: QApplication, window: CaptionWindow
 ) -> None:
-    least = window.strip_least()
+    least = _icon_least(window)
     window.resize(least, 300)
     assert window.chip.isVisible()
     window.resize(least - 1, 300)
@@ -175,7 +196,7 @@ def test_keyboard_reaches_and_changes_the_language_chip(
     qapp: QApplication, window: CaptionWindow, tier: str
 ) -> None:
     if tier == "overflow":
-        window.resize(window.strip_least() - 1, 300)
+        window.resize(_icon_least(window) - 1, 300)
         assert window.chip.isHidden()
     else:
         for width in range(window.width(), window._minimum().width - 1, -1):
@@ -274,7 +295,7 @@ def test_the_menus_languages_row_shows_only_when_bar_chip_is_folded(
     popover.close()
 
     # Narrow until the language chip folds away
-    window.resize(window.strip_least() - 1, 300)
+    window.resize(_icon_least(window) - 1, 300)
     qapp.processEvents()
     assert window.chip.isHidden()
     window.buttons["settings"].click()
@@ -319,7 +340,7 @@ def test_bar_mic_toggles_own_speech_without_taking_focus(
     assert changed == [True]
     assert mic.toolTip() == "Show my speech here: on"
     assert iface.state().checked
-    window.set_mic_level(0.6)
+    window._popovers.set_mic_level(0.6)
     assert mic.level == 0.6
     mic.repaint()
 

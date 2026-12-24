@@ -1,6 +1,6 @@
 """Run the last release's own settings code from git in its own process.
 
-Extracts `src/polyglotic_desktop` at `LAST_RELEASE_REF` (the newest row of
+Archives `src/polyglotic_desktop` at `LAST_RELEASE_REF` (the newest row of
 `RELEASE_WRITERS`) via `git archive` and executes that release's `AppSettings`
 and `use_presets` readers/writers in an isolated child Python process. A
 checkout without that history (a public snapshot) archives the row's public
@@ -12,16 +12,18 @@ missing aliases. This proves that:
    and foreign/future key intact when the candidate reopens the file.
 """
 
+import hashlib
 import io
 import json
 import os
 import re
-import secrets
+import stat
 import subprocess
 import sys
 import tarfile
-from collections.abc import Mapping, Sequence
-from contextlib import suppress
+import tempfile
+import zipfile
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,7 +31,8 @@ from typing import Any
 from polyglotic_desktop.ui.settings import RETIRED, saved_file
 from tools.release_src_cache import (
     RELEASE_SRC_CACHE_ENV,
-    rmtree_writable,
+    prepare_entry,
+    publish_entry,
 )
 from tools.settings_corpus.corpus import resolve_stored
 
@@ -273,7 +276,7 @@ class RoundTripFailure:
 
 
 def _shared_cache_root(repo_root: Path) -> Path | None:
-    """Share extracted release sources only for the real repository checkout."""
+    """Share release sources only for the real repository checkout."""
     if repo_root.resolve() != REPO_ROOT.resolve():
         return None
     configured = os.environ.get(RELEASE_SRC_CACHE_ENV, "").strip()
@@ -311,13 +314,23 @@ def _desktop_tree_sha(repo_root: Path, archive_ref: str, ref: str) -> str:
     return shown.stdout.strip()
 
 
-def _archive_desktop_py(repo_root: Path, archive_ref: str, ref: str) -> bytes:
+def _require_package(names: Iterable[str], archive_ref: str, ref: str) -> None:
+    if "src/polyglotic_desktop/__init__.py" not in names:
+        raise ReleaseSourceUnavailable(
+            f"cannot archive {archive_ref} for {ref}: "
+            f"missing src/polyglotic_desktop/__init__.py; run `{PROVISION_COMMAND}`"
+        )
+
+
+def _archive_desktop_py(
+    repo_root: Path, archive_ref: str, ref: str, *, zipped: bool = False
+) -> bytes:
     try:
         archived = subprocess.run(
             [
                 "git",
                 "archive",
-                "--format=tar",
+                "--format=zip" if zipped else "--format=tar",
                 archive_ref,
                 "--",
                 ":(glob)src/polyglotic_desktop/**/*.py",
@@ -330,6 +343,22 @@ def _archive_desktop_py(repo_root: Path, archive_ref: str, ref: str) -> bytes:
         raise ReleaseSourceUnavailable(
             f"cannot archive {archive_ref} for {ref}: {exc}; run `{PROVISION_COMMAND}`"
         ) from exc
+    if zipped:
+        # zipimport treats symlink targets as source text. Only publish regular
+        # Python files and require a package that owns its submodule search path.
+        with zipfile.ZipFile(io.BytesIO(archived.stdout)) as archive:
+            _require_package(archive.namelist(), archive_ref, ref)
+            for item in archive.infolist():
+                if item.is_dir():
+                    continue
+                if not (
+                    item.filename.startswith("src/polyglotic_desktop/")
+                    and item.filename.endswith(".py")
+                    and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG)
+                ):
+                    raise ReleaseSourceUnavailable(
+                        f"unexpected release source: {item.filename}"
+                    )
     return archived.stdout
 
 
@@ -346,36 +375,10 @@ def _extract_python_members(
             and member.name.startswith("src/polyglotic_desktop/")
             and member.name.endswith(".py")
         ]
-        if not any(
-            member.name == "src/polyglotic_desktop/__init__.py" for member in members
-        ):
-            raise ReleaseSourceUnavailable(
-                f"cannot archive {archive_ref} for {ref}: "
-                f"missing src/polyglotic_desktop/__init__.py; run `{PROVISION_COMMAND}`"
-            )
+        _require_package((member.name for member in members), archive_ref, ref)
         dest.mkdir(parents=True, exist_ok=True)
         archive.extractall(dest, members=members, filter="data")
     return dest / "src"
-
-
-def _set_readonly_tree(root: Path) -> None:
-    """Lock cached entries bottom-up so child imports cannot write into the cache."""
-    for current, _dirs, files in os.walk(root, topdown=False, followlinks=False):
-        current_path = Path(current)
-        for name in files:
-            file_path = current_path / name
-            if not file_path.is_symlink():
-                file_path.chmod(0o444)
-        if not current_path.is_symlink():
-            current_path.chmod(0o555)
-
-
-def _cache_entry_valid(entry_dir: Path) -> bool:
-    return (
-        entry_dir.is_dir()
-        and (entry_dir / ".ready").is_file()
-        and (entry_dir / "src" / "polyglotic_desktop" / "__init__.py").is_file()
-    )
 
 
 def _cached_release_src(
@@ -385,49 +388,48 @@ def _cached_release_src(
     archive_ref: str,
     ref: str,
     dest: Path,
+    *,
+    zipped: bool = False,
 ) -> Path:
-    entry_dir = cache_root / tree_sha
-    if _cache_entry_valid(entry_dir):
-        return entry_dir / "src"
+    entry_dir = cache_root / (f"{tree_sha}.imports" if zipped else tree_sha)
+    relative = Path("release.zip/src") if zipped else Path("src")
+    source = entry_dir / relative
 
-    archive_bytes = _archive_desktop_py(repo_root, archive_ref, ref)
-    cache_root.mkdir(parents=True, exist_ok=True)
-    staging = cache_root / f"{tree_sha}.tmp.{os.getpid()}.{secrets.token_hex(4)}"
-    try:
-        _extract_python_members(
-            archive_bytes, staging, archive_ref=archive_ref, ref=ref
-        )
-        (staging / ".ready").write_text(f"{tree_sha}\n", encoding="utf-8")
-        _set_readonly_tree(staging)
-        try:
-            staging.rename(entry_dir)
-            return entry_dir / "src"
-        except OSError:
-            if _cache_entry_valid(entry_dir):
-                return entry_dir / "src"
-            # Another worker may have raced or left an incomplete directory:
-            # re-check validity right before moving aside, and re-check again
-            # if a peer swapped or removed it first.
-            broken = (
-                cache_root / f"{tree_sha}.broken.{os.getpid()}.{secrets.token_hex(4)}"
+    def valid() -> bool:
+        ready = entry_dir / ".ready"
+        if not zipped:
+            return (
+                ready.is_file()
+                and (source / "polyglotic_desktop/__init__.py").is_file()
             )
-            if not _cache_entry_valid(entry_dir):
-                with suppress(FileNotFoundError, OSError):
-                    entry_dir.rename(broken)
-                rmtree_writable(broken)
-            if _cache_entry_valid(entry_dir):
-                return entry_dir / "src"
-            try:
-                staging.rename(entry_dir)
-                return entry_dir / "src"
-            except OSError:
-                if _cache_entry_valid(entry_dir):
-                    return entry_dir / "src"
-                return _extract_python_members(
-                    archive_bytes, dest, archive_ref=archive_ref, ref=ref
-                )
-    finally:
-        rmtree_writable(staging)
+        # zipimport doesn't check CRCs. Verify the whole archive, including
+        # modules outside this reader's import graph, before sharing it again.
+        try:
+            with (entry_dir / "release.zip").open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            return ready.read_bytes() == f"{tree_sha} {digest}\n".encode()
+        except OSError:
+            return False
+
+    def write(root: Path) -> str:
+        archive_bytes = _archive_desktop_py(repo_root, archive_ref, ref, zipped=zipped)
+        if zipped:
+            root.mkdir(parents=True, exist_ok=True)
+            (root / "release.zip").write_bytes(archive_bytes)
+            return f"{tree_sha} {hashlib.sha256(archive_bytes).hexdigest()}"
+        _extract_python_members(archive_bytes, root, archive_ref=archive_ref, ref=ref)
+        return tree_sha
+
+    if publish_entry(entry_dir, valid, write):
+        return source
+    if zipped:
+        # Even two callers with the same destination can contend for repair.
+        dest.mkdir(parents=True, exist_ok=True)
+        private = Path(tempfile.mkdtemp(dir=dest)) / entry_dir.name
+        prepare_entry(private, write)
+        return private / relative
+    write(dest)
+    return dest / relative
 
 
 def extract_release_src(
@@ -471,13 +473,48 @@ def load_release_src(
 ) -> Path:
     """`extract_release_src`, provisioning a missing writer on first use.
 
-    The entry the reopen tests use, so a fresh shallow clone (the desktop's own
-    CI) needs no separate `provision` step. `remote` defaults to
+    A fresh shallow clone needs no separate `provision` step. `remote` defaults to
     `PUBLIC_REMOTE`. If provisioning fails too, the `ReleaseSourceUnavailable`
     says so first.
     """
+    return _with_provisioning(
+        ref,
+        repo_root,
+        remote,
+        lambda: extract_release_src(ref, dest, repo_root=repo_root),
+    )
+
+
+def release_import_path(
+    ref: str, dest: Path, *, repo_root: Path = REPO_ROOT, provision: bool = True
+) -> Path:
+    """Return a ZIP's virtual src path for imports only. Use extract_release_src
+    when a reader needs filesystem paths or a working directory.
+    """
+
+    def source() -> Path:
+        archive_ref = _resolve_archive_ref(ref, repo_root, None)
+        tree_sha = _desktop_tree_sha(repo_root, archive_ref, ref)
+        return _cached_release_src(
+            _shared_cache_root(repo_root) or dest,
+            tree_sha,
+            repo_root,
+            archive_ref,
+            ref,
+            dest,
+            zipped=True,
+        )
+
+    if not provision:
+        return source()
+    return _with_provisioning(ref, repo_root, None, source)
+
+
+def _with_provisioning(
+    ref: str, repo_root: Path, remote: str | None, source: Callable[[], Path]
+) -> Path:
     try:
-        return extract_release_src(ref, dest, repo_root=repo_root)
+        return source()
     except ReleaseSourceUnavailable as unavailable:
         writer = _writer_for(ref, RELEASE_WRITERS)
         if writer is None or _has_commit(repo_root, ref):
@@ -492,7 +529,54 @@ def load_release_src(
             raise ReleaseSourceUnavailable(
                 f"provisioning on first use failed: {failed}; {unavailable}"
             ) from failed
-    return extract_release_src(ref, dest, repo_root=repo_root)
+    return source()
+
+
+# Even -I sees editable installs through site-packages. Check the origin
+# before running any package code, then verify the package actually loaded.
+_IMPORT_RELEASE = """
+import hashlib
+import sys
+from importlib.util import find_spec
+from pathlib import Path
+
+old_src = Path(sys.argv.pop(1))
+# Fixtures can keep a path or command across several processes. Validate
+# the ZIP before resolving links so a substituted archive cannot redirect
+# the marker lookup to a different writer.
+archive = old_src.parent
+if archive.name == "release.zip" and archive.parent.suffix == ".imports":
+    entry = archive.parent
+    with archive.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if (entry / ".ready").read_bytes() != f"{entry.stem} {digest}\\n".encode():
+        raise ImportError(f"damaged release archive under {entry}")
+old_src = old_src.resolve()
+sys.path.insert(0, str(old_src))
+spec = find_spec("polyglotic_desktop")
+expected = old_src / "polyglotic_desktop/__init__.py"
+if spec is None or spec.origin is None or Path(spec.origin) != expected:
+    raise ImportError(f"missing release package under {old_src}")
+import polyglotic_desktop
+loaded_from = Path(polyglotic_desktop.__file__).resolve()
+assert loaded_from.is_relative_to(old_src), (
+    f"imported polyglotic_desktop from {loaded_from}, expected under {old_src}"
+)
+
+"""
+
+
+def release_command(source: Path, script: str, *args: str) -> list[str]:
+    """Run a reader with its pinned package and no ambient PYTHONPATH or bytecode."""
+    return [
+        sys.executable,
+        "-I",
+        "-B",
+        "-c",
+        _IMPORT_RELEASE + script,
+        str(source.absolute()),
+        *args,
+    ]
 
 
 _BATCH_REOPEN_SCRIPT = """
@@ -501,22 +585,14 @@ import sys
 from dataclasses import fields, replace
 from pathlib import Path
 
-old_src = Path(sys.argv[1]).resolve()
-in_path = Path(sys.argv[2])
-out_path = Path(sys.argv[3])
+in_path = Path(sys.argv[1])
+out_path = Path(sys.argv[2])
 
-sys.path.insert(0, str(old_src))
-import polyglotic_desktop
 try:
     from polyglotic_desktop.ui import use_presets
 except ImportError:  # a writer from 0.2.0 on: no presets
     use_presets = None
 from polyglotic_desktop.ui.settings import _INVALID, _valid, AppSettings, with_changed
-
-loaded_from = Path(polyglotic_desktop.__file__).resolve()
-assert loaded_from.is_relative_to(old_src), (
-    f"imported polyglotic_desktop from {loaded_from}, expected under {old_src}"
-)
 
 cases = json.loads(in_path.read_text(encoding="utf-8"))
 defaults = AppSettings()
@@ -576,31 +652,16 @@ def reopen_batch(
     *,
     stem: str = "reopen_batch",
 ) -> list[ReopenOutcome]:
-    """Run the extracted release's reader/writer in a fresh child process over `cases`."""
+    """Run the release's reader/writer in a fresh child process over `cases`."""
     work_dir.mkdir(parents=True, exist_ok=True)
     in_path = work_dir / f"{stem}_in.json"
     out_path = work_dir / f"{stem}_out.json"
     payload = [{"name": name, "stored": dict(stored)} for name, stored in cases]
     in_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
-    # Strip any ambient PYTHONPATH so only `old_src` is importable as polyglotic_desktop.
-    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    env["PYTHONPATH"] = str(old_src.resolve())
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-
     done = subprocess.run(
-        [
-            sys.executable,
-            "-I",
-            "-B",
-            "-c",
-            _BATCH_REOPEN_SCRIPT,
-            str(old_src.resolve()),
-            str(in_path),
-            str(out_path),
-        ],
+        release_command(old_src, _BATCH_REOPEN_SCRIPT, str(in_path), str(out_path)),
         cwd=work_dir,
-        env=env,
         capture_output=True,
         text=True,
         check=False,

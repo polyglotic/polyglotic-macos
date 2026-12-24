@@ -9,12 +9,13 @@ Use masters aligned to the 16-pixel grid up to 32 px and the 64-unit
 master for larger sizes.
 """
 
+import sys
 from enum import StrEnum
 from functools import cache
 from importlib.resources import files
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
@@ -124,3 +125,54 @@ def with_idle_dot(base: QIcon, amber: str) -> QIcon:
         icon.addPixmap(QPixmap.fromImage(image))
     icon.setIsMask(base.isMask())
     return icon
+
+
+DARK_TRAY_MENU = """
+
+QMenu { background: #2c2c2c; color: #ffffff; border: 1px solid #454545; padding: 3px 0; }
+QMenu::item { padding: 4px 16px 4px 28px; margin: 0 4px; border-radius: 4px; }
+QMenu::item:selected { background: #3d3d3d; }
+QMenu::item:disabled { color: #787878; }
+QMenu::separator { height: 1px; background: #454545; margin: 3px 0; }
+"""
+"""The tray menu on a dark taskbar: Windows 11's dark menu colours (on a
+light one, Qt's Windows 11 style draws Windows' light menu as it is)."""
+
+DESKTOP_SHOWS_TRAY_MENU = sys.platform.startswith("linux")
+"""Linux desktops display the menu via D-Bus or Qt's X11 tray support.
+Only Windows and macOS need the app to position and open it."""
+
+TIP_MAX = 127
+"""Windows reserves one of the 128 UTF-16 units in szTip for the terminator."""
+
+
+def tray_menu_place(at: QPoint, size: QSize, area: QRect) -> QPoint:
+    """Keep the entire menu in the work area so the taskbar cannot cover Quit."""
+    x = min(at.x(), area.x() + area.width() - size.width())
+    y = min(at.y() - size.height(), area.y() + area.height() - size.height())
+    return QPoint(max(x, area.x()), max(y, area.y()))
+
+
+def _units(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
+def fitted_tip(lines: list[str]) -> str:
+    """Fit the tooltip within `TIP_MAX`, dropping middle rows first."""
+    kept = [line for line in lines if line]
+    while len(kept) > 2 and _units("\n".join(kept)) > TIP_MAX:
+        del kept[1]
+    text = "\n".join(kept)
+    if _units(text) <= TIP_MAX:
+        return text
+    head = "\n".join(kept[:-1])
+    room = TIP_MAX - _units(head) - (1 if head else 0) - 1
+    last = ""
+    for word in kept[-1].split(" "):
+        longer = f"{last} {word}" if last else word
+        if _units(longer) > room:
+            break
+        last = longer
+    last = last or kept[-1][: max(0, room)]
+    fitted = f"{head}\n{last}…" if head else f"{last}…"
+    return fitted if _units(fitted) <= TIP_MAX else text[: TIP_MAX - 1] + "…"

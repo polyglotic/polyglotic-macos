@@ -26,7 +26,9 @@ from tests.http_server import LocalHTTPServer, QuietHandler
 from tests.test_session import Harness
 from tests.test_signed_feed import (
     CHANNEL,
+    DELTA_2,
     FEED_NAME,
+    OLD_PACKAGE,
     PACKAGE,
     asset,
     feed_bytes,
@@ -112,18 +114,34 @@ def test_the_channel_welcome_names_decides_where_the_app_looks(
 
 class Storage(QuietHandler):
     files: ClassVar[dict[str, bytes]] = {}
+    requested: ClassVar[list[str]]
 
     def do_GET(self) -> None:
-        body = self.files.get(self.path.lstrip("/"))
+        name = self.path.lstrip("/")
+        self.requested.append(name)
+        body = self.files.get(name)
         self.send_response(200 if body is not None else 404)
         self.end_headers()
         self.wfile.write(body or b"")
 
 
 @pytest.fixture
-def storage() -> Iterator[tuple[str, dict[str, bytes]]]:
+def storage_requests() -> list[str]:
+    return []
+
+
+@pytest.fixture
+def storage(
+    storage_requests: list[str], monkeypatch: pytest.MonkeyPatch
+) -> Iterator[tuple[str, dict[str, bytes]]]:
+    for name in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, "127.0.0.1")
     files: dict[str, bytes] = {}
-    handler = type("Served", (Storage,), {"files": files})
+    handler = type(
+        "Served", (Storage,), {"files": files, "requested": storage_requests}
+    )
     with LocalHTTPServer(handler) as server:
         yield f"{server.url}/", files
 
@@ -230,3 +248,54 @@ def test_signed_deltas_over_local_http_and_fallback_when_delta_missing(
     fallback = check(base, key, tmp_path / "fallback")
     assert (fallback / "Polyglotic-1.2.3-full.nupkg").read_bytes() == PACKAGE
     assert not (fallback / "Polyglotic-1.2.3-delta.nupkg").exists()
+
+
+@pytest.mark.parametrize("channel", ["win-x64-alpha", "macos-arm64-alpha"])
+def test_corrupt_delta_over_http_uses_verified_full_package(
+    channel: str,
+    storage: tuple[str, dict[str, bytes]],
+    storage_requests: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
+    base, files = storage
+    key = SigningKey.generate()
+    feed_name = f"releases.{channel}.json"
+    delta = "Polyglotic-0.2.0-delta.nupkg"
+    full = "Polyglotic-0.2.0-full.nupkg"
+    feed = feed_bytes(
+        asset("0.1.0", OLD_PACKAGE),
+        asset("0.2.0", PACKAGE),
+        asset("0.2.0", DELTA_2, kind="Delta", name=delta),
+    )
+    files[feed_name] = feed
+    files[feed_name + ".sig"] = signature_of(key, feed, channel)
+    files[delta] = DELTA_2
+    files[full] = PACKAGE
+
+    def refresh(case: str) -> Path:
+        # Separate consumer folders prevent a verified file masking the next GET.
+        storage_requests.clear()
+        verified = VerifiedFeed(base, public_keys([public(key)]), tmp_path / case)
+        return verified.refresh(channel, "0.1.0", switching=False)
+
+    through_delta = [feed_name, feed_name + ".sig", delta]
+    control = refresh("control")
+    assert storage_requests == through_delta
+    assert (control / delta).read_bytes() == DELTA_2
+    assert not (control / full).exists()
+
+    files[delta] = DELTA_2[:-1] + b"X"  # Same signed size, different SHA-256.
+    fallback = refresh("fallback")
+    assert storage_requests == [*through_delta, full]
+    assert fallback == tmp_path / "fallback" / channel
+    assert {p.name for p in fallback.iterdir()} == {feed_name, full}
+    assert (fallback / feed_name).read_bytes() == feed
+    assert (fallback / full).read_bytes() == PACKAGE
+
+    files[full] = PACKAGE[:-1] + b"X"
+    with pytest.raises(FeedNotTrusted, match="isn't the one"):
+        refresh("refused")
+    assert storage_requests == [*through_delta, full]
+    assert list((tmp_path / "refused" / channel).iterdir()) == []

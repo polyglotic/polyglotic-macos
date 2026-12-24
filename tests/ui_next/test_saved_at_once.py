@@ -27,11 +27,11 @@ from polyglotic_desktop.core.listening.display import DisplayOptions, WordLinks
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, cursor_x
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout, cursor_x
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
@@ -219,7 +219,7 @@ def drawn_at_once(
 
 
 def click_card_action(card: LookupCard, action: str) -> None:
-    (rect,) = (rect for rect, hit in card._hits if hit == action)
+    (rect,) = (rect for rect, hit in card.card_layout.hits if hit == action)
     QTest.mouseClick(card, Qt.MouseButton.LeftButton, pos=rect.center().toPoint())
 
 

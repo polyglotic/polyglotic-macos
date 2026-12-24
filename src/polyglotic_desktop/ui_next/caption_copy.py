@@ -14,8 +14,8 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.history import Caption, join_text
-from polyglotic_desktop.ui_next.copying import copied_to_clipboard
-from polyglotic_desktop.ui_next.toast import show_toast
+from polyglotic_desktop.ui_next.kit.copying import copied_to_clipboard
+from polyglotic_desktop.ui_next.kit.toast import show_toast
 from polyglotic_desktop.ui_next.views.captions import (
     CaptionLines,
     Line,
@@ -65,7 +65,7 @@ def copy_line_with_translations(
     languages = [] if target is None else [target]
     if second is not None and second != target:
         languages.append(second)
-    text = _card_text(view.captions_of([line]), languages)
+    text = _card_text(view.parent_captions_of([line]), languages)
     if text:
         QGuiApplication.clipboard().setText(text)
         show_toast(copied_to_clipboard(), owner)

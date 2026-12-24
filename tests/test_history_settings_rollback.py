@@ -2,7 +2,6 @@
 
 import json
 import subprocess
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -10,6 +9,7 @@ import pytest
 from tests.ui.fakes import MemorySettingsStore
 from tools.settings_corpus.reopen import (
     RELEASE_WRITERS,
+    release_command,
 )
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -22,20 +22,17 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-source, profile = (Path(value).resolve() for value in sys.argv[1:3])
-sys.path.insert(0, str(source))
+profile = Path(sys.argv[1]).resolve()
 
-from polyglotic_desktop import __file__ as imported_from
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.settings import Settings
 
-assert Path(imported_from).resolve().is_relative_to(source)
 database = profile / "history.db"
 now = datetime(2026, 3, 1, tzinfo=UTC)
-if sys.argv[3] == "seed":
+if sys.argv[2] == "seed":
     archive = SqliteHistory(database, rules=Retention(), now=now)
     old = "2026-01-01T12:00:00+00:00"
     for name, kept in (("marked", True), ("unmarked", False)):
@@ -52,8 +49,8 @@ else:
         archive = SqliteHistory(database, rules=Retention(KeepFor(choice)), now=now)
         archive.close()
     settings.update(interface_text_size="larger")
-    if sys.argv[3] != "unrelated":
-        settings.update(history_keep_for=int(sys.argv[3]))
+    if sys.argv[2] != "unrelated":
+        settings.update(history_keep_for=int(sys.argv[2]))
     store.close()
     print(json.dumps([enabled, choice]))
 """
@@ -61,16 +58,7 @@ else:
 
 def run_release(source: Path, profile: Path, action: str) -> str:
     result = subprocess.run(
-        [
-            sys.executable,
-            "-I",
-            "-B",
-            "-c",
-            _OLD_WRITER,
-            str(source),
-            str(profile),
-            action,
-        ],
+        release_command(source, _OLD_WRITER, str(profile), action),
         cwd=profile,
         capture_output=True,
         text=True,

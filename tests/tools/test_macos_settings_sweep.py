@@ -3,18 +3,21 @@ the verdict on made-up sweeps and the real learner journey on GitHub's Mac."""
 
 import dataclasses
 import faulthandler
+import io
 import json
 import logging
 import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator, Mapping
-from pathlib import Path
+from contextlib import contextmanager
+from pathlib import Path, PurePath
 from textwrap import dedent
 from types import SimpleNamespace
-from typing import Any, Self
+from typing import IO, Any, Self
 
 import pytest
+from PySide6 import QtCore
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
 from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtTest import QTest
@@ -27,13 +30,15 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from tests import faulthandler_kept
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 
 from polyglotic_desktop.dialog_widgets import Segmented
 from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next.controls import SwitchButton, WrapCheckBox
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import SwitchButton, WrapCheckBox
 from polyglotic_desktop.ui_next.settings_page import GROUPS, SettingsPage
 from tools import app_tour as kit
 from tools import macos_settings_sweep as sweep
@@ -184,6 +189,7 @@ def test_an_error_too_few_changes_or_a_part_that_broke_fails() -> None:
 def test_sweep_keeps_only_its_own_new_native_crash_report(
     tmp_path: Path, suffix: str, body: str
 ) -> None:
+    # Exercise discovery and copying across separate report and output folders.
     reports = tmp_path / "reports"
     reports.mkdir()
     out = tmp_path / "sweep"
@@ -202,7 +208,7 @@ def test_sweep_keeps_only_its_own_new_native_crash_report(
     assert (out / f"native-crash{suffix}").read_text(encoding="utf-8") == body
 
 
-# Independently identifiable controls and on-disk preferences per accordion section.
+# Independently identifiable controls and saved preferences per accordion section.
 PREFERENCES: dict[str, tuple[tuple[str, str], ...]] = {
     "languages": (
         ("settings.languages.mandarin_script", "mandarin_script"),
@@ -399,27 +405,97 @@ class _SyncJsonSettingsStore(MemorySettingsStore):
 
 
 def _sweep_store(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, initial: Mapping[str, object]
+    monkeypatch: pytest.MonkeyPatch, initial: Mapping[str, object]
 ) -> _SyncJsonSettingsStore:
     store = _SyncJsonSettingsStore(initial)
+    report = b""
 
-    class SweepOutput(Path):
-        # Keep the sweep's path lookup and JSON parser, and its real report
-        # and stack files. Only the fake store's synchronous saves stay in memory.
-        def read_text(
-            self, encoding: str | None = None, errors: str | None = None
-        ) -> str:
-            if self == tmp_path / "data" / "settings.json":
+    class SweepOutput(PurePath):
+        # Keep the sweep's paths, JSON serialization and save-time snapshots.
+        # Each checkpoint replaces the previous report, just as on disk.
+        def read_text(self, *, encoding: str) -> str:
+            if self == PurePath("out/data/settings.json"):
                 return store.snapshot
-            return super().read_text(encoding, errors)
+            assert self == PurePath("out/sweep.json")
+            return report.decode(encoding)
 
-    monkeypatch.setattr(kit, "OUT", SweepOutput(tmp_path))
+        def write_text(self, data: str, *, encoding: str) -> int:
+            nonlocal report
+            assert self == PurePath("out/sweep.json")
+            assert encoding == "utf-8"
+            report = data.encode(encoding)
+            return len(data)
+
+        def open(self, mode: str, *, encoding: str) -> IO[str]:
+            # The hang watchdog needs a live descriptor. The session already
+            # keeps one open and replays its trace on CI failures.
+            assert self == PurePath("out/stacks.txt")
+            assert mode == "w" and encoding == "utf-8"
+            assert faulthandler_kept.TRACE is not None
+            return faulthandler_kept.TRACE
+
+    monkeypatch.setattr(kit, "OUT", SweepOutput("out"))
     return store
+
+
+def test_change_leaves_a_readable_report_before_the_sweep_finishes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The evidence collector needs a real file even if the learner exits early.
+    monkeypatch.setattr(kit, "OUT", tmp_path)
+    monkeypatch.setattr(kit, "STATE", {})
+    monkeypatch.setattr(sweep, "SWEEP", {"changes": [], "notes": []})
+    recorded = sweep.Change("Settings > app", "language to 日本語").done()
+    report = json.loads((tmp_path / "sweep.json").read_text(encoding="utf-8"))
+    assert report["changes"] == [recorded]
+
+
+@contextmanager
+def _capture_offscreen_warnings(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Keep repeated Qt backend warnings in pytest's report without writing
+    each popup's messages to its file-backed stderr capture."""
+    if (
+        QApplication.platformName() != "offscreen"
+        or request.config.getoption("capture") != "fd"
+    ):
+        yield
+        return
+
+    messages: list[str] = []
+
+    def capture(
+        kind: QtCore.QtMsgType, context: QtCore.QMessageLogContext, text: str
+    ) -> None:
+        if previous is not None:
+            previous(kind, context, text)
+            return
+        # PySide warns about the deprecated QtSystemMsg alias when formatting
+        # a critical message, which loses the diagnostic under -W error.
+        if kind == QtCore.QtMsgType.QtCriticalMsg:
+            print(
+                f"{context.category} {kind.name}: {text}", file=sys.stderr, flush=True
+            )
+            return
+        line = QtCore.qFormatLogMessage(kind, context, text)
+        if kind == QtCore.QtMsgType.QtWarningMsg and text in (
+            "This plugin does not support raise()",
+            "This plugin does not support grabbing the keyboard",
+        ):
+            messages.append(line + "\n")
+        else:
+            print(line, file=sys.stderr, flush=True)
+
+    previous = QtCore.qInstallMessageHandler(capture)
+    try:
+        yield
+    finally:
+        QtCore.qInstallMessageHandler(previous)
+        request.node.add_report_section("call", "stderr", "".join(messages))
 
 
 def _run_offscreen_settings_sweep(
     qapp: QApplication,
-    tmp_path: Path,
+    request: pytest.FixtureRequest,
     monkeypatch: pytest.MonkeyPatch,
     *,
     prepare_page: Callable[[SettingsPage], None] | None = None,
@@ -427,13 +503,17 @@ def _run_offscreen_settings_sweep(
     """Drive `sweep.sweep()` against a real offscreen `SettingsPage` and
     `MainWindow` wired through `DesktopApp` + `new_interface`."""
     before_windows = {id(widget) for widget in qapp.topLevelWidgets()}
+    if qapp.platformName() == "offscreen":
+        # These sweeps check control and saved values. The checkbox rendering
+        # tests exercise the stylesheet's file-backed SVG tick.
+        monkeypatch.setattr(style, "tick", lambda _colour: "")
     store = _sweep_store(
-        tmp_path,
         monkeypatch,
         AppSettings(learning="zh", history_enabled=False).to_stored(),
     )
     desktop = DesktopApp(store, None, FakeAppList())
     built = new_interface(desktop, store, None, per_app=True)
+    checkpoint = ""
     try:
         window = built.hub.window
         window.resize(1100, 740)
@@ -457,10 +537,25 @@ def _run_offscreen_settings_sweep(
         monkeypatch.setattr(sweep, "lookup_and_say", _empty_step)
         monkeypatch.setattr(sweep, "words_and_transcript", _empty_step)
 
-        _drive_steps(qapp, sweep.sweep())
-        report = json.loads((tmp_path / "sweep.json").read_text(encoding="utf-8"))
+        try:
+            with _capture_offscreen_warnings(request):
+                _drive_steps(qapp, sweep.sweep())
+        finally:
+            # Retain the last checkpoint even if the driver itself failed.
+            checkpoint = (kit.OUT / "sweep.json").read_text(encoding="utf-8")
+            request.node.add_report_section("call", "sweep.json", checkpoint)
+        report = json.loads(checkpoint)
         checks = sweep.verdict(report, kit.RESULTS["checks"])
         return report, checks
+    except KeyboardInterrupt:
+        # Pytest skips the call report on Ctrl-C. Keep the last complete
+        # checkpoint in the same session trace as the hang watchdog.
+        trace = faulthandler_kept.TRACE
+        if checkpoint and trace is not None:
+            print(
+                f"Interrupted settings sweep.json\n{checkpoint}", file=trace, flush=True
+            )
+        raise
     finally:
         faulthandler.cancel_dump_traceback_later()
         logging.getLogger().removeHandler(sweep.HEARD)
@@ -474,12 +569,39 @@ def _run_offscreen_settings_sweep(
         qapp.processEvents()
 
 
+def test_interrupted_sweep_flushes_the_last_checkpoint_to_the_session_trace(
+    qapp: QApplication, request: pytest.FixtureRequest
+) -> None:
+    def interrupted_sweep() -> kit.Step:
+        sweep.Change("Settings > languages", "日本語").done()
+        sweep.Change("Settings > languages", "日本語: back").done()
+        sweep.SWEEP["changes"].clear()  # Only the serialized checkpoint survives.
+        raise KeyboardInterrupt
+
+    buffer = io.BytesIO()
+    with (
+        io.TextIOWrapper(buffer, encoding="utf-8") as trace,
+        pytest.MonkeyPatch.context() as patch,
+    ):
+        patch.setattr(faulthandler_kept, "TRACE", trace)
+        patch.setattr(sweep, "sweep", interrupted_sweep)
+        with pytest.raises(KeyboardInterrupt):
+            _run_offscreen_settings_sweep(qapp, request, patch)
+        # Read below the text buffer to check the diagnostic was flushed.
+        header, _, data = buffer.getvalue().decode().partition("\n")
+        assert "sweep.json" in header
+        assert [row["what"] for row in json.loads(data)["changes"]] == [
+            "日本語",
+            "日本語: back",
+        ]
+
+
 def test_settings_groups_visits_all_seven_groups_offscreen(
     qapp: QApplication,
-    tmp_path: Path,
+    request: pytest.FixtureRequest,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    report, checks = _run_offscreen_settings_sweep(qapp, tmp_path, monkeypatch)
+    report, checks = _run_offscreen_settings_sweep(qapp, request, monkeypatch)
     _assert_settings_round_trips(report)
     outcomes = judged(checks)
     assert outcomes["every_part_ran"] == "pass"
@@ -489,7 +611,7 @@ def test_settings_groups_visits_all_seven_groups_offscreen(
 
 def test_settings_sweep_does_not_collapse_already_expanded_nested_sections(
     qapp: QApplication,
-    tmp_path: Path,
+    request: pytest.FixtureRequest,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Pre-expanded nested sub-sections (readings, link_limits, word_links_style)
@@ -500,7 +622,7 @@ def test_settings_sweep_does_not_collapse_already_expanded_nested_sections(
         page.word_links.expand_sub("link_limits")
 
     report, checks = _run_offscreen_settings_sweep(
-        qapp, tmp_path, monkeypatch, prepare_page=pre_expand
+        qapp, request, monkeypatch, prepare_page=pre_expand
     )
     _assert_settings_round_trips(report)
     outcomes = judged(checks)
@@ -511,12 +633,12 @@ def test_settings_sweep_does_not_collapse_already_expanded_nested_sections(
 
 def test_settings_groups_blocks_missing_group_offscreen(
     qapp: QApplication,
-    tmp_path: Path,
+    request: pytest.FixtureRequest,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     report, checks = _run_offscreen_settings_sweep(
         qapp,
-        tmp_path,
+        request,
         monkeypatch,
         prepare_page=lambda page: page.rows["keyboard_shortcuts"].setEnabled(False),
     )
@@ -538,7 +660,6 @@ class _FakeAdapters:
     hold_key: str = "safe_hold_key"
     hotkeys: str = "safe_hotkeys"
     mic_capture: str = "safe_mic"
-    speaker_capture: str = "safe_speaker_capture"
     system_capture: str = "safe_system"
     mic_permission: str | None = "safe_mic_permission"
 
@@ -568,11 +689,8 @@ def test_sweep_evidence_forces_cocoa_env_over_offscreen(
             return 0
 
     monkeypatch.setattr(evidence.subprocess, "Popen", _FakePopen)
-    out = tmp_path / "out"
-    dictionaries = tmp_path / "dictionaries"
-    dictionaries.mkdir()
-
-    code = evidence.main([str(out), "--dictionaries", str(dictionaries)])
+    # Run the collector with its real scratch and output directories.
+    code = evidence.main([str(tmp_path), "--dictionaries", str(tmp_path)])
 
     assert code == 0
     assert captured["command"][:3] == [
@@ -591,10 +709,10 @@ def test_sweep_evidence_forces_cocoa_env_over_offscreen(
 
 
 def test_diagnostic_reports_dir_prefers_keychain_home_over_synthetic_home(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    synthetic_home = tmp_path / "synthetic-home"
-    real_home = tmp_path / "real-home"
+    synthetic_home = test_profile / "synthetic-home"
+    real_home = test_profile / "real-home"
     monkeypatch.setenv("HOME", str(synthetic_home))
     monkeypatch.setenv("USERPROFILE", str(synthetic_home))
     monkeypatch.setenv("POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME", str(real_home))
@@ -614,11 +732,11 @@ def test_diagnostic_reports_dir_prefers_keychain_home_over_synthetic_home(
 
 @pytest.mark.parametrize("keychain_home", [None, "", "   "])
 def test_diagnostic_reports_dir_falls_back_to_path_home_when_unset_or_blank(
-    tmp_path: Path,
+    test_profile: Path,
     monkeypatch: pytest.MonkeyPatch,
     keychain_home: str | None,
 ) -> None:
-    synthetic_home = tmp_path / "synthetic-home"
+    synthetic_home = test_profile / "synthetic-home"
     monkeypatch.setenv("HOME", str(synthetic_home))
     monkeypatch.setenv("USERPROFILE", str(synthetic_home))
     if keychain_home is None:
@@ -642,6 +760,7 @@ def test_sweep_evidence_main_collects_crash_report_from_keychain_home(
 ) -> None:
     synthetic_home = tmp_path / "synthetic-home"
     real_home = tmp_path / "real-home"
+    # The collector must find and copy only the new crash in the real home.
     real_reports = real_home / "Library/Logs/DiagnosticReports"
     real_reports.mkdir(parents=True)
     (synthetic_home / "Library/Logs/DiagnosticReports").mkdir(parents=True)
@@ -672,10 +791,7 @@ def test_sweep_evidence_main_collects_crash_report_from_keychain_home(
 
     monkeypatch.setattr(evidence.subprocess, "Popen", _CrashingPopen)
     out = tmp_path / "out"
-    dictionaries = tmp_path / "dictionaries"
-    dictionaries.mkdir()
-
-    code = evidence.main([str(out), "--dictionaries", str(dictionaries)])
+    code = evidence.main([str(out), "--dictionaries", str(tmp_path)])
 
     assert code == 139
     assert (out / "native-crash.ips").read_text(encoding="utf-8") == crash_body
@@ -735,22 +851,20 @@ def test_darwin_offscreen_skips_native_cocoa_adapters_and_cocoa_keeps_them(
 
 
 def test_darwin_offscreen_skips_activate_in_sweep_and_cocoa_invokes_it(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(sweep.sys, "platform", "darwin")
 
     def _run_sweep_for_platform(platform: str) -> int:
         monkeypatch.setenv("QT_QPA_PLATFORM", platform)
         monkeypatch.setattr(sweep.QApplication, "platformName", lambda: platform)
-        out = tmp_path / platform
-        out.mkdir(parents=True, exist_ok=True)
+        _sweep_store(monkeypatch, {})
         captions = _StubCaptionWindow()
         fake_window = SimpleNamespace(
             go_to=lambda _page: None,
             findChild=lambda *_args: None,
         )
         activate_calls: list[str] = []
-        monkeypatch.setattr(kit, "OUT", out)
         monkeypatch.setattr(kit, "RESULTS", {"checks": [], "facts": {}, "pictures": []})
         monkeypatch.setattr(kit, "STATE", {})
         monkeypatch.setattr(kit, "hub", lambda: SimpleNamespace(window=fake_window))
@@ -902,12 +1016,10 @@ def test_moves_toggles_wide_checkbox_and_switch_via_mouse_click_without_space_ke
 
 def test_settings_control_toggles_and_restores_checkable_buttons_without_space_key(
     qapp: QApplication,
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     before_windows = {id(widget) for widget in qapp.topLevelWidgets()}
     store = _sweep_store(
-        tmp_path,
         monkeypatch,
         AppSettings(learning="zh", history_enabled=False).to_stored(),
     )
@@ -994,11 +1106,10 @@ def test_settings_control_toggles_and_restores_checkable_buttons_without_space_k
 
 def test_popover_rows_visits_segmented_alternatives_and_restores_original(
     qapp: QApplication,
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     state: dict[str, object] = {"caption_panel": "dark", "extra_toggle": False}
-    store = _sweep_store(tmp_path, monkeypatch, state)
+    store = _sweep_store(monkeypatch, state)
 
     class _Popover(QWidget):
         def __init__(self) -> None:

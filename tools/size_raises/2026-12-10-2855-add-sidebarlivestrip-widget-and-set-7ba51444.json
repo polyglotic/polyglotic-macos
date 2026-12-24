@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-10",
-  "file": "src/polyglotic_desktop/ui_next/main_window.py",
-  "new_ceiling": 849,
-  "reason": "add SidebarLiveStrip widget and set_live_session API"
-}

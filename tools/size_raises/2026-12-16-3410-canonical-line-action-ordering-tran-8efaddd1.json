@@ -1,8 +1,0 @@
-{
-  "by": 542,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 174773,
-  "prior_ceiling": 174231,
-  "reason": "canonical line-action ordering, transcript word-hover linkage highlighting, stale-session clearing, and Light SettingsPopover segmented-control contrast (+ADJUST after main merge)"
-}

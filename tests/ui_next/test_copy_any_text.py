@@ -23,10 +23,10 @@ from tests.ui_next.test_account_settings_help import facts_with, settings_page
 from tests.ui_next.test_home import home
 
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
-from polyglotic_desktop.ui_next import controls, copying
 from polyglotic_desktop.ui_next.account_page import AccountPage
 from polyglotic_desktop.ui_next.help_page import HelpPage
 from polyglotic_desktop.ui_next.home import AddRow
+from polyglotic_desktop.ui_next.kit import controls, copying
 from polyglotic_desktop.ui_next.learning_page import LearningPage
 from polyglotic_desktop.ui_next.settings_groups import SettingsGroupButton
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER
@@ -290,7 +290,7 @@ def test_a_link_in_a_label_is_in_the_themes_text_colour(qapp: QApplication) -> N
     Settings > Look ("Learning"), the Lab and Learning's load card couldn't be read.
     Judged from the label's own picture: a palette's link colour isn't drawn under a
     stylesheet."""
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
 
     def blue(found: QLabel) -> int:
         image = found.grab().toImage()

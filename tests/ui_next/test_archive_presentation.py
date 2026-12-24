@@ -1,9 +1,7 @@
 """Kept Transcript renders saved links without losing its opening budget."""
 
 import json
-import os
 import subprocess
-import sys
 from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -18,37 +16,44 @@ from PySide6.QtGui import QFontMetricsF
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
+from tests.ui_next.history_seed import history_archive
+from tests.ui_next.test_history_multi_delete_undo import memory_clips
 from tests.ui_next.test_words import settle
 from tests.ui_next.test_words_sentence_card_rows import app, local_data, save_from
 from tests.ui_next.test_words_sentences import rows
-from tools.settings_corpus.reopen import RELEASE_WRITERS, load_release_src
+from tools.settings_corpus.reopen import (
+    RELEASE_WRITERS,
+    release_command,
+    release_import_path,
+)
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.display import RowKind, WordLinks
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.platform.clip_store import flac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
-from polyglotic_desktop.ui_next import style, transcript_canvas, transcript_window
+from polyglotic_desktop.ui_next import transcript_window
 from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_LINE_ROLE,
     PLAYING_WORD_ROLE,
     ArchivePresentation,
 )
 from polyglotic_desktop.ui_next.history_page import HistoryPage, _HistoryLearner
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
+from polyglotic_desktop.ui_next.surfaces import canvas_paint
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
 OLD_WRITER_REF = RELEASE_WRITERS["0.1.17"].commit  # the last writer before 0.2.0
 
-__all__ = ["app", "local_data"]  # app entry fixtures
+__all__ = ["app", "local_data", "memory_clips"]  # Re-exported pytest fixtures.
 
 LOOK = CaptionLook(word_links=WordLinks.ARROWS)
 LINKS = '[{"original":[0,4],"translation":[0,5],"key":true,"confidence":0.9}]'
@@ -85,7 +90,7 @@ def test_kept_row_reuses_verified_links_and_does_not_guess_language(qapp):
 
 def test_history_opens_readings_for_the_known_spoken_language_only(qapp):
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    archive = history_archive()
     header = SessionHeader(
         "readings",
         start.isoformat(),
@@ -160,7 +165,7 @@ def test_replay_lights_fast_words_and_their_translated_spans(
     monkeypatch.setattr(style, "_text_scale", 1.0)
     monkeypatch.setattr(style, "_app_text_size", style.APP_TEXT_SIZES[text_size])
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention())
+    archive = history_archive(rules=Retention())
     header = SessionHeader(
         "timed",
         start.isoformat(),
@@ -246,7 +251,7 @@ def test_replay_lights_fast_words_and_their_translated_spans(
         painted[:] = marked
         return rects(laid, marked)
 
-    monkeypatch.setattr(transcript_canvas, "word_rects", observe_paint)
+    monkeypatch.setattr(canvas_paint, "word_rects", observe_paint)
     page = HistoryPage(archive, caption_look=lambda: LOOK)
     page.playback_for = lambda _: footer
     try:
@@ -343,7 +348,7 @@ def test_4000_linked_rows_open_within_the_session_budget(
     qapp: QApplication, at_line: int | None
 ):
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    archive = history_archive()
     header = SessionHeader(
         "linked",
         start.isoformat(),
@@ -504,14 +509,14 @@ def _assert_visible_review_line(session, number, original):
 
 
 def test_history_opens_two_kept_transcripts_and_returns_to_the_same_row(
-    request, local_data, tmp_path, release_source_root: Path
+    request, local_data, tmp_path, release_source_root: Path, clip_store
 ):
     from tests.ui_next.test_history_live_and_recovery import _finished
 
     from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
 
     # A missing writer must fail this migration check even outside CI.
-    writer = load_release_src(OLD_WRITER_REF, release_source_root / OLD_WRITER_REF)
+    writer = release_import_path(OLD_WRITER_REF, release_source_root / OLD_WRITER_REF)
     script = """
 import sys
 from datetime import datetime
@@ -529,9 +534,8 @@ archive.add_lines(header, [SessionLine("older", 7, stamp, "旧课", "Older lesso
 archive.close()
 """
     result = subprocess.run(
-        [sys.executable, "-B", "-c", script, str(local_data)],
+        release_command(writer, script, str(local_data)),
         cwd=tmp_path,
-        env=dict(os.environ, PYTHONPATH=str(writer), PYTHONDONTWRITEBYTECODE="1"),
         capture_output=True,
         text=True,
         timeout=45,
@@ -547,18 +551,17 @@ archive.close()
             archive, f"filler-{number}", f"Filler {number}", "练习", (1,)
         )
 
-    store = ClipStore(tmp_path / "audio-clips.sqlite")
-    cue = _put_review_audio(store, "source", ClipMode.SESSION, "recorded", 700)
+    cue = _put_review_audio(clip_store, "source", ClipMode.SESSION, "recorded", 700)
     output = _AudioOutput()
     window = built.hub.window
-    history = window.pages["history"]
+    history = built.history_page
 
     def playback(session_id):
-        audio = store.session_audio(session_id)
+        audio = clip_store.session_audio(session_id)
         return SessionPlayback(audio, output, lambda *_: None) if audio else None
 
     history.playback_for = playback
-    QTest.mouseClick(window.nav_buttons["history"], Qt.MouseButton.LeftButton)
+    window.go_to("history")
     settle()
     # Finish on the real writer without pumping Qt. Show the committed state
     # first, then deliver the queued saves while scrolling to the older row.
@@ -613,7 +616,7 @@ archive.close()
         assert window.focusWidget() is history.list
 
 
-def test_saved_sentence_returns_to_the_exact_line_in_the_1017_review(app, tmp_path):
+def test_saved_sentence_returns_to_the_exact_line_in_the_1017_review(app, clip_store):
     built, learning = app
     archive = built.history_archive
     original = "同一句"
@@ -621,21 +624,21 @@ def test_saved_sentence_returns_to_the_exact_line_in_the_1017_review(app, tmp_pa
     save_from(learning, original, "duplicates", 4)
     later = save_from(learning, original, "duplicates", 19)
 
-    store = ClipStore(tmp_path / "audio-clips.sqlite")
-    _put_review_audio(store, "source", ClipMode.SESSION, "duplicates", 300)
-    cue = _put_review_audio(store, later.id, ClipMode.SENTENCE, "duplicates", -900)
+    _put_review_audio(clip_store, "source", ClipMode.SESSION, "duplicates", 300)
+    cue = _put_review_audio(clip_store, later.id, ClipMode.SENTENCE, "duplicates", -900)
     output = _AudioOutput()
     speaker = LineSpeaker(output, lambda _: None)
 
     def play_saved(key, text, language, ended):
-        output.play_clip(lambda: store.playback(key), lambda *_: None, ended)
+        output.play_clip(lambda: clip_store.playback(key), lambda *_: None, ended)
         return True
 
     speaker.clip_first = play_saved
     window = built.hub.window
     words = built.hub.words
-    words.use_clips(store.has, speaker)
+    words.use_clips(clip_store.has, speaker)
     QTest.mouseClick(window.nav_buttons["words"], Qt.MouseButton.LeftButton)
+    words.select_tab(0)
     settle()
     row = next(row for row in rows(words) if row.sentence_id == later.id)
     words.ensureWidgetVisible(row)
@@ -648,7 +651,7 @@ def test_saved_sentence_returns_to_the_exact_line_in_the_1017_review(app, tmp_pa
         pos=row.menu.actionGeometry(row.show_in_transcript).center(),
     )
     settle()
-    history = window.pages["history"]
+    history = built.history_page
     session = history.session
     assert session is not None
     assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 19
@@ -675,12 +678,12 @@ def test_saved_sentence_returns_to_the_exact_line_in_the_1017_review(app, tmp_pa
     settle()
     assert history.session is None and window.current == "words"
     assert window.focusWidget() is row.more
-    store.discard_session("duplicates")
-    assert store.session_audio("duplicates") is None
+    clip_store.discard_session("duplicates")
+    assert clip_store.session_audio("duplicates") is None
     QTest.mouseClick(row.play, Qt.MouseButton.LeftButton)
     assert output.blocks == [cue]
 
-    QTest.mouseClick(window.nav_buttons["history"], Qt.MouseButton.LeftButton)
+    window.go_to("history")
     history.refresh()
     session, _, _ = _open_history_row(history, "duplicates")
     assert original in session.transcript.item(0).text()
@@ -722,16 +725,16 @@ def test_history_keyboard_activation_opens_only_the_selected_session(
     built, _ = app
     ids = _record_history_choices(built)
     window = built.hub.window
-    nav = window.nav_buttons["history"]
+    nav = window.nav_buttons["words"]
     assert window.isVisible() and nav.isVisible()
     left = Qt.MouseButton.LeftButton
     keypad = Qt.KeyboardModifier.KeypadModifier
-    QTest.mouseClick(nav, left)
+    window.go_to("history")
     settle()
-    history = window.pages["history"]
+    history = built.history_page
     listing = history.list
     viewport = listing.viewport()
-    assert window.current == "history" and nav.isChecked() and listing.isVisible()
+    assert window.current == "words" and nav.isChecked() and listing.isVisible()
     role = Qt.ItemDataRole.UserRole
     rows = [listing.item(i).data(role) for i in range(listing.count())]
     assert sorted(sid for sid in rows if sid) == sorted(ids.values())
@@ -814,7 +817,7 @@ def test_history_keyboard_activation_opens_only_the_selected_session(
     }
     assert delivered == [expected[gesture]]
     assert prior == [(0, 0, False)]
-    assert window.current == "history" and nav.isChecked()
+    assert window.current == "words" and nav.isChecked()
     if session_id is None:
         assert not selected and not item.isSelected()
         assert activated.count() == wanted.count() == 0
@@ -846,7 +849,7 @@ def test_history_keyboard_activation_opens_only_the_selected_session(
     QTest.mouseClick(session.back, left)
     settle()
     assert history.session is None and not visible_sessions() and listing.isVisible()
-    assert window.current == "history" and nav.isChecked()
+    assert window.current == "words" and nav.isChecked()
     assert listing.currentItem() is item is _history_item(listing, session_id)
     assert item.isSelected()
     assert viewport.rect().contains(listing.visualItemRect(item).center())

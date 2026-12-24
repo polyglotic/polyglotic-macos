@@ -10,7 +10,8 @@ snapshot at start, the daily counts for sharing) waits for the writes
 queued before it, so it sees them. The store it wraps is opened, used and
 closed on that thread only.
 
-A write that fails is logged - its type and place, never what it held -
+Status batches post their outcome to the owner. Other writes that fail
+are logged - their type and place, never what they held -
 and the next one goes on, as the app went on after a failed write before.
 When the app ends, what's queued is still written: Python's thread pool
 runs a worker's queue to its end before the interpreter stops (its own
@@ -31,7 +32,9 @@ import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from functools import partial
 from pathlib import Path
+from threading import Lock
 from typing import Protocol, TypeVar
 
 from polyglotic_desktop.adapters.sqlite_learning import is_damage
@@ -39,6 +42,8 @@ from polyglotic_desktop.ports.learning import (
     LearningSnapshot,
     LearningStore,
     SetAsideLearningData,
+    StatusBatch,
+    StatusBatchResult,
     StoredAnkiExport,
     StoredCoverage,
     StoredCurriculumWord,
@@ -61,6 +66,10 @@ T = TypeVar("T")
 
 class ClosableLearningStore(LearningStore, Protocol):
     def close(self) -> None: ...
+
+    def write_status_batch(
+        self, edits: StatusBatch, on_damaged: Callable[[], None]
+    ) -> StatusBatchResult: ...
 
     def set_aside_now(self) -> SetAsideLearningData | None: ...
 
@@ -96,9 +105,17 @@ class BackgroundLearningStore:
         languages, each store says so for itself."""
         self.out = False
         """Found damaged: nothing more is written this session."""
+        self._uncertain = False
+        self._admission = Lock()
+        self._closing = False
+        self._store_closed = False
 
     def close(self) -> None:
         """Waits for every queued write, then closes the store."""
+        with self._admission:
+            if self._closing:
+                return
+            self._closing = True
         try:
             self._worker.submit(self._store.close)
         except RuntimeError:  # closed already, or the interpreter is ending
@@ -146,7 +163,7 @@ class BackgroundLearningStore:
         """`read` on the store's thread, or `nothing` once it's out."""
 
         def guarded() -> T:
-            if self.out:
+            if self.out or self._uncertain:
                 return nothing
             try:
                 return read()
@@ -168,6 +185,36 @@ class BackgroundLearningStore:
 
     def save_status(self, status: StoredStatus) -> None:
         self._write(self._store.save_status, status)
+
+    @property
+    def status_writer_open(self) -> bool:
+        """True unless closing, damaged, uncertain, or the underlying store closed."""
+        return not (self._closing or self.out or self._uncertain or self._store_closed)
+
+    def submit_status_batch(
+        self,
+        edits: StatusBatch,
+        post: Callable[[Callable[[], None]], None],
+        done: Callable[[StatusBatchResult], None],
+    ) -> None:
+        def run() -> None:
+            result = StatusBatchResult.UNCERTAIN
+            try:
+                if self.out or self._uncertain:
+                    result = StatusBatchResult.REJECTED
+                else:
+                    result = self._store.write_status_batch(edits, self._found_damaged)
+                    if result is StatusBatchResult.REJECTED and not getattr(
+                        self._store, "status_writer_open", True
+                    ):
+                        self._store_closed = True
+            finally:
+                if result is StatusBatchResult.UNCERTAIN:
+                    self._uncertain = True
+                post(partial(done, result))
+
+        if not self._enqueue(run):
+            post(partial(done, StatusBatchResult.REJECTED))
 
     def save_word(self, word: StoredSavedWord) -> None:
         self._write(self._store.save_word, word)
@@ -276,6 +323,8 @@ class BackgroundLearningStore:
         """The store emptied (`delete_learning_data`): True, or found damaged
         - set aside, to be deleted with the others; False when it failed
         otherwise (busy, out of room), its data still in it."""
+        if self._uncertain:
+            return False
         if self.out:
             return True  # set aside already: its copy is deleted with the others
         try:
@@ -297,15 +346,23 @@ class BackgroundLearningStore:
         self._submit(self._logged, save, *values)
 
     def _submit(self, work: Callable[..., None], *values: object) -> None:
-        try:
-            self._worker.submit(work, *values)
-        except RuntimeError:  # after `close`, or as the interpreter ends
+        if not self._enqueue(work, *values):
             # as the outbox does: an uncaught error here, at quit, was a
             # "crash" the next start offered to report
             log.warning("a learning save came after the store closed: not written")
 
+    def _enqueue(self, work: Callable[..., None], *values: object) -> bool:
+        with self._admission:
+            if self._closing:
+                return False
+            try:
+                self._worker.submit(work, *values)
+            except RuntimeError:  # the interpreter is ending
+                return False
+            return True
+
     def _logged(self, save: Callable[..., None], *values: object) -> None:
-        if self.out:
+        if self.out or self._uncertain:
             return
         try:
             save(*values)

@@ -15,12 +15,12 @@ from polyglotic_desktop.main import (
     apps_one_by_one,
     fell_back_text,
 )
+from polyglotic_desktop.os_words import on_linux, pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ports.capture import AppCaptureSupport, TrialOutcome
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui.theme import SOURCE_COLORS
 from polyglotic_desktop.ui_next import home as home_module
 from polyglotic_desktop.ui_next.home import PickerCard
-from polyglotic_desktop.ui_next.os_words import on_linux, pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui_next.views.home import (
     AppRow,
     AppStatus,

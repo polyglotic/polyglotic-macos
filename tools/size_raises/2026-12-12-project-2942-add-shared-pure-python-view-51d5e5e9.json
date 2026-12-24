@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-12",
-  "dimension": "files",
-  "new_ceiling": 462,
-  "prior_ceiling": 460,
-  "reason": "add shared pure-Python views/sentence_links.py and word_links_control.py modules for transcript word-links toggles and arrow overlays."
-}

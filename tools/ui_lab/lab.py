@@ -56,11 +56,11 @@ from polyglotic_desktop.core.shared import tunables
 from polyglotic_desktop.perf import budgets, spans
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ui import interface_language, theme
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_layout import LATIN_FAMILIES
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
-from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.home import PlayingWave
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.render.caption_layout import LATIN_FAMILIES
 from tools import busy_pc
 from tools.ui_lab import checks, design, goldens, reference
 from tools.ui_lab.checks import Finding
@@ -254,11 +254,17 @@ class Lab:
     """What a state works with: the application, and its result so far."""
 
     def __init__(
-        self, app: QApplication, out: Path, machine: Machine | None = None
+        self,
+        app: QApplication,
+        out: Path,
+        machine: Machine | None = None,
+        *,
+        save_passing_images: bool = True,
     ) -> None:
         self.app = app
         self.out = out
         self.machine = machine
+        self.save_passing_images = save_passing_images
         self.result = Result("", False)
         self.closing: list[Callable[[], object]] = []  # run once photographed
 
@@ -488,6 +494,7 @@ def run(
     shown: Callable[[str, QWidget], None] | None = None,
     timed: bool = True,
     machine: Machine | None = None,
+    save_passing_images: bool = True,
 ) -> list[Result]:
     """Every state: its PNG and JSON in `out`, then `summary.json`. With
     `golden_store`, each new part's picture is compared with its golden.
@@ -515,7 +522,15 @@ def run(
         return_value=sample_time,
     ):
         return _run_states(
-            app, states, out, failed, golden_store, shown, timed, machine
+            app,
+            states,
+            out,
+            failed,
+            golden_store,
+            shown,
+            timed,
+            machine,
+            save_passing_images,
         )
 
 
@@ -528,6 +543,7 @@ def _run_states(
     shown: Callable[[str, QWidget], None] | None,
     timed: bool,
     machine: Machine | None,
+    save_passing_images: bool = True,
 ) -> list[Result]:
     """`run`'s states, one by one (`run` says what each gets)."""
     results = []
@@ -539,7 +555,9 @@ def _run_states(
             print(
                 f"{state.name}: before try 1, {busy_pc.describe(busy[-1])}", flush=True
             )
-        lab, widget = _run_state(app, state, out, timed, machine)
+        lab, widget = _run_state(
+            app, state, out, timed, machine, save_passing_images=save_passing_images
+        )
         first, tries = lab.result.actions, 1
         while judged and lab.result.over_budget() and tries < busy_pc.MOST_TRIES:
             if tries >= 2 and not busy_pc.saturated(
@@ -552,7 +570,14 @@ def _run_states(
                 f"{state.name}: before try {tries + 1}, {busy_pc.describe(busy[-1])}",
                 flush=True,
             )
-            lab, widget = _run_state(app, state, out, timed, machine)
+            lab, widget = _run_state(
+                app,
+                state,
+                out,
+                timed,
+                machine,
+                save_passing_images=save_passing_images,
+            )
             tries += 1
         if judged:
             lab.result.busy = busy
@@ -568,7 +593,8 @@ def _run_states(
             wave.update()
         with links_at_rest():
             photo = photograph(widget, state.scene)
-            photo.save(str(out / f"{state.name}.png"))
+            if save_passing_images:
+                photo.save(str(out / f"{state.name}.png"))
             lab.result.photo = photo
             before = diff = None
             if state.visual_checks and golden_store is not None and state.gated:
@@ -593,9 +619,10 @@ def _run_states(
             if shown is not None:
                 shown(state.name, widget)
         _close(app, lab, widget)
-        (out / f"{state.name}.json").write_text(
-            json.dumps(lab.result.to_json(), indent=1), encoding="utf-8"
-        )
+        if save_passing_images:
+            (out / f"{state.name}.json").write_text(
+                json.dumps(lab.result.to_json(), indent=1), encoding="utf-8"
+            )
         if state.gated and lab.result.failed():
             failed.mkdir(exist_ok=True)
             photo.save(str(failed / f"{state.name}.png"))
@@ -631,10 +658,12 @@ def _run_state(
     out: Path,
     timed: bool,
     machine: Machine | None,
+    *,
+    save_passing_images: bool = True,
 ) -> tuple[Lab, QWidget]:
     """`state` set up and its actions timed: its lab and the widget to
     photograph."""
-    lab = Lab(app, out, machine=machine)
+    lab = Lab(app, out, machine=machine, save_passing_images=save_passing_images)
     lab.result = Result(state.name, state.gated)
     if state.gated and timed:  # the PC's speed now, for comparing with main's (0169)
         lab.result.reference_ms = reference.time_step(app)

@@ -1,8 +1,0 @@
-{
-  "by": 149,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 142849,
-  "prior_ceiling": 142700,
-  "reason": "fix findings H1-H3 and M1-M3 in keychain access"
-}

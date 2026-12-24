@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-11",
-  "dimension": "files",
-  "new_ceiling": 460,
-  "prior_ceiling": 459,
-  "reason": "add pure-Python ui_next/views/karaoke.py helper for speaker-tinted WCAG-AA highlight colour and saved-sentence timing projection."
-}

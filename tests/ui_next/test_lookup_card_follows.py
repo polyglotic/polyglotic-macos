@@ -81,10 +81,10 @@ def test_a_korean_word_says_here_once_its_caption_finishes(
     _arrive(windows, qapp, live("ko-1111", EAT, language=KO))
     _hovered(shown, shared, "토리밥")
     assert shared.model.card().shows is Shows.NO_DICTIONARY
-    assert _here(shared._painted) == []
+    assert _here(shared.card_layout.painted) == []
     _arrive(windows, qapp, finished("ko-1111", EAT, language=KO))
     assert shared.isVisible() and shared.model.word == "토리밥"
-    assert _here(shared._painted) == ["Here: toribap"]
+    assert _here(shared.card_layout.painted) == ["Here: toribap"]
     assert shared.request is not None
     assert shared.request.context.counterpart == "toribap"
 
@@ -101,7 +101,7 @@ def test_a_card_about_to_show_takes_its_line_as_it_is_then(
     assert not shared.isVisible()
     _arrive(windows, qapp, finished("ko-1111", EAT, language=KO))
     shared._hover.timeout.emit()
-    assert _here(shared._painted) == ["Here: toribap"]
+    assert _here(shared.card_layout.painted) == ["Here: toribap"]
 
 
 def test_a_late_line_for_a_word_no_longer_shown_changes_nothing(
@@ -118,10 +118,10 @@ def test_a_late_line_for_a_word_no_longer_shown_changes_nothing(
     mouse(shown, "move", other, held=False)
     shared._follow.timeout.emit()
     assert shared.model.word == "모라콩"
-    assert _here(shared._painted) == ["Here: moracong"]
+    assert _here(shared.card_layout.painted) == ["Here: moracong"]
     _arrive(windows, qapp, finished("ko-1111", EAT, language=KO))
     assert shared.model.word == "모라콩"
-    assert _here(shared._painted) == ["Here: moracong"]
+    assert _here(shared.card_layout.painted) == ["Here: moracong"]
 
 
 def test_other_words_at_the_same_place_are_not_followed(
@@ -135,7 +135,7 @@ def test_other_words_at_the_same_place_are_not_followed(
     other = clause("토리반 먹어요", "I eat toriban", (("토리반", "toriban"),))
     _arrive(windows, qapp, finished("ko-1111", other, language=KO))
     assert shared.model.word == "토리밥"
-    assert _here(shared._painted) == []
+    assert _here(shared.card_layout.painted) == []
 
 
 def test_following_draws_once_in_place_and_looks_up_nothing_again(
@@ -162,7 +162,7 @@ def test_following_draws_once_in_place_and_looks_up_nothing_again(
     _, point = find(shown, "电脑坏")  # the new line's 电脑, not an older one's
     mouse(shown, "move", point, held=False)
     shared._hover.timeout.emit()
-    assert shared.model.word == "电脑" and _here(shared._painted) == []
+    assert shared.model.word == "电脑" and _here(shared.card_layout.painted) == []
     assert len(lookups) == 1 and len(opened) == 1
     before, above = shared.geometry(), shared.above
     renders: list[bool] = []
@@ -174,7 +174,7 @@ def test_following_draws_once_in_place_and_looks_up_nothing_again(
 
     monkeypatch.setattr(shared, "_render", drawn)
     _arrive(windows, qapp, finished("zh-1111", BROKE))
-    assert _here(shared._painted) == ["Here: computer"]
+    assert _here(shared.card_layout.painted) == ["Here: computer"]
     assert renders == [True]
     assert len(lookups) == 1 and len(opened) == 1
     assert shared.model.word == "电脑" and shared.above == above
@@ -202,17 +202,20 @@ def test_a_transcript_card_says_here_once_the_translation_comes(
     transcripts.apply(alone)
     qapp.processEvents()
     shown.repaint()
+    later = shown.clock() + SETTLED_SEC
+    shown.clock = lambda: later
+    shown.repaint()
     _, point = find_in_transcript(shown, "토리밥")
     click_list(shown, point)
     assert shared.pinned and shared.model.word == "토리밥"
-    assert _here(shared._painted) == []
+    assert _here(shared.card_layout.painted) == []
     translated = finished("ko-1111", EAT, language=KO)
     windows.apply(translated)
     transcripts.apply(translated)
     qapp.processEvents()
     shown.repaint()
     assert shared.pinned and shared.model.word == "토리밥"
-    assert _here(shared._painted) == ["Here: toribap"]
+    assert _here(shared.card_layout.painted) == ["Here: toribap"]
 
 
 def test_a_card_below_its_word_stays_below_as_it_grows() -> None:

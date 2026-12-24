@@ -11,13 +11,13 @@ from PySide6.QtWidgets import (
     QLayout,
     QPushButton,
     QSizePolicy,
-    QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.core.shared.tunables import tunable
-from polyglotic_desktop.ui_next import glyphs, style
-from polyglotic_desktop.ui_next.controls import INSET, label
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import INSET, label
+from polyglotic_desktop.ui_next.kit.form import column, fill, named
 
 GROUP_ICON_SIZE = tunable(
     "settings.group_icon_size_px",
@@ -155,11 +155,8 @@ class SettingsGroupButton(QPushButton):
         summary_name: str = "settings.group.summary",
     ) -> None:
         super().__init__()
-        self.setObjectName(f"{prefix}.{key}")
-        self.setAccessibleName(title)
+        named(self, f"{prefix}.{key}", title, kind="ghost", settingsGroup=True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setProperty("kind", "ghost")
-        self.setProperty("settingsGroup", True)
         self._glyph = glyph
         self._icon_size = GROUP_ICON_SIZE.value if icon_size is None else icon_size
         self._icon = QLabel() if glyph is not None else None
@@ -169,8 +166,7 @@ class SettingsGroupButton(QPushButton):
                 QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred
             )
             self._name.setFixedWidth(style.px(GROUP_NAME_WIDTH.value))
-        self._summary = _Summary(self.setToolTip)
-        self._summary.setObjectName(summary_name)
+        self._summary = named(_Summary(self.setToolTip), summary_name)
         self._chevron = QLabel()
         row = QHBoxLayout(self)
         row.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
@@ -178,15 +174,12 @@ class SettingsGroupButton(QPushButton):
         vpad = inset if glyph is not None else NESTED_ROW_VPAD.value
         row.setContentsMargins(inset, vpad, inset, vpad)
         row.setSpacing(GROUP_ROW_GAP.value)
-        parts: list[QWidget] = [self._name, self._summary, self._chevron]
-        if self._icon is not None:
-            parts.insert(0, self._icon)
+        parts = [p for p in (self._icon, self._name, self._summary, self._chevron) if p]
         for part in parts:
             part.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             row.addWidget(part)
         row.setStretch(parts.index(self._summary), 1)
-        self._styled = False
-        self._expanded = False
+        self._styled = self._expanded = False
 
     @property
     def expanded(self) -> bool:
@@ -208,19 +201,15 @@ class SettingsGroupButton(QPushButton):
         self._summary.refresh()
 
     def _refresh_chevron(self) -> None:
-        glyph = (
-            glyphs.Glyph.CHEVRON_DOWN if self._expanded else glyphs.Glyph.CHEVRON_RIGHT
-        )
-        ink = style.current()["TEXT_DIM"]
-        size = self._icon_size
-        self._chevron.setPixmap(glyphs.icon(glyph, ink, size).pixmap(size))
+        g = glyphs.Glyph.CHEVRON_DOWN if self._expanded else glyphs.Glyph.CHEVRON_RIGHT
+        ink, size = style.current()["TEXT_DIM"], self._icon_size
+        self._chevron.setPixmap(glyphs.icon(g, ink, size).pixmap(size))
 
     def _apply_style(self) -> None:
         self._styled = True
         if self._icon is not None and self._glyph is not None:
             self._name.setFixedWidth(style.px(GROUP_NAME_WIDTH.value))
-            ink = style.current()["TEXT_DIM"]
-            size = self._icon_size
+            ink, size = style.current()["TEXT_DIM"], self._icon_size
             self._icon.setPixmap(glyphs.icon(self._glyph, ink, size).pixmap(size))
         self._refresh_chevron()
         self._summary.refresh()
@@ -232,7 +221,7 @@ class SettingsGroupButton(QPushButton):
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
-        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
+        if event.type() == QEvent.Type.StyleChange:
             self._apply_style()
 
 
@@ -252,8 +241,8 @@ class AccordionSection(QFrame):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.key = key
-        self._on_expand = on_expand
+        self.key, self._on_expand = key, on_expand
+        kind = "sub" if nested else "group"
         self.setObjectName(
             f"settings.sub_box.{key}" if nested else f"settings.accordion.{key}"
         )
@@ -261,36 +250,31 @@ class AccordionSection(QFrame):
             key,
             title,
             glyph,
-            prefix="settings.sub" if nested else "settings.group",
-            icon_size=(NESTED_ICON_SIZE.value if nested else GROUP_ICON_SIZE.value),
-            summary_name="settings.sub.summary" if nested else "settings.group.summary",
+            prefix=f"settings.{kind}",
+            icon_size=(NESTED_ICON_SIZE if nested else GROUP_ICON_SIZE).value,
+            summary_name=f"settings.{kind}.summary",
         )
-        self.body = QWidget()
-        self.body.setObjectName(
-            f"settings.sub.{key}.body" if nested else f"settings.section.{key}"
+        self.body = named(
+            QWidget(),
+            f"settings.sub.{key}.body" if nested else f"settings.section.{key}",
         )
-        self.body_layout = QVBoxLayout(self.body)
+        self.body_layout = column(
+            self.body,
+            margins=(
+                INSET if nested else 0,
+                ACCORDION_BODY_TOP.value,
+                0,
+                (NESTED_BODY_BOTTOM if nested else ACCORDION_BODY_BOTTOM).value,
+            ),
+            spacing=(NESTED_BODY_GAP if nested else ACCORDION_BODY_GAP).value,
+        )
         if nested:
-            self.body_layout.setContentsMargins(
-                INSET, ACCORDION_BODY_TOP.value, 0, NESTED_BODY_BOTTOM.value
-            )
-            self.body_layout.setSpacing(NESTED_BODY_GAP.value)
             self.header.clicked.connect(
                 lambda: self.set_expanded(not self.is_expanded(), emit=True)
             )
-        else:
-            self.body_layout.setContentsMargins(
-                0, ACCORDION_BODY_TOP.value, 0, ACCORDION_BODY_BOTTOM.value
-            )
-            self.body_layout.setSpacing(ACCORDION_BODY_GAP.value)
         self.body.setHidden(True)
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(
-            NESTED_HEADER_GAP.value if nested else ACCORDION_HEADER_GAP.value
-        )
-        column.addWidget(self.header)
-        column.addWidget(self.body)
+        gap = (NESTED_HEADER_GAP if nested else ACCORDION_HEADER_GAP).value
+        fill(column(self, spacing=gap), self.header, self.body)
 
     def is_expanded(self) -> bool:
         return not self.body.isHidden()
@@ -318,4 +302,4 @@ class NestedCollapsible(AccordionSection):
     def __init__(
         self, key: str, title: str, *, on_expand: Callable[[], None] | None = None
     ) -> None:
-        super().__init__(key, title, None, nested=True, on_expand=on_expand)
+        super().__init__(key, title, nested=True, on_expand=on_expand)

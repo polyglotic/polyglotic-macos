@@ -9,9 +9,9 @@ from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
 import polyglotic_desktop.ui_next as package
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import GlyphButton
-from polyglotic_desktop.ui_next.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 
 
 @pytest.fixture

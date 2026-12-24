@@ -4,6 +4,7 @@ Also keeps the import-linter contracts in step with the layout: a new
 context in `core` must be added to the independence contract.
 """
 
+import ast
 import importlib
 import pkgutil
 import tomllib
@@ -98,6 +99,54 @@ def test_every_context_is_kept_independent() -> None:
 def test_shared_may_not_import_any_context() -> None:
     forbidden = set(contract("shared-imports-no-context")["forbidden_modules"])
     assert forbidden == contexts_in_core()
+
+
+def _is_type_checking_guard(test: ast.expr) -> bool:
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
+def _runtime_qt_imports(path: Path, forbidden: set[str]) -> list[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    found: list[str] = []
+
+    def walk(node: ast.AST, in_type_checking: bool) -> None:
+        if isinstance(node, ast.If) and _is_type_checking_guard(node.test):
+            for stmt in node.body:
+                walk(stmt, True)
+            for stmt in node.orelse:
+                walk(stmt, in_type_checking)
+            return
+        if not in_type_checking:
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.split(".")[0] in forbidden:
+                        found.append(f"L{node.lineno}: import {alias.name}")
+            elif (
+                isinstance(node, ast.ImportFrom)
+                and node.module
+                and node.module.split(".")[0] in forbidden
+            ):
+                found.append(f"L{node.lineno}: from {node.module} import ...")
+        for child in ast.iter_child_nodes(node):
+            walk(child, in_type_checking)
+
+    walk(tree, False)
+    return found
+
+
+def test_qt_free_ui_modules_have_no_runtime_qt_imports() -> None:
+    locked = contract("ui-qt-free-modules-no-direct-qt")
+    forbidden = set(locked["forbidden_modules"])
+    offenders: dict[str, list[str]] = {}
+    for module in locked["source_modules"]:
+        path = REPO / "src" / Path(*module.split(".")).with_suffix(".py")
+        assert path.is_file(), f"missing locked module {module}: {path}"
+        hits = _runtime_qt_imports(path, forbidden)
+        if hits:
+            offenders[module] = hits
+    assert not offenders, f"runtime Qt imports in locked modules: {offenders}"
 
 
 def test_developer_harness_stays_out_of_the_shipping_entry() -> None:

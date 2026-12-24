@@ -33,13 +33,13 @@ from polyglotic_desktop.core.listening.display import DisplayOptions, RowKind
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf.budgets import Budget
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.render.caption_layout import (
     CaptionLayout,
     CaptionStyle,
     LaidLine,
     LaidRow,
 )
-from polyglotic_desktop.ui_next.caption_surface import PAD
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views import scroll as _scroll
 from polyglotic_desktop.ui_next.views.arrivals import ENTRY_GAP_PX
 from polyglotic_desktop.ui_next.views.caption_viewport import (

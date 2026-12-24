@@ -17,7 +17,8 @@ from typing import Protocol
 from PySide6.QtCore import QDate, QLocale, Qt, Signal, SignalInstance
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton
 
-from polyglotic_desktop.ui_next.controls import Card, label
+from polyglotic_desktop.ui_next.kit import form
+from polyglotic_desktop.ui_next.kit.controls import Card
 
 
 def _now() -> datetime:
@@ -25,15 +26,11 @@ def _now() -> datetime:
 
 
 clock: Callable[[], datetime] = _now
-"""The notice's time; tests set a fixed one."""
-
 _PAID = ("plus", "premium")
 _NOT_PLUS_NOW = ("ended", "paused")
 
 
 class AlphaFacts(Protocol):
-    """The plan's `alpha` (protocol.md, `plan`), as decoded."""
-
     @property
     def ends_at(self) -> str: ...
     @property
@@ -43,8 +40,6 @@ class AlphaFacts(Protocol):
 
 
 class PlanFacts(Protocol):
-    """What the notice reads of a decoded plan."""
-
     @property
     def tier(self) -> str: ...
     @property
@@ -61,16 +56,13 @@ class _Dismissal(Protocol):
 
 
 class DismissalKept(Protocol):
-    """Where the dismissal is kept: the app's settings."""
-
     @property
     def value(self) -> _Dismissal: ...
     def update(self, **changes: object) -> None: ...
 
 
 def on_plus(plan: PlanFacts) -> bool:
-    """On Plus other than the alpha's own: by a subscription, a pass or a
-    gift, active, ending or in grace."""
+    """On Plus other than the alpha's own (subscription, pass, or gift)."""
     return (
         plan.tier in _PAID
         and plan.status not in _NOT_PLUS_NOW
@@ -83,10 +75,8 @@ def _tr(text: str) -> str:
 
 
 def _button(text: str, kind: str, name: str) -> QPushButton:
-    button = QPushButton(text)
+    button = form.named(QPushButton(text), name, kind=kind)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.setProperty("kind", kind)
-    button.setObjectName(name)
     return button
 
 
@@ -96,24 +86,21 @@ class AlphaNotice(Card):
     sign_in_wanted = Signal()
     upgrade_wanted = Signal()
     dismissed = Signal(str)
-    """The end date (as the server wrote it) the notice was dismissed for."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, before_show: Callable[[], None] | None = None) -> None:
         super().__init__()
+        self._before_show = before_show
         self.setObjectName("home.alpha_notice")
-        row = QHBoxLayout()
-        self.words = label("", "Dim", wrap=True)
-        self.words.setObjectName("home.alpha_notice.words")
-        row.addWidget(self.words, 1)
+        self.words = form.note("", "home.alpha_notice.words", "Dim")
         self.sign_in = _button(_tr("Sign in"), "primary", "home.alpha_notice.sign_in")
         self.sign_in.clicked.connect(self.sign_in_wanted)
-        row.addWidget(self.sign_in)
         self.upgrade = _button(_tr("Upgrade"), "primary", "home.alpha_notice.upgrade")
         self.upgrade.clicked.connect(self.upgrade_wanted)
-        row.addWidget(self.upgrade)
         self.dismiss = _button(_tr("Dismiss"), "quiet", "home.alpha_notice.dismiss")
         self.dismiss.clicked.connect(self._dismiss)
-        row.addWidget(self.dismiss)
+        row = QHBoxLayout()
+        row.addWidget(self.words, 1)
+        form.fill(row, self.sign_in, self.upgrade, self.dismiss)
         self.add(row)
         self._end = ""
         self.hide()
@@ -129,8 +116,7 @@ class AlphaNotice(Card):
         now: datetime | None = None,
         end_key: str = "",
     ) -> None:
-        """Show the alpha's end as the server states it, or hide the notice:
-        no alpha, on Plus, before `notice_from`, or dismissed for this end."""
+        """Show the alpha's end as the server states it, or hide when not due."""
         current = now or clock()
         self._end = end_key
         if ends_at is None or notice_from is None or plus:
@@ -165,6 +151,8 @@ class AlphaNotice(Card):
         self.sign_in.setVisible(not signed_in)
         self.upgrade.setVisible(not before and signed_in)
         self.dismiss.setVisible(before)
+        if self._before_show is not None:
+            self._before_show()
         self.show()
 
     def show_plan(
@@ -173,7 +161,6 @@ class AlphaNotice(Card):
         kept: DismissalKept,
         parse_at: Callable[[str], datetime],
     ) -> None:
-        """A decoded plan's `alpha`, shown; a date it can't read hides it."""
         alpha = plan.alpha
         ends_at = notice_from = None
         if alpha is not None:
@@ -200,9 +187,7 @@ def wire_alpha_notice(
     kept: DismissalKept,
     parse_at: Callable[[str], datetime],
 ) -> None:
-    """The listener's decoded plans to the notice - queued, as the plan's
-    line is: `plans` is emitted on the session's thread - and its Dismiss
-    to the settings. `parse_at`: the protocol's time."""
+    """Connect decoded plans (queued) and Dismiss updates to settings."""
     plans.connect(
         lambda plan: notice.show_plan(plan, kept, parse_at),
         Qt.ConnectionType.QueuedConnection,

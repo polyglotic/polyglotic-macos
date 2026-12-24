@@ -20,8 +20,8 @@ from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPaintEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
-from polyglotic_desktop.ui_next.above_all import ABOVE_ALL
-from polyglotic_desktop.ui_next.style import at_app_text_size, px, ui_font
+from polyglotic_desktop.ui_next.kit.above_all import ABOVE_ALL
+from polyglotic_desktop.ui_next.kit.style import at_app_text_size, px, ui_font
 
 SAID_MS = 2000
 """How long the sign says why nothing was typed."""

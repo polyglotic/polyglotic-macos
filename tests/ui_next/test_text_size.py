@@ -12,7 +12,7 @@ from PySide6.QtGui import QAction, QFont
 from PySide6.QtWidgets import QApplication, QLabel
 from tests.ui.fakes import chinese_tools
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.lookup_card import WIDTH, LookupCard
 from polyglotic_desktop.ui_next.main_window import (
     FLOOR,
@@ -150,12 +150,12 @@ def test_a_change_qt_reports_restyles_the_main_window(at_100: QApplication) -> N
 def test_the_lookup_card_grows_with_the_text(at_100: QApplication) -> None:
     card = LookupCard(chinese_tools())
     word = Card("电脑", Shows.ENTRY, pinned=True)
-    width = card._width(word)
-    height = card._lay_out(word, width).height()
+    width = card.card_layout.width(word)
+    height = card.card_layout.lay_out(word, width).height()
     assert width == WIDTH
     style.use_text_scale(2.0)
-    assert card._width(word) == 2 * WIDTH
-    assert card._lay_out(word, 2 * WIDTH).height() > height
+    assert card.card_layout.width(word) == 2 * WIDTH
+    assert card.card_layout.lay_out(word, 2 * WIDTH).height() > height
     card.close()
 
 

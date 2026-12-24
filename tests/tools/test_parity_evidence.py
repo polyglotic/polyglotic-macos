@@ -212,9 +212,13 @@ def producer_manifest(index: Evidence) -> bytes:
     return json.dumps({"commit": SHA, "files": files}).encode()
 
 
+def policy_bytes(index: Evidence) -> bytes:
+    return json.dumps({"rows": index["rows"]}).encode()
+
+
 def documents(index: Evidence, manifest: bytes) -> dict[Path, bytes]:
     return {
-        Path("policy.json"): json.dumps({"rows": index["rows"]}).encode(),
+        Path("policy.json"): policy_bytes(index),
         Path("index.json"): json.dumps({"evidence": index["evidence"]}).encode(),
         Path(SHA, "manifest.json"): manifest,
     }
@@ -248,21 +252,9 @@ def write_inputs(tmp_path: Path, matrix: str, index: Evidence) -> tuple[Path, Pa
     directory = tmp_path / "evidence"
     directory.mkdir()
     (directory / SHA).mkdir()
-    for path, payload in index["artifacts"].items():
+    for path, payload in case_files(index).items():
         (directory / path).write_bytes(payload)
     return write_matrix(tmp_path, matrix), directory
-
-
-def write_case(
-    tmp_path: Path, rows: list[tuple[int, str]], *, unmapped_rows: Collection[int] = ()
-) -> tuple[Path, Path, Evidence]:
-    matrix, index = make_case(rows, unmapped_rows=unmapped_rows)
-    return *write_inputs(tmp_path, matrix, index), index
-
-
-def write_index(directory: Path, index: Evidence) -> None:
-    for path, payload in documents(index, producer_manifest(index)).items():
-        (directory / path).write_bytes(payload)
 
 
 def state_captures(
@@ -352,9 +344,10 @@ def test_complete_fixture_passes_repeatably_and_hashes_each_file_once(
     index["rows"]["5"]["byte_comparison"] = True
     index["evidence"].append(make_record(index, 5, "byte_comparison"))
     matrix, evidence = write_inputs(evidence_dir, text, index)
-    write_index(evidence, index)
+    # Check the on-disk adapter against the same immutable input bytes.
+    # Both CLI runs below repeat the complete filesystem traversal.
     first = check(matrix, evidence, SHA)
-    second = check(matrix, evidence, SHA)
+    second = check_case(text, index)
 
     assert first[0] is True
     assert first[1] == second[1]
@@ -448,23 +441,23 @@ def test_planted_failures_name_row_and_reason(plant: str, reason: str) -> None:
     assert any("row 3" in line and reason in line for line in messages)
 
 
-@pytest.mark.parametrize("reason", ["stale hash", "missing artifact"])
 def test_planted_file_failures_name_row_and_reason(
-    evidence_dir: Path, reason: str
+    evidence_dir: Path, subtests: pytest.Subtests
 ) -> None:
-    # Exercise the file lookup and digest against the bytes on disk.
-    matrix, evidence, index = write_case(evidence_dir, [(3, "Save a sentence")])
-    target = index["evidence"][0]
-    if reason == "stale hash":
-        target["sha256"] = "0" * 64
-    else:
-        target["path"] = f"{SHA}/gone.png"
-    write_index(evidence, index)
-
-    complete, messages, _ = check(matrix, evidence, SHA)
-
-    assert not complete
-    assert any("row 3" in line and reason in line for line in messages)
+    # Row 3 requires every picture variant. Keep the published manifest
+    # intact and corrupt, then remove, the same real capture.
+    text, index = make_case()
+    matrix, evidence = write_inputs(evidence_dir, text, index)
+    target = evidence / index["evidence"][0]["path"]
+    for reason in ("stale hash", "missing artifact"):
+        if reason == "stale hash":
+            target.write_bytes(b"changed")
+        else:
+            target.unlink()
+        with subtests.test(reason):
+            complete, messages, _ = check(matrix, evidence, SHA)
+            assert not complete
+            assert any("row 3" in line and reason in line for line in messages)
 
 
 def test_timing_byte_comparison_and_reference_are_independent() -> None:
@@ -782,9 +775,7 @@ def settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
     tmp_path.mkdir()
     text, index = make_case([(42, "Seven-group Settings")], initial_states=False)
     add_settings_evidence(index, state, sorted(ROW_42_TEST_CHECKS))
-    matrix, evidence = write_inputs(tmp_path, text, index)
-    write_index(evidence, index)
-    return matrix, evidence
+    return write_inputs(tmp_path, text, index)
 
 
 def test_row_42_reads_the_nine_rows_state_and_its_four_checks(
@@ -1093,12 +1084,12 @@ def test_shared_comparison_requires_regular_files_on_every_use(
     shared = index["artifacts"][Path(str(first["path"]))]
     index["artifacts"][Path(str(second["path"]))] = shared
     index["evidence"].extend([first, second])
-    matrix, directory = write_inputs(evidence_dir, text, index)
-    write_index(directory, index)
-    complete, messages, baseline = check(matrix, directory, SHA)
+    # Only the disappearance between reads needs a mutable filesystem.
+    complete, messages, baseline = check_case(text, index)
     assert complete, messages
     assert baseline.hash_reads == len(index["artifacts"])
 
+    matrix, directory = write_inputs(evidence_dir, text, index)
     target = directory / json.loads(shared)[unavailable]
     second_result = directory / str(second["path"])
     real_open = io.open

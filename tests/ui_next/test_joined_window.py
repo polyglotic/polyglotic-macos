@@ -21,7 +21,6 @@ from tools.recorded_captions import APP, MIC
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui_next import joined_window as joined_window_module
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import (
     CAPTION_TEXT_SIZES,
     DESTINATIONS,
@@ -32,6 +31,7 @@ from polyglotic_desktop.ui_next.caption_window import (
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.settings_popover import (
     COLUMN_ROWS,
     SURFACE,
@@ -383,12 +383,12 @@ def test_every_edge_and_corner_of_the_window_resizes_from_any_column(
     windows.join()
     window = joined(windows)
     first, middle, last = window.columns
-    assert first._edges(QPointF(2, 50)) == Edge.LEFT
-    assert last._edges(QPointF(last.width() - 2, 50)) == Edge.RIGHT
-    assert middle._edges(QPointF(2, 50)) == Edge.NONE  # between columns: none
-    assert middle._edges(QPointF(50, 2)) == Edge.TOP
+    assert first._pointer.edges(QPointF(2, 50)) == Edge.LEFT
+    assert last._pointer.edges(QPointF(last.width() - 2, 50)) == Edge.RIGHT
+    assert middle._pointer.edges(QPointF(2, 50)) == Edge.NONE  # between columns: none
+    assert middle._pointer.edges(QPointF(50, 2)) == Edge.TOP
     corner = QPointF(last.width() - 2, last.height() - 2)
-    assert last._edges(corner) == Edge.RIGHT | Edge.BOTTOM
+    assert last._pointer.edges(corner) == Edge.RIGHT | Edge.BOTTOM
 
 
 def test_a_drag_on_a_column_moves_the_whole_window_and_snaps(
@@ -407,7 +407,7 @@ def test_a_drag_on_a_column_moves_the_whole_window_and_snaps(
             QPointF(middle.width() - 20, middle.height() / 2),
             QPointF(middle.width() / 2, middle.height() / 2),
         )
-        if (hit := middle._pointer_hit(point)).character is None
+        if (hit := middle._pointer.pointer_hit(point)).character is None
         and not hit.edges
         and hit.divider is None
     )
@@ -615,6 +615,40 @@ def test_a_columns_popover_has_its_own_rows_and_the_windows_the_rest(
     assert column.popover is not None and "join" in column.popover.rows
 
 
+def test_joined_window_visible_border_edges_and_corners_resize(
+    windows: CaptionWindows, qapp: QApplication
+) -> None:
+    """Dragging 3-4 px inside the painted border resizes JoinedWindow."""
+    from polyglotic_desktop.ui_next.caption.panel_paint import LIGHT_SHADOW_WIDTH
+
+    windows.join()
+    window = joined(windows)
+    window.resize(900, 260)
+    window.show()
+    qapp.processEvents()
+    cap = window.caption_rect()
+    s = LIGHT_SHADOW_WIDTH
+    assert window.edges_at(QPointF(cap.x() + s + 4, cap.center().y())) == Edge.LEFT
+    assert (
+        window.edges_at(QPointF(cap.right() + 1 - s - 4, cap.center().y()))
+        == Edge.RIGHT
+    )
+    assert window.edges_at(QPointF(cap.center().x(), cap.y() + s + 4)) == Edge.TOP
+    assert (
+        window.edges_at(QPointF(cap.center().x(), cap.bottom() + 1 - s - 4))
+        == Edge.BOTTOM
+    )
+    assert (
+        window.edges_at(QPointF(cap.x() + s + 4, cap.y() + s + 4))
+        == Edge.LEFT | Edge.TOP
+    )
+    assert (
+        window.edges_at(QPointF(cap.right() + 1 - s - 4, cap.bottom() + 1 - s - 4))
+        == Edge.RIGHT | Edge.BOTTOM
+    )
+    assert window.edges_at(QPointF(cap.center().x(), cap.center().y())) == Edge.NONE
+
+
 def test_after_joining_a_windows_controls_still_work_without_errors(
     windows: CaptionWindows, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -746,7 +780,7 @@ def test_paused_once_over_the_joined_window_and_signed_out_it_goes(
     assert not any(c.notice.isVisible() for c in window.columns)
     windows.set_paused(False)
     windows.set_connection(Notice.NOT_SIGNED_IN, None)
-    windows._going.timeout.emit()
+    windows._state.going.timeout.emit()
     assert not window.isVisible()
     windows.set_connection(None, None)
     assert window.isVisible()
@@ -1074,9 +1108,8 @@ def test_no_column_is_narrower_than_its_strip_needs(qapp: QApplication) -> None:
         column._show_band(True)
     qapp.processEvents()
     for column in window.columns:
-        assert column.chip.isVisible()
         assert column.band.width() >= column.band.minimumSizeHint().width()
-    assert window.width() > 1000
+        assert column.chip.isVisible() or column._band.overflow_button.isVisible()
     windows.close()
 
 

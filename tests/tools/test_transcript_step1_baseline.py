@@ -6,11 +6,14 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 from tests.sqlite_files import disposable_directory
@@ -46,6 +49,84 @@ EXPECTED_SELECTIONS = {
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_COMMIT = "7a479bd92d9f"
+FONTS = "src/polyglotic_desktop/ui/assets/fonts"
+
+
+def _font_state(folder: Path) -> Mapping[str, tuple[int, ...]]:
+    # Reject redirected ancestors and include directory changes so an
+    # input replaced and then put back during the proof invalidates it.
+    if folder.resolve(strict=True) != folder:
+        raise OSError("redirected font directory")
+    state = {}
+    for path in (folder, *folder.iterdir()):
+        info = path.lstat()
+        if path != folder and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
+            raise OSError("linked or non-regular font input")
+        key = path.relative_to(folder).as_posix()
+        state[key] = (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    return state
+
+
+def _link_fonts(
+    source: Path, target: Path, expected: Mapping[str, str]
+) -> Mapping[str, tuple[int, ...]] | None:
+    try:
+        state = _font_state(source)
+        if state.keys() - {"."} != expected.keys():
+            return None
+        target.symlink_to(source, target_is_directory=True)
+    except (OSError, RuntimeError):
+        return None
+
+    # Creating a link can succeed even when traversal is forbidden. Verify
+    # the guarded directory and hash the exact paths Qt opens, without filters.
+    with suppress(OSError, subprocess.CalledProcessError):
+        if target.samefile(source):
+            paths = [target / name for name in expected]
+            hashes = subprocess.check_output(
+                ["git", "hash-object", "--no-filters", "--", *paths],
+                cwd=ROOT,
+                text=True,
+            ).splitlines()
+            if hashes == list(expected.values()):
+                return state
+    target.unlink()
+    return None
+
+
+@contextmanager
+def _base_fonts(pristine: Path) -> Iterator[None]:
+    source, target = ROOT / FONTS, pristine / FONTS
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tree = subprocess.run(
+        ["git", "ls-tree", f"{BASE_COMMIT}:{FONTS}"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    state = None
+    if tree.returncode == 0:
+        entries = (line.split(maxsplit=3) for line in tree.stdout.splitlines())
+        expected = {name: oid for _, _, oid, name in entries}
+        state = _link_fonts(source, target, expected)
+    if state is None:
+        subprocess.run(
+            ["git", "checkout", BASE_COMMIT, "--", f"{FONTS}/*.ttf"],
+            cwd=pristine,
+            check=True,
+            capture_output=True,
+        )
+        yield
+        return
+
+    # The pinned caption_faces.load only registers files with Qt. Expose
+    # the link solely to those readers, never to checkout or teardown.
+    try:
+        yield
+        assert _font_state(source) == state, "font inputs changed during capture"
+    finally:
+        target.unlink()
 
 
 def _candidate_commit() -> str:
@@ -101,6 +182,7 @@ class Evidence:
     repeat: Path
     candidate: Path
     pristine: Path
+    commit: str
 
 
 def _manifest(directory: Path) -> dict[str, object]:
@@ -153,9 +235,8 @@ def evidence(capture_dir: Path) -> Evidence:
         text=True,
     )
     try:
-        # Only the pinned renderer's packages and assets are needed. Qt registers
-        # all bundled faces, including scripts absent from the synthetic captions.
-        # Sparse checkout would change shared Git config.
+        # The capture never opens app pages or icons. Sparse checkout
+        # would change shared Git config.
         paths = [
             f"src/polyglotic_desktop/{part}"
             for part in (
@@ -164,10 +245,10 @@ def evidence(capture_dir: Path) -> Evidence:
                 "perf",
                 "ports",
                 "ui/__init__.py",
-                "ui/assets",
                 "ui_next",
             )
         ]
+        paths.append(":(exclude)src/polyglotic_desktop/ui_next/*_page.py")
         subprocess.run(
             ["git", "-C", str(pristine), "checkout", BASE_COMMIT, "--", *paths],
             check=True,
@@ -176,10 +257,12 @@ def evidence(capture_dir: Path) -> Evidence:
         )
         reference, repeat = capture_dir / "reference", capture_dir / "repeat"
         candidate = capture_dir / "candidate"
-        _capture(reference, pristine, BASE_COMMIT)
-        _capture(repeat, pristine, BASE_COMMIT)
-        _capture(candidate, ROOT, _candidate_commit())
-        return Evidence(reference, repeat, candidate, pristine)
+        with _base_fonts(pristine):
+            _capture(reference, pristine, BASE_COMMIT)
+            _capture(repeat, pristine, BASE_COMMIT)
+        commit = _candidate_commit()
+        _capture(candidate, ROOT, commit)
+        return Evidence(reference, repeat, candidate, pristine, commit)
     finally:
         subprocess.run(
             ["git", "worktree", "remove", "--force", str(pristine)],
@@ -188,6 +271,72 @@ def evidence(capture_dir: Path) -> Evidence:
             capture_output=True,
             text=True,
         )
+
+
+@pytest.fixture(scope="module")
+def exports(evidence: Evidence) -> Mapping[str, bytes]:
+    # The CLI comparisons still open both captures independently. Reuse
+    # the exact Save As bytes for the content, BOM and digest assertions.
+    names = (
+        f"{state}.{suffix}"
+        for state in ("open", "after-close")
+        for suffix in EXPECTED_BYTES
+    )
+    return MappingProxyType(
+        {name: (evidence.candidate / name).read_bytes() for name in names}
+    )
+
+
+def test_changed_or_extra_font_requires_checkout(disposable_store_dir: Path) -> None:
+    # A tiny tree exercises the decision without copying the bundled fonts.
+    source = disposable_store_dir.resolve() / "source"
+    source.mkdir()
+    target = source.parent / "target"
+    face = source / "face.ttf"
+    face.write_bytes(b"base")
+    expected = {
+        face.name: subprocess.check_output(
+            ["git", "hash-object", "--no-filters", face], cwd=ROOT, text=True
+        ).strip()
+    }
+    face.write_bytes(b"edit")
+    assert _link_fonts(source, target, expected) is None
+    assert not target.is_symlink()
+
+    face.write_bytes(b"base")
+    (source / "override.ttf").touch()
+    assert _link_fonts(source, target, expected) is None
+    assert not target.is_symlink()
+
+
+def test_unusable_font_link_is_removed_before_checkout(
+    disposable_store_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = disposable_store_dir.resolve()
+    source, target = root / "source", root / "target"
+    source.mkdir()
+    face = source / "face.ttf"
+    face.touch()
+    expected = {
+        face.name: subprocess.check_output(
+            ["git", "hash-object", "--no-filters", face], cwd=ROOT, text=True
+        ).strip()
+    }
+    other = root / "other"
+
+    def redirect(link: Path, _source: Path, *, target_is_directory: bool) -> None:
+        os.symlink(other, link, target_is_directory=target_is_directory)
+
+    # Creation succeeds even though the destination cannot be traversed.
+    monkeypatch.setattr(Path, "symlink_to", redirect)
+    assert _link_fonts(source, target, expected) is None
+    assert not target.is_symlink()
+
+    # Even identical bytes in a different directory evade the source guard.
+    other.mkdir()
+    (other / face.name).touch()
+    assert _link_fonts(source, target, expected) is None
+    assert not target.is_symlink()
 
 
 def test_two_fresh_processes_on_the_base_agree_byte_for_byte(
@@ -202,20 +351,20 @@ def test_two_fresh_processes_on_the_base_agree_byte_for_byte(
         assert str(manifest["product_commit"]).startswith(BASE_COMMIT)
     candidate = _manifest(evidence.candidate)
     assert candidate["product_root"] == str(ROOT)
-    assert candidate["product_commit"] == _candidate_commit()
+    assert candidate["product_commit"] == evidence.commit
 
 
 def test_save_as_writes_every_kept_caption_through_the_product(
-    evidence: Evidence,
+    exports: Mapping[str, bytes],
 ) -> None:
     # Save As is clicked in the candidate's own window, so its files come from
     # the product's captions_kept(); none is pre-seeded (fresh directory).
     for state in ("open", "after-close"):
         for name in ("alpha", "beta"):
-            prefix = evidence.candidate / f"{state}.{name}"
-            text = (prefix.parent / f"{prefix.name}.txt").read_text("utf-8")
-            srt = (prefix.parent / f"{prefix.name}.srt").read_text("utf-8")
-            csv = (prefix.parent / f"{prefix.name}.csv").read_text("utf-8-sig")
+            prefix = f"{state}.{name}"
+            text = exports[f"{prefix}.txt"].decode()
+            srt = exports[f"{prefix}.srt"].decode()
+            csv = exports[f"{prefix}.csv"].decode("utf-8-sig")
             assert srt.count(" --> ") == 4, (state, name)
             for row in (f"{name.title()} short line.", f"Final {name} row"):
                 assert row in text and row in srt and row in csv, (state, name, row)
@@ -223,6 +372,7 @@ def test_save_as_writes_every_kept_caption_through_the_product(
 
 def test_two_clean_process_equivalents_match_and_record_bounded_totals(
     evidence: Evidence,
+    exports: Mapping[str, bytes],
 ) -> None:
     candidate = evidence.candidate
     manifest = _manifest(candidate)
@@ -234,15 +384,15 @@ def test_two_clean_process_equivalents_match_and_record_bounded_totals(
     )
     assert manifest["formats_per_window_state"] == 3
     for state in ("open", "after-close"):
-        alpha = (candidate / f"{state}.alpha.selection.txt").read_text("utf-8")
-        beta = (candidate / f"{state}.beta.selection.txt").read_text("utf-8")
+        alpha = exports[f"{state}.alpha.selection.txt"].decode()
+        beta = exports[f"{state}.beta.selection.txt"].decode()
         assert alpha == EXPECTED_SELECTIONS["alpha"]
         assert beta == EXPECTED_SELECTIONS["beta"]
         assert "cafe\u0301" in alpha and "🔭" in alpha and "صححت ألفا" in alpha
         assert "beta" in beta and "correction candidate" in beta
-        csv_bytes = (candidate / f"{state}.alpha.csv").read_bytes()
+        csv_bytes = exports[f"{state}.alpha.csv"]
         assert csv_bytes.startswith(b"\xef\xbb\xbf") and b'"field""' in csv_bytes
-        srt = (candidate / f"{state}.alpha.srt").read_text("utf-8")
+        srt = exports[f"{state}.alpha.srt"].decode()
         assert srt.count(" --> ") == 4
         assert [line[:12] for line in srt.splitlines() if " --> " in line] == [
             "00:00:04,000",
@@ -252,10 +402,7 @@ def test_two_clean_process_equivalents_match_and_record_bounded_totals(
         ]
         assert b"Alpha" in csv_bytes and b'"field""' in csv_bytes
         for name, expected in EXPECTED_BYTES.items():
-            assert (
-                hashlib.sha256((candidate / f"{state}.{name}").read_bytes()).hexdigest()
-                == expected
-            )
+            assert hashlib.sha256(exports[f"{state}.{name}"]).hexdigest() == expected
     assert manifest["requested_font"] == ["DejaVu Sans", 16]
     assert manifest["resolved_row_fonts"] == [
         ["IBM Plex Sans", 16],
@@ -289,7 +436,7 @@ def test_a_one_pixel_row_shift_is_located(
     evidence: Evidence, disposable_store_dir: Path
 ) -> None:
     planted = disposable_store_dir / "row-shift"
-    _capture(planted, ROOT, _candidate_commit(), "row-shift")
+    _capture(planted, ROOT, evidence.commit, "row-shift")
     differences = _stable_differences(evidence.candidate, planted)
     assert len(differences) == 1
     assert re.fullmatch(
@@ -302,7 +449,7 @@ def test_a_selection_endpoint_moved_one_word_is_a_byte_difference(
 ) -> None:
     reference = evidence.candidate
     planted = disposable_store_dir / "endpoint"
-    _capture(planted, ROOT, _candidate_commit(), "endpoint")
+    _capture(planted, ROOT, evidence.commit, "endpoint")
     differences = _stable_differences(reference, planted)
     assert len(differences) == 2
     assert any(
@@ -318,7 +465,7 @@ def test_a_dropped_final_srt_cue_is_a_byte_difference(
 ) -> None:
     reference = evidence.candidate
     planted = disposable_store_dir / "drop-srt"
-    _capture(planted, ROOT, _candidate_commit(), "drop-srt")
+    _capture(planted, ROOT, evidence.commit, "drop-srt")
     differences = _stable_differences(reference, planted)
     assert differences == [
         next(d for d in differences if "open/beta/srt: first differs at byte" in d)
@@ -330,5 +477,5 @@ def test_a_missing_after_close_output_fails_on_its_case_key(
 ) -> None:
     reference = evidence.candidate
     planted = disposable_store_dir / "missing-after-close"
-    _capture(planted, ROOT, _candidate_commit(), "missing-after-close")
+    _capture(planted, ROOT, evidence.commit, "missing-after-close")
     assert "after-close/alpha/csv: missing output" in compare(reference, planted)

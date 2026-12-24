@@ -9,7 +9,7 @@ import shiboken6
 from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QApplication, QWidget
 
-from polyglotic_desktop.ui_next.toast import show_toast
+from polyglotic_desktop.ui_next.kit.toast import show_toast
 
 
 def _tr(text: str) -> str:

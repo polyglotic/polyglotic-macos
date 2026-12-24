@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt, Signal
@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QSizePolicy,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -25,11 +24,12 @@ from polyglotic_desktop.core.learning.saved_words import SavedWord
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.history import join_text
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import GlyphButton
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.language_tags import LanguageTag, spoken_tag_text
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton
+from polyglotic_desktop.ui_next.kit.form import column, fill, named, say
+from polyglotic_desktop.ui_next.kit.form import row as hbox
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import (
     LineActionKey,
     attach_icon_tooltip,
     edited_mark,
@@ -37,6 +37,8 @@ from polyglotic_desktop.ui_next.line_actions import (
     listen_action,
     order_line_actions,
 )
+from polyglotic_desktop.ui_next.kit.list_chrome import action_button
+from polyglotic_desktop.ui_next.language_tags import LanguageTag, spoken_tag_text
 from polyglotic_desktop.ui_next.saved_sentence_readings import (
     DEFAULT_READING_APPEARANCE,
     ReadingSentenceLabel,
@@ -86,6 +88,20 @@ def _repolish(widget: QWidget, prop: str, value: bool) -> None:
     widget.style().polish(widget)
 
 
+def _set_text(target: QLabel, text: str) -> None:
+    if target.text() != text:
+        target.setText(text)
+
+
+def _set_icon_ink(
+    buttons: Sequence[GlyphButton | None], ink: tuple[str, str, str] | None
+) -> None:
+    for button in buttons:
+        if button is not None and button.ink != ink:
+            button.ink = ink
+            button.update()
+
+
 def _heading_font(widget: QWidget) -> QFont:
     font = widget.font()
     font.setPixelSize(style.px(15))
@@ -93,18 +109,21 @@ def _heading_font(widget: QWidget) -> QFont:
     return font
 
 
+def _fill_ordered_actions(
+    layout: QHBoxLayout,
+    items: Sequence[tuple[LineActionKey, QWidget | None]],
+    extras: tuple[LineActionKey, ...],
+) -> QHBoxLayout:
+    return fill(
+        layout, *(btn for _key, btn in order_line_actions(items, extras=extras)), 1
+    )
+
+
 def _label(
-    text: str,
-    name: str,
-    parent: QWidget,
-    *,
-    role: str = "",
-    wrap: bool = False,
+    text: str, name: str, parent: QWidget, *, role: str = "", wrap: bool = False
 ) -> QLabel:
-    lbl = QLabel(text, parent)
-    lbl.setObjectName(name)
-    if role:
-        lbl.setProperty("role", role)
+    props = {"role": role} if role else {}
+    lbl = named(QLabel(text, parent), name, **props)
     if wrap:
         lbl.setWordWrap(True)
         lbl.setTextFormat(Qt.TextFormat.PlainText)
@@ -119,9 +138,7 @@ def _card_icon_button(
     parent: QWidget,
     object_name: str,
 ) -> GlyphButton:
-    button = GlyphButton(glyph, parent)
-    button.setObjectName(object_name)
-    button.setAccessibleName(name)
+    button = named(GlyphButton(glyph, parent), object_name, name)
     button.setToolTip(key_tooltip(name, key))
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -178,44 +195,59 @@ class SavedCard(QFrame):
         super().__init__(parent)
         self.line = line
         self.saved_word = saved_word
-        self._original_text = original
-        self._translation_text = translation
+        self._original_text, self._translation_text = original, translation
         self._heard_original = heard_original or original
-        self._can_edit = can_edit
-        self._edited = edited
-        self._is_selected = False
-
-        self.setObjectName("side_panel.saved_card")
-        self.setProperty("panelCard", True)
-        self.setProperty("selected", False)
+        self._can_edit, self._edited, self._is_selected = can_edit, edited, False
+        named(self, "side_panel.saved_card", panelCard=True, selected=False)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-
         pad = style.px(CARD_PAD_PX.value)
-        root = QVBoxLayout(self)
-        root.setContentsMargins(pad, pad, pad, pad)
-        root.setSpacing(4)
+        self._root = column(self, margins=(pad, pad, pad, pad), spacing=4)
+        self._build_meta_row(
+            timestamp, source_label, language_code, edited, edited_copy
+        )
+        self._build_text_block(original, translation, source_label)
+        self.editor: SessionLineEditor | None = None
+        self.edit_original: QLineEdit | None = None
+        self.edit_translation: QLineEdit | None = None
+        self.edit_heard: QLabel | None = None
+        self.edit_fix: QCheckBox | None = None
+        self.edit_restore: QPushButton | None = None
+        self._build_actions_row(
+            keys,
+            saved_word is None,
+            can_play=can_play,
+            has_recording=has_recording,
+            playing=playing,
+            can_copy=can_copy,
+            can_unsave=can_unsave,
+            can_edit=can_edit,
+        )
 
-        meta = QHBoxLayout()
-        meta.setContentsMargins(0, 0, 0, 0)
-        meta.setSpacing(6)
+    def _build_meta_row(
+        self,
+        timestamp: str,
+        source_label: SourceLabel | None,
+        language_code: str,
+        edited: bool,
+        edited_copy: bool,
+    ) -> None:
+        meta = hbox(spacing=6)
         vcenter = Qt.AlignmentFlag.AlignVCenter
         self.source_dot: SourceDot | None = None
         self.source_name: QLabel | None = None
         if source_label is not None and source_label.name:
             if source_label.color:
-                self.source_dot = SourceDot(source_label.color, self)
-                self.source_dot.setObjectName("side_panel.saved_card.dot")
-                meta.addWidget(self.source_dot, 0, vcenter)
+                self.source_dot = named(
+                    SourceDot(source_label.color, self), "side_panel.saved_card.dot"
+                )
             self.source_name = _label(
                 source_label.name, "side_panel.saved_card.source", self, role="Faint"
             )
-            meta.addWidget(self.source_name, 0, vcenter)
         self.time_label = _label(
             timestamp, "side_panel.saved_card.time", self, role="Faint"
         )
-        meta.addWidget(self.time_label, 0, vcenter)
         self.edited_label = _label(
             _tr("Edited copy") if edited and edited_copy else edited_mark(),
             "side_panel.saved_card.edited",
@@ -223,29 +255,42 @@ class SavedCard(QFrame):
             role="Faint",
         )
         self.edited_label.setVisible(edited)
-        meta.addWidget(self.edited_label, 0, vcenter)
+        for widget in (
+            self.source_dot,
+            self.source_name,
+            self.time_label,
+            self.edited_label,
+        ):
+            if widget is not None:
+                meta.addWidget(widget, 0, vcenter)
         meta.addStretch(1)
         self.language_tag: LanguageTag | None = None
         if language_code and (tag_text := spoken_tag_text(language_code)):
-            self.language_tag = LanguageTag(language_code, tag_text, self)
-            self.language_tag.setObjectName("side_panel.saved_card.language")
+            self.language_tag = named(
+                LanguageTag(language_code, tag_text, self),
+                "side_panel.saved_card.language",
+            )
             meta.addWidget(self.language_tag, 0, vcenter)
-        root.addLayout(meta)
+        self._root.addLayout(meta)
 
-        self.original_label = ReadingSentenceLabel(
-            original,
-            (),
-            DEFAULT_READING_APPEARANCE,
-            self,
-            speaker_colour=source_label.color if source_label is not None else None,
+    def _build_text_block(
+        self, original: str, translation: str, source_label: SourceLabel | None
+    ) -> None:
+        self.original_label = named(
+            ReadingSentenceLabel(
+                original,
+                (),
+                DEFAULT_READING_APPEARANCE,
+                self,
+                speaker_colour=source_label.color if source_label is not None else None,
+            ),
+            "side_panel.saved_card.original",
         )
-        self.original_label.setObjectName("side_panel.saved_card.original")
         self.original_label.setTextInteractionFlags(
             Qt.TextInteractionFlag.NoTextInteraction
         )
         self.original_label.setFont(_heading_font(self))
-        root.addWidget(self.original_label)
-
+        self._root.addWidget(self.original_label)
         self.translation_label: QLabel | None = (
             _label(
                 translation,
@@ -258,103 +303,97 @@ class SavedCard(QFrame):
             else None
         )
         if self.translation_label is not None:
-            root.addWidget(self.translation_label)
+            self._root.addWidget(self.translation_label)
 
-        self.editor: SessionLineEditor | None = None
-        self.edit_original: QLineEdit | None = None
-        self.edit_translation: QLineEdit | None = None
-        self.edit_heard: QLabel | None = None
-        self.edit_fix: QCheckBox | None = None
-        self.edit_restore: QPushButton | None = None
-        self._root = root
+    def _build_actions_row(
+        self,
+        keys: SavedCardKeys,
+        is_sentence: bool,
+        *,
+        can_play: bool,
+        has_recording: bool,
+        playing: bool,
+        can_copy: bool,
+        can_unsave: bool,
+        can_edit: bool,
+    ) -> None:
+        actions = hbox(margins=(0, 2, 0, 0), spacing=4)
 
-        actions = QHBoxLayout()
-        actions.setContentsMargins(0, 2, 0, 0)
-        actions.setSpacing(4)
+        def icon(
+            glyph: Glyph, name: str, key: str, fn: Callable[[], None], suffix: str
+        ) -> GlyphButton:
+            return _card_icon_button(
+                glyph, name, key, fn, self, f"side_panel.saved_card.{suffix}"
+            )
+
         self.play_button: GlyphButton | None = None
-        if saved_word is None:
+        if is_sentence:
             pa = listen_action(playing, recording=has_recording)
-            self.play_button = _card_icon_button(
+            self.play_button = icon(
                 pa.icon,
                 pa.name,
                 keys.play,
                 lambda: self.play_wanted.emit(self.line),
-                self,
-                "side_panel.saved_card.play",
+                "play",
             )
             self.play_button.setEnabled(can_play)
-
-        self.reveal_button = _card_icon_button(
+        self.reveal_button = icon(
             Glyph.SHOW_IN_TRANSCRIPT,
             _tr("Show in transcript"),
             keys.show,
             lambda: self.reveal_wanted.emit(self.line),
-            self,
-            "side_panel.saved_card.reveal",
+            "reveal",
         )
         self.adjust_button: QPushButton | None = None
-        if saved_word is None and can_edit:
-            self.adjust_button = QPushButton(_tr("Adjust"), self)
-            self.adjust_button.setObjectName("side_panel.saved_card.adjust")
-            self.adjust_button.setProperty("kind", "quiet")
-            self.adjust_button.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.adjust_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-            self.adjust_button.clicked.connect(self._emit_adjust)
-
-        self.edit_button = (
-            _card_icon_button(
-                Glyph.EDIT,
-                _tr("Edit"),
-                keys.edit,
-                self.open_editor,
-                self,
-                "side_panel.saved_card.edit",
+        if is_sentence and can_edit:
+            self.adjust_button = action_button(
+                _tr("Adjust"),
+                "side_panel.saved_card.adjust",
+                kind="quiet",
+                clicked=lambda: self.adjust_wanted.emit(self.line),
             )
+            self.adjust_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.edit_button = (
+            icon(Glyph.EDIT, _tr("Edit"), keys.edit, self.open_editor, "edit")
             if can_edit
             else None
         )
         self.copy_button = (
-            _card_icon_button(
+            icon(
                 Glyph.COPY,
                 _tr("Copy"),
                 keys.copy,
                 lambda: self.copy_wanted.emit(self.line),
-                self,
-                "side_panel.saved_card.copy",
+                "copy",
             )
             if can_copy
             else None
         )
         self.unsave_button = (
-            _card_icon_button(
+            icon(
                 Glyph.SAVE_FILLED,
                 _tr("Unsave caption"),
                 keys.save,
                 lambda: self.unsave_wanted.emit(self.line),
-                self,
-                "side_panel.saved_card.unsave",
+                "unsave",
             )
             if can_unsave
             else None
         )
-        for _key, btn in order_line_actions(
-            (
-                (LineActionKey.SAVE, self.unsave_button),
-                (LineActionKey.LISTEN, self.play_button),
-                (LineActionKey.COPY, self.copy_button),
-                (LineActionKey.EDIT, self.edit_button),
-                (LineActionKey.SHOW_IN_TRANSCRIPT, self.reveal_button),
-                (LineActionKey.ADJUST, self.adjust_button),
-            ),
-            extras=(LineActionKey.SHOW_IN_TRANSCRIPT, LineActionKey.ADJUST),
-        ):
-            if btn is not None:
-                actions.addWidget(btn)
-        actions.addStretch(1)
-        root.addLayout(actions)
-
-    def _emit_adjust(self) -> None:
-        self.adjust_wanted.emit(self.line)
+        self._root.addLayout(
+            _fill_ordered_actions(
+                actions,
+                (
+                    (LineActionKey.SAVE, self.unsave_button),
+                    (LineActionKey.LISTEN, self.play_button),
+                    (LineActionKey.COPY, self.copy_button),
+                    (LineActionKey.EDIT, self.edit_button),
+                    (LineActionKey.SHOW_IN_TRANSCRIPT, self.reveal_button),
+                    (LineActionKey.ADJUST, self.adjust_button),
+                ),
+                (LineActionKey.SHOW_IN_TRANSCRIPT, LineActionKey.ADJUST),
+            )
+        )
 
     def set_play_state(self, *, playing: bool, recording: bool, key: str = "") -> None:
         if self.play_button is None:
@@ -385,16 +424,16 @@ class SavedCard(QFrame):
             self.update()
 
     def set_icon_ink(self, ink: tuple[str, str, str] | None) -> None:
-        for button in (
-            self.play_button,
-            self.reveal_button,
-            self.edit_button,
-            self.copy_button,
-            self.unsave_button,
-        ):
-            if button is not None and button.ink != ink:
-                button.ink = ink
-                button.update()
+        _set_icon_ink(
+            (
+                self.play_button,
+                self.reveal_button,
+                self.edit_button,
+                self.copy_button,
+                self.unsave_button,
+            ),
+            ink,
+        )
 
     def set_surface(
         self,
@@ -434,28 +473,31 @@ class SavedCard(QFrame):
         if not self._can_edit:
             return
         if self.editor is None:
-            box = SessionLineEditor(
-                on_save=self._commit_edit,
-                on_cancel=self._cancel_edit,
-                on_restore=self._restore_edit,
-                parent=self,
+            box = named(
+                SessionLineEditor(
+                    on_save=self._commit_edit,
+                    on_cancel=self._cancel_edit,
+                    on_restore=self._restore_edit,
+                    parent=self,
+                ),
+                "side_panel.saved_card.editor",
             )
-            box.setObjectName("side_panel.saved_card.editor")
             if layout := box.layout():
                 layout.setContentsMargins(0, 4, 0, 0)
                 layout.setSpacing(4)
-            box.original.setObjectName("side_panel.saved_card.edit_original")
-            box.original.setPlaceholderText(_tr("Fixed line"))
-            box.translation.setObjectName("side_panel.saved_card.edit_translation")
-            box.translation.setPlaceholderText(_tr("Fixed translation"))
-            box.as_heard.setObjectName("side_panel.saved_card.edit_heard")
-            box.as_heard.setProperty("role", "Faint")
-            box.as_heard.setTextFormat(Qt.TextFormat.PlainText)
-            box.fix_transcript.setObjectName("side_panel.saved_card.edit_fix")
-            box.save_button.setObjectName("side_panel.saved_card.save_edit")
-            box.save_button.setProperty("kind", "primary")
-            box.cancel_button.setObjectName("side_panel.saved_card.cancel_edit")
-            box.restore_button.setObjectName("side_panel.saved_card.restore_edit")
+            named(
+                box.original, "side_panel.saved_card.edit_original"
+            ).setPlaceholderText(_tr("Fixed line"))
+            named(
+                box.translation, "side_panel.saved_card.edit_translation"
+            ).setPlaceholderText(_tr("Fixed translation"))
+            named(
+                box.as_heard, "side_panel.saved_card.edit_heard", role="Faint"
+            ).setTextFormat(Qt.TextFormat.PlainText)
+            named(box.fix_transcript, "side_panel.saved_card.edit_fix")
+            named(box.save_button, "side_panel.saved_card.save_edit", kind="primary")
+            named(box.cancel_button, "side_panel.saved_card.cancel_edit")
+            named(box.restore_button, "side_panel.saved_card.restore_edit")
             for target in (box, box.original, box.translation, box.fix_transcript):
                 target.installEventFilter(self)
             self.editor = box
@@ -463,7 +505,6 @@ class SavedCard(QFrame):
             self.edit_translation = box.translation
             self.edit_heard = box.as_heard
             self.edit_fix = box.fix_transcript
-            self.edit_restore = box.restore_button if self._edited else None
             self._root.insertWidget(self._root.count() - 1, box)
         self.editor.original.setText(self._original_text)
         self.editor.translation.setText(self._translation_text)
@@ -533,21 +574,14 @@ class PanelWordRow(QFrame):
         self._show_key = show_key
         self._expanded = expanded
 
-        self.setObjectName("side_panel.word_row")
-        self.setProperty("panelCard", True)
-        self.setProperty("expanded", expanded)
+        named(self, "side_panel.word_row", panelCard=True, expanded=expanded)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         pad = style.px(CARD_PAD_PX.value)
-        self._root = QVBoxLayout(self)
-        self._root.setContentsMargins(pad, pad, pad, pad)
-        self._root.setSpacing(4)
+        self._root = column(self, margins=(pad, pad, pad, pad), spacing=4)
 
-        top = QHBoxLayout()
-        top.setContentsMargins(0, 0, 0, 0)
-        top.setSpacing(6)
         self.headword_label = _label(
             occurrence.headword or occurrence.word.text,
             "side_panel.word_row.headword",
@@ -559,15 +593,16 @@ class PanelWordRow(QFrame):
         self.looked_up_label = _label(
             _tr("Looked up"), "side_panel.word_row.looked_up", self, role="Faint"
         )
-        for widget in (
-            self.headword_label,
-            self.reading_label,
-            self.count_label,
-            self.looked_up_label,
-        ):
-            top.addWidget(widget)
-        top.addStretch(1)
-        self._root.addLayout(top)
+        self._root.addLayout(
+            hbox(
+                self.headword_label,
+                self.reading_label,
+                self.count_label,
+                self.looked_up_label,
+                1,
+                spacing=6,
+            )
+        )
         self.preview_label = _label(
             "", "side_panel.word_row.preview", self, role="Dim", wrap=True
         )
@@ -589,10 +624,7 @@ class PanelWordRow(QFrame):
     ) -> None:
         self._icon_ink = icon_ink
         self._tag_surface = tag_surface
-        for button in self.findChildren(GlyphButton):
-            if button.ink != icon_ink:
-                button.ink = icon_ink
-                button.update()
+        _set_icon_ink(self.findChildren(GlyphButton), icon_ink)
         for tag in self.findChildren(LanguageTag):
             tag.set_surface(tag_surface)
         self.update()
@@ -609,25 +641,17 @@ class PanelWordRow(QFrame):
         self.occurrence = occurrence
         self._learner = learner
         self._show_key = show_key
-        headword = occurrence.headword or occurrence.word.text
-        if self.headword_label.text() != headword:
-            self.headword_label.setText(headword)
-        if self.reading_label.text() != occurrence.reading:
-            self.reading_label.setText(occurrence.reading)
-        self.reading_label.setVisible(bool(occurrence.reading))
-        count_text = f"· {occurrence.count}"
-        if self.count_label.text() != count_text:
-            self.count_label.setText(count_text)
+        _set_text(self.headword_label, occurrence.headword or occurrence.word.text)
+        say(self.reading_label, occurrence.reading)
+        _set_text(self.count_label, f"· {occurrence.count}")
         self.looked_up_label.setVisible(occurrence.looked_up)
-        if self.preview_label.text() != occurrence.meaning:
-            self.preview_label.setText(occurrence.meaning)
+        _set_text(self.preview_label, occurrence.meaning)
         if expanded:
             self._ensure_details()
         if self._details is not None:
             senses = occurrence.meanings[: MAX_INLINE_MEANINGS.value]
             if self.meaning_label is not None:
-                self.meaning_label.setText("\n".join(senses))
-                self.meaning_label.setVisible(bool(senses))
+                say(self.meaning_label, "\n".join(senses))
             if self._reveal_button is not None:
                 self._reveal_button.setToolTip(
                     key_tooltip(_tr("Show in transcript"), show_key)
@@ -657,47 +681,38 @@ class PanelWordRow(QFrame):
     def _ensure_details(self) -> QWidget:
         if self._details is not None:
             return self._details
-        box = QWidget(self)
-        box.setObjectName("side_panel.word_row.details")
-        detail_layout = QVBoxLayout(box)
-        detail_layout.setContentsMargins(0, 2, 0, 0)
-        detail_layout.setSpacing(4)
-
-        self.meaning_label = QLabel("", box)
-        self.meaning_label.setObjectName("side_panel.word_row.meaning")
-        self.meaning_label.setWordWrap(True)
-        self.meaning_label.setTextFormat(Qt.TextFormat.PlainText)
-        senses = self.occurrence.meanings[: MAX_INLINE_MEANINGS.value]
-        self.meaning_label.setText("\n".join(senses))
-        self.meaning_label.setVisible(bool(senses))
+        box = named(QWidget(self), "side_panel.word_row.details")
+        detail_layout = column(box, margins=(0, 2, 0, 0), spacing=4)
+        self.meaning_label = _label("", "side_panel.word_row.meaning", box, wrap=True)
+        say(
+            self.meaning_label,
+            "\n".join(self.occurrence.meanings[: MAX_INLINE_MEANINGS.value]),
+        )
         detail_layout.addWidget(self.meaning_label)
 
-        actions = QHBoxLayout()
-        actions.setContentsMargins(0, 2, 0, 0)
-        actions.setSpacing(6)
-        save_btn = QPushButton(box)
-        save_btn.setObjectName("side_panel.word_row.save")
+        actions = hbox(margins=(0, 2, 0, 0), spacing=6)
+        save_btn = action_button(
+            "", "side_panel.word_row.save", clicked=self._toggle_save
+        )
         save_btn.setCheckable(True)
-        save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        save_btn.clicked.connect(self._toggle_save)
+        reveal_btn = action_button(
+            _tr("Show in transcript"),
+            "side_panel.word_row.reveal",
+            kind="quiet",
+            tip=key_tooltip(_tr("Show in transcript"), self._show_key),
+            clicked=lambda: self.reveal_wanted.emit(self),
+        )
 
-        reveal_btn = QPushButton(_tr("Show in transcript"), box)
-        reveal_btn.setObjectName("side_panel.word_row.reveal")
-        reveal_btn.setProperty("kind", "quiet")
-        reveal_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        reveal_btn.setToolTip(key_tooltip(_tr("Show in transcript"), self._show_key))
-        reveal_btn.clicked.connect(self._emit_reveal)
-
-        for _key, btn in order_line_actions(
-            (
-                (LineActionKey.SAVE, save_btn),
-                (LineActionKey.SHOW_IN_TRANSCRIPT, reveal_btn),
-            ),
-            extras=(LineActionKey.SHOW_IN_TRANSCRIPT,),
-        ):
-            actions.addWidget(btn)
-        actions.addStretch(1)
-        detail_layout.addLayout(actions)
+        detail_layout.addLayout(
+            _fill_ordered_actions(
+                actions,
+                (
+                    (LineActionKey.SAVE, save_btn),
+                    (LineActionKey.SHOW_IN_TRANSCRIPT, reveal_btn),
+                ),
+                (LineActionKey.SHOW_IN_TRANSCRIPT,),
+            )
+        )
         self._root.addWidget(box)
         self._details = box
         self._save_button = save_btn
@@ -742,18 +757,13 @@ class PanelWordRow(QFrame):
         self._save_button.setText(_tr("Saved") if saved else _tr("Save"))
         self._save_button.setEnabled(learner is not None)
 
-    def _emit_reveal(self) -> None:
-        self.reveal_wanted.emit(self)
-
     def _toggle_save(self) -> None:
         sentence, translation = "", ""
         if self.occurrence.lines:
-            first = self.occurrence.lines[0]
-            sentence = join_text(
-                [r.text for r in first.rows if r.kind is RowKind.ORIGINAL]
-            )
+            rows = self.occurrence.lines[0].rows
+            sentence = join_text([r.text for r in rows if r.kind is RowKind.ORIGINAL])
             translation = join_text(
-                [r.text for r in first.rows if r.kind is RowKind.TRANSLATION]
+                [r.text for r in rows if r.kind is RowKind.TRANSLATION]
             )
         toggle_saved_word(
             self._learner,

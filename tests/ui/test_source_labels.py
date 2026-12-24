@@ -10,6 +10,7 @@ from polyglotic_desktop.core.listening.sources import (
     SourceLabel,
     colors_for,
 )
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.settings import (
     BACKGROUND_COLOR,
@@ -17,7 +18,6 @@ from polyglotic_desktop.ui.settings import (
     TRANSLATION_COLOR,
     AppSettings,
 )
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 
 APP_1, APP_2 = SourceId("app-1"), SourceId("app-2")
 PALETTE = ("#111111", "#222222", "#333333")

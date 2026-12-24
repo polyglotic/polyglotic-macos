@@ -1,8 +1,0 @@
-{
-  "by": 173,
-  "date": "2026-12-17",
-  "dimension": "physical_lines",
-  "new_ceiling": 180558,
-  "prior_ceiling": 180385,
-  "reason": "Make the caption window pass paint inputs, frame times and wake deadlines explicitly while retaining public canvas imports."
-}

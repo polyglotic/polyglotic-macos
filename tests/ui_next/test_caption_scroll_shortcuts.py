@@ -12,9 +12,9 @@ from tests.ui_next.test_caption_window import window_of
 from polyglotic_desktop.core.listening.display import LongLines
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next import hotkeys_card
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.caption_window import JoinedChoices
 from polyglotic_desktop.ui_next.views.card_window_defaults import (
     SCROLL_BAR_EDGE_PX,

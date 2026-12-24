@@ -17,6 +17,7 @@ Opus bytes as sent, with speech times and source category.
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
+from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.capture import SourceCategory
@@ -67,9 +68,13 @@ class RecentSpeech:
         self._trim(speech.source_id)
 
     def get(self, caption_id: CaptionId) -> HeldSpeech | None:
+        parent = parent_caption_id(caption_id)
         for source_id in list(self._by_source):
             self._trim(source_id)
-            found = self._by_source.get(source_id, {}).get(caption_id)
+            held = self._by_source.get(source_id, {})
+            found = held.get(caption_id) or (
+                held.get(parent) if parent != caption_id else None
+            )
             if found is not None:
                 return found
         return None

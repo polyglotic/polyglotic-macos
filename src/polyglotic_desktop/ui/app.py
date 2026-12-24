@@ -9,29 +9,27 @@ the interface can still explain how to unlock a caption window. On Windows
 the taskbar theme can differ from the app theme.
 """
 
+from __future__ import annotations
+
 import logging
-import sys
 import time
 from collections.abc import Callable, Collection, Mapping
-from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
     QLocale,
     QObject,
-    QPoint,
     QRect,
-    QSize,
     Qt,
     QTimer,
     Signal,
+    SignalInstance,
     Slot,
 )
 from PySide6.QtGui import QAction, QCursor, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.check import Facts, SourceActivity, Ticked
-from polyglotic_desktop.core.listening.dictation_keys import DictationKey
 from polyglotic_desktop.core.listening.failing import FailingCaptions
 from polyglotic_desktop.core.listening.held_back import LIVE_UPDATES_HELD_BACK
 from polyglotic_desktop.core.listening.history import CaptionHistory
@@ -44,7 +42,7 @@ from polyglotic_desktop.core.listening.sources import (
     WHOLE_SYSTEM,
     SourceId,
     SourceLabel,
-)
+)  # fmt: skip
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.core.listening.unstable import UnstableConnection
 from polyglotic_desktop.core.listening.warm_up import (
@@ -52,162 +50,44 @@ from polyglotic_desktop.core.listening.warm_up import (
     SERVER_RESTARTING,
     TRANSLATOR_WARMING_UP,
     warm_up_over,
-)
+)  # fmt: skip
 from polyglotic_desktop.os_words import (
     on_a_mac,
     on_linux,
     pc_mac_or_linux,
     pc_or_mac,
     platform,
-)
-from polyglotic_desktop.ports.capture import AppList
-from polyglotic_desktop.ports.settings import SettingsStore
+)  # fmt: skip
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.apps_with_sound import AppsWithSound
-from polyglotic_desktop.ui.captions import CaptionFeed
+from polyglotic_desktop.ui.captions import CaptionFeed, ConnectionState, key_sequence
 from polyglotic_desktop.ui.icons import (
+    DARK_TRAY_MENU,
+    DESKTOP_SHOWS_TRAY_MENU,
+    TIP_MAX,
     TrayState,
+    fitted_tip,
     menu_bar_icon,
     tray_icon,
+    tray_menu_place,
     with_idle_dot,
 )
-from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import (
     SOURCE_KEY_EVERYTHING_ELSE,
     SOURCE_KEY_MIC,
     SOURCE_KEY_SAMPLE,
     SOURCE_KEY_SYSTEM,
     Settings,
-)
+)  # fmt: skip
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.core.listening.captions import CaptionUpdate
+    from polyglotic_desktop.core.listening.dictation_keys import DictationKey
+    from polyglotic_desktop.ports.capture import AppList
+    from polyglotic_desktop.ports.settings import SettingsStore
+    from polyglotic_desktop.ui.learning import LearningTools
 
 log = logging.getLogger(__name__)
-
-DARK_TRAY_MENU = """
-
-QMenu { background: #2c2c2c; color: #ffffff; border: 1px solid #454545; padding: 3px 0; }
-QMenu::item { padding: 4px 16px 4px 28px; margin: 0 4px; border-radius: 4px; }
-QMenu::item:selected { background: #3d3d3d; }
-QMenu::item:disabled { color: #787878; }
-QMenu::separator { height: 1px; background: #454545; margin: 3px 0; }
-"""
-"""The tray menu on a dark taskbar: Windows 11's dark menu colours (on a
-light one, Qt's Windows 11 style draws Windows' light menu as it is)."""
-
-
-class ConnectionState(StrEnum):
-    """The listening session's state, as Home shows it (`main` maps the
-    connection's own states onto these)."""
-
-    NOT_CONNECTED = "not_connected"
-    CONNECTING = "connecting"
-    LISTENING = "listening"
-    WAITING = "waiting"  # to reconnect
-    SERVER_BUSY = "server_busy"  # to reconnect: the server is full
-    SIGN_IN_NEEDED = "sign_in_needed"  # no device token, or it was refused
-    UPDATE_NEEDED = "update_needed"  # the server needs a newer app
-    MOVED = "moved"  # the account listens on another device
-    PLUS_ENDED = "plus_ended"  # the server closed listening when Plus ended
-    ALLOWANCE_EXHAUSTED = "allowance_exhausted"
-    CROSS_BORDER_CONSENT_REQUIRED = "cross_border_consent_required"
-    STOPPED = "stopped"  # for another reason, until the user acts
-
-
-def tray_menu_place(at: QPoint, size: QSize, area: QRect) -> QPoint:
-    """Keep the entire menu in the work area so the taskbar cannot cover Quit."""
-    x = min(at.x(), area.x() + area.width() - size.width())
-    y = min(at.y() - size.height(), area.y() + area.height() - size.height())
-    return QPoint(max(x, area.x()), max(y, area.y()))
-
-
-DESKTOP_SHOWS_TRAY_MENU = sys.platform.startswith("linux")
-"""Linux desktops display the menu via D-Bus or Qt's X11 tray support.
-Only Windows and macOS need the app to position and open it."""
-
-TIP_MAX = 127
-"""Windows reserves one of the 128 UTF-16 units in szTip for the terminator."""
-
-
-def _units(text: str) -> int:
-    return len(text.encode("utf-16-le")) // 2
-
-
-def fitted_tip(lines: list[str]) -> str:
-    """Fit the tooltip within `TIP_MAX`. Drop intermediate rows before
-    shortening the last line so the state and instructions take priority."""
-    kept = [line for line in lines if line]
-    while len(kept) > 2 and _units("\n".join(kept)) > TIP_MAX:
-        del kept[1]
-    text = "\n".join(kept)
-    if _units(text) <= TIP_MAX:
-        return text
-    head = "\n".join(kept[:-1])
-    room = TIP_MAX - _units(head) - (1 if head else 0) - 1  # the line break, the "…"
-    words = kept[-1].split(" ")
-    last = ""
-    for word in words:
-        longer = f"{last} {word}" if last else word
-        if _units(longer) > room:
-            break
-        last = longer
-    if not last:  # one word longer than the room: cut it
-        last = kept[-1][: max(0, room)]
-    fitted = f"{head}\n{last}…" if head else f"{last}…"
-    return fitted if _units(fitted) <= TIP_MAX else text[: TIP_MAX - 1] + "…"
-
-
-QT_KEYS = {
-    "minus": "-",
-    "equal": "=",
-    "bracket_left": "[",
-    "bracket_right": "]",
-    "backslash": "\\",
-    "semicolon": ";",
-    "apostrophe": "'",
-    "grave": "`",
-    "comma": ",",
-    "period": ".",
-    "slash": "/",
-    "space": "Space",
-    "enter": "Return",
-    "tab": "Tab",
-    "backspace": "Backspace",
-    "delete": "Del",
-    "left": "Left",
-    "right": "Right",
-    "up": "Up",
-    "down": "Down",
-    "home": "Home",
-    "end": "End",
-    "page_up": "PgUp",
-    "page_down": "PgDown",
-    "insert": "Ins",
-    "escape": "Esc",
-    "pause": "Pause",
-    "scroll_lock": "ScrollLock",
-    "print_screen": "Print",
-    "menu": "Menu",
-    "media_play": "Media Toggle Play/Pause",
-    "media_stop": "Media Stop",
-    "media_next": "Media Next",
-    "media_prev": "Media Previous",
-    "volume_up": "Volume Up",
-    "volume_down": "Volume Down",
-    "volume_mute": "Volume Mute",
-}
-"""`dictation_keys.KEYS` that Qt names otherwise; letters, digits and F1-F24
-are its own names, upper case."""
-QT_MODIFIERS = {"ctrl": "Ctrl", "alt": "Alt", "shift": "Shift", "win": "Meta"}
-"""As kept, Qt's names: on a Mac Qt's Ctrl is Command and Meta Control."""
-
-
-def key_sequence(key: DictationKey | None) -> QKeySequence:
-    """A hotkey's key as Qt's shortcut, for menus and the OS's own words
-    ("Ctrl+Alt+L"; on a Mac "⌃⌘L"); an empty one for none."""
-    if key is None or key.held_alone:
-        return QKeySequence()
-    held = [QT_MODIFIERS[part] for part in key.parts[:-1]]
-    name = key.parts[-1]
-    return QKeySequence("+".join([*held, QT_KEYS.get(name) or name.upper()]))
 
 
 class DesktopApp(QObject):
@@ -289,62 +169,68 @@ class DesktopApp(QObject):
         self.unreachable: Unreachable | None = None
         """Why the server can't be reached, while the session waits to try
         again (`set_connection`; None: not known, or not waiting)."""
-        self.open_window = self._action("app.open", self.tr("Open Polyglotic"))
+        self.open_window = self._action(
+            "app.open", self.tr("Open Polyglotic"), on=self.show_window
+        )
         self.pause = self._action(
             "app.pause", self.tr("Pause captions"), checkable=True
         )
         self.caption_mic = self._action(
-            "app.caption_mic", self.tr("Caption my own speech"), checkable=True
+            "app.caption_mic",
+            self.tr("Caption my own speech"),
+            checked=value.caption_mic,
+            on=lambda on: self.settings.update(caption_mic=on),
         )
-        self.caption_mic.setChecked(value.caption_mic)
         self.dictation = self._action(
-            "app.dictation", self.tr("Dictation (preview)"), checkable=True
+            "app.dictation",
+            self.tr("Dictation (preview)"),
+            checked=value.dictation,
+            on=lambda on: self.settings.update(dictation=on),
         )
-        self.dictation.setChecked(value.dictation)
         self.lock_windows = self._action(
-            "windows.lock", self.tr("Lock all caption windows"), checkable=True
+            "windows.lock",
+            self.tr("Lock all caption windows"),
+            checked=value.locked,
+            tip=self.tr("Clicks pass through to the windows underneath"),
+            on=lambda on: self.settings.update(locked=on),
         )
-        self.lock_windows.setToolTip(
-            self.tr("Clicks pass through to the windows underneath")
-        )
-        self.lock_windows.setChecked(value.locked)
         self.hide_windows = self._action(
             "windows.hide", self.tr("Hide all caption windows"), checkable=True
         )
         self.start_at_sign_in = self._action(
-            "app.start_at_sign_in", self.tr("Start at sign-in"), checkable=True
+            "app.start_at_sign_in",
+            self.tr("Start at sign-in"),
+            checkable=True,
+            visible=False,
         )
-        self.start_at_sign_in.setVisible(False)
-        self.quit = self._action("app.quit", self.tr("Quit"))
+        self.start_at_sign_in.triggered.connect(self.start_at_sign_in_chosen)
+        self.quit = self._action("app.quit", self.tr("Quit"), on=self._quit)
         self.quitting = False
         self.before_quit: Callable[[Callable[[], None]], None] | None = None
-        self.install_update = self._action("app.install_update", "")
+        self.install_update = self._action("app.install_update", "", visible=False)
         """The tray's "Restart to install version X", while an update is
         downloaded: `main` quits and installs it."""
-        self.install_update.setVisible(False)
-        self.usage = self._action("account.usage", "")
+        self.usage = self._action("account.usage", "", visible=False)
         """On capped plans, the usage line opens Upgrade."""
-        self.usage.setVisible(False)
-        self.hotkey_conflict = self._action("app.hotkey_conflict", "")
+        self.hotkey_conflict = self._action(
+            "app.hotkey_conflict",
+            "",
+            visible=False,
+            on=self.hotkeys_settings_wanted,
+        )
         """The tray's conflict item when another program holds a hotkey:
         opens Settings > Hotkeys to switch to a free key."""
-        self.hotkey_conflict.setVisible(False)
-        self.hotkey_conflict.triggered.connect(self.hotkeys_settings_wanted)
-        self.report_problem = self._action(
-            "feedback.problem", self.tr("Report a problem…")
-        )
-        self.suggest = self._action(
-            "feedback.suggestion", self.tr("Suggest something…")
-        )
-        self.report_problem.triggered.connect(
-            lambda: self.feedback_wanted.emit("problem")
-        )
-        self.suggest.triggered.connect(lambda: self.feedback_wanted.emit("suggestion"))
-        self.work_with_us = self._action(
-            "feedback.work_with_us", self.tr("Help build Polyglotic…")
-        )
-        self.work_with_us.triggered.connect(
-            lambda: self.feedback_wanted.emit("work_with_us")
+        self.report_problem, self.suggest, self.work_with_us = (
+            self._action(
+                f"feedback.{kind}",
+                text,
+                on=lambda _=False, k=kind: self.feedback_wanted.emit(k),
+            )
+            for kind, text in (
+                ("problem", self.tr("Report a problem…")),
+                ("suggestion", self.tr("Suggest something…")),
+                ("work_with_us", self.tr("Help build Polyglotic…")),
+            )
         )
         self.quit.setToolTip(
             pc_mac_or_linux(
@@ -361,7 +247,6 @@ class DesktopApp(QObject):
                 self.tr("Resume") if on else self.tr("Pause captions")
             )
         )
-
         self.go_live = self._action(
             "captions.live", QApplication.translate("Hotkeys", "Back to live")
         )
@@ -381,22 +266,17 @@ class DesktopApp(QObject):
             QApplication.translate("Hotkeys", "Open a caption window's controls"),
         )
         self.hotkeys = {
-            Hotkey.LOCK.value: self.lock_windows,
-            Hotkey.PAUSE.value: self.pause,
-            Hotkey.HIDE.value: self.hide_windows,
-            Hotkey.LIVE.value: self.go_live,
-            Hotkey.COPY.value: self.copy_caption,
-            Hotkey.BIGGER.value: self.text_bigger,
-            Hotkey.SMALLER.value: self.text_smaller,
-            Hotkey.BAR.value: self.caption_controls,
-        }
+            Hotkey.LOCK.value: self.lock_windows, Hotkey.PAUSE.value: self.pause,
+            Hotkey.HIDE.value: self.hide_windows, Hotkey.LIVE.value: self.go_live,
+            Hotkey.COPY.value: self.copy_caption, Hotkey.BIGGER.value: self.text_bigger,
+            Hotkey.SMALLER.value: self.text_smaller, Hotkey.BAR.value: self.caption_controls,
+        }  # fmt: skip
         """Commands keyed by hotkey name."""
         self._activity: Callable[[], dict[SourceId, SourceActivity]] = dict
         self._last_caption: float | None = None
         self._drops = UnstableConnection()
         """The listening session's drops (`set_connection`)."""
-        self._stalled = False  # the connection stalled (`connection_stalled`)
-        self._unstable = False  # as last said (`connection_unstable`)
+        self._stalled = self._unstable = False
         self._held = QTimer(self, singleShot=True)
         self._held.timeout.connect(self._held_again)
         self._failures = FailingCaptions()
@@ -404,14 +284,6 @@ class DesktopApp(QObject):
         self.feed.captioned.connect(self._captions_back)
         # found off the interface thread; main's sources read the same one
         self.apps = AppsWithSound(apps, self) if apps is not None else None
-        self.open_window.triggered.connect(self.show_window)
-        self.quit.triggered.connect(self._quit)
-        self.caption_mic.toggled.connect(
-            lambda on: self.settings.update(caption_mic=on)
-        )
-        self.dictation.toggled.connect(lambda on: self.settings.update(dictation=on))
-        self.lock_windows.toggled.connect(lambda on: self.settings.update(locked=on))
-        self.start_at_sign_in.triggered.connect(self.start_at_sign_in_chosen)
         self.settings.changed.connect(self._settings_changed)
         for action in self.hotkeys.values():
             # shown in menus; the OS's hotkey does the work, from anywhere
@@ -442,16 +314,14 @@ class DesktopApp(QObject):
         # Windows doesn't say when only the taskbar turns light or dark
         self._activate_from_tray = activate_from_tray
         self._light_taskbar = light_taskbar or (lambda: theme.system_theme() == "light")
-        self._taskbar_check = QTimer(self)
-        self._taskbar_check.setInterval(10_000)
+        self._taskbar_check = QTimer(self, interval=10_000)
         self._taskbar_check.timeout.connect(self._show_tray_state)
         self.pause.toggled.connect(self._show_tray_state)
         # where the OS's light or dark is read by the app, not Qt (Linux's
         # portal: `theme.os_mode`), nothing tells Qt it changed: asked again
         # every 10 s, and followed as Qt's change is
         self._os_mode = theme.system_theme()
-        self._os_mode_check = QTimer(self)
-        self._os_mode_check.setInterval(10_000)
+        self._os_mode_check = QTimer(self, interval=10_000)
         self._os_mode_check.timeout.connect(self._follow_os_mode)
         if theme.os_mode is not None:
             self._os_mode_check.start()
@@ -469,24 +339,24 @@ class DesktopApp(QObject):
     def source_labels(self) -> dict[SourceId, SourceLabel]:
         """Use local names and colours, applying the learner's overrides."""
         value = self.settings.value
-        names = {
-            SOURCE_KEY_MIC: self.tr("You"),
-            SOURCE_KEY_SYSTEM: pc_or_mac(
-                self.tr("Everything the PC plays"), self.tr("Everything the Mac plays")
+        rows = {
+            SOURCE_KEY_MIC: (MIC, self.tr("You")),
+            SOURCE_KEY_SYSTEM: (
+                WHOLE_SYSTEM,
+                pc_or_mac(
+                    self.tr("Everything the PC plays"),
+                    self.tr("Everything the Mac plays"),
+                ),
             ),
+            **{name: (sid, title) for sid, (name, title) in self._apps.items()},
+            # last: the colours the others had before it existed stay theirs
+            SOURCE_KEY_EVERYTHING_ELSE: (EVERYTHING_ELSE, self.tr("Everything else")),
+            SOURCE_KEY_SAMPLE: (SAMPLE, self.tr("Sample")),
         }
-        ids = {SOURCE_KEY_MIC: MIC, SOURCE_KEY_SYSTEM: WHOLE_SYSTEM}
-        for source_id, (name, title) in self._apps.items():
-            names[name], ids[name] = title, source_id
-        # last: the colours the others had before it existed stay theirs
-        names[SOURCE_KEY_EVERYTHING_ELSE] = self.tr("Everything else")
-        ids[SOURCE_KEY_EVERYTHING_ELSE] = EVERYTHING_ELSE
-        names[SOURCE_KEY_SAMPLE] = self.tr("Sample")  # Home's
-        ids[SOURCE_KEY_SAMPLE] = SAMPLE
-        colors = value.source_colors_for(names)
+        colors = value.source_colors_for({k: label for k, (_, label) in rows.items()})
         return {
-            ids[key]: SourceLabel(value.source_names.get(key) or own, colors[key])
-            for key, own in names.items()
+            sid: SourceLabel(value.source_names.get(key) or own, colors[key])
+            for key, (sid, own) in rows.items()
         }
 
     def set_activity(
@@ -515,8 +385,9 @@ class DesktopApp(QObject):
         if value.whole_system and all(t.id != WHOLE_SYSTEM for t in ticked):
             ticked.append(Ticked(WHOLE_SYSTEM, labels[WHOLE_SYSTEM].name, "system"))
         if value.captions_everything_else and WHOLE_SYSTEM not in activity:
-            label = labels[EVERYTHING_ELSE].name
-            ticked.append(Ticked(EVERYTHING_ELSE, label, "system"))
+            ticked.append(
+                Ticked(EVERYTHING_ELSE, labels[EVERYTHING_ELSE].name, "system")
+            )
         if value.caption_mic:
             ticked.append(Ticked(MIC, labels[MIC].name, "mic"))
         return Facts(
@@ -531,34 +402,41 @@ class DesktopApp(QObject):
             unreachable=self.unreachable,
         )
 
-    def _action(self, name: str, text: str, checkable: bool = False) -> QAction:
+    def _action(
+        self,
+        name: str,
+        text: str,
+        *,
+        checkable: bool = False,
+        checked: bool | None = None,
+        visible: bool = True,
+        tip: str = "",
+        on: Callable[..., object] | SignalInstance | None = None,
+    ) -> QAction:
         action = QAction(text, self)
         action.setObjectName(name)
-        action.setCheckable(checkable)
+        is_check = checkable or checked is not None
+        action.setCheckable(is_check)
+        if checked is not None:
+            action.setChecked(checked)
+        if not visible:
+            action.setVisible(False)
+        if tip:
+            action.setToolTip(tip)
+        if on is not None:
+            (action.toggled if is_check else action.triggered).connect(on)
         return action
 
     def _tray_menu(self) -> QMenu:
         menu = QMenu()
-        menu.addAction(self.open_window)
         menu.setDefaultAction(self.open_window)
-        menu.addAction(self.install_update)  # hidden until one is ready
-        menu.addAction(self.usage)  # hidden on an unlimited plan
-        menu.addAction(self.hotkey_conflict)  # hidden unless another app holds a hotkey
-        menu.addSeparator()
-        for action in (
-            self.pause,
-            self.lock_windows,
-            self.hide_windows,
-            self.caption_mic,
-            self.dictation,
-        ):
-            menu.addAction(action)
-        menu.addAction(self.start_at_sign_in)  # hidden unless the OS can
-        menu.addSeparator()
-        menu.addAction(self.report_problem)
-        menu.addAction(self.suggest)
-        menu.addSeparator()
-        menu.addAction(self.quit)
+        for item in (
+            self.open_window, self.install_update, self.usage, self.hotkey_conflict,
+            None, self.pause, self.lock_windows, self.hide_windows, self.caption_mic,
+            self.dictation, self.start_at_sign_in, None, self.report_problem,
+            self.suggest, None, self.quit,
+        ):  # fmt: skip
+            menu.addSeparator() if item is None else menu.addAction(item)
         return menu
 
     def show_update_ready(self, version: str | None) -> None:
@@ -640,39 +518,40 @@ class DesktopApp(QObject):
             self.hotkey_conflict.setText("")
             self.hotkey_conflict_line = ""
             self._last_hotkey_conflicts = ()
-            if self.tray is not None:
-                self.tray.setToolTip(self._tooltip())
-            return
-        items = list(conflicts.values())
-        keys_joined = QLocale().createSeparatedList(
-            [key_text for _, key_text, _ in items]
-        )
-        self.hotkey_conflict.setText(
-            self.tr("Hotkey conflict: {keys}").format(keys=keys_joined)
-        )
-        self.hotkey_conflict.setVisible(True)
-        self.hotkey_conflict_line = self.tr("Another program uses {keys}").format(
-            keys=keys_joined
-        )
+        else:
+            items = list(conflicts.values())
+            keys_joined = QLocale().createSeparatedList([k for _, k, _ in items])
+            self.hotkey_conflict.setText(
+                self.tr("Hotkey conflict: {keys}").format(keys=keys_joined)
+            )
+            self.hotkey_conflict.setVisible(True)
+            self.hotkey_conflict_line = self.tr("Another program uses {keys}").format(
+                keys=keys_joined
+            )
         if self.tray is not None:
             self.tray.setToolTip(self._tooltip())
-        if ordered == self._last_hotkey_conflicts:
+        if not conflicts or ordered == self._last_hotkey_conflicts:
             return
         self._last_hotkey_conflicts = ordered
         if len(items) == 1:
             label_text, key_text, shared = items[0]
-            if shared:
-                title = self.tr("Hotkey shared with another program")
-                body = self.tr(
-                    "Another program also uses {key} ({name}). Polyglotic shares it"
-                    " so it still works; open Settings > Hotkeys to switch."
-                ).format(key=key_text, name=label_text)
-            else:
-                title = self.tr("Hotkey conflict")
-                body = self.tr(
-                    "{name} ({key}) is used by another program. Open Settings >"
-                    " Hotkeys to choose a free key."
-                ).format(name=label_text, key=key_text)
+            title, body = (
+                (
+                    self.tr("Hotkey shared with another program"),
+                    self.tr(
+                        "Another program also uses {key} ({name}). Polyglotic shares it"
+                        " so it still works; open Settings > Hotkeys to switch."
+                    ).format(key=key_text, name=label_text),
+                )
+                if shared
+                else (
+                    self.tr("Hotkey conflict"),
+                    self.tr(
+                        "{name} ({key}) is used by another program. Open Settings >"
+                        " Hotkeys to choose a free key."
+                    ).format(name=label_text, key=key_text),
+                )
+            )
         else:
             title = self.tr("Hotkey conflicts")
             body = self.tr(
@@ -878,15 +757,7 @@ class DesktopApp(QObject):
         self.caption_notice.emit(text)
 
     def show_feedback(self, outcome: str, just_sent: bool) -> None:
-        """What became of a report, on Home: `sent`, `refused`, `waiting`
-        (kept to send later), or `sign_in` (kept until the user signs in).
-        A report sent again later says so only once it's through.
-
-        The tray says it too, unless Home's banner is in front of the
-        learner (`banner_in_view`): someone in a game or a call never sees
-        Home. It's Windows' own notification, so focus
-        assist (Do not disturb) holds it as it holds any app's; the app adds
-        no sound of its own."""
+        """Show a report's outcome on Home and, when Home isn't in view, in the tray."""
         if outcome in ("waiting", "sign_in") and not just_sent:
             return
         text = {
@@ -904,7 +775,7 @@ class DesktopApp(QObject):
             ),
         }.get(outcome)
         if text is not None:
-            self._warming_up = None  # Home's banner says this instead
+            self._warming_up = None
             self._restarting = False
             self.home_notice.emit(text)
             if self.tray is not None and not self.banner_in_view():
@@ -945,14 +816,10 @@ class DesktopApp(QObject):
         self._note_drop(state)
         if state is not self.connection and self._failures.captioned():
             self.captions_failing.emit(False)  # the state line says what's next
-        if (
-            state is ConnectionState.LISTENING
-            and state is not self.connection
-            and self._restarting
+        if self._restarting and (
+            (state is ConnectionState.LISTENING and state is not self.connection)
+            or unreachable is Unreachable.RESTARTING
         ):  # the restart is over: Home said so for two minutes
-            self._restarting = False
-            self.home_notice.emit("")
-        if unreachable is Unreachable.RESTARTING and self._restarting:
             self._restarting = False
             self.home_notice.emit("")
         self.connection, self.retry_in = state, retry_in
@@ -1055,12 +922,13 @@ class DesktopApp(QObject):
         if (value.theme, value.window_theme) != self._look:
             self._look = (value.theme, value.window_theme)
             self._retheme()
-        if self.caption_mic.isChecked() != value.caption_mic:
-            self.caption_mic.setChecked(value.caption_mic)
-        if self.lock_windows.isChecked() != value.locked:
-            self.lock_windows.setChecked(value.locked)
-        if self.dictation.isChecked() != value.dictation:
-            self.dictation.setChecked(value.dictation)
+        for action, wanted in (
+            (self.caption_mic, value.caption_mic),
+            (self.lock_windows, value.locked),
+            (self.dictation, value.dictation),
+        ):
+            if action.isChecked() != wanted:
+                action.setChecked(wanted)
 
         self._show_tray_state()
 
@@ -1087,16 +955,8 @@ class DesktopApp(QObject):
         self.request_quit()
 
     def request_quit(self, on_approval: Callable[[], None] | None = None) -> None:
-        """Close after confirming any History choice or unresolved discard.
-        Forced shutdown still uses the recoverable on-disk session.
-
-        `exit()`, not `quit()`: Qt 6's `quit()` first asks every window to
-        close and gives up if one refuses while another still shows - the
-        main window, kept in the tray, refuses; and depending on Qt's own
-        order of windows the caption windows were still up. On a real
-        screen the app then ran on, its tray icon already gone and nothing
-        left to quit it with. `main`'s `aboutToQuit`
-        closes and saves every window as before."""
+        """Close after confirming pending choices using `exit()` so Qt 6 does
+        not abort when a tray-kept window refuses close."""
 
         def finish() -> None:
             self.quitting = True
@@ -1120,4 +980,7 @@ class DesktopApp(QObject):
             self.apps.stop()  # its thread ends; no look starts after this
 
 
-__all__ = ["ConnectionState", "DesktopApp"]
+__all__ = [
+    "DARK_TRAY_MENU", "DESKTOP_SHOWS_TRAY_MENU", "TIP_MAX", "ConnectionState",
+    "DesktopApp", "fitted_tip", "key_sequence", "tray_menu_place",
+]  # fmt: skip

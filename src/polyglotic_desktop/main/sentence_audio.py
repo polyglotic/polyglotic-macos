@@ -2,23 +2,23 @@
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING, Protocol
 
 from polyglotic_desktop.core.learning.sentences import SavedSentence, SentenceId
-from polyglotic_desktop.core.listening.clip_limits import STORE_MIB
+from polyglotic_desktop.core.listening import clip_limits
 from polyglotic_desktop.core.listening.sources import (
     MIC,
     SAMPLE,
     SourceId,
     SourceLabel,
 )
+from polyglotic_desktop.core.listening.timing import FRAME_SEC
 from polyglotic_desktop.ports.anki_deck import DeckSentence
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
-from polyglotic_desktop.ports.clips import CaptionRefs, ClipMode
+from polyglotic_desktop.ports.clips import CaptionRefs, ClipMode, SentenceSpan
 from polyglotic_desktop.ports.history import SessionIndex
 
 if TYPE_CHECKING:
@@ -46,6 +46,11 @@ class _LabelSource(Protocol):
     def source_labels(self) -> Mapping[SourceId, SourceLabel]: ...
 
 
+type _Spans = tuple[SentenceSpan, ...]
+# Bound a History selection to one row per detector frame in the clip budget.
+_MAX_ROWS = int(clip_limits.RECENT_SECONDS / FRAME_SEC)
+
+
 class OwnedSentenceClips:
     """Cut one bounded FLAC clip at Save or live finalisation only."""
 
@@ -54,8 +59,7 @@ class OwnedSentenceClips:
         clips: ClipRecorder,
         archive: Callable[[], SessionIndex | None],
         every_learner: Callable[[], tuple[Learner, ...]],
-        live_span: Callable[[str, int], tuple[str, str, int, int, str] | None]
-        | None = None,
+        live_span: Callable[[str, int], SentenceSpan | None] | None = None,
     ) -> None:
         self._clips = clips
         self._archive = archive
@@ -63,106 +67,134 @@ class OwnedSentenceClips:
         self._live_span = live_span
 
     def _find_sentence(self, key: str) -> SavedSentence | None:
-        sid = SentenceId(key)
-        return next(
-            (
-                f
-                for each in self._every_learner()
-                if (f := each.vocabulary.sentence(sid))
-            ),
-            None,
-        )
+        for learner in self._every_learner():
+            if found := learner.vocabulary.sentence(SentenceId(key)):
+                return found
+        return None
 
-    def _resolve_span(
-        self, sentence: SavedSentence | None
-    ) -> tuple[str, str, int, int, str] | None:
-        if (
-            sentence is None
-            or sentence.session_id is None
-            or sentence.line_number is None
-        ):
-            return None
+    def _resolve_spans(
+        self, sentence: SavedSentence, captions: CaptionRefs, live: bool
+    ) -> _Spans:
+        sid, number = sentence.session_id, sentence.line_number
+        if not sid or number is None:
+            return ()
         archive = self._archive()
         pending = getattr(archive, "audio_deletion_pending", None)
-        if callable(pending) and pending(sentence.session_id):
-            return None
-        exact_start = sentence.clip_start_ms
-        exact_end = sentence.clip_end_ms
-        has_exact = (
-            exact_start is not None
-            and exact_end is not None
-            and exact_start >= 0
-            and exact_end > exact_start
-        )
-        if self._live_span is not None:
-            live = self._live_span(sentence.session_id, sentence.line_number)
-            if live is not None:
-                if has_exact:
-                    assert exact_start is not None and exact_end is not None
-                    return (live[0], live[1], exact_start, exact_end, live[4])
-                return live
+        if callable(pending) and pending(sid):
+            return ()
+        # One live caption can contain several clauses. Older archive saves
+        # without line ids have one part per selected row.
+        count = max(1, len(captions) or len(sentence.parts))
+        if count > _MAX_ROWS:
+            return ()
+        end_id = sentence.end_line_id or ""
+        last = int(end_id) if end_id.isdecimal() else None
+        if self._live_span and last in (None, number + count - 1):
+            spans = []
+            for i in range(count):
+                span = self._live_span(sid, number + i)
+                if not span or span[0] != sid:
+                    break
+                if captions:
+                    src, ref = captions[i]
+                    if src != span[1] or not (live or ref == str(number + i)):
+                        break
+                spans.append(span)
+            else:
+                return tuple(spans)
         if archive is None:
-            return None
+            return ()
         try:
-            rows = archive.open_at(sentence.session_id, sentence.line_number, limit=1)
+            # Verify once. Grow by actual rows read, never by sparse id distance.
+            rows = archive.open_at(sid, number, limit=count)
+            if not rows or rows[0].number != number:
+                return ()
+            if last is not None:
+                while rows[-1].number < last and len(rows) < _MAX_ROWS:
+                    limit = min(len(rows), _MAX_ROWS - len(rows))
+                    page = archive.lines_after(sid, rows[-1].number, limit=limit)
+                    if not page:
+                        return ()
+                    rows.extend(page)
+                rows = [row for row in rows if row.number <= last]
+                if not rows or rows[-1].number != last:
+                    return ()
+            elif len(rows) != count:
+                return ()
+            header = archive.get_session(sid)
         except Exception:  # noqa: BLE001 - HistoryIntegrityError or storage error
-            return None
-        if not rows or rows[0].number != sentence.line_number:
-            return None
-        row = rows[0]
-        start_ms = exact_start if has_exact else row.start_ms
-        end_ms = exact_end if has_exact else row.end_ms
-        if start_ms is None or end_ms is None or start_ms < 0 or end_ms <= start_ms:
-            return None
-        try:
-            header = archive.get_session(sentence.session_id)
-        except (OSError, sqlite3.Error):
-            header = None
-        source_id = row.source_id.strip() or (
-            header.source_id.strip() if header else ""
-        )
-        if not source_id:
-            return None
-        label = header.title if header is not None and header.title else source_id
-        return (sentence.session_id, source_id, start_ms, end_ms, label)
+            return ()
+        sources = {src for src, _ in captions}
+        refs = iter(captions)
+        result = []
+        for row in rows:
+            source = row.source_id.strip()
+            start, end = row.start_ms, row.end_ms
+            if not source and header and not row.by_you:
+                source = header.source_id.strip()
+            if len(rows) == 1 and (start is None or end is None):
+                start, end = sentence.clip_start_ms, sentence.clip_end_ms
+            if not source or start is None or end is None or not 0 <= start < end:
+                return ()
+            if captions:
+                # The strip omits blank rows and legacy ids. Neither may add a speaker.
+                text = row.edited_original or row.edited or row.original
+                if live or (row.source_id and text.strip()):
+                    src, ref = next(refs, ("", ""))
+                    if src != source or not (live or ref == str(row.number)):
+                        return ()
+                elif source not in sources:
+                    return ()
+            result.append((sid, source, start, end, header.title if header else source))
+        return () if next(refs, None) else tuple(result)
 
     def _cut_or_save(self, key: str, captions: CaptionRefs, *, replace: bool) -> None:
         sentence = self._find_sentence(key)
-        span = self._resolve_span(sentence)
-        has_exact = (
-            sentence is not None
-            and sentence.clip_start_ms is not None
-            and sentence.clip_end_ms is not None
-            and sentence.clip_end_ms > sentence.clip_start_ms
-        )
-        if span is not None:
-            sid, src, s0, s1, label = span
-            archived_ref = (
-                sentence is not None
-                and sentence.line_number is not None
-                and len(captions) == 1
-                and captions[0][1] == str(sentence.line_number)
-            )
-            if (
-                has_exact
-                or replace
-                or not captions
-                or (archived_ref and self._clips.session_of(src) != sid)
+        number = sentence.line_number if sentence else None
+        live = bool(captions) and (number is None or not captions[0][1].isdecimal())
+        # The strip omits refs with missing ids. Don't save a partial ring cut.
+        if sentence and live and sentence.end_line_id:
+            first = sentence.start_line_id or str(number)
+            if first != sentence.end_line_id and len(captions) < max(
+                2, len(sentence.parts)
             ):
-                self._clips.save_sentence_span(
-                    key,
-                    sid,
-                    src,
-                    s0,
-                    s1,
-                    margin_ms=0 if has_exact else None,
-                    label=label,
-                    replace=replace,
-                )
                 return
-        if captions:
+        spans = self._resolve_spans(sentence, captions, live) if sentence else ()
+        margin = None
+        if sentence and spans:
+            sid, src, _, _, label = spans[0]
+            start = min(span[2] for span in spans)
+            end = max(span[3] for span in spans)
+            s, e = sentence.clip_start_ms, sentence.clip_end_ms
+            whole = (s, e) == (start, end)
+            use_ring = live and whole and self._clips.session_of(src) != sid
+            # Adjust can retain stale times from an earlier selection.
+            if (
+                s is not None
+                and e is not None
+                and 0 <= s < e
+                and all(s < b and e > a for _, _, a, b, _ in spans)
+                and not use_ring
+            ):
+                if not whole:
+                    # Preserve explicit word boundaries with half a detector frame.
+                    pad = round(min(clip_limits.MARGIN.value, FRAME_SEC / 2) * 1000)
+                    lo = min(s, max(start, s - pad))
+                    hi = max(e, min(end, e + pad))
+                    if all(span[1] == src for span in spans):
+                        spans = ((sid, src, lo, hi, label),)
+                    else:
+                        # Clip each turn to the selection. The final row can
+                        # finish before another speaker's overlapping line.
+                        spans = tuple(
+                            (sid, source, max(a, lo), min(b, hi), title)
+                            for _, source, a, b, title in spans
+                        )
+                live, margin = False, 0
+        if spans or live:
+            refs = captions if live else ()
             self._clips.save_sentence(
-                key, captions, fallback_span=span, replace=replace
+                key, refs, spans=spans, margin_ms=margin, replace=replace
             )
 
     def save_sentence(self, key: str, captions: CaptionRefs) -> None:
@@ -189,7 +221,7 @@ def attach_owned_clips(
     if not sentences:
         return ()
     clips.drain()
-    limit = STORE_MIB.value * 1024**2
+    limit = clip_limits.STORE_MIB.value * 1024**2
     planned = 0
     eligible: list[bool] = []
     for s in sentences:

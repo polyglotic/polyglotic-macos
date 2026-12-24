@@ -7,7 +7,7 @@ import logging
 
 import pytest
 
-from polyglotic_desktop.ui_next import caption_faces, fonts
+from polyglotic_desktop.ui_next.kit import caption_faces, fonts
 
 
 def test_missing_cjk_families_reports_only_absent_scripts_on_linux() -> None:

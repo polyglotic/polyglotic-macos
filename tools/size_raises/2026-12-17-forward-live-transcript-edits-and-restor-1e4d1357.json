@@ -1,8 +1,0 @@
-{
-  "by": 16,
-  "date": "2026-12-17",
-  "dimension": "physical_lines",
-  "new_ceiling": 181037,
-  "prior_ceiling": 181021,
-  "reason": "Forward live transcript edits and restores between History and open transcripts after queued archive writes"
-}

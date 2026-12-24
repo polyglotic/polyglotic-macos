@@ -3,8 +3,8 @@
 from tests.ui.fakes import MemorySettingsStore
 
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next.caption_layout import Ink
 from polyglotic_desktop.ui_next.caption_window import look_ink
+from polyglotic_desktop.ui_next.render.caption_layout import Ink
 
 LINE = "这个人研究电脑游戏足球"
 SPANS = {"这个": (0, 2), "人": (2, 3), "研究": (3, 5), "电脑": (5, 7)}

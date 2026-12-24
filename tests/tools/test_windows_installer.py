@@ -248,6 +248,42 @@ def _missing_dotnet_runtime(result: subprocess.CompletedProcess[str]) -> bool:
     )
 
 
+def test_installer_embeds_the_staged_brand_when_present(tmp_path: Path) -> None:
+    if not _dotnet_10_available():
+        pytest.skip("requires .NET SDK 10")
+    # Evaluate the packer's staged files without restoring or compiling the wrapper.
+    for source in (PACKAGE / "windows_installer").iterdir():
+        if source.suffix in {".cs", ".csproj", ".txt"}:
+            shutil.copyfile(source, tmp_path / source.name)
+    (tmp_path / "Setup.exe").touch()
+    expected = [("Messages.txt", "Messages.txt"), ("Setup.exe", "Setup.exe")]
+    for branded in (False, True):
+        if branded:
+            (tmp_path / "Setup.ico").touch()
+            expected.append(("Setup.ico", "Setup.ico"))
+        result = subprocess.run(
+            [
+                "dotnet",
+                "msbuild",
+                "Installer.csproj",
+                "-getItem:EmbeddedResource",
+                "-getProperty:ApplicationIcon",
+            ],
+            cwd=tmp_path,
+            env=_dotnet_env({"DOTNET_NOLOGO": "1"}),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        )
+        project = json.loads(result.stdout)
+        resources = project["Items"]["EmbeddedResource"]
+        assert sorted((r["Identity"], r["LogicalName"]) for r in resources) == expected
+        assert project["Properties"]["ApplicationIcon"] == (
+            "Setup.ico" if branded else ""
+        )
+
+
 def test_dotnet_env_sets_dotnet_root_from_path_and_preserves_existing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -436,6 +472,92 @@ def _started(installer: tuple[Path, str], work: Path) -> list[str]:
     assert record["hash"] == installer[1]
     assert not Path(record["path"]).exists()
     return record["args"]
+
+
+# Compiled only into the disposable test wrapper. Drive its own focused control
+# through WinForms keyboard handling without sending input to the desktop.
+CARD_DRIVER = """
+using System.Globalization;
+using System.Runtime.CompilerServices;
+
+static class CardDriver
+{
+    [ModuleInitializer]
+    internal static void Watch()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+        Application.Idle += OnIdle;
+    }
+
+    static IEnumerable<Control> Descendants(Control parent) =>
+        parent.Controls.Cast<Control>().SelectMany(c => Descendants(c).Prepend(c));
+
+    static void OnIdle(object? sender, EventArgs args)
+    {
+        if (Application.OpenForms.Count != 1 || Application.OpenForms[0] is not Form card
+            || !card.Visible) return;
+        Application.Idle -= OnIdle;
+        var visible = Descendants(card).Where(c => c.Visible && c.Width > 0 && c.Height > 0);
+        var standard = Environment.GetEnvironmentVariable("EXPECTED_FOLDER")!;
+        if (card.Text != "Folder Test" ||
+            !visible.Any(c => c.Text.Equals(standard, StringComparison.OrdinalIgnoreCase)))
+            Environment.Exit(41);
+        if (card.AcceptButton is not Button install || !install.Enabled ||
+            !visible.Contains(install) || card.ActiveControl != install ||
+            install.Text != "Hier installieren" ||
+            install.AccessibilityObject.Name != "Hier installieren" ||
+            !visible.OfType<Button>().Any(b => b.Text == "Anderen Ordner auswählen"))
+        {
+            Environment.Exit(42);
+            return;
+        }
+        File.WriteAllText("checked", "");
+        var action = Environment.GetEnvironmentVariable("CARD_ACTION");
+        if (action == "close")
+        {
+            card.Close();
+            return;
+        }
+        var key = action == "enter" ? Keys.Enter : Keys.Escape;
+        var message = Message.Create(install.Handle, 0x0100, (nint)key, 0); // WM_KEYDOWN
+        install.PreProcessMessage(ref message);
+    }
+}
+"""
+
+
+@pytest.mark.skipif(
+    not WINDOWS or os.environ.get("POLYGLOTIC_PRIVATE_INSTALLER_TEST") != "1",
+    reason="opt-in private Windows desktop only",
+)
+def test_installer_card_offers_the_standard_folder_and_cancels(
+    engine: Path, tmp_path: Path
+) -> None:
+    from tools.private_desktop import PrivateDesktop
+
+    project = shutil.copytree(PACKAGE / "windows_installer", tmp_path / "wrapper")
+    shutil.copyfile(engine, project / "Setup.exe")
+    (project / "CardDriver.cs").write_text(CARD_DRIVER, encoding="utf-8")
+    native = _publish(project), hashlib.sha256(engine.read_bytes()).hexdigest()
+    standard = tmp_path / INSTALLER_ID
+    with PrivateDesktop() as desktop:
+        for action in ("escape", "close", "enter"):
+            work = tmp_path / action
+            work.mkdir()
+            env = _run_env(work, action)
+            env.update(EXPECTED_FOLDER=str(standard), CARD_ACTION=action)
+            child = desktop.start([str(native[0])], cwd=work, env=env)
+            code = child.wait(timeout=30)
+            assert code is not None, action
+            assert (work / "checked").exists(), (action, code)
+            if action == "enter":
+                assert code == 37
+                assert _started(native, work) == []
+                assert list(standard.iterdir()) == []
+            else:
+                assert code == 0, action
+                assert not (work / "started").exists()
+                assert not standard.exists()
 
 
 @pytest.mark.skipif(not WINDOWS, reason="requires the Windows desktop runtime")

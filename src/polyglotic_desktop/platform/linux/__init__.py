@@ -27,7 +27,7 @@ The app runs as an X11 program, through XWayland on Wayland desktops.
 - `on_top.py` - the caption windows, popovers and card above everything
   as override-redirect windows, their order kept by hand;
 - `hotkeys.py` and `shortcut_portal.py` - X11 keyboard grabs and the
-  Wayland shortcut for the speaker hold key;
+  Wayland shortcut for the dictation hold key;
 - `startup.py` - starting at sign-in: an XDG autostart entry for the
   AppImage, off until the learner turns it on.
 

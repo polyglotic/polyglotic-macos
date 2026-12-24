@@ -20,7 +20,7 @@ from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.line_actions import edited_mark
+from polyglotic_desktop.ui_next.kit.line_actions import edited_mark
 from polyglotic_desktop.ui_next.word_table import Column, WordTable
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
@@ -100,6 +100,7 @@ def words_with_a_saved_word(
     learner.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
+    page.select_tab(0)
     settle()
     shown.page, shown.learner, shown.vocabulary = page, learner, vocabulary
     shown.entry_id = word.entry_id
@@ -179,7 +180,7 @@ def test_row105_a_saved_note_shows_edited_above_the_unchanged_meaning(
 ) -> None:
     from PySide6.QtGui import QFontMetrics
 
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
     from polyglotic_desktop.ui_next.language_tags import details_row_height, pill_font
     from polyglotic_desktop.ui_next.word_table import (
         ROW,
@@ -235,7 +236,7 @@ def test_row105_closed_row_note_pill_reserves_width_with_language_tag(
 
     from polyglotic_desktop.core.lexicon.english import EnglishDictionary
     from polyglotic_desktop.core.shared import Level
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
     from polyglotic_desktop.ui_next.language_tags import (
         TAG_GAP,
         TAG_PAD_X,
@@ -323,7 +324,8 @@ def test_row105_pinned_lookup_card_shows_saved_note_above_senses(
             card.pin(target)
             settle()
             texts = [
-                (block.layout.text(), block.at.y()) for block in card._painted.blocks
+                (block.layout.text(), block.at.y())
+                for block in card.card_layout.painted.blocks
             ]
             expected_note = f"{NOTE}  {edited_mark()}"
             note_block = next((y for text, y in texts if text == expected_note), None)

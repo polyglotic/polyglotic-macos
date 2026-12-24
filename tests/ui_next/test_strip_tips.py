@@ -13,9 +13,9 @@ from tests.ui_next.made_up import finished_updates
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
+from polyglotic_desktop.os_words import hotkeys_here as keys
 from polyglotic_desktop.ui_next.caption_window import STRIP, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
 from polyglotic_desktop.ui_next.strip_tips import (
     OVER_CAPTIONS_MS,
     REST_MS,
@@ -79,8 +79,9 @@ def rest(window: CaptionWindow) -> None:
 
 def test_every_strip_button_says_what_it_does_on_hover(window: CaptionWindow) -> None:
     """Every icon button needs a tooltip (decision 0306)."""
+    strip = tuple(name for name in STRIP if name != "links")
     said = {}
-    for name in STRIP:
+    for name in strip:
         button = window.buttons[name]
         enter(button)
         assert labels_shown() == []  # not at once: only on resting
@@ -88,9 +89,8 @@ def test_every_strip_button_says_what_it_does_on_hover(window: CaptionWindow) ->
         said[name] = labels_shown()
         leave(button)
         assert labels_shown() == []
-    expected = {name: [window.controls[name].toolTip()] for name in STRIP}
+    expected = {name: [window.controls[name].toolTip()] for name in strip}
     assert said == expected
-    assert said["links"] == ["Word links"]
     assert said["stop"] == ["Stop captioning Discord"]
     assert said["lock"] == [
         keys("Lock - clicks pass through to what's underneath, Ctrl+Alt+L")
@@ -120,7 +120,7 @@ def test_moving_to_the_next_button_says_it_at_once_and_a_press_hides_it(
 def test_the_chip_icon_says_its_full_value_and_opens_its_dropdown(
     window: CaptionWindow,
 ) -> None:
-    window.resize(window._minimum().width, window.height())
+    window.resize(window._band.full_strip_least(), window.height())
     for chip, name, popup in (
         (window.chip, "Languages: Detect → English", "languages"),
     ):

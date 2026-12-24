@@ -18,10 +18,10 @@ from polyglotic_desktop.core.listening.sources import MIC as SOURCE_MIC
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.main import wire_caption_windows, wire_transcripts
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next import line_actions
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineActionKey
+from polyglotic_desktop.ui_next.kit import line_actions
+from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
@@ -81,13 +81,19 @@ def test_row13_the_line_menu_offers_save_listen_copy_first_with_their_keys(
         bar = line_actions.actions()  # the caption's hover bar's declarations
         wanted = [
             line_actions.by_key(bar, key)
-            for key in (LineActionKey.SAVE, LineActionKey.LISTEN, LineActionKey.COPY)
+            for key in (LineActionKey.LISTEN, LineActionKey.COPY)
         ]
+        save_action = line_actions.by_key(bar, LineActionKey.SAVE)
         items = menu.actions()
-        assert [(a.text(), a.shortcut()) for a in items[:3]] == [
+        assert [(a.text(), a.shortcut()) for a in items[:2]] == [
             (w.name, w.shortcut) for w in wanted
         ]
-        assert [a.text() for a in items[3:]][:1] == ["Copy what was said"]
+        assert [a.text() for a in items[2:]][:1] == ["Copy what was said"]
+        save_index = next(
+            i for i, a in enumerate(items) if a.text() == save_action.name
+        )
+        assert save_index > 2
+        assert items[save_index].shortcut() == save_action.shortcut
         menu.deleteLater()
         assert line.key in {drawn.key for drawn, _, _ in shown.canvas.drawn}
     finally:

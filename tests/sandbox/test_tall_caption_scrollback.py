@@ -15,7 +15,7 @@ from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import LongLines, RowKind
 from polyglotic_desktop.main import new_interface, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next.caption_surface import PAD
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 
 WHEEL_DELTA = 15
 WHEEL_STEPS = 110

@@ -144,7 +144,19 @@ def start_voices(
         local_speaker: ClipSpeaker = speaker
         playback_archive = _wire_sentence_playback_archive(archive, history, windows)
         if (history_page := interface.history_page) is not None:
-            from polyglotic_desktop.ui_next.session_playback import SessionPlayback  # noqa: F401
+            from polyglotic_desktop.ui_next.session_playback import SessionPlayback
+
+            def bind_volume(player: SessionPlayback) -> None:
+                settings, slider = desktop.settings, player.volume
+                slider.set_level(settings.recording_volume)
+                settings.recording_volume_changed.connect(slider.set_level)
+
+                def remember(percent: int) -> None:
+                    # A profile update can be more precise than the slider.
+                    if round(settings.recording_volume * 100) != percent:
+                        settings.set_recording_volume(percent / 100)
+
+                slider.valueChanged.connect(remember)
 
             def delete_session_audio(
                 session_id: str, finished: Callable[[bool], None]
@@ -168,6 +180,7 @@ def start_voices(
                 local_speaker=local_speaker,
                 hush=pipeline.hush,
                 delete_audio=partial(delete_session_audio, sid),
+                bind_volume=bind_volume,
             )
             history_page.line_speaker = line_speaker
             if (
@@ -181,6 +194,7 @@ def start_voices(
                     ),
                     local_speaker,
                     pipeline.hush,
+                    bind_volume=bind_volume,
                 )
         word_speech = WordSpeech(
             speaker,

@@ -24,12 +24,12 @@ from __future__ import annotations
 
 import contextlib
 import json
-import shutil
 import sqlite3
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from polyglotic_desktop.adapters import sqlite_learning
 from polyglotic_desktop.adapters.sqlite_learning import (
@@ -539,11 +539,14 @@ def reads(store: SqliteLearningStore) -> dict[str, Any]:
 
 def _level_copy(path: Path) -> Any:
     copy = level_file(path)
-    return json.loads(copy.read_text(encoding="utf-8")) if copy.exists() else None
+    try:
+        return json.loads(copy.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
 
 
-def _open_memory_store(
-    path: Path, db: sqlite3.Connection | None = None
+def open_memory_store(
+    path: Path | str, db: sqlite3.Connection | None = None
 ) -> SqliteLearningStore:
     """Open `SqliteLearningStore` against an in-memory SQLite connection.
 
@@ -552,7 +555,10 @@ def _open_memory_store(
     """
     conn = db if db is not None else sqlite3.connect(":memory:", isolation_level=None)
     try:
-        with patch.object(sqlite_learning.sqlite3, "connect", return_value=conn):
+        # Only this adapter should see the preloaded connection.
+        adapter = SimpleNamespace(**vars(sqlite3))
+        adapter.connect = Mock(return_value=conn)
+        with patch.object(sqlite_learning, "sqlite3", adapter):
             return SqliteLearningStore(path)
     except BaseException:
         conn.close()
@@ -582,11 +588,11 @@ def upgraded(sql: str, folder: Path) -> dict[str, Any]:
     except BaseException:
         db.close()
         raise
-    path = folder / "learning.sqlite"
+    path = folder / f"v{version:02d}.sqlite"
     return {
         "from_version": version,
         "to_version": VERSION,
-        **_snapshot(_open_memory_store(path, db), path),
+        **_snapshot(open_memory_store(path, db), path),
     }
 
 
@@ -594,8 +600,8 @@ def started_again(sql: str, folder: Path) -> dict[str, Any]:
     """The newest rung opened once - so its level's copy is written beside it
     - then gone, and a new in-memory store started again at its place."""
     path = folder / "learning.sqlite"
-    _open_memory_store(path, materialise_memory(sql)).close()
-    return _snapshot(_open_memory_store(path), path)
+    open_memory_store(path, materialise_memory(sql)).close()
+    return _snapshot(open_memory_store(path), path)
 
 
 def _text(value: Any) -> str:
@@ -605,22 +611,15 @@ def _text(value: Any) -> str:
 def files() -> dict[str, str]:
     """Every file of the ladder, by name, as recorded from the code now."""
     made: dict[str, str] = {}
-    for version in range(1, VERSION + 1):
-        sql = rung(version)
-        made[f"v{version:02d}.sql"] = sql
-        with tempfile.TemporaryDirectory() as folder:
-            made[f"v{version:02d}.json"] = _text(upgraded(sql, Path(folder)))
+    # The real level writer and restart need a sidecar. Distinct names keep
+    # rungs independent without a temporary directory per schema version.
     with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        for version in range(1, VERSION + 1):
+            sql = rung(version)
+            made[f"v{version:02d}.sql"] = sql
+            made[f"v{version:02d}.json"] = _text(upgraded(sql, root))
         made["started-again.json"] = _text(
-            started_again(made[f"v{VERSION:02d}.sql"], Path(folder))
+            started_again(made[f"v{VERSION:02d}.sql"], root)
         )
     return made
-
-
-def record(out: Path) -> None:
-    """The ladder written to `out` (replaced)."""
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    for name, text in files().items():
-        (out / name).write_text(text, encoding="utf-8", newline="\n")

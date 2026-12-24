@@ -1,8 +1,0 @@
-{
-  "by": 164,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 148180,
-  "prior_ceiling": 148016,
-  "reason": "wire caption feed word splits and immutable SavedWordMatcher into History worker"
-}

@@ -9,8 +9,7 @@ from tests.ui_next.test_caption_window import areas, window_of
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next.caption_window import Canvas
+from polyglotic_desktop.ui_next.caption.canvas_paint import PaintController
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 
 SECOND_APP = SourceId("app-2")
@@ -20,13 +19,15 @@ SECOND_APP = SourceId("app-2")
 def panels(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[float]]:
     """Each window's panel tops, as its paints drew them."""
     drawn: dict[str, list[float]] = {}
-    panel = Canvas._panel
+    panel = PaintController.paint_surface_panel
 
-    def noted(canvas: Canvas, painter: object, top: float, bottom: float) -> None:
-        drawn.setdefault(canvas.owner.key, []).append(top)
-        panel(canvas, painter, top, bottom)  # type: ignore[arg-type]
+    def noted(
+        controller: PaintController, painter: object, top: float, bottom: float
+    ) -> None:
+        drawn.setdefault(controller.canvas.owner.key, []).append(top)
+        panel(controller, painter, top, bottom)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(caption_window_module.Canvas, "_panel", noted)
+    monkeypatch.setattr(PaintController, "paint_surface_panel", noted)
     return drawn
 
 
@@ -64,7 +65,7 @@ def test_a_quiet_column_beside_one_with_captions_shows_its_panel(
     assert window is not None
     talking, quiet = (joined.windows[k] for k in ("a", "b"))
     for column in (talking, quiet):
-        column._intro_until = None  # past its first seconds
+        column._layout.intro_until = None  # past its first seconds
     for update in finished_updates(2, APP):
         joined.apply(update)
     qapp.processEvents()

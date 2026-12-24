@@ -17,7 +17,7 @@ from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 
 RESYNC_SEC = 0.2  # tolerate thread jitter, then resync after stalls or clock drift
 GAP_SEC = 0.05  # a jump bigger than this in packet times is a gap or an overlap
-IDLE_FILL_BEHIND_SEC = 0.1  # with no packets, fill silence up to this long ago
+IDLE_FILL_BEHIND_SEC = 0.25  # strictly > RESYNC_SEC so jitter never chops speech
 MAX_FILL_SEC = 2.0  # the most silence a gap is filled with
 ENDING_SILENCE_SEC = 1.0  # after an app closes: more than the 0.8s pause
 BYTES_PER_SAMPLE = 4  # float32 mono

@@ -1,40 +1,10 @@
-"""Capturing audio on a Mac: one app's audio, everything
-else the Mac plays, the whole system's - through Core Audio process taps
-(macOS 14.2+) - and the mic, through PortAudio: the `AudioCapture` port.
+"""macOS audio capture via Core Audio process taps (catap, macOS 14.2+) and PortAudio.
 
-- **Taps through catap** (0.6.1, MIT): it builds the tap and its private
-  aggregate device with PyObjC and runs Core Audio's real-time callback in
-  a small native library of its own, handing buffers to Python on a thread
-  of its own - Python never runs on Core Audio's real-time thread, where
-  the interpreter's lock would cause drop-outs. Writing
-  that ourselves would mean shipping our own native code; catap's is
-  small, tested on macOS 15 and 26, and MIT.
-- **One app:** one mono tap of all the app's processes (`apps.grouped`:
-  Chrome's and Electron apps' helpers with them), reopened when the app's
-  processes change, ended when the app has closed.
-- **Everything else:** a global tap leaving out the app's processes and
-  Polyglotic's own (a Mac can leave out several; Windows only one).
-- **Whole system:** a tap of one output leaving out Polyglotic's own
-  sounds. Use the chosen output while it's plugged in, otherwise follow
-  the Mac's default. Wait if neither is available.
-- **Mic:** PortAudio (sounddevice) at the device's own rate - the device
-  chosen while it's plugged in, else macOS' default.
-
-Core Audio delivers each device's rate and channels; here every piece is
-mixed to mono (`mono_float`), resampled to 16kHz (`Resampler`), stamped on
-the app's clock (`Stamper`: `time.perf_counter`, as on Windows) and kept
-continuous (`Timeline`).
-
-**A permission not given records silence**, not an error: a tap without
-"System Audio Recording", and the mic without the microphone permission,
-get zeros. `SilenceWatch` tells that from a quiet source - only zeros for
-NOT_ALLOWED_AFTER_SEC while Core Audio says something plays (the mic: is
-never perfectly silent) - and the capture says `NOT_ALLOWED` as its
-`error`. A permission never yet asked can instead hold the tap's start
-while macOS waits for the learner's answer: the watch goes on through
-that wait too (`_Capture._opened`). Sound once heard proves the
-permission for the app's run (a permission given takes effect when the
-app restarts).
+catap runs Core Audio's real-time callback in native code and hands buffers
+off-thread so Python never blocks the audio thread. Denied system-audio or
+microphone permissions deliver zeros rather than errors; ``SilenceWatch``
+reports ``NOT_ALLOWED`` after ``NOT_ALLOWED_AFTER_SEC`` of silence while
+audio plays (or while macOS holds open pending permission).
 """
 
 import contextlib
@@ -51,11 +21,10 @@ from typing import Any
 import numpy as np
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.capture_restarts import Backoff, CaptureThread, why
+from polyglotic_desktop.platform.capture_restarts import CaptureThread
 from polyglotic_desktop.platform.macos import apps, devices
 from polyglotic_desktop.platform.timeline import Stamper, Timeline, wanted_device
 from polyglotic_desktop.ports.capture import (
-    APP_CLOSED,
     NOT_ALLOWED,
     AppCaptureSupport,
     AppCaptureTrial,
@@ -82,8 +51,7 @@ MIN_TAP_VERSION = (14, 2)
 
 @dataclass(frozen=True, slots=True)
 class Format:
-    """A piece's format as Core Audio or PortAudio delivers it: interleaved
-    linear PCM, `bits` per sample, float or signed integer."""
+    """Interleaved linear PCM format delivered by Core Audio or PortAudio."""
 
     rate: float
     channels: int
@@ -124,17 +92,15 @@ def _low_pass(rate: float) -> np.ndarray:
 
 
 class Resampler:
-    """Audio at `rate` to 16kHz, piece by piece, as one continuous stream:
-    low-passed under 8kHz (so nothing folds back), then read at 16kHz by
-    linear interpolation. At 16kHz already, it passes audio through."""
+    """Resample audio to 16 kHz continuously (low-pass + cubic Catmull-Rom)."""
 
     def __init__(self, rate: float) -> None:
         self.rate = rate
         self._step = rate / VAD_SAMPLE_RATE
         self._filter = _low_pass(rate) if rate > VAD_SAMPLE_RATE else None
         self._history = np.zeros(FILTER_TAPS - 1)
-        self._first = 0  # the index of this piece's first sample, in the stream
-        self._last: float | None = None  # the previous piece's last sample
+        self._first = 0  # index of this piece's first sample, in the stream
+        self._tail = np.zeros(0, dtype=np.float64)  # trailing filtered samples
         self._next = 0.0  # where the next 16kHz sample is read, in the stream
 
     def __call__(self, samples: np.ndarray) -> np.ndarray:
@@ -148,26 +114,41 @@ class Resampler:
             self._history = joined[-(FILTER_TAPS - 1) :]
             data = np.convolve(joined, self._filter, mode="valid")
         start = self._first
-        if self._last is not None:  # read across the join with the last piece
-            data = np.concatenate([[self._last], data])
-            start -= 1
-        end = self._first + len(samples) - 1  # the last index readable now
+        if len(self._tail):  # carry 3 samples across chunk joins for cubic support
+            data = np.concatenate([self._tail, data])
+            start -= len(self._tail)
+        # Catmull-Rom reads indices [i-1, i, i+1, i+2], so hold back 2 samples.
+        end = start + len(data) - 2
         count = int(np.floor((end - self._next) / self._step)) + 1
         out = np.zeros(0, dtype=np.float32)
         if count > 0:
             at = self._next + self._step * np.arange(count)
-            out = np.interp(at, np.arange(start, start + len(data)), data)
-            out = out.astype(np.float32)
+            pos = at - start
+            idx = np.floor(pos).astype(np.intp)
+            t = pos - idx
+            p0 = data[np.maximum(idx - 1, 0)]
+            p1 = data[idx]
+            p2 = data[np.minimum(idx + 1, len(data) - 1)]
+            p3 = data[np.minimum(idx + 2, len(data) - 1)]
+            t2 = t * t
+            t3 = t2 * t
+            out = (
+                0.5
+                * (
+                    (2.0 * p1)
+                    + (-p0 + p2) * t
+                    + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+                    + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+                )
+            ).astype(np.float32)
             self._next += self._step * count
         self._first += len(samples)
-        self._last = float(data[-1])
+        self._tail = data[-3:] if len(data) >= 3 else data.copy()
         return out
 
 
 class Permission:
-    """Whether a permission (system audio recording, or the microphone) is
-    known to be given for this run of the app: once any capture that needs
-    it has heard sound, it is - for every capture after (thread-safe)."""
+    """Process-wide flag set once any capture requiring this permission hears audio."""
 
     def __init__(self) -> None:
         self._given = threading.Event()
@@ -187,9 +168,7 @@ MIC = Permission()
 
 
 class SilenceWatch:
-    """Tells a capture the OS isn't allowed to hear from a quiet one: it got
-    only zeros for NOT_ALLOWED_AFTER_SEC of checks while Core Audio said
-    something it taps plays. Sound proves the permission (`Permission`)."""
+    """Flag ``not_allowed`` after ``NOT_ALLOWED_AFTER_SEC`` of zeros while audio plays."""
 
     def __init__(self, permission: Permission, after: float | None = None) -> None:
         self._permission = permission
@@ -247,9 +226,7 @@ class Stream:
 
 
 class _Opening:
-    """`open_(target)` on a thread of its own, so the capture's thread can
-    watch while it waits: `done` once it returned (or raised), `result` what
-    it gave. A stream it gives after being abandoned is closed."""
+    """Run ``open_(target)`` on a daemon thread; close the stream if abandoned."""
 
     def __init__(
         self,
@@ -289,17 +266,15 @@ class _Opening:
 
 
 class _Capture(CaptureThread):
-    """The thread that runs one capture: opens its stream, delivers its
-    audio converted and continuous, watches for silence it isn't allowed
-    past, and reopens it when what it should capture changes - or, after a
-    failure, when `Backoff` says: a failed open is tried again, and an error
-    nobody foresaw starts it again, each logged by `KIND` and the error's
-    type (decision 0266)."""
+    """Capture thread managing open, pump, silence-watch, and backoff restarts."""
 
     _permission: Permission
-    KIND = "a"
-    """What kind of capture it is, for the log: never an app's or a
-    device's name."""
+    KIND = "a"  # log label only; never an app or device name
+    LOG_OPENING = True
+    LOG_CLOSED = True
+
+    def _poll_sec(self) -> float:
+        return DEVICE_POLL_SEC
 
     def __init__(self) -> None:
         super().__init__()
@@ -342,83 +317,35 @@ class _Capture(CaptureThread):
         return True
 
     def _run(self, on_audio: AudioCallback) -> None:
-        stops = Backoff()
-        try:
-            while not self._stop.is_set():
-                began = time.monotonic()
-                try:
-                    self._deliver(on_audio)
-                    return  # stopped, or the app closed
-                except Exception as e:  # noqa: BLE001 - retry, logging only the type (0266)
-                    # Said by its type, never its text: it could hold anything.
-                    self._capturing = None
-                    self._error = f"Capture stopped: {type(e).__name__}"
-                    wait = stops.failed(time.monotonic() - began)
-                    self._restarts += 1
-                    log.warning(
-                        "%s capture stopped (%s); starting again in %.0fs",
-                        self.KIND,
-                        why(e),
-                        wait,
-                    )
-                    self._stop.wait(wait)
-        finally:
-            self._capturing = None
+        self._run_loop(on_audio, log, self._deliver)
 
     def _deliver(self, on_audio: AudioCallback) -> None:
         timeline = Timeline()
         watch = SilenceWatch(self._permission)
-        opens = Backoff()
-        failed: Hashable | None = None
-        again_at = 0.0  # when `failed` is tried again
-        while not self._stop.is_set():
-            target = self._target()
-            if target is None or (target == failed and time.monotonic() < again_at):
-                self._capturing = None
-                self._stop.wait(DEVICE_POLL_SEC)
-                continue
-            log.info("%s capture opening", self.KIND)
-            try:
-                opened = self._opened(target, watch)
-            except OSError as e:
-                wait = opens.failed()
-                self._restarts += 1
-                failed, again_at = target, time.monotonic() + wait
-                self._capturing, self._error = None, str(e)
-                log.warning(
-                    "%s capture couldn't open (%s); trying again in %.0fs",
-                    self.KIND,
-                    why(e),
-                    wait,
-                )
-                continue
-            if opened is None:  # stopped while macOS still held the open
-                return
-            log.info(
-                "%s capture open%s",
-                self.KIND,
-                f" after {opens.failures} failed tries" if opens.failures else "",
-            )
-            opens = Backoff()
-            stream, name = opened
-            failed, self._capturing = None, name
-            self._error = NOT_ALLOWED if watch.not_allowed else None
-            try:
-                self._pump(stream, target, timeline, watch, on_audio)
-            except OSError as e:  # the tap or device failed mid-stream: reopen
-                self._error = str(e)
-                self._restarts += 1
-                log.info("%s capture lost its stream (%s)", self.KIND, why(e))
-                self._stop.wait(DEVICE_POLL_SEC)  # not at once: it may fail again
-            finally:
-                stream.close()
-                log.info("%s capture closed", self.KIND)
-            if self._gone():
-                for piece in timeline.ending():
-                    on_audio(*piece)
-                self._error = APP_CLOSED
-                log.info("%s capture over: its app closed", self.KIND)
-                return
+        self._deliver_loop(
+            on_audio,
+            log,
+            timeline,
+            get_target=self._target,
+            key_of=lambda target: target,
+            open_stream=lambda target: self._opened(target, watch),
+            pump=lambda stream, target: self._pump(
+                stream, target, timeline, watch, on_audio
+            ),
+            gone=self._gone,
+            open_error=lambda: NOT_ALLOWED if watch.not_allowed else None,
+        )
+
+    def _check_permission(
+        self, watch: SilenceWatch, playing: bool, detail: str, *, recover: bool = False
+    ) -> None:
+        if watch.checked(DEVICE_POLL_SEC, playing):
+            if self._error != NOT_ALLOWED:
+                log.warning("%s capture NOT_ALLOWED: %s", self.KIND, detail)
+                self._error = NOT_ALLOWED
+        elif recover and self._error == NOT_ALLOWED:
+            self._error = None
+            log.info("%s capture permission recovered", self.KIND)
 
     def _opened(self, target: Any, watch: SilenceWatch) -> tuple[Stream, str] | None:
         """`_open(target)`, with the silence watch going on meanwhile: macOS
@@ -439,15 +366,9 @@ class _Capture(CaptureThread):
             if now >= next_check:
                 next_check = now + DEVICE_POLL_SEC
                 playing = self._playing()
-                if (
-                    watch.checked(DEVICE_POLL_SEC, playing)
-                    and self._error != NOT_ALLOWED
-                ):
-                    self._error = NOT_ALLOWED
-                    log.warning(
-                        "%s capture NOT_ALLOWED: open pending while Core Audio reports playback",
-                        self.KIND,
-                    )
+                self._check_permission(
+                    watch, playing, "open pending while Core Audio reports playback"
+                )
                 if now >= next_report:
                     log.info(
                         "%s capture open pending: frames=0 playing=%s",
@@ -482,11 +403,14 @@ class _Capture(CaptureThread):
                 watch.heard(samples)
                 if resampler is None or resampler.rate != form.rate:
                     resampler, stamper = Resampler(form.rate), Stamper()
-                start = stamper(arrival, len(samples) / form.rate)
                 out = resampler(samples)
-                for piece in timeline.packet(start, out.tobytes()):
-                    on_audio(*piece)
-                    delivered = True
+                if len(out):
+                    # Stamp by exact resampled output duration so Stamper and
+                    # Timeline never drift apart across fractional ratios.
+                    start = stamper(arrival, len(out) / VAD_SAMPLE_RATE)
+                    for piece in timeline.packet(start, out.tobytes()):
+                        on_audio(*piece)
+                        delivered = True
             now = time.perf_counter()
             if not delivered:
                 for piece in timeline.idle(now):
@@ -496,16 +420,12 @@ class _Capture(CaptureThread):
             if now >= next_check:
                 next_check = now + DEVICE_POLL_SEC
                 playing = self._playing()
-                if watch.checked(DEVICE_POLL_SEC, playing):
-                    if self._error != NOT_ALLOWED:
-                        log.warning(
-                            "%s capture NOT_ALLOWED: only silence while Core Audio reports playback",
-                            self.KIND,
-                        )
-                    self._error = NOT_ALLOWED
-                elif self._error == NOT_ALLOWED:
-                    self._error = None
-                    log.info("%s capture permission recovered", self.KIND)
+                self._check_permission(
+                    watch,
+                    playing,
+                    "only silence while Core Audio reports playback",
+                    recover=True,
+                )
                 if now >= next_report:
                     log.info(
                         "%s capture: frames=%d zero_frames=%d playing=%s",
@@ -524,8 +444,7 @@ class _Capture(CaptureThread):
 
 
 def taps_supported(version: str | None = None) -> bool:
-    """Whether this macOS has process taps (`version`: macOS' own, "14.2.1";
-    this Mac's if None)."""
+    """True when ``version`` (or this Mac's macOS version) supports process taps."""
     if version is None:
         version = platform.mac_ver()[0]
     try:
@@ -536,17 +455,13 @@ def taps_supported(version: str | None = None) -> bool:
 
 
 def app_capture_support() -> AppCaptureSupport:
-    """One app alone: yes from macOS 14.2 (its taps), else no - and then
-    nothing is captured at all, since every capture of what the Mac plays
-    is a tap (the system capture says why)."""
+    """Per-app capture support (requires macOS 14.2+ process taps)."""
     return AppCaptureSupport.YES if taps_supported() else AppCaptureSupport.NO
 
 
 @dataclass(frozen=True, slots=True)
 class TapTarget:
-    """What a tap captures: the processes it names (Core Audio's process
-    objects) - only them, or everything but them (`leave_out`) - on one
-    output device (its UID) or all of them (None)."""
+    """Process objects to include (or exclude when ``leave_out``) on ``device``."""
 
     processes: frozenset[int]
     leave_out: bool
@@ -748,11 +663,8 @@ class SystemCapture(_GlobalCapture):
         """The output the learner chose, or None to follow the default."""
         self._outputs = outputs
 
-    def _device(self) -> str | None:
-        return wanted_device(self.device_id, self._outputs, _default_output)
-
     def _target(self) -> TapTarget | None:
-        device = self._device()
+        device = wanted_device(self.device_id, self._outputs, _default_output)
         if device is None:
             return None  # wait: a TapTarget with no device would tap every output
         return TapTarget(
@@ -765,15 +677,6 @@ class SystemCapture(_GlobalCapture):
             self.NAME,
         )
         return self._open_tap(target), name
-
-
-class SpeakerCapture(SystemCapture):
-    """The chosen output only, or the Mac's default output if unset."""
-
-    def _device(self) -> str | None:
-        if self.device_id is None:
-            return super()._device()
-        return wanted_device(self.device_id, self._outputs, lambda: None)
 
 
 # -- the mic ------------------------------------------------------------------

@@ -4,7 +4,7 @@
 
 Only the OS edge is stood in (`tests.shell.recorder`'s adapters, as the
 shell net uses them): held keys hand their callbacks to this driver, the
-mic and the speakers hand on a synthetic tone, and typing lands in a list.
+mic hands on a synthetic tone, and typing lands in a list.
 The server is `tests.fake_server.FakeServer`, which answers each speech
 frame with a stand-in caption. Inside the app's own event loop the driver:
 
@@ -12,13 +12,12 @@ frame with a stand-in caption. Inside the app's own event loop the driver:
    shows it by default, and dictation then types the mic's captions,
    which a synthetic tone never gets past speech detection);
 1. holds dictation's key, lets go, and waits for the typed answer;
-2. holds Type theirs' own key, lets go, and waits for its typed answer;
-3. lists every widget's object name and class, and any dialog shown;
-4. changes one setting (the interface's text size), so the file is saved;
-5. quits through the app's own Quit.
+2. lists every widget's object name and class, and any dialog shown;
+3. changes one setting (the interface's text size), so the file is saved;
+4. quits through the app's own Quit.
 
-OUT gets what was typed, what the server was sent and the settings file
-after the quit, for `test_dictation_journey.py` to judge.
+OUT gets the hold timing, what was typed, what the server was sent and the
+settings file after the quit, for `test_dictation_journey.py` to judge.
 """
 
 from __future__ import annotations
@@ -38,10 +37,12 @@ import numpy as np
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QDialog
 from tests.fake_server import FakeServer
+from tests.sandbox.dictation_timing import HoldTiming
 from tests.shell import recorder as shell
 from tests.shell.probe import send_result
 
 from polyglotic_desktop.ports.capture import AudioCallback
+from polyglotic_desktop.ui.app import ConnectionState
 
 DICTATION_KEY = "right_ctrl"
 THEIRS_KEY = "f9"
@@ -92,8 +93,7 @@ LOGGED = re.compile(r"dictat|type_theirs|typing|session|connect|speech|rror|Trac
 
 TONE_SEC = 1.2
 TONE_RATE = 16000
-"""The stand-in mic's and speakers' audio: a tone this long, at the
-capture's rate (`VAD_SAMPLE_RATE`), loud enough that Type theirs keeps it."""
+"""The stand-in mic delivers a tone at the capture rate (`VAD_SAMPLE_RATE`)."""
 
 
 def tone() -> bytes:
@@ -104,8 +104,11 @@ def tone() -> bytes:
 class ToneCapture:
     """A capture that hands on one synthetic tone when started."""
 
-    def __init__(self, label: str, heard: list[str]) -> None:
+    def __init__(
+        self, label: str, heard: list[str], timing: HoldTiming | None = None
+    ) -> None:
         self.label, self.heard = label, heard
+        self._timing = timing
 
     def start(self, on_audio: AudioCallback) -> None:
         self.heard.append(self.label)
@@ -113,6 +116,10 @@ class ToneCapture:
             f"{Path(frame.filename).name}:{frame.lineno}"
             for frame in traceback.extract_stack()[-5:-1]
         ]
+        if self._timing is not None and any(
+            at.startswith("dictation_mic.py:") for at in self.opened_by
+        ):
+            self._timing.mic_started()
         on_audio(time.perf_counter(), tone())
 
     def stop(self) -> None:
@@ -147,7 +154,7 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
     updates.mkdir(parents=True, exist_ok=True)
     old_file: dict[str, object] = {
         "learning": "zh",
-        "whole_system": False,  # nothing chosen to caption: Type theirs hears the speakers
+        "whole_system": False,
         "apps": [],
         "first_run_step": "done",
         **OLD_SETTINGS,
@@ -160,6 +167,7 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
     keys: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {}
     typed: list[str] = []
     heard: list[str] = []
+    timing = HoldTiming()
     found: dict[str, Any] = {"typed": typed, "heard": heard, "steps": [], "why": {}}
 
     def hold_key(
@@ -175,9 +183,6 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
         typed.append(text)
         return True
 
-    def type_text_for(text: str, _window: int) -> bool:
-        return type_text(text)
-
     captures: list[ToneCapture] = []
 
     def opened(capture: ToneCapture) -> ToneCapture:
@@ -190,10 +195,8 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
         base,
         hold_key=hold_key,
         type_text=type_text,
-        type_text_for=type_text_for,
         keyboard_window=lambda: 0x100,
-        mic_capture=lambda _device: opened(ToneCapture("mic", heard)),
-        speaker_capture=lambda _device: opened(ToneCapture("speakers", heard)),
+        mic_capture=lambda _device: opened(ToneCapture("mic", heard, timing)),
     )
     main_mod.boot.os_adapters = lambda system_name=sys.platform: system
 
@@ -204,23 +207,17 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
         """Where things stood: each typing's stage and outcome, what the
         server was sent and the connection."""
         found_now: dict[str, object] = {
+            "hold_timing": timing.snapshot(),
             "sent": server.types(),
             "speech": len(server.speech),
             "connection": str(state["desktop"].connection),
         }
-        for label in ("dictating", "typing_theirs"):
-            typing = state.get(label)
-            if typing is not None:
-                found_now[label] = (
-                    f"{typing.dictation.stage} {typing.dictation.said}"
-                    f" live={sorted(typing._live)} shared={sorted(typing._shared)}"
-                )
+        if (typing := state.get("dictating")) is not None:
+            found_now["dictating"] = (
+                f"{typing.dictation.stage} {typing.dictation.said}"
+                f" live={sorted(typing._live)} shared={sorted(typing._shared)}"
+            )
         found_now["captures"] = opened_by()
-        theirs = state.get("typing_theirs")
-        if theirs is not None:  # whose captions a Type theirs hold borrows
-            found_now["borrowed"] = [
-                str(held.results._source) for held in theirs._shared.values()
-            ]
         found_now["windows"] = [
             f"{key} {window.source} visible={window.isVisible()}"
             for key, window in state["interface"].windows.windows.items()
@@ -251,15 +248,24 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
     def hold(key: str, then: Callable[[], None]) -> None:
         down, up = keys[key]
         step(f"hold {key}")
+        desktop = state["desktop"]
+        desktop.connection_changed.connect(
+            lambda connection, _retry_in: timing.connection_changed(
+                listening=connection is ConnectionState.LISTENING
+            )
+        )
+        timing.key_down(listening=desktop.connection is ConnectionState.LISTENING)
         down()
 
         def let_go() -> None:
+            timing.key_up()
             up()
             then()
 
         QTimer.singleShot(HOLD_MS, let_go)
 
     def look_around() -> None:
+        found["hold_timing"] = timing.snapshot()
         app = QApplication.instance()
         assert app is not None
         widgets = QApplication.allWidgets()

@@ -1,4 +1,4 @@
-"The level picker: about how many words do you know? - asked once when a\nlanguage is added on Learning, and by \"Change your level\" any time after.\n\nOne question, a few choices in plain words with the number\n(the new interface's `views.known_words`, handed over by `main`: `ui`\ndoesn't import it): for Chinese each number is an HSK 3.0 level\ntoo, named beside it; \"Not sure\" takes a middle one. The most common\nwords up to the choice count as known (`Vocabulary.set_known_words`); the\nlearner's own statuses are kept. Cancel leaves the level as it was.\n\nOn a screen too short for it all - at Windows' 150 % text and the app's\nNormal (1.3 since decision 0244) on a 150 % laptop - the choices scroll\nand OK stays in view, as the first screen's do (`ConsentDialog`).\n"
+"""The level picker: about how many words do you know?"""
 
 from collections.abc import Sequence
 from typing import Protocol
@@ -13,29 +13,22 @@ from PySide6.QtWidgets import (
     QLabel,
     QRadioButton,
     QScrollArea,
-    QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.dialog_widgets import TextDialog
 from polyglotic_desktop.ui_next.consent import WINDOW_FRAME
-from polyglotic_desktop.ui_next.languages import in_sentence
+from polyglotic_desktop.ui_next.kit import form
+from polyglotic_desktop.ui_next.kit.languages import in_sentence
 
 LEAST_CHOICES = 120
-"""The least the choices get on the tiniest screen: a few, scrolling."""
 
 
 class Choice(Protocol):
-    """ "About `known` words" (`views.known_words.Choice`)."""
-
     @property
     def known(self) -> int: ...
-
     @property
-    def level(self) -> str:
-        """The syllabus level that is the same line ("3": HSK 3), or ""."""
-        ...
-
+    def level(self) -> str: ...
     @property
     def or_more(self) -> bool: ...
 
@@ -45,8 +38,6 @@ def _tr(text: str) -> str:
 
 
 def choice_text(choice: Choice) -> str:
-    """A choice in words, the same in the picker and in a language card's
-    level list."""
     if choice.known == 0:
         return _tr("I'm just starting")
     count = QLocale().toString(choice.known)
@@ -59,6 +50,12 @@ def choice_text(choice: Choice) -> str:
     return _tr("About {count}").format(count=count)
 
 
+def _wrapped(text: str, name: str) -> QLabel:
+    lbl = form.named(QLabel(text), name)
+    lbl.setWordWrap(True)
+    return lbl
+
+
 class LevelPicker(TextDialog):
     def __init__(
         self,
@@ -68,63 +65,54 @@ class LevelPicker(TextDialog):
         chosen: int | None = None,
         parent: QWidget | None = None,
     ) -> None:
-        '`language`: the language learned, as the interface names it;\n        `offered`: its choices, fewest words first; `not_sure`: the number\n        "Not sure" takes; `chosen`: the index of the choice the picker\n        opens on - None, "Not sure" (no level set yet).'
         super().__init__(parent)
         self.setObjectName("LevelPicker")
         self.setWindowTitle(self.tr("Words you know"))
-        self.set_least_width(580)  # the note in three lines at any text size
+        self.set_least_width(580)
         self._not_sure = not_sure
         self._choices = tuple(offered)
         self._fitting = False
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 16, 24, 16)
-        layout.setSpacing(8)
-        title = QLabel(
+        layout = form.column(self, margins=(24, 16, 24, 16), spacing=8)
+        title = _wrapped(
             in_sentence(
                 self.tr("About how many {language} words do you know?"),
                 language=language,
-            )
+            ),
+            "PageTitle",
         )
-        title.setObjectName("PageTitle")
-        title.setWordWrap(True)
-        layout.addWidget(title)
-        intro = QLabel(
+        intro = _wrapped(
             self.tr(
                 "The most common words up to your chosen level count as known. "
                 "Nothing is tested. You can change your level at any time."
-            )
+            ),
+            "Dim",
         )
-        intro.setObjectName("Dim")
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
-
-        holder = QWidget()
-        holder.setObjectName("level.choices")
-        column = QVBoxLayout(holder)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(2)
-        self.choices = QScrollArea()
-        self.choices.setObjectName("level.scroll")
+        holder = form.named(QWidget(), "level.choices")
+        column = form.column(holder, spacing=2)
+        self.choices = form.named(QScrollArea(), "level.scroll")
         self.choices.setWidget(holder)
         self.choices.setWidgetResizable(True)
         self.choices.setFrameShape(QFrame.Shape.NoFrame)
         self.choices.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.choices.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.choices.viewport().setAutoFillBackground(False)
-        holder.setAutoFillBackground(False)  # after `setWidget`, which turns it on
-        layout.addWidget(self.choices)
+        holder.setAutoFillBackground(False)
+
         self._group = QButtonGroup(self)
         for n, choice in enumerate(self._choices):
-            button = QRadioButton(choice_text(choice))
-            button.setObjectName(f"level.{choice.known}")
+            button = form.named(
+                QRadioButton(choice_text(choice)), f"level.{choice.known}"
+            )
             self._group.addButton(button, n)
             column.addWidget(button)
-        self.not_sure = QRadioButton(
-            self.tr("Not sure - start at about {count}").format(
-                count=QLocale().toString(not_sure)
-            )
+        self.not_sure = form.named(
+            QRadioButton(
+                self.tr("Not sure - start at about {count}").format(
+                    count=QLocale().toString(not_sure)
+                )
+            ),
+            "level.not_sure",
         )
-        self.not_sure.setObjectName("level.not_sure")
         self._group.addButton(self.not_sure, len(self._choices))
         column.addWidget(self.not_sure)
 
@@ -133,60 +121,50 @@ class LevelPicker(TextDialog):
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
-
+        form.fill(layout, title, intro, self.choices, buttons)
         self.choose(chosen)
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        QTimer.singleShot(0, self, self._fit)  # once styled: its fonts set its height
+        QTimer.singleShot(0, self, self._fit)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._fit()
 
     def _fit(self) -> None:
-        'The choices as tall as they need - or, on a screen too short for\n the whole picker, as tall as its work area leaves room for,\n scrolling, with OK below in view. A scroll bar only then: shown "as needed" it\n flashed over the first screen\'s text (`ConsentDialog._fit`).'
-        screen = self.screen()
-        layout = self.layout()
         holder = self.choices.widget()
-        if screen is None or layout is None or holder is None or self._fitting:
+        if holder is None or self._fitting:
             return
         natural = holder.sizeHint().height()
-        self._fitting = True
-        try:
-            self.choices.setFixedHeight(0)
-            layout.invalidate()
-            rest = layout.totalHeightForWidth(self.width())
-            if rest < 0:
-                rest = layout.totalSizeHint().height()
-            room = screen.availableGeometry().height() - WINDOW_FRAME - rest
+
+        def size_body(room: int) -> int:
             fits = natural <= room
             self.choices.setVerticalScrollBarPolicy(
                 Qt.ScrollBarPolicy.ScrollBarAlwaysOff
                 if fits
                 else Qt.ScrollBarPolicy.ScrollBarAsNeeded
             )
-            self.choices.setFixedHeight(natural if fits else max(LEAST_CHOICES, room))
-            layout.invalidate()
-            total = layout.totalHeightForWidth(self.width())
-            if total < 0:
-                total = layout.totalSizeHint().height()
-            self.setMinimumHeight(total)
-            if self.height() != total:
-                self.resize(self.width(), total)
+            return natural if fits else max(LEAST_CHOICES, room)
+
+        self._fitting = True
+        try:
+            fitted = form.fit_body_to_screen(
+                self, self.choices, WINDOW_FRAME, size_body
+            )
         finally:
             self._fitting = False
-        self.keep_on_screen()
+        if fitted:
+            self.keep_on_screen()
 
     def choose(self, index: int | None) -> None:
-        """Checks the choice at `index` (None: "Not sure")."""
         button = self._group.button(len(self._choices) if index is None else index)
         (button or self.not_sure).setChecked(True)
 
     def known(self) -> int:
-        """The number of words chosen; "Not sure" is its middle one."""
         index = self._group.checkedId()
-        if 0 <= index < len(self._choices):
-            return self._choices[index].known
-        return self._not_sure
+        return (
+            self._choices[index].known
+            if 0 <= index < len(self._choices)
+            else self._not_sure
+        )

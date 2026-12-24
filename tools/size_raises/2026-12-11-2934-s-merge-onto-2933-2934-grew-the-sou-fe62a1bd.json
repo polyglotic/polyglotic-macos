@@ -1,8 +1,0 @@
-{
-  "by": 275,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 159420,
-  "prior_ceiling": 159145,
-  "reason": "Combining sentence deletion, undo and clickable content with the previous change exceeded the merged ceiling by 275 lines."
-}

@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-18",
-  "dimension": "files",
-  "new_ceiling": 530,
-  "prior_ceiling": 529,
-  "reason": "Extract Settings accordion widgets and tunables into settings_accordion.py"
-}

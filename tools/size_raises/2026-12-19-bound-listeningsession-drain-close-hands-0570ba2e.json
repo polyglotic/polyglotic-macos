@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-19",
-  "file": "src/polyglotic_desktop/connection/session.py",
-  "new_ceiling": 1731,
-  "reason": "Bound ListeningSession drain, close handshake, and task cancel to stop deadline and guard live-thread ended/timelines reads"
-}

@@ -1,4 +1,4 @@
-"""Learning's values to and from protocol messages.
+"""Learning's values to and from protocol messages, plus pure exchange helpers.
 
 Out: Learning's published events (`core.shared`'s `LearningEvent`s - entry
 IDs and times) become `learning` events, each with an id of its own so the
@@ -7,13 +7,19 @@ same core events, for Learning to apply - a status as `WordStatusChanged`,
 a saved word as `WordSaved` or `WordUnsaved` - for the entries of the
 learning data's own dictionary only (an entry ID's dictionary is before
 its colon; the other language's entries stay on the server for a PC
-learning it). Daily exposure counts become `exposures` days. No learning
-rules here - only the translation between the two vocabularies.
+learning it). Daily exposure counts become `exposures` days. Also holds
+the pure JSON note parsers, timestamp floors, consent payload builder,
+and exposure-day chunking used by `connection.exchange`.
 """
 
+from __future__ import annotations
+
+import json
+import logging
 from collections.abc import Mapping
-from datetime import date
-from typing import Literal
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from typing import TYPE_CHECKING, Literal
 
 from polyglotic_desktop.connection import protocol
 from polyglotic_desktop.core.shared import (
@@ -25,6 +31,23 @@ from polyglotic_desktop.core.shared import (
     WordStatusChanged,
     WordUnsaved,
 )
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.ports.consent import ConsentChoice
+
+log = logging.getLogger(__name__)
+
+EXPOSURE_ENTRIES = 5_000
+"""protocol.md: at most this many entries of one day in a message."""
+
+
+@dataclass(frozen=True)
+class After:
+    """From when this PC's learning events count as after the latest deletion
+    (`since`, local clock), and the latest stamped `floor` past it."""
+
+    since: datetime
+    floor: datetime
 
 
 def learning_event(event: LearningEvent, event_id: str) -> protocol.LearningEvent:
@@ -95,3 +118,111 @@ def exposure_day(day: date, counts: Mapping[str, int]) -> protocol.ExposureDay:
         date=day.isoformat(),
         counts={entry: min(n, 10_000) for entry, n in sorted(counts.items()) if n > 0},
     )
+
+
+def loaded_json(kept: str) -> object:
+    try:
+        found: object = json.loads(kept)
+    except (ValueError, RecursionError):
+        return None
+    return found
+
+
+def parse_time(at: str) -> datetime:
+    return datetime.fromisoformat(at).astimezone(UTC)
+
+
+def parse_count(kept: str | None) -> int:
+    return int(kept) if kept and kept.isdigit() else 0
+
+
+def utc_day(at: datetime) -> date:
+    return at.astimezone(UTC).date()
+
+
+def parse_moment(kept: str | None) -> datetime | None:
+    if not kept:
+        return None
+    try:
+        return datetime.fromisoformat(kept).astimezone(UTC)
+    except ValueError:
+        return None
+
+
+def parse_deletion(kept: str | None) -> tuple[int, datetime] | None:
+    if not kept:
+        return None
+    try:
+        found = protocol.DeletionState.model_validate_json(kept)
+        return found.generation, parse_time(found.at)
+    except ValueError:
+        return None
+
+
+def parse_after(kept: str | None) -> After | None:
+    if not kept:
+        return None
+    try:
+        found = json.loads(kept)
+        since, floor = parse_moment(found["since"]), parse_moment(found["floor"])
+    except (ValueError, TypeError, KeyError):
+        return None
+    return After(since, floor) if since and floor else None
+
+
+def parse_sent_again(kept: str | None, install: str | None) -> datetime | None:
+    if not kept:
+        return None
+    try:
+        found = json.loads(kept)
+        return parse_moment(found["at"]) if found["install"] == install else None
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+def to_the_millisecond(moment: datetime) -> datetime:
+    return moment.replace(microsecond=moment.microsecond // 1000 * 1000)
+
+
+def dated_after(replaced: datetime, now: datetime, step: timedelta) -> datetime:
+    """Keep a replacement consent strictly after `replaced` on millisecond clocks."""
+    floor = to_the_millisecond(replaced) + step
+    return now if to_the_millisecond(now) >= floor else floor
+
+
+def consent_message(choice: ConsentChoice) -> protocol.Consent:
+    agreed = choice.agreement
+    return protocol.Consent(
+        id=choice.id,
+        at=protocol.at(choice.at),
+        usage=choice.usage,
+        crashes=choice.crashes,
+        exposures=choice.exposures,
+        word_gaps=choice.word_gaps,
+        agreement=(
+            protocol.Agreement(version=agreed.version, at=protocol.at(agreed.at))
+            if agreed is not None
+            else None
+        ),
+    )
+
+
+def exposure_parts(day: protocol.ExposureDay, room: int) -> list[protocol.ExposureDay]:
+    """Split a day's counts into messages fitting `room` bytes and EXPOSURE_ENTRIES."""
+    parts: list[protocol.ExposureDay] = []
+    empty = len(protocol.encode(protocol.ExposureDay(date=day.date, counts={})))
+    counts: dict[str, int] = {}
+    size = empty
+    for entry, count in day.counts.items():
+        item = len(json.dumps(entry, ensure_ascii=False).encode("utf-8"))
+        item += len(str(count)) + 2
+        if counts and (size + item > room or len(counts) >= EXPOSURE_ENTRIES):
+            parts.append(protocol.ExposureDay(date=day.date, counts=counts))
+            counts, size = {}, empty
+        counts[entry] = count
+        size += item
+    if counts:
+        parts.append(protocol.ExposureDay(date=day.date, counts=counts))
+    if len(parts) > 1:
+        log.info("a day's exposure counts go in %d parts", len(parts))
+    return parts

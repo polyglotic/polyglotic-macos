@@ -210,7 +210,8 @@ capture is over, not failing."""
 class MicPiece:
     """A piece of a dictation hold's speech: which hold
     (its number), from `start` to `end` on the app's clock, as Ogg Opus -
-    None if the mic gave no audio (`mic_failed`: and said it had failed).
+    None if the mic gave no audio or encoding failed (`mic_failed`: and
+    said it had failed).
     `last`: the hold's last piece, after the key came up."""
 
     hold: int

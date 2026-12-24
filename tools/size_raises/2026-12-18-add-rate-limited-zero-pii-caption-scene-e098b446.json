@@ -1,8 +1,0 @@
-{
-  "by": 191,
-  "date": "2026-12-18",
-  "dimension": "physical_lines",
-  "new_ceiling": 179618,
-  "prior_ceiling": 179427,
-  "reason": "Add rate-limited zero-PII caption scene tripwire and cross-speaker join hardening"
-}

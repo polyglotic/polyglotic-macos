@@ -11,7 +11,7 @@ from tests.ui_next.made_up import finished_updates
 from tests.ui_next.test_arrivals import FRAME, Clock, opened
 
 from polyglotic_desktop.core.listening.captions import Clause
-from polyglotic_desktop.ui_next.caption_surface import PAD
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 

@@ -101,7 +101,6 @@ class Dictating(QObject):
         forget_unsent: Callable[[], None] = lambda: None,
         typing_allowed: Callable[[], bool] = lambda: True,
         *,
-        holds: Dictation | None = None,
         type_text_for: Callable[[str, int], bool] | None = None,
         share_captions: Callable[[float], HeldCaptions | None] = lambda _start: None,
     ) -> None:
@@ -118,7 +117,7 @@ class Dictating(QObject):
         after a typing failure so the sign can explain it."""
         super().__init__(parent)
         self.settings = settings
-        self.dictation = holds if holds is not None else Dictation()
+        self.dictation = Dictation()
         self._mic, self._send = mic, send
         self._type = type_text_for or (lambda text, _window: type_text(text))
         self._window, self._keys = keyboard_window, keys
@@ -315,6 +314,11 @@ class Dictating(QObject):
         if piece.last:
             self._live.discard(piece.hold)
         if piece.speech is None:
+            if not piece.last:
+                if piece.mic_failed:
+                    self.dictation.piece_failed(piece.hold)
+                    log.warning("dictation: a piece could not be encoded")
+                return
             self.dictation.nothing_cut(piece.hold, piece.mic_failed)
             self._targets.pop(piece.hold, None)
             self._done()

@@ -1,8 +1,0 @@
-{
-  "by": 102,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 146077,
-  "prior_ceiling": 145975,
-  "reason": "share live persisted local bindings across caption and Words key handlers and keep ordinary text copying available."
-}

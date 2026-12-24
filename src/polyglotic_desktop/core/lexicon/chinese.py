@@ -1,14 +1,7 @@
-"""Chinese: word split, everyday readings, parts and reverse lookup.
+"""Chinese word split, everyday readings, parts, and reverse lookup over `DictionaryFile`.
 
-From the proof of concept's `dictionary.py` (CC-CEDICT, the word split
-that keeps whole phrases and chengyu together, everyday readings, English
-to Chinese), reading entries through the `DictionaryFile` port instead of
-holding the whole dictionary in memory.
-
-Some rules run when the dictionary file is built rather than in the app,
-so that loading is instant: `everyday_first` (the order of a word's
-entries) and `index_words` (the reverse lookup's index). They live here so
-the rule has one home; `tools/dictionaries` calls them.
+Build-time helpers (`everyday_first`, `index_words`) live here so `tools/dictionaries`
+shares the same rules as runtime lookup.
 """
 
 import itertools
@@ -73,14 +66,7 @@ def _select_han_path(
     return cuts[::-1]
 
 
-# Readings put first by hand, where the rules in everyday_first get it wrong:
-# - characters read differently alone than in most of the words that contain
-#   them: function words (还 hái, though huán is in more words), and words
-#   whose lone use is the common one (更 gèng "more", though gēng is in 更新
-#   and 变更; 将 jiāng "will", not jiàng as in 将军);
-# - longer words whose everyday reading `_says_most` misses (生意 shēng yi,
-#   "business", not shēng yì, "vitality"; 大都 dà dōu, "mostly", not dà dū).
-# Judged by hand against pypinyin's phrases.
+# Hand-picked everyday readings where build-time rules differ (e.g. 还 hái, 更 gèng, 生意 shēng yi).
 EVERYDAY_READINGS = {
     "还": "hái", "還": "hái", "都": "dōu", "了": "le", "着": "zhe", "著": "zhe",
     "得": "de", "的": "de", "吧": "ba", "呢": "ne", "啊": "a", "吗": "ma",
@@ -108,8 +94,7 @@ WORD_READINGS = {
     "上都": ["shàng", "dōu"],
     "手把": ["shǒu", "bǎ"],
 }
-"""Words the word split takes for one that are nearly always two in
-speech (都会 "will all", not dū huì, "a metropolis")."""
+"""Multi-character spans usually spoken as two separate words (e.g. 都会 dōu huì)."""
 _WEI_AFTER = frozenset(
     "作成称稱名变變视視定改转轉列评評誉譽分设設译譯认認化乃沦淪布义義建选選封升判划劃归歸"
 )
@@ -173,9 +158,7 @@ def _is_name(record: EntryRecord) -> bool:
 
 
 def count_reading_uses(entries: Iterable[DictionaryEntry]) -> Counter[tuple[str, str]]:
-    """How many words use each reading of each character: (char, syllable)
-    -> words. CC-CEDICT has no frequencies, but this is a good stand-in for
-    a character's everyday reading (足: zú in 329 words, jù in none)."""
+    """Count `(char, syllable)` occurrences across multi-character entries."""
     uses: Counter[tuple[str, str]] = Counter()
     for e in entries:
         syllables = e.reading.lower().split()
@@ -188,12 +171,7 @@ def count_reading_uses(entries: Iterable[DictionaryEntry]) -> Counter[tuple[str,
 def everyday_first(
     word: str, entries: Iterable[DictionaryEntry], uses: Counter[tuple[str, str]]
 ) -> list[DictionaryEntry]:
-    """`word`'s entries in the order a lookup shows them: real meanings
-    before "variant of", common words before names, then the reading
-    likeliest in speech: one put first by hand (`EVERYDAY_READINGS`); for a
-    character, then the reading most words use; for a longer word, the
-    reading that says the most (`_says_most`), and where two say as much,
-    the file's order."""
+    """Order entries: real meanings, non-names, `EVERYDAY_READINGS`, `_says_most`, then frequency."""
     return sorted(
         entries,
         key=lambda e: (
@@ -214,15 +192,7 @@ word, "see also 老公[lao3 gong1]", "also written ..."."""
 
 
 def _says_most(entry: DictionaryEntry) -> tuple[int, int]:
-    """How a longer word's readings are ordered - lowest first. CC-CEDICT's
-    file order puts the rarer reading first for many (结果 jiē guǒ "to bear
-    fruit" before jié guǒ "result"; 教授 jiāo shòu "to teach" before jiào
-    shòu "professor"; 重点 chóng diǎn before zhòng diǎn). A reading that is
-    a noun or an adjective comes before one that is only a verb, then the
-    one with more senses. A note on how else it is said, its measure word
-    or a "see also" isn't a sense; a sense that is only a note in brackets
-    ("(after a verb, indicates ...)": 出来 as a verb's ending) names
-    nothing."""
+    """Rank longer-word readings (lowest first): non-verb-only, then more senses."""
     senses = [
         _NOTE.sub("", sense.strip())
         for meaning in entry.meanings
@@ -318,11 +288,7 @@ SOUND_CHARACTERS = frozenset(
     "苏索塔泰坦汤唐特提廷图托瓦万旺威韦维温沃乌伍西希锡夏谢辛休修雅亚扬耶"
     "伊依因尤约泽扎詹朱兹佐茨"
 )
-"""Characters Chinese spells foreign names with by their sound (德克萨斯
-Texas, 奥巴马 Obama, 尼古西亚 Nicosia): the common ones of Xinhua's
-transliteration tables. A name made only of them has no words inside it -
-its pieces (萨斯, 巴马, 西亚) are other words that happen to sound alike.
-Hand-picked; a name it misses still shows its pieces, as before."""
+"""Common Xinhua transliteration characters used in foreign names (e.g. 奥巴马)."""
 
 NAME_PIECE_RANK = 2000
 """A lone character of a run of `SOUND_CHARACTERS` rarer than this as a
@@ -340,15 +306,7 @@ readings) isn't checked: a name is a few characters."""
 
 
 def names_spelt_by_sound(text: str, words: Sequence[WordInLine]) -> list[WordInLine]:
-    """`words` - a line's, in order - with each piece of a foreign name the
-    dictionary hasn't got taken for a name (`EntryFacts.is_name`): a run of
-    words side by side, each made only of `SOUND_CHARACTERS` and either one
-    character or a name, two characters or more, not one character said
-    again (查查, "have a look"), and with a lone character rarer than
-    `NAME_PIECE_RANK` as a word by itself. 杜瓦尔 is split 杜|瓦|尔 and
-    米勒 米|勒: each piece is a name, not a word to learn (of the 33 runs it found in
-    live Mandarin, 100 FLEURS
-    sentences and 10,540 meeting lines, 31 were names)."""
+    """Mark adjacent transliteration runs (>=2 chars, non-reduplicated, rare piece) as names."""
     out = list(words)
     i = 0
     while i < len(out):
@@ -419,20 +377,7 @@ def _cuts(start: int, end: int, span: tuple[int, int]) -> bool:
 
 
 def _alone(text: str, spans: Sequence[tuple[int, int]], at: int, reading: str) -> str:
-    """How the character that is word `at` of `text` by itself is read,
-    where the words around it say (`reading`: its reading otherwise):
-
-    - 为 is wéi ("to be, as") after a lone 以 in its clause (以…为…),
-      before 所 in it (为…所…), after a verb that takes it (称为, 视为,
-      命名为), before a number or a clause's end - and wèi ("for")
-      otherwise. The rule that is wrong most often: the two are told
-      apart by the sentence's grammar, which a dictionary doesn't have.
-    - 地 between two words is the adverb's de, unless what follows says
-      it's a place (购物地之一).
-    - 只 after a number is the measure word zhī.
-    - 长 before 得, 了 or 出 is zhǎng, to grow.
-    - 得 after 就 or a pronoun, before a verb, is děi, must.
-    - 重 before a verb is chóng, again."""
+    """Resolve context-dependent lone readings (为 wéi/wèi, 地 de, 只 zhī, 长 zhǎng, 得 děi, 重 chóng)."""
     start, end = spans[at]
     char = text[start:end]
     before = text[start - 1] if start else ""
@@ -467,44 +412,23 @@ def _alone(text: str, spans: Sequence[tuple[int, int]], at: int, reading: str) -
 
 
 class ChineseDictionary(Dictionary):
-    """CC-CEDICT for Chinese learners: lookups in either script, the word
-    split, parts, pinyin for a phrase, and English to Chinese.
-
-    Opening one reads nothing. The word split needs every headword and
-    frequency rank (about 0.2 s for CC-CEDICT):
-    `prepare` reads them - call it off the interface thread at start, and
-    ask `ready` before splitting on it;
-    otherwise the first split, `is_word` or `parts` does. Lookups are
-    queries."""
+    """CC-CEDICT dictionary supporting both scripts, word splitting, readings, and reverse lookup."""
 
     def __init__(self, file: DictionaryFile) -> None:
         super().__init__(file)
         self.language = "zh"
         self._left_to_words: dict[str, bool] = {}
-        """Unranked forms of two common words met by the split, and whether
-        each is a phrase the split leaves for its words (`_is_phrase`)."""
         self._split: dict[str, float] | None = None
         """Every written form in the dictionary, with its commonness (0.0
         for the many without a frequency rank): one mapping, so each form is
         held once (about 25 MB for CC-CEDICT)."""
         self._preparing = threading.Lock()
         self._read: dict[str, list[str] | None] = {}
-        """Words read for a reading line (`_syllables`)."""
         self._form_sounds: dict[str, set[str]] = {}
-        """Characters' and words' readings without tones (`_sounds`)."""
         self._simplified_of: Mapping[str, str] = {}
-        """Traditional characters -> the Simplified ones they were converted
-        from (`read_traditional`); {} while Traditional isn't shown."""
 
     def read_traditional(self, simplified_of: Mapping[str, str]) -> None:
-        """From now on, find words in Traditional text by their Simplified
-        form too (`traditional.TraditionalChinese.simplified_of`): the
-        converter writes Taiwan's and OpenCC's forms, and CC-CEDICT hasn't
-        every one (佈滿 is its 布滿, 上週 its 上周), so a converted line
-        would split - and count words - unlike the line it came from. {} forgets
-        them: Traditional no longer shown,
-        lookups, splits and readings are a Simplified reader's again.
-        Safe from any thread: set in one step."""
+        """Map converted Traditional characters back to Simplified for lookups; {} clears."""
         forms = dict(simplified_of)
         if forms != self._simplified_of:
             self._generation += 1
@@ -575,27 +499,11 @@ class ChineseDictionary(Dictionary):
         return text in self._split_data()
 
     def split(self, text: str) -> list[tuple[int, int]]:
-        """The word split: [(start, end)] covering `text`, each run of Chinese
-        characters cut into dictionary words - as few as possible, so whole
-        phrases and chengyu stay together; among equally few, the most
-        evenly sized (研究/生命/起源, not 研究生/命/起源), then the commoner
-        words (是/非常, not 是非/常; 这个/人, not 这/个人 - by the entries'
-        frequency ranks), then the longest first. Everything else (Latin,
-        digits, punctuation) is one span per run, not looked up.
+        """Segment Han runs by fewest, most even, commonest words, then longest first.
 
-        On 60 FLEURS sentences:
-        every wrong cut that made a non-word (很|多情|况, 中看|到, 会面|临刑|事)
-        was a tie on the first two rules, and the frequency rule fixes
-        them all. The server splits the same way for word links, with the
-        same ranks, so a link's underline matches the hover highlight.
-
-        **A phrase of two common words isn't a word** (decision 0151): CC-CEDICT's
-        中的 ("to hit the target"), 有了 ("to
-        be pregnant") and 到了 have no frequency rank, yet as one word they
-        beat 中 + 的 on the first rule, so 生活中的 read "to hit the
-        target". A form without a rank that is two words each among the
-        `COMMON_PARTS` commonest is left to its words - unless it's a name,
-        an idiom or a word HSK lists (有的, "some")."""
+        Unranked two-word compounds of `COMMON_PARTS` words are split into their parts
+        unless they are names, idioms, or syllabus entries.
+        """
         spans: list[tuple[int, int]] = []
         i, n = 0, len(text)
         while i < n:
@@ -722,15 +630,7 @@ class ChineseDictionary(Dictionary):
     def named_by_sound(
         self, text: str, said: Iterable[tuple[int, int, str]]
     ) -> set[tuple[int, int]]:
-        """The words of `text` its translation writes by their sound, as a
-        name: of each (start, end, what the translation says for that word -
-        its word link's words), those whose translation, capitalised, spells
-        the word's own pinyin, tones and spaces aside (Wanli for 万里 of
-        黄万里, Nai for 乃 of 张乃, Lifan for 立凡 of 张立凡). A word translated
-        by its meaning isn't one (党, "Party"; 时代, "Era"; 空军, "Air
-        Force"), nor one not capitalised (元, "yuan"). Every word it found in 282
-        live clauses was a name or a
-        place."""
+        """Return spans whose capitalised translation words spell the word's pinyin."""
         found: set[tuple[int, int]] = set()
         for start, end, meant in said:
             word = text[start:end]
@@ -797,16 +697,7 @@ class ChineseDictionary(Dictionary):
         return " ".join(out)
 
     def readings(self, text: str) -> list[Reading]:
-        """Pinyin for a reading line over `text`, a syllable over each
-        Chinese character: each word of the word
-        split read as its everyday entry reads it - so a character with
-        several readings is read by the word it is in (银行 háng, 行动
-        xíng; 长大 zhǎng, 很长 cháng) - a character alone by
-        `LONE_READINGS` and `_alone`'s rules, and a word the dictionary
-        lacks, or whose entry doesn't give each character a syllable,
-        character by character. Citation tones, as a dictionary writes
-        them: 一 and 不 keep their own (yī gè, bù shì). Nothing over what
-        isn't a Chinese character, or one the dictionary hasn't got."""
+        """Return citation-tone pinyin readings aligned to each Han character in `text`."""
         found: list[Reading] = []
         spans = self.split(text)
         for at, (start, end) in enumerate(spans):
@@ -828,13 +719,7 @@ class ChineseDictionary(Dictionary):
         return found
 
     def _syllables(self, word: str) -> list[str] | None:
-        """`word`'s everyday reading, a syllable a character - None if
-        the dictionary lacks it or its reading doesn't go character by
-        character (a word with Latin letters or a middle dot in it). The
-        first of its entries (`everyday_first`'s order: 结果 jié guǒ,
-        "result", before jiē guǒ, "to bear fruit"), a name's or a "variant
-        of" only where it has no other. Kept: a caption's words come again
-        and again."""
+        """Return cached everyday syllables for `word`, preferring non-name non-variant entries."""
         if word in self._read:
             return self._read[word]
         entries = [e for e in self.lookup(word) if len(e.reading.split()) == len(word)]

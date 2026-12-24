@@ -6,8 +6,8 @@ import pytest
 from PySide6.QtGui import QColor
 from tests.ui_next.colour_palettes import PRESETS, ColourPreset
 
-from polyglotic_desktop.ui_next.caption_layout import Ink, link_ink
-from polyglotic_desktop.ui_next.caption_marks import (
+from polyglotic_desktop.ui_next.render.caption_layout import Ink, link_ink
+from polyglotic_desktop.ui_next.render.caption_marks import (
     APART_FROM_TEXT,
     LINK_COLORS,
     Panel,

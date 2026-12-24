@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-05",
-  "dimension": "files",
-  "new_ceiling": 456,
-  "prior_ceiling": 454,
-  "reason": "0.2.0 merge: #1578 (the joined transcript model) and #1700 (the signed-out sample) add one module each"
-}

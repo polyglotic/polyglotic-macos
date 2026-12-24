@@ -10,9 +10,9 @@ from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_joined_window import joined, store, windows  # noqa: F401 - fixtures
 
-from polyglotic_desktop.ui_next.above_all import ABOVE_ALL, set_click_through
 from polyglotic_desktop.ui_next.caption_window import WINDOW_FLAGS, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit.above_all import ABOVE_ALL, set_click_through
 
 THROUGH = Qt.WindowType.WindowTransparentForInput
 BYPASS = Qt.WindowType.X11BypassWindowManagerHint

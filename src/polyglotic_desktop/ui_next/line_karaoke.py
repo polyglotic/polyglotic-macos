@@ -17,12 +17,12 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ports.speaker import Speaker, Voice
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit.line_actions import (
     listen_action,
     pc_voice_notice,
     tool_button,
 )
-from polyglotic_desktop.ui_next.toast import show_toast
+from polyglotic_desktop.ui_next.kit.toast import show_toast
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.sentence_playback import (
     PC_VOICE_NOTICE_SEC,
@@ -86,7 +86,7 @@ class LineKaraoke(QObject):
     ) -> None:
         super().__init__(parent)
         self._clock = clock
-        self._active: tuple[object, TimedLine, float] | None = None
+        self._active: tuple[object, TimedLine, float, float] | None = None
         self._last_span: tuple[int, int] | None = None
         self._timer = QTimer(self)
         self._timer.setInterval(KARAOKE_REFRESH_MS)
@@ -106,6 +106,7 @@ class LineKaraoke(QObject):
         slice_info: RecordingSlice,
         *,
         edited: bool = False,
+        rate: float = 1.0,
     ) -> None:
         from polyglotic_desktop.ui_next.views.karaoke import saved_sentence_timings
 
@@ -123,7 +124,8 @@ class LineKaraoke(QObject):
                 slice_info.start_ms if slice_info.clip_key is None else None
             ),
         )
-        self._active = (key, timed, started_at)
+        speed = max(0.25, min(4.0, float(rate)))
+        self._active = (key, timed, started_at, speed)
         self._timer.start()
         self.advance()
 
@@ -131,8 +133,8 @@ class LineKaraoke(QObject):
         if self._active is None:
             self._timer.stop()
             return
-        key, timed, started_at = self._active
-        elapsed_ms = max(0, round((self._clock() - started_at) * 1000))
+        key, timed, started_at, rate = self._active
+        elapsed_ms = max(0, round((self._clock() - started_at) * 1000 * rate))
         if elapsed_ms >= timed.end_ms:
             self.stop()
             return
@@ -187,20 +189,19 @@ class _BoundKaraoke(QObject):
         clock: Callable[[], float],
     ) -> None:
         super().__init__(parent)
-        self._items = items
-        self._saved = saved
-        self._line_for = line_for
-        self._paint = paint
+        self._items, self._saved = items, saved
+        self._line_for, self._paint = line_for, paint
         self._speaker: LineSpeaker | None = None
+        self._on_changed: Callable[[], None] | None = None
         self._karaoke = LineKaraoke(self, clock=clock)
         self._karaoke.span_changed.connect(self._on_span)
 
     def bind(self, speaker: LineSpeaker | None, on_changed: Callable[[], None]) -> None:
+        self._on_changed = None if speaker is None else on_changed
         if self._speaker is speaker:
             return
         if self._speaker is not None:
             try:
-                self._speaker.changed.disconnect(on_changed)
                 self._speaker.changed.disconnect(self._on_speaker_changed)
                 self._speaker.recording_started.disconnect(self._on_recording_started)
             except (RuntimeError, TypeError):
@@ -208,7 +209,6 @@ class _BoundKaraoke(QObject):
         self._karaoke.stop()
         self._speaker = speaker
         if speaker is not None:
-            speaker.changed.connect(on_changed)
             speaker.changed.connect(self._on_speaker_changed)
             speaker.recording_started.connect(
                 self._on_recording_started, Qt.ConnectionType.QueuedConnection
@@ -218,6 +218,8 @@ class _BoundKaraoke(QObject):
         self._karaoke.stop()
 
     def _on_speaker_changed(self) -> None:
+        if self.sender() is self._speaker and self._on_changed is not None:
+            self._on_changed()
         bound = self._karaoke.active_key
         if isinstance(bound, _PlayingLine) and not bound.play.current(self._speaker):
             self.stop()
@@ -252,6 +254,9 @@ class _BoundKaraoke(QObject):
                     duration_ms,
                     slice_info,
                     edited=edited,
+                    rate=self._speaker.active_rate
+                    if self._speaker is not None
+                    else 1.0,
                 )
                 return
 
@@ -430,6 +435,9 @@ class LineSpeaker(QObject):
         ) = None
         """Plays a resolved `RecordingSlice` through the clip path (`main`)."""
         self.has_clip: Callable[[str], bool] | None = None
+        self.clip_bytes: Callable[[PlaybackTarget], tuple[bytes, str] | None] | None = (
+            None
+        )
         self.clip_first: (
             Callable[[str, str, str, Callable[[bool], None]], bool] | None
         ) = None
@@ -437,8 +445,14 @@ class LineSpeaker(QObject):
         the language), True if it has one (`main`)."""
 
         self._playing: PlayKey | None = None
+        self._active_rate = 1.0
         self._view: ref[QWidget] | None = None
         self._generation = 0
+
+    @property
+    def active_rate(self) -> float:
+        """Playback speed requested for the current or most recent Listen."""
+        return self._active_rate
 
     def _effective_resolver(
         self,
@@ -561,6 +575,7 @@ class LineSpeaker(QObject):
         over: QWidget | None = None,
         recording_player: Callable[[RecordingSlice], bool] | None = None,
         voice_player: Callable[[], bool] | None = None,
+        rate: float = 1.0,
     ) -> bool:
         """Play `target` via the single recording-else-voice decision."""
         wanted = target.play_key
@@ -568,6 +583,8 @@ class LineSpeaker(QObject):
             self.stop()
             return False
         self.stop(takeover=True)
+        speed = max(0.5, min(2.0, float(rate)))
+        self._active_rate = speed
         self._view = ref(over) if over is not None else None
         self.claim(self.speaker, self)
         self._generation += 1
@@ -611,7 +628,7 @@ class LineSpeaker(QObject):
             return False
         self._playing = wanted
         self.changed.emit()
-        self.speaker.say(target.text, voice, 1.0, lambda _at, _for: None, ended)
+        self.speaker.say(target.text, voice, speed, lambda _at, _for: None, ended)
         if not self._pc_voice_noticed:
             self._pc_voice_noticed = True
             if self._on_pc_voice_noticed is not None:
@@ -634,6 +651,7 @@ class LineSpeaker(QObject):
         line_ref: LineRef | None = None,
         source_id: str | None = None,
         live: bool = False,
+        rate: float = 1.0,
     ) -> bool:
         """Listen: the line's recording if kept and ready, else the PC's voice."""
         return self.listen_target(
@@ -646,4 +664,5 @@ class LineSpeaker(QObject):
                 live=live,
             ),
             over=over,
+            rate=rate,
         )

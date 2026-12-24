@@ -1,8 +1,0 @@
-{
-  "by": 3227,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 174163,
-  "prior_ceiling": 170936,
-  "reason": "Save Strip feature modules, SQLite v16 migration, and thin view hooks"
-}

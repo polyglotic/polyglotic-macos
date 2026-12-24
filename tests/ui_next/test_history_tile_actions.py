@@ -30,16 +30,16 @@ from tools.ui_lab.checks import tab_order
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import GlyphButton
-from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.history_page import (
     TILE_GAP_Y_PX,
     TILE_PAD_X_PX,
     TILE_PAD_Y_PX,
     HistoryPage,
 )
-from polyglotic_desktop.ui_next.toast import current_toast, hide_toast
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.toast import current_toast, hide_toast
 from polyglotic_desktop.ui_next.views.history_tiles import TILE_ACTION_INSET_PX
 
 NOW = datetime(2026, 12, 10, 18, tzinfo=UTC)

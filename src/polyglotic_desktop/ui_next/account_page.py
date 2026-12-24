@@ -17,15 +17,17 @@ from polyglotic_desktop.core.shared.papers import (
     TESTER_AGREEMENT,
     WITHDRAW_PURCHASE,
 )
-from polyglotic_desktop.ui_next.controls import (
-    Card,
-    Flow,
-    label,
-    page_button,
-    right_row,
-)
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.home import Page, sign_in_needed
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.controls import label, page_button, right_row
+from polyglotic_desktop.ui_next.kit.form import (
+    action_view,
+    card,
+    fill,
+    line,
+    named,
+    say,
+)
 from polyglotic_desktop.ui_next.plan import get_plus_text, plan_text
 from polyglotic_desktop.ui_next.upgrade import billing_line
 from polyglotic_desktop.ui_next.views.plan import PlanLine
@@ -38,23 +40,6 @@ def _tr(text: str) -> str:
     return QApplication.translate("Account", text)
 
 
-def _button(action: QAction, kind: str = "secondary") -> QPushButton:
-    """A button showing `action`: its text, and whether it shows and works."""
-    button = QPushButton(action.text())
-    button.setProperty("kind", kind)
-    button.setObjectName(action.objectName())
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.clicked.connect(action.trigger)
-
-    def follow() -> None:
-        button.setText(action.text())
-        button.setVisible(action.isVisible())
-        button.setEnabled(action.isEnabled())
-
-    action.changed.connect(follow)
-    return button
-
-
 class AccountPage(Page):
     """Signing in and out, what's shared, deleting learning data, feedback."""
 
@@ -62,71 +47,70 @@ class AccountPage(Page):
         """`plus`: the site's Plus page that "Get Plus" opens (with the
         install's `?ref=`, once it has one: `views.plan.plus_page`)."""
         super().__init__(_tr("Account"))
-        self.sign_in = self._action("account.sign_in", _tr("Sign in"))
-        self.sign_out = self._action("account.sign_out", _tr("Sign out"))
-        self.have_code = self._action("account.have_code", _tr("Redeem a code"))
-        self.add_email = self._action("account.add_email", _tr("Add email address"))
-        self.upgrade = self._action("account.upgrade", _tr("Upgrade"))
-        self.restore_purchase = self._action(
-            "account.restore_purchase", _tr("Restore purchase")
-        )
-        self.your_data = self._action("account.your_data", _tr("Choose shared data"))
-        self.delete_learning = self._action(
+        act = self._action
+        self.sign_in = act("account.sign_in", _tr("Sign in"))
+        self.sign_out = act("account.sign_out", _tr("Sign out"))
+        self.have_code = act("account.have_code", _tr("Redeem a code"))
+        self.add_email = act("account.add_email", _tr("Add email address"))
+        self.upgrade = act("account.upgrade", _tr("Upgrade"))
+        self.restore_purchase = act("account.restore_purchase", _tr("Restore purchase"))
+        self.your_data = act("account.your_data", _tr("Choose shared data"))
+        self.delete_learning = act(
             "account.delete_learning", _tr("Delete learning data…")
         )
 
-        this_pc = Card(pc_or_mac(_tr("This PC"), _tr("This Mac")))
-        row = Flow()
-        self.state = label("", wrap=True)
-        self.state.setObjectName("account.state")
+        row = line(inset=False)
+        self.state = named(label("", wrap=True), "account.state")
         row.add_widget(self.state, stretch=1)
-        self.sign_in_button = _button(self.sign_in, "primary")
-        self.sign_out_button = _button(self.sign_out)
-        self.have_code_button = _button(self.have_code)
-        self.add_email_button = _button(self.add_email)
-        row.addWidget(self.sign_in_button)
-        row.addWidget(self.have_code_button)
-        row.addWidget(self.add_email_button)
-        row.addWidget(self.sign_out_button)
-        this_pc.add(row)
+        self.sign_in_button = action_view(self.sign_in, "primary")
+        self.have_code_button = action_view(self.have_code, "secondary")
+        self.add_email_button = action_view(self.add_email, "secondary")
+        self.sign_out_button = action_view(self.sign_out, "secondary")
+        for btn in (
+            self.sign_in_button,
+            self.have_code_button,
+            self.add_email_button,
+            self.sign_out_button,
+        ):
+            row.addWidget(btn)
         self.account_id = label("", "Dim", wrap=True)
-        this_pc.add(self.account_id)
-        this_pc.add(right_row(_button(self.restore_purchase)))
-        self.content.addWidget(this_pc)
+        this_pc = card(
+            pc_or_mac(_tr("This PC"), _tr("This Mac")),
+            row,
+            self.account_id,
+            right_row(action_view(self.restore_purchase, "secondary")),
+        )
 
-        self.plan_card = Card(_tr("Plus"))
-        plan_row = QHBoxLayout()
+        self.plan = named(label("", wrap=True), "account.plan")
+        self.get_plus = named(
+            page_button(get_plus_text(), plus, "account.get_plus"), kind="primary"
+        )
+        plan_row = fill(QHBoxLayout(), self.plan, self.get_plus)
         plan_row.setSpacing(8)
-        self.plan = label("", wrap=True)
-        self.plan.setObjectName("account.plan")
-        plan_row.addWidget(self.plan, 1)
-        self.get_plus = page_button(get_plus_text(), plus, "account.get_plus")
-        self.get_plus.setProperty("kind", "primary")
-        plan_row.addWidget(self.get_plus)
-        self.plan_card.add(plan_row)
+        plan_row.setStretch(0, 1)
+        self.plan_card = card(_tr("Plus"), plan_row)
         self.plan_card.hide()  # until a session brings the plan
-        self.content.addWidget(self.plan_card)
 
-        self.beta_card = Card(_tr("Your plan"))
         self.beta_plan = label("", wrap=True)
-        self.beta_card.add(self.beta_plan)
-        self.beta_card.add(right_row(_button(self.upgrade, "primary")))
+        self.beta_card = card(
+            _tr("Your plan"),
+            self.beta_plan,
+            right_row(action_view(self.upgrade, "primary")),
+        )
         self.beta_card.hide()
-        self.content.addWidget(self.beta_card)
 
-        shared = Card(
+        shared = card(
             _tr("Shared data"),
-            _tr(
+            right_row(action_view(self.your_data, "secondary")),
+            subtitle=_tr(
                 "Choose whether to send usage statistics, crash reports and how "
                 "often you hear words."
             ),
         )
-        shared.add(right_row(_button(self.your_data)))
-        self.content.addWidget(shared)
-
-        learning = Card(
+        learning = card(
             _tr("Your learning data"),
-            pc_or_mac(
+            right_row(action_view(self.delete_learning, "secondary")),
+            subtitle=pc_or_mac(
                 _tr(
                     "We keep the words you look up, save and mark, with their times, "
                     "on our server. This lets saved words and progress follow you to "
@@ -143,14 +127,8 @@ class AccountPage(Page):
                 ),
             ),
         )
-        learning.add(right_row(_button(self.delete_learning)))
-        self.content.addWidget(learning)
-
-        papers = Card(
+        papers = card(
             _tr("Privacy and testing"),
-            _tr("Read what we keep and the terms you accepted as a tester."),
-        )
-        papers.add(
             right_row(
                 page_button(
                     _tr("Privacy notice"), PRIVACY_NOTICE, "account.privacy_notice"
@@ -160,11 +138,11 @@ class AccountPage(Page):
                     TESTER_AGREEMENT,
                     "account.tester_agreement",
                 ),
-            )
+            ),
+            subtitle=_tr("Read what we keep and the terms you accepted as a tester."),
         )
-        self.content.addWidget(papers)
-        self.purchase_rights = Card(_tr("Your purchase"))
-        self.purchase_rights.add(
+        self.purchase_rights = card(
+            _tr("Your purchase"),
             right_row(
                 page_button(
                     _tr("Cancel your subscription"),
@@ -176,11 +154,20 @@ class AccountPage(Page):
                     WITHDRAW_PURCHASE,
                     "account.withdraw_purchase",
                 ),
-            )
+            ),
         )
         self.purchase_rights.hide()
-        self.content.addWidget(self.purchase_rights)
-        self.content.addStretch(1)
+        fill(
+            self.content,
+            this_pc,
+            self.plan_card,
+            self.beta_card,
+            shared,
+            learning,
+            papers,
+            self.purchase_rights,
+            1,
+        )
         self._email_sign_in = True
         self.set_signed_in(False)
 
@@ -195,13 +182,6 @@ class AccountPage(Page):
         return action
 
     def add_feedback(self, *actions: QAction) -> None:
-        card = Card(
-            _tr("Feedback"),
-            _tr(
-                "Tell us what went wrong or what would help - with the app's log "
-                "if you like. You see everything before it's sent."
-            ),
-        )
         buttons = []
         for action in actions:
             button = QPushButton(action.text().replace("&", ""))
@@ -209,8 +189,15 @@ class AccountPage(Page):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(action.trigger)
             buttons.append(button)
-        card.add(right_row(*buttons))
-        self.content.insertWidget(self.content.count() - 1, card)
+        feedback = card(
+            _tr("Feedback"),
+            right_row(*buttons),
+            subtitle=_tr(
+                "Tell us what went wrong or what would help - with the app's log "
+                "if you like. You see everything before it's sent."
+            ),
+        )
+        self.content.insertWidget(self.content.count() - 1, feedback)
 
     def use_email_sign_in(self, available: bool) -> None:
         self._email_sign_in = available
@@ -232,8 +219,7 @@ class AccountPage(Page):
         self.add_email.setVisible(False)
         self.delete_learning.setEnabled(signed_in)
         if not signed_in:
-            self.account_id.clear()
-            self.account_id.setHidden(True)
+            say(self.account_id, "")
             self.show_plan(None)
             self.show_beta_account(None)
 
@@ -267,47 +253,16 @@ class AccountPage(Page):
         """The account the server says this PC is signed in to (`welcome`),
         shortened: what the learner quotes to see, export or delete their
         data."""
-        self.account_id.setText(
+        say(
+            self.account_id,
             _tr(
                 "Account ID: {id}. Include it when you contact us about your data."
-            ).format(id=account_id[:SHORT_ID])
+            ).format(id=account_id[:SHORT_ID]),
         )
-        self.account_id.setHidden(False)
 
 
-WITHDRAWAL_MARKETS = frozenset(
-    {
-        "AT",
-        "BE",
-        "BG",
-        "CH",
-        "CY",
-        "CZ",
-        "DE",
-        "DK",
-        "EE",
-        "ES",
-        "FI",
-        "FR",
-        "GB",
-        "GR",
-        "HR",
-        "HU",
-        "IE",
-        "IS",
-        "IT",
-        "LI",
-        "LT",
-        "LU",
-        "LV",
-        "MT",
-        "NL",
-        "NO",
-        "PL",
-        "PT",
-        "RO",
-        "SE",
-        "SI",
-        "SK",
-    }
+_WITHDRAWAL_CSV = (
+    "AT,BE,BG,CH,CY,CZ,DE,DK,EE,ES,FI,FR,GB,GR,HR,HU,"
+    "IE,IS,IT,LI,LT,LU,LV,MT,NL,NO,PL,PT,RO,SE,SI,SK"
 )
+WITHDRAWAL_MARKETS = frozenset(_WITHDRAWAL_CSV.split(","))

@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
     QStyleOptionSlider,
 )
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.views.sentence_playback import (
     SEEK_PAGE_MS,
     SEEK_STEP_MS,

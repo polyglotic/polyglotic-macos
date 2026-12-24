@@ -181,10 +181,10 @@ def _record_window(
         original_paint = window.list.engine.paint
         shifted_key = lines[1].key
 
-        def shifted_paint(painter, line, laid, at, ink, marks):
+        def shifted_paint(painter, line, laid, at, ink, marks, **kwargs):
             if line.key == shifted_key:
                 at = QPointF(at.x(), at.y() + 1)
-            return original_paint(painter, line, laid, at, ink, marks)
+            return original_paint(painter, line, laid, at, ink, marks, **kwargs)
 
         with patch.object(window.list.engine, "paint", side_effect=shifted_paint):
             window.list.grab().save(str(image_path), "PNG")
@@ -363,13 +363,15 @@ def capture(
     for name in WINDOWS:
         anchor = transcripts.transcripts[name].scroll.anchor
         anchors[name] = anchor.key if anchor is not None else None
+    beta_window = transcripts.shown["beta"]
+    beta_export = (
+        getattr(beta_window, "_export", None) or beta_window._rail.export_captions
+    )
     beta_before = {
-        suffix: transcripts.shown["beta"]
-        ._export(
+        suffix: beta_export(
             transcripts.transcripts["beta"].captions_kept(),
             "text" if suffix == "txt" else suffix,
-        )
-        .encode("utf-8-sig" if suffix == "csv" else "utf-8")
+        ).encode("utf-8-sig" if suffix == "csv" else "utf-8")
         for suffix in FORMATS
     }
     correction = RecheckResult(
@@ -443,13 +445,16 @@ def capture(
         and beta_bytes_before
         == tuple(row.text for line in models["beta"].lines for row in line.rows)
     )
+    beta_after_window = transcripts.shown["beta"]
+    beta_after_export = (
+        getattr(beta_after_window, "_export", None)
+        or beta_after_window._rail.export_captions
+    )
     beta_exports_unchanged = beta_before == {
-        suffix: transcripts.shown["beta"]
-        ._export(
+        suffix: beta_after_export(
             transcripts.transcripts["beta"].captions_kept(),
             "text" if suffix == "txt" else suffix,
-        )
-        .encode("utf-8-sig" if suffix == "csv" else "utf-8")
+        ).encode("utf-8-sig" if suffix == "csv" else "utf-8")
         for suffix in FORMATS
     }
     windows.set_captioned([(name, sources[name]) for name in WINDOWS])

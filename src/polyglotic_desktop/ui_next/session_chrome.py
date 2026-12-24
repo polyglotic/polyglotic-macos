@@ -24,6 +24,7 @@ from PySide6.QtGui import (
     QColor,
     QFocusEvent,
     QIcon,
+    QKeyEvent,
     QPainter,
     QPaintEvent,
     QPixmap,
@@ -33,26 +34,25 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
     QFrame,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMenu,
     QMessageBox,
     QPushButton,
     QSizePolicy,
-    QVBoxLayout,
     QWidget,
 )
 
-from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.archive_presentation import (
     archive_line_text,
     display_source_name,
 )
-from polyglotic_desktop.ui_next.controls import Flow, GlyphButton
-from polyglotic_desktop.ui_next.dictation_key import key_words
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip, key_tooltip
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import Flow, GlyphButton
+from polyglotic_desktop.ui_next.kit.dictation_key import key_words
+from polyglotic_desktop.ui_next.kit.form import column, fill, named, row
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import attach_icon_tooltip, key_tooltip
 
 if TYPE_CHECKING:
     from polyglotic_desktop.core.learning.saved_words import SavedWord
@@ -104,7 +104,7 @@ def build_more_menu(
     return menu
 
 
-def confirm_delete_session(parent: QWidget) -> bool:
+def confirm_delete_session(parent: QWidget, *, collections: Sequence[str] = ()) -> bool:
     """Confirm deleting a session from History when no delegate handler is wired."""
     box = QMessageBox(
         QMessageBox.Icon.Warning,
@@ -113,6 +113,12 @@ def confirm_delete_session(parent: QWidget) -> bool:
         QMessageBox.StandardButton.Cancel,
         parent,
     )
+    if collections:
+        box.setInformativeText(
+            _tr("This session will also be removed from: {collections}.").format(
+                collections=", ".join(collections)
+            )
+        )
     box.setObjectName("session_page.confirm_delete_session")
     delete = box.addButton(
         _tr("Delete session"), QMessageBox.ButtonRole.DestructiveRole
@@ -158,7 +164,6 @@ class SessionClock:
 
     def __init__(self, zone: QTimeZone) -> None:
         self.zone = zone
-        self._offsets: dict[int, int] = {}
         self._deltas: dict[int, timedelta] = {}
 
     def local_datetime(self, at: str) -> datetime:
@@ -167,16 +172,9 @@ class SessionClock:
         if moment.tzinfo is not UTC:
             moment = moment.astimezone(UTC)
         minute = int(moment.timestamp()) // 60
-        delta = self._deltas.get(minute)
-        if delta is None:
-            offset = self._offsets.get(minute)
-            if offset is None:
-                utc = QDateTime.fromSecsSinceEpoch(
-                    int(moment.timestamp()), QTimeZone.utc()
-                )
-                offset = self.zone.offsetFromUtc(utc)
-                self._offsets[minute] = offset
-            delta = timedelta(seconds=offset)
+        if (delta := self._deltas.get(minute)) is None:
+            utc = QDateTime.fromSecsSinceEpoch(int(moment.timestamp()), QTimeZone.utc())
+            delta = timedelta(seconds=self.zone.offsetFromUtc(utc))
             self._deltas[minute] = delta
         return moment.replace(tzinfo=None) + delta
 
@@ -205,8 +203,8 @@ class SessionClock:
         clock = ""
         clock_prefix = ""
         pad_prefix = ""
-        for index, row in enumerate(lines):
-            at = self.local_datetime(row.at)
+        for index, line in enumerate(lines):
+            at = self.local_datetime(line.at)
             minute = (at.year, at.month, at.day, at.hour, at.minute)
             if minute != previous_minute or not clock:
                 clock = locale.toString(
@@ -218,7 +216,7 @@ class SessionClock:
             if has_group and (label := source_label(index)):
                 prefix = f"{prefix}{label}    "
             prefixes.append(prefix)
-            result.append(archive_line_text(row, prefix))
+            result.append(archive_line_text(line, prefix))
             previous_minute = minute
         return result, prefixes
 
@@ -280,7 +278,7 @@ class SessionMetaChips(QWidget):
         self._base_chips: tuple[tuple[Glyph, str, str], ...] = ()
         self._audio_kept = False
         self._state: str | None = None
-        self._widgets: list[QWidget] = []
+        self._collections: tuple[str, ...] = ()
         self.state_badge: QLabel | None = None
 
     def text(self) -> str:
@@ -293,12 +291,18 @@ class SessionMetaChips(QWidget):
         *,
         audio_kept: bool = False,
         state: str | None = None,
+        collections: Sequence[str] = (),
     ) -> None:
-        self._base_chips = tuple(chips)
-        self._summary = summary
-        self._audio_kept = audio_kept
-        self._state = state
+        self._base_chips, self._summary = tuple(chips), summary
+        self._audio_kept, self._state = audio_kept, state
+        self._collections = tuple(name.strip() for name in collections if name.strip())
         self._rebuild()
+
+    def set_collections(self, names: Sequence[str]) -> None:
+        cleaned = tuple(name.strip() for name in names if name.strip())
+        if cleaned != self._collections:
+            self._collections = cleaned
+            self._rebuild()
 
     def set_audio_kept(self, kept: bool) -> None:
         if kept != self._audio_kept:
@@ -322,37 +326,31 @@ class SessionMetaChips(QWidget):
     def _add_chip(
         self, glyph: Glyph | None, label_text: str, name: str, *, badge: str = ""
     ) -> QLabel:
-        chip = QFrame(self)
-        chip.setObjectName(name)
-        chip.setProperty("metaChip", True)
+        chip = named(QFrame(self), name, metaChip=True)
         if badge:
             chip.setProperty("sessionState", badge)
-        row = QHBoxLayout(chip)
-        row.setContentsMargins(8, 2, 8, 2)
-        row.setSpacing(5)
+        chip_row = row(parent=chip, margins=(8, 2, 8, 2), spacing=5)
         theme = style.current()
         ink = theme["SUCCESS"] if badge == "live" else theme["TEXT_DIM"]
         if glyph is not None:
             icon_label = QLabel(chip)
             side = style.px(13)
             icon_label.setPixmap(glyphs.icon(glyph, ink, side).pixmap(side))
-            row.addWidget(icon_label)
+            chip_row.addWidget(icon_label)
         text_label = QLabel(label_text, chip)
         text_label.setTextFormat(Qt.TextFormat.PlainText)
         text_label.setProperty("foot", not badge)
-        row.addWidget(text_label)
+        chip_row.addWidget(text_label)
         self._flow.addWidget(chip)
-        self._widgets.append(chip)
         return text_label
 
     def _rebuild(self) -> None:
-        for widget in self._widgets:
-            widget.hide()
-            widget.deleteLater()
-        self._widgets.clear()
+        while (item := self._flow.takeAt(0)) is not None:
+            if (widget := item.widget()) is not None:
+                widget.hide()
+                widget.setParent(None)
+                widget.deleteLater()
         self.state_badge = None
-        while self._flow.takeAt(0) is not None:
-            pass
         if self._state == "live":
             self.state_badge = self._add_chip(
                 None, _tr("Live"), "session_page.state_badge", badge="live"
@@ -366,6 +364,17 @@ class SessionMetaChips(QWidget):
                 self._add_chip(glyph, text, name)
         if self._audio_kept:
             self._add_chip(Glyph.WAVE, _tr("Audio kept"), "session_page.chip.audio")
+        if self._collections:
+            pinned_chip = self._add_chip(
+                Glyph.SHIELD, _tr("Pinned"), "session_page.chip.pinned"
+            )
+            tip = _tr(
+                "Pinned in {collections} — protected from automatic expiry"
+            ).format(collections=", ".join(self._collections))
+            parent_chip = pinned_chip.parentWidget()
+            if parent_chip is not None:
+                parent_chip.setToolTip(tip)
+                parent_chip.setAccessibleName(_tr("Pinned"))
         self.updateGeometry()
 
 
@@ -381,6 +390,9 @@ class _InlineTitleEdit(QLineEdit):
 
     def __init__(self, text: str, parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
+        self._committed = text
+        self._before_edit = text
+        self._cancelled = False
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.textChanged.connect(lambda _text: self.updateGeometry())
 
@@ -396,7 +408,36 @@ class _InlineTitleEdit(QLineEdit):
             width += style.px(self._EDIT_HEADROOM_PX)
         return QSize(max(style.px(self._MIN_WIDTH_PX), width), base.height())
 
+    def consume_commit(self) -> str | None:
+        """Return the edited title once when committed, or None if cancelled/unchanged."""
+        if self._cancelled:
+            self._cancelled = False
+            return None
+        current = self.text()
+        if current == self._committed:
+            return None
+        self._committed = current
+        self.setModified(False)
+        return current
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self._cancelled = True
+            self.setText(self._before_edit)
+            self.setModified(False)
+            self.clearFocus()
+            event.accept()
+            return
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self._cancelled = False
+            super().keyPressEvent(event)
+            self.clearFocus()
+            return
+        super().keyPressEvent(event)
+
     def focusInEvent(self, event: QFocusEvent) -> None:
+        self._before_edit = self.text()
+        self._cancelled = False
         super().focusInEvent(event)
         self.updateGeometry()
 
@@ -450,76 +491,88 @@ class SessionHeaderBar(QWidget):
         on_more: Callable[[], None],
         on_rename: Callable[[str], None],
         on_pop_out: Callable[[], None] | None = None,
+        collections: Sequence[str] = (),
+        on_collection: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("SessionHeading")
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 10, 16, 8)
-        layout.setSpacing(4)
+        self._on_collection = on_collection
+        layout = column(self, margins=(16, 10, 16, 8), spacing=4)
 
-        self.navigation = QHBoxLayout()
-        self.navigation.setContentsMargins(0, 0, 0, 0)
-        self.navigation.setSpacing(8)
-        self.back = QPushButton(
-            QApplication.translate("TranscriptWindow", "Back"), self
+        def quiet_btn(
+            text: str,
+            *,
+            name: str = "",
+            spoken: str = "",
+            tip: str = "",
+            click: Callable[[], object] | None = None,
+        ) -> QPushButton:
+            btn = named(QPushButton(text, self), name, spoken or text, kind="quiet")
+            if tip:
+                btn.setToolTip(tip)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            if click is not None:
+                btn.clicked.connect(click)
+            return btn
+
+        self.back = quiet_btn(
+            QApplication.translate("TranscriptWindow", "Back"), click=on_back
         )
-        self.back.setProperty("kind", "quiet")
-        self.back.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.back.clicked.connect(on_back)
-        self.navigation.addWidget(self.back)
-        self.navigation.addStretch(1)
-
-        self.pop_out_button = QPushButton(_tr("Pop out"), self)
-        self.pop_out_button.setObjectName("session_page.pop_out")
-        self.pop_out_button.setAccessibleName(_tr("Pop out"))
-        self.pop_out_button.setToolTip(_tr("Open this session in its own window"))
-        self.pop_out_button.setProperty("kind", "quiet")
-        self.pop_out_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        if on_pop_out is not None:
-            self.pop_out_button.clicked.connect(on_pop_out)
-        else:
+        self.pop_out_button = quiet_btn(
+            _tr("Pop out"),
+            name="session_page.pop_out",
+            tip=_tr("Open this session in its own window"),
+            click=on_pop_out,
+        )
+        if on_pop_out is None:
             self.pop_out_button.hide()
-        self.navigation.addWidget(self.pop_out_button)
-
-        self.save_button = QPushButton(_tr("Export"), self)
-        self.save_button.setObjectName("session_page.export")
-        self.save_button.setAccessibleName(_tr("Export"))
-        self.save_button.setToolTip(
-            QApplication.translate("TranscriptWindow", "Save transcript as…")
+        self.collection_button = quiet_btn(
+            _tr("Collection"),
+            name="session_page.collection",
+            spoken=_tr("Add to collection"),
+            tip=_tr("Add to collection"),
+            click=self._invoke_collection,
         )
-        self.save_button.setProperty("kind", "quiet")
-        self.save_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.save_button.clicked.connect(on_export)
+        self.collection_button.setVisible(on_collection is not None)
+        self.save_button = quiet_btn(
+            _tr("Export"),
+            name="session_page.export",
+            tip=QApplication.translate("TranscriptWindow", "Save transcript as…"),
+            click=on_export,
+        )
         self.save_button.setEnabled(can_export)
-        self.navigation.addWidget(self.save_button)
-
-        self.more_button = GlyphButton(Glyph.MORE, self)
-        self.more_button.setObjectName("session_page.more")
-        self.more_button.setAccessibleName(_tr("More actions"))
+        self.more_button = named(
+            GlyphButton(Glyph.MORE, self), "session_page.more", _tr("More actions")
+        )
         self.more_button.setToolTip(_tr("More actions"))
         self.more_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.more_button.setMinimumSize(28, 28)
         self.more_button.clicked.connect(on_more)
         attach_icon_tooltip(self.more_button)
-        self.navigation.addWidget(self.more_button)
-        layout.addLayout(self.navigation)
+        layout.addLayout(
+            row(
+                self.back,
+                1,
+                self.pop_out_button,
+                self.collection_button,
+                self.save_button,
+                self.more_button,
+            )
+        )
 
-        self.title_row = QHBoxLayout()
-        self.title_row.setContentsMargins(0, 0, 0, 0)
-        self.title_row.setSpacing(4)
-        self.title = _InlineTitleEdit(title_text, self)
-        self.title.setObjectName("PageTitle")
+        self.title = named(
+            _InlineTitleEdit(title_text, self), "PageTitle", _tr("Session name")
+        )
         self.title.setTextMargins(0, 0, 0, 0)
-        self.title.setAccessibleName(_tr("Session name"))
         self.title.setPlaceholderText(_tr("Untitled"))
-        self.title.editingFinished.connect(lambda: on_rename(self.title.text()))
-        self.title_row.addWidget(self.title, 0)
+        self.title.editingFinished.connect(lambda: self._commit_title(on_rename))
+        self.title_row = row(self.title, spacing=4)
 
-        self.edit_title_button = _InlineEditPencil(self)
-        self.edit_title_button.setObjectName("session_page.edit_title")
         rename_label = _tr("Rename")
-        self.edit_title_button.setAccessibleName(rename_label)
+        self.edit_title_button = named(
+            _InlineEditPencil(self), "session_page.edit_title", rename_label
+        )
         self.edit_title_button.setToolTip(key_tooltip(rename_label, key_words("f2")))
         self.edit_title_button.setMinimumSize(26, 26)
         self.edit_title_button.clicked.connect(self.focus_title)
@@ -532,10 +585,32 @@ class SessionHeaderBar(QWidget):
 
         self.status = SessionMetaChips(self)
         self.status.set_details(
-            chips, status_text, audio_kept=audio_kept, state=session_state
+            chips,
+            status_text,
+            audio_kept=audio_kept,
+            state=session_state,
+            collections=collections,
         )
         layout.addWidget(self.status)
         self._sync_icons()
+
+    def _commit_title(self, on_rename: Callable[[str], None]) -> None:
+        committed = self.title.consume_commit()
+        if committed is not None:
+            on_rename(committed)
+
+    def _invoke_collection(self) -> None:
+        if self._on_collection is not None:
+            self._on_collection()
+
+    def set_collections(self, names: Sequence[str]) -> None:
+        """Update the Pinned shield indicator for collection membership."""
+        self.status.set_collections(names)
+
+    def set_on_collection(self, handler: Callable[[], None] | None) -> None:
+        """Show or hide the Collection button based on handler presence."""
+        self._on_collection = handler
+        self.collection_button.setVisible(handler is not None)
 
     def focus_title(self) -> None:
         """Focus and select the inline session title for immediate renaming."""
@@ -554,24 +629,26 @@ class SessionHeaderBar(QWidget):
         for button, glyph in (
             (self.back, Glyph.BACK),
             (self.pop_out_button, Glyph.SHOW_IN_TRANSCRIPT),
+            (self.collection_button, Glyph.PLUS),
             (self.save_button, Glyph.EXPORT),
         ):
             button.setIcon(glyphs.icon(glyph, ink, side, disabled=disabled))
             button.setIconSize(icon_size)
 
-    def refresh_theme(self) -> None:
-        """Refresh icons and meta chips after a Light/Dark theme or scale change."""
+    def _refresh_chrome(self) -> None:
         self._sync_icons()
-        self.status.refresh_theme()
         self.edit_title_button.update()
         self.title.updateGeometry()
+
+    def refresh_theme(self) -> None:
+        """Refresh icons and meta chips after a Light/Dark theme or scale change."""
+        self._refresh_chrome()
+        self.status.refresh_theme()
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
         if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
-            self._sync_icons()
-            self.edit_title_button.update()
-            self.title.updateGeometry()
+            self._refresh_chrome()
 
 
 class SessionToolbar(QWidget):
@@ -596,20 +673,32 @@ class SessionToolbar(QWidget):
         self.all_sources: QPushButton | None = None
         if group is not None:
             button_group = QButtonGroup(self)
-            self.all_sources = QPushButton(_tr("All"), self)
-            self.all_sources.setProperty("sourceChip", True)
-            self.all_sources.setCheckable(True)
-            self.all_sources.setChecked(True)
-            self.all_sources.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.all_sources.clicked.connect(lambda: on_select_source(None))
-            button_group.addButton(self.all_sources)
-            tools.addWidget(self.all_sources)
+
+            def add_chip(
+                text: str,
+                src: str | None,
+                *,
+                icon: QIcon | None = None,
+                checked: bool = False,
+                spoken: str = "",
+            ) -> QPushButton:
+                btn = named(QPushButton(text, self), spoken=spoken, sourceChip=True)
+                if icon is not None:
+                    btn.setIcon(icon)
+                btn.setCheckable(True)
+                btn.setChecked(checked)
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.clicked.connect(lambda _c=False, s=src: on_select_source(s))
+                button_group.addButton(btn)
+                tools.addWidget(btn)
+                return btn
+
+            self.all_sources = add_chip(_tr("All"), None, checked=True)
             self.source_buttons: dict[str, QPushButton] = {}
             colors = ("#669ce0", "#d28557", "#69a68a", "#ad85cc")
             for index, (source, raw_name) in enumerate(group.sources.items()):
                 name = display_source_name(raw_name)
-                color = colors[index % len(colors)]
-                self.source_colors[source] = color
+                color = self.source_colors[source] = colors[index % len(colors)]
                 dot = QPixmap(12, 12)
                 dot.fill(Qt.GlobalColor.transparent)
                 with QPainter(dot) as painter:
@@ -617,21 +706,13 @@ class SessionToolbar(QWidget):
                     painter.setPen(Qt.PenStyle.NoPen)
                     painter.setBrush(QColor(color))
                     painter.drawEllipse(2, 2, 8, 8)
-                button = QPushButton(QIcon(dot), style.button_text(name), self)
-                button.setAccessibleName(name)
-                button.setProperty("sourceChip", True)
-                button.setCheckable(True)
-                button.setCursor(Qt.CursorShape.PointingHandCursor)
-                button.clicked.connect(
-                    lambda _checked, src=source: on_select_source(src)
+                self.source_buttons[source] = add_chip(
+                    style.button_text(name), source, icon=QIcon(dot), spoken=name
                 )
-                button_group.addButton(button)
-                self.source_buttons[source] = button
-                tools.addWidget(button)
 
-        self.find_box = QLineEdit(self)
-        self.find_box.setAccessibleName(_tr("Find in transcript"))
-        self.find_box.setPlaceholderText(_tr("Find in transcript"))
+        prompt = _tr("Find in transcript")
+        self.find_box = named(QLineEdit(self), spoken=prompt)
+        self.find_box.setPlaceholderText(prompt)
         self.find_box.setMinimumWidth(style.px(160))
         tools.add_widget(self.find_box, 1)
         tools.addWidget(links_button)
@@ -649,40 +730,30 @@ class SessionLineEditor(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 8, 16, 8)
-        layout.setSpacing(6)
-        self.original = QLineEdit(self)
-        self.original.setAccessibleName(_tr("Fixed line"))
-        self.translation = QLineEdit(self)
-        self.translation.setAccessibleName(_tr("Fixed translation"))
+        self.original = named(QLineEdit(self), spoken=_tr("Fixed line"))
+        self.translation = named(QLineEdit(self), spoken=_tr("Fixed translation"))
         self.as_heard = QLabel(self)
         self.as_heard.setWordWrap(True)
         self.fix_transcript = QCheckBox(_tr("Also fix it in the transcript"), self)
         self.fix_transcript.setChecked(True)
         self.save_button = QPushButton(_tr("Save edit"), self)
-        self.cancel_button = QPushButton(_tr("Cancel"), self)
-        self.cancel_button.setObjectName("session_page.cancel_edit")
-        self.cancel_button.setProperty("kind", "quiet")
-        self.restore_button = QPushButton(_tr("Back to as heard"), self)
-        self.restore_button.setObjectName("session_page.restore_edit")
-        self.restore_button.setProperty("kind", "quiet")
+        self.cancel_button = named(
+            QPushButton(_tr("Cancel"), self), "session_page.cancel_edit", kind="quiet"
+        )
+        self.restore_button = named(
+            QPushButton(_tr("Back to as heard"), self),
+            "session_page.restore_edit",
+            kind="quiet",
+        )
         self.restore_button.hide()
-        for widget in (
+        fill(
+            column(self, margins=(16, 8, 16, 8), spacing=6),
             self.original,
             self.translation,
             self.as_heard,
             self.fix_transcript,
-        ):
-            layout.addWidget(widget)
-        buttons = QHBoxLayout()
-        buttons.setContentsMargins(0, 0, 0, 0)
-        buttons.setSpacing(8)
-        buttons.addWidget(self.save_button)
-        buttons.addWidget(self.cancel_button)
-        buttons.addWidget(self.restore_button)
-        buttons.addStretch(1)
-        layout.addLayout(buttons)
+            row(self.save_button, self.cancel_button, self.restore_button, 1),
+        )
         self.hide()
         self.save_button.clicked.connect(on_save)
         self.cancel_button.clicked.connect(on_cancel)

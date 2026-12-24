@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-10",
-  "dimension": "files",
-  "new_ceiling": 439,
-  "prior_ceiling": 436,
-  "reason": "extracts language pills, archived sentence lookup and reading rendering into focused modules"
-}

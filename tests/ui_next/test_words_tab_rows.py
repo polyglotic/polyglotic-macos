@@ -19,9 +19,8 @@ __all__ = ["page", "tools"]  # the fixtures, shared
 SURFACES = (
     ("words.sentence_search", "words.sentence_sort"),
     ("words.show", "words.sort", "words.search", "words.list"),
-    ("words.change_level",),
 )
-"""Each tab's own surface on the three-tab Words page, in tab order."""
+"""Each tab's own surface on the two-tab Library page, in tab order."""
 
 
 def save_words(tools: LearningTools, words: tuple[str, ...]) -> None:
@@ -65,18 +64,17 @@ def test_row29_clicking_each_tab_shows_only_its_surface_and_counts_read_on_the_t
 
     controls = (*sum(SURFACES, ()), "words.reading")
     assert shown(*controls) == set(SURFACES[0])
-    for index in (1, 2):
-        click_tab(page, index)
-        assert tabs.currentIndex() == index
-        settle()
-        assert shown(*controls) == set(SURFACES[index])
+    click_tab(page, 1)
+    assert tabs.currentIndex() == 1
+    settle()
+    assert shown(*controls) == set(SURFACES[1])
 
     click_tab(page, 0)
     settle()
     assert tabs.currentIndex() == 0
     assert shown(*controls) == set(SURFACES[0])
     texts = [page.tabs.tabText(i) for i in range(page.tabs.count())]
-    assert texts == ["Sentences (2)", "Words (3)", "Progress"]
+    assert texts == ["Sentences (2)", "Words (3)", "Transcripts (0)"]
 
 
 @pytest.mark.row(29)
@@ -112,6 +110,7 @@ def test_row30_oldest_first_is_chosen_from_the_visible_box_by_keyboard(
     reopened = WordsPage(tools)
     reopened.resize(900, 700)
     reopened.show()
+    reopened.select_tab(0)
     settle()
     try:
         assert reopened.sentences.sort.currentText() == "Newest first"

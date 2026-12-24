@@ -166,6 +166,34 @@ def test_a_found_update_says_its_size(fake_velopack: type[FakeManager]) -> None:
     assert update is not None and update.size == 91_500_000
 
 
+def test_unsigned_updater_stays_full_only_when_signed_deltas_are_enabled(
+    fake_velopack: type[FakeManager], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from polyglotic_desktop.adapters import signed_feed
+
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
+    info = FakeInfo("0.3.0", False, size=92_000_000)
+    info.BaseRelease = FakeAsset("0.1.0", size=90_000_000)
+    info.DeltasToTarget = [
+        FakeAsset("0.2.0", size=3_000_000),
+        FakeAsset("0.3.0", size=2_000_000),
+    ]
+    fake_velopack.feed = {None: info}
+    updater = VelopackUpdater(
+        FEED, installed_channel="win-x64-alpha", installed_version="0.1.0"
+    )
+
+    found = updater.find(None, False)
+    assert found is not None
+    assert found.size == 92_000_000
+    (manager,) = fake_velopack.made
+    assert manager.options.MaximumDeltasBeforeFallback == NO_DELTAS
+    assert manager.calls == []
+
+    updater.download(found)
+    assert manager.calls == ["download 0.3.0"]
+
+
 def test_a_change_of_channel_allows_a_downgrade_applied_at_exit(
     fake_velopack: type[FakeManager],
 ) -> None:

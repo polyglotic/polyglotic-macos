@@ -180,7 +180,35 @@ def _remember(history: Path, times: dict[str, float]) -> None:
         print(f"Could not save functional durations: {exc}", flush=True)
 
 
-def _handoff(batches: list[list[str]], root: Path) -> None:
+def _functional_batches(plan: list[list[str]]) -> list[list[str]]:
+    # Session fixtures share closed pack files only within one pytest process.
+    # Move just their consumers to the first such batch, in collection order.
+    owners = {name: i for i, batch in enumerate(plan) for name in batch}
+    for group in (
+        {"tests/tools/test_packs.py", "tests/ui/test_basic_dictionaries.py"},
+        {
+            "tests/sandbox/test_cli_app_journey.py",
+            "tests/test_font_packs.py",
+            "tests/test_meanings_riders.py",
+            "tests/test_pack_downloads.py",
+            "tests/test_pack_riders.py",
+            "tests/tools/test_publish_packs.py",
+            "tests/ui/test_meanings_in_learners_language.py",
+            "tests/ui/test_pack_delivery.py",
+        },
+    ):
+        shared = group.intersection(owners)
+        if shared:
+            first = min(owners[name] for name in shared)
+            for name in shared:
+                owners[name] = first
+    batches: list[list[str]] = [[] for _ in plan]
+    for name, index in owners.items():
+        batches[index].append(name)
+    return [batch for batch in batches if batch]
+
+
+def _handoff(batches: list[list[str]], root: Path, plan: list[list[str]]) -> None:
     env = os.environ.get("GITHUB_ENV")
     if not env:
         return
@@ -197,7 +225,9 @@ def _handoff(batches: list[list[str]], root: Path) -> None:
     if selected:
         # JSON escapes newlines in paths. GITHUB_ENV limits the handoff
         # to subsequent steps of this job, including on shared runners.
-        files = [name for batch in batches for name in batch]
+        # Validate each report against its actual batch, but sign the original
+        # collection order that the timing lane will discover independently.
+        files = [name for batch in plan for name in batch]
         with open(env, "a", encoding="utf-8") as out:
             print(f"{TIMING_FILES}={_manifest(files, selected)}", file=out)
 
@@ -332,7 +362,7 @@ def _release_src_cache(root: Path) -> Iterator[Path]:
 
 def _run(
     lane: str,
-    batches: list[list[str]],
+    plan: list[list[str]],
     root: Path,
     history: Path,
     *,
@@ -345,6 +375,7 @@ def _run(
             "GNU time unavailable. Running tests without process metrics.", flush=True
         )
 
+    batches = _functional_batches(plan) if lane == "functional" else plan
     pending = list(range(1, len(batches) + 1))
     serial = None
     if lane == "functional":
@@ -456,7 +487,7 @@ def _run(
             code == results.verdicts.get(root / str(index) / "report.xml")
             for index, (code, _) in exits.items()
         ):
-            _handoff(batches, root)
+            _handoff(batches, root, plan)
         if not (exit_code or report_code):
             _remember(history, results.file_times)
     return exit_code or report_code

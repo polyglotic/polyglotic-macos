@@ -1,8 +1,0 @@
-{
-  "by": 157,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 165764,
-  "prior_ceiling": 165607,
-  "reason": "fix Preview 19 History live-update overhead and 4000-line grouped first-paint timing regressions"
-}

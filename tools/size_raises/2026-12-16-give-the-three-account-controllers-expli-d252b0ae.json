@@ -1,8 +1,0 @@
-{
-  "by": 240,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 180560,
-  "prior_ceiling": 180320,
-  "reason": "Give the three account controllers explicit imports, state and typed callbacks"
-}

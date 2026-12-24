@@ -12,7 +12,6 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.dictation import (
     ANSWER_WITHIN_SEC,
-    DICTATION_LANGUAGES,
     DICTATION_SOURCE,
     Dictation,
     Said,
@@ -146,6 +145,54 @@ def test_a_mic_that_gave_nothing_says_nothing_was_heard() -> None:
     assert d.said is Said.NO_MIC
 
 
+def test_a_failed_earlier_piece_does_not_end_the_hold_or_hide_failure() -> None:
+    d = ids()
+    d.press(0.0)
+    d.release(1.0)
+    d.piece_failed(d.hold)
+    assert d.stage is Stage.WORKING
+    d.nothing_cut(d.hold, mic_failed=False)
+    assert d.stage is Stage.IDLE
+    assert d.said is Said.NO_MIC
+
+    d.press(2.0)
+    d.piece_failed(d.hold)
+    d.release(3.0)
+    d.cut(2.5, 4.2, 4.2, WINDOW, last=True)
+    assert d.answer(withdrawn("c1")) == []
+    assert d.said is Said.NO_MIC
+
+    d.press(5.0)
+    d.piece_failed(d.hold)
+    d.release(6.0)
+    d.cut(5.5, 7.2, 7.2, WINDOW, last=True)
+    assert d.answer(finished("c2", "Recovered.")) == [ToType("Recovered. ", WINDOW)]
+    assert d.said is Said.TYPED
+
+
+def test_failed_piece_state_does_not_leak_across_holds() -> None:
+    for reset in ("cancel", "withdraw", "no_server"):
+        d = ids()
+        d.press(0.0)
+        d.piece_failed(d.hold)
+        getattr(d, reset)()
+        d.press(2.0)
+        d.release(3.0)
+        d.nothing_cut(d.hold, mic_failed=False)
+        assert d.said is Said.NOTHING_HEARD
+
+    d = ids()
+    d.press(0.0)
+    d.piece_failed(d.hold)
+    d.release(1.0)
+    d.cut(0.0, 1.2, 1.2, WINDOW, last=False)
+    assert d.overdue(1.2 + ANSWER_WITHIN_SEC)
+    d.press(20.0)
+    d.release(21.0)
+    d.nothing_cut(d.hold, mic_failed=False)
+    assert d.said is Said.NOTHING_HEARD
+
+
 def test_esc_cancels_the_hold_and_whatever_waits() -> None:
     d = ids()
     d.press(0.0)
@@ -207,25 +254,17 @@ def test_live_updates_and_strangers_are_ignored() -> None:
     assert d.stage is Stage.WORKING
 
 
-def test_a_language_set_is_the_texts_whatever_the_server_labels_it() -> None:
-    """Set to English, it's typed as English even when the server labels the
-    line otherwise; Detect follows the label. Spelling is as heard."""
+def test_only_pieces_detected_as_english_lose_english_fillers() -> None:
     d = ids()
-    for _ in range(2):
-        d.press(0.0)
-        d.release(1.0)
-        d.cut(0.0, 1.2, 1.2, WINDOW, last=True)
-    labelled_chinese = finished("c1", "My favorite color.", language=ZH)
-    assert d.answer(labelled_chinese, chosen=EN) == [
+    d.press(0.0)
+    d.cut(0.0, 28.0, 28.0, WINDOW, last=False)
+    d.release(40.0)
+    d.cut(28.0, 40.2, 40.2, WINDOW, last=True)
+    words = "Um, my favorite color."
+    assert d.answer(finished("c1", words, language=ZH)) == [ToType(words + " ", WINDOW)]
+    assert d.answer(finished("c2", words, language=EN)) == [
         ToType("My favorite color. ", WINDOW)
     ]
-    detected = finished("c2", "My favorite color.", language=ZH)
-    assert d.answer(detected) == [ToType("My favorite color. ", WINDOW)]
-
-
-def test_dictation_can_be_set_to_any_language_the_speech_model_takes() -> None:
-    assert len(DICTATION_LANGUAGES) == 30 == len(set(DICTATION_LANGUAGES))
-    assert DICTATION_LANGUAGES[:3] == ("en", "zh", "yue")
 
 
 def test_text_that_couldnt_be_typed_is_said() -> None:
@@ -271,8 +310,7 @@ def test_fillers_stay_in_other_languages() -> None:
     assert dictated_text(["Um, hola."], Language("es")) == "Um, hola. "
 
 
-def test_australian_spelling_only_when_asked_and_only_for_english() -> None:
-    """Retired: nothing asks for it now, in any language."""
+def test_dictation_preserves_spelling_in_english_and_other_languages() -> None:
     assert dictated_text(["My favorite color."], EN) == "My favorite color. "
     assert dictated_text(["color"], Language("es")) == "color "
 

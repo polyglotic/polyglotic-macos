@@ -1,4 +1,4 @@
-"""Wayland's GlobalShortcuts portal for the speaker hold key."""
+"""Wayland's GlobalShortcuts portal for the dictation hold key."""
 
 from __future__ import annotations
 

@@ -34,9 +34,10 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ports.word_split import SplitWord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import caption_layout
-from polyglotic_desktop.ui_next.caption_layout import LINK_MARK, LaidLine
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.render import caption_layout
+from polyglotic_desktop.ui_next.render.caption_layout import LINK_MARK, LaidLine
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.placement import Rect
@@ -381,8 +382,8 @@ def test_arrows_survive_japanese_dual_readings(
             arrival=Arrival.STEP,
         ),
     )
-    window._readings = lambda *_args: ja_readings
-    window.canvas.engine = window._engine(window._style())
+    window._presentation.readings = lambda *_args: ja_readings
+    window.canvas.engine = window._presentation.engine(presentation.style(window))
     clause = Clause(
         "今日は天気",
         {EN: "Today is weather"},

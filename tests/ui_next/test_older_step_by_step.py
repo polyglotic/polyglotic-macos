@@ -9,6 +9,7 @@ from tests.ui_next.made_up import arriving, finished_updates
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_newest_line_brighter import _inks
 
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.arrivals import OLDER_ALPHA, Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -43,7 +44,7 @@ def test_the_window_draws_each_caption_back_a_step_dimmer(
     keys = [line.key for line in window.view.lines if line.key in drawn]
     assert len(keys) >= 4
     alphas = [drawn[k].alpha for k in reversed(keys)]  # the newest first
-    ink = window._ink()
+    ink = presentation.ink(window.local_view.look)
     assert ink.panel is not None
     floor = contrast_alpha(ink.original.name(), ink.panel, OLDER_ALPHA)
     wanted = [ink_between(floor, by_place(n)) for n in range(len(keys))]

@@ -1,8 +1,0 @@
-{
-  "by": 305,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 154911,
-  "prior_ceiling": 154606,
-  "reason": "NoticeLabel hint keycaps, one-time PC-voice notice, and keyboard-focus icon tooltips"
-}

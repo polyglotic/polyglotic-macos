@@ -39,9 +39,9 @@ from polyglotic_desktop.ports.learning import LearningDataProblem, SetAsideLearn
 from polyglotic_desktop.ui import theme as todays_theme
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import maintenance as maintenance_words
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import maintenance as maintenance_words
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import roomy_size
 from tools.ui_lab.caption_window import PLANNED, _areas, in_lab_zone
 from tools.ui_lab.lab import Lab, State

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.ui_next.languages import an_before
+from polyglotic_desktop.ui_next.kit.languages import an_before
 from polyglotic_desktop.ui_next.lookup_card import better_voice_steps
 
 TRANSLATIONS = Path(__file__).resolve().parents[2] / "translations"

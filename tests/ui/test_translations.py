@@ -33,8 +33,8 @@ from polyglotic_desktop.ui.interface_language import (
     pick,
 )
 from polyglotic_desktop.ui.settings import Settings
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.languages import name_list
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.languages import name_list
 from polyglotic_desktop.ui_next.lookup_card import heard_in
 from polyglotic_desktop.ui_next.words_page import SCHEME_NAMES, heard_times, words_count
 

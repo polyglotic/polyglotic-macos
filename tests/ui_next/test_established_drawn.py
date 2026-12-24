@@ -15,8 +15,8 @@ from polyglotic_desktop.core.listening.captions import CaptionKind
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind
 from polyglotic_desktop.core.listening.established import CORRECTION_SEC
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_window import CORRECTION
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.views.captions import Line
 
 TEXT = "HHHH HHHH"

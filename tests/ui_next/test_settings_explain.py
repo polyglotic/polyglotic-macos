@@ -14,10 +14,10 @@ from PySide6.QtWidgets import (
 from tests.window_sweep import kept_widgets
 
 from polyglotic_desktop.core.history import KeepFor
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui_next import explain
 from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.settings_groups import SettingsGroupButton
 from polyglotic_desktop.ui_next.settings_page import (
     KEEP_FOR,

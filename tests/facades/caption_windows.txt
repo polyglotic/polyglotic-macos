@@ -1,3 +1,0 @@
-CaptionWindows	polyglotic_desktop.ui_next.caption_windows	CaptionWindows
-DIALOG_CHECK_MS	polyglotic_desktop.ui_next.caption_windows	DIALOG_CHECK_MS
-ON_TOP_EVERY_SEC	polyglotic_desktop.ui_next.caption_windows	ON_TOP_EVERY_SEC

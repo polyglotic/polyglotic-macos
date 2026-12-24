@@ -1,8 +1,0 @@
-{
-  "by": 9,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 148762,
-  "prior_ceiling": 148753,
-  "reason": "extends the shared button face to the live strip and pairs pressed primary text with its fill."
-}

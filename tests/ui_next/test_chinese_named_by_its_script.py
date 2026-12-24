@@ -8,7 +8,7 @@ from collections.abc import Iterator
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.ui_next.languages import (
+from polyglotic_desktop.ui_next.kit.languages import (
     language_name,
     learned_name,
     show_mandarin_in_traditional,

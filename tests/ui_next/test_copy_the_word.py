@@ -13,8 +13,8 @@ from tests.ui_next.test_lookup_view import COMPUTER, CONTEXT, learner
 from tests.ui_next.test_say_it import AREA, has, pin
 
 from polyglotic_desktop.core.lexicon.entries import DictionarySense
+from polyglotic_desktop.os_words import hotkeys_here as keys
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
-from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
 from polyglotic_desktop.ui_next.views.lookup import (
     Card,
     Lookup,
@@ -80,7 +80,7 @@ def card(qapp: QApplication) -> Iterator[LookupCard]:
 
 
 def runs(card: LookupCard) -> list[str]:
-    return [run.text for run in card._painted.runs]
+    return [run.text for run in card.card_layout.painted.runs]
 
 
 def test_a_pinned_card_copies_its_word_and_says_copied(card: LookupCard) -> None:

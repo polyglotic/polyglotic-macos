@@ -428,18 +428,52 @@ class Transcript:
         self._matching = None
         self._searches += 1
 
+    def raw_line(self, key: int) -> Line | None:
+        return next(
+            (raw for raw in reversed(self.all_lines) if raw.key == key),
+            None,
+        )
+
+    def edit_for(self, line: Line) -> TranscriptEdit | None:
+        return self.edits.get(saved_key(line))
+
+    def is_showing_heard(self, line: Line) -> bool:
+        return saved_key(line) in self.showing_heard
+
+    def toggle_showing_heard(self, line: Line) -> None:
+        self.showing_heard.symmetric_difference_update((saved_key(line),))
+        self.edits_changed()
+
+    def set_edit(self, line: Line, edit: TranscriptEdit | None) -> None:
+        key = saved_key(line)
+        if edit is not None:
+            self.edits[key] = edit
+        else:
+            self.edits.pop(key, None)
+        self.showing_heard.discard(key)
+        self.edits_changed()
+
+    def target_for(self, line: Line) -> Language | None:
+        return self.target
+
+    def has_edits(self) -> bool:
+        return bool(self.edits)
+
     def captions_kept(self) -> list[Caption]:
         """Export all retained captions, or just the matches during a search."""
         finished = [line for line in self.lines if not line.live]
-        shown = self.captions.captions_of(finished)
+        shown = self.captions.parent_captions_of(finished)
         if self.search_pattern is not None:
             return shown
-        return [*self.captions.earlier, *shown]
+        return [*self.captions.earlier_parents, *shown]
 
     @property
     def kept(self) -> int:
         """Number of retained captions before filtering."""
-        return len(self.captions.earlier) + sum(not ln.live for ln in self.all_lines)
+        finished = [ln for ln in self.all_lines if not ln.live]
+        return len(self.captions.earlier_parents) + len(
+            self.captions.parent_captions_of(finished)
+        )
 
     def languages(self) -> list[Language]:
         """The translations copied and saved: the window's language, and the
@@ -468,7 +502,7 @@ class Transcript:
             self.search_pattern is not None,
             following,
             0 if following else len(finished - self._seen),
-            earlier=len(self.captions.earlier),
+            earlier=len(self.captions.earlier_parents),
             listed=sum(not line.live for line in self.all_lines),
             heard_match=self.search_pattern is not None and self._heard_match,
             edited_match=self.search_pattern is not None and self._edited_match,

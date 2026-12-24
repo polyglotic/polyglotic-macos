@@ -187,7 +187,7 @@ class FollowMachine(RuleBasedStateMachine):
                     )
                     + offset
                 )
-                if window._pointer_hit(point).character is not None:
+                if window._pointer.pointer_hit(point).character is not None:
                     return point
         return None
 
@@ -338,8 +338,11 @@ class FollowMachine(RuleBasedStateMachine):
         window = self.target()
         if (words := self._words(window)) is not None:
             jitter = words + QPointF(2, 1)
-            over_words = window._pointer_hit(jitter).character is not None
+            over_words = window._pointer.pointer_hit(jitter).character is not None
             self._move(window, jitter if over_words else words)
+            # Resting the pointer on words intentionally engages hover-hold.
+            if window._view_holding():
+                self.post_live.discard(window)
 
     @rule()
     def mouse_stays_still(self) -> None:
@@ -403,7 +406,7 @@ class FollowMachine(RuleBasedStateMachine):
             ):
                 assert not window.pill.isHidden()
                 assert _new_count(window) == sum(
-                    line.key > window._seen for line in window.view.lines
+                    line.key > window._layout.seen for line in window.view.lines
                 )
             # (e): no more than one newest line of blank room below content.
             if logical:

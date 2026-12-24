@@ -13,8 +13,8 @@ from PySide6.QtWidgets import QApplication
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.ui_next import caption_faces, fonts, languages
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.kit import caption_faces, fonts, languages
+from polyglotic_desktop.ui_next.render.caption_layout import (
     CaptionLayout,
     CaptionStyle,
     _FlowFont,

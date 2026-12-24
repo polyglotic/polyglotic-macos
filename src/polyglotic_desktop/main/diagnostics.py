@@ -32,7 +32,7 @@ from polyglotic_desktop.ports.updates import Updater
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.core.listening.hotkeys import Platform
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.views.lookup import WordAt
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -68,9 +68,24 @@ class StartupServices:
     load_lazy_export: Callable[[str], Any]
 
 
+def _write_report(report: Path, found: dict[str, object], ok: bool) -> int:
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(json.dumps(found, indent=2), encoding="utf-8")
+    return 0 if ok else 1
+
+
+def _with_pack(
+    services: StartupServices, path: Path, language: str, fn: Callable[[Any], Any]
+) -> Any:
+    dictionary, file = services.open_pack(path, language)
+    try:
+        return fn(dictionary)
+    finally:
+        file.close()
+
+
 class NoApps:
-    """The apps with sound, for the install check: none - it looks at
-    nothing on the PC."""
+    """No playing apps for the offline install check."""
 
     def playing_apps(self) -> list[PlayingApp]:
         return []
@@ -124,16 +139,11 @@ def try_the_windows(
 
 
 CHECKBOX_TICK_INSET_PX = 3
-"""Pixels inset from a checkbox indicator's edges (past its 1 px border and
-3 px border-radius) when checking for the rendered SVG tick."""
 CHECKBOX_TICK_MIN_CONTRAST = 3.0
-"""Minimum WCAG contrast against ACCENT for a pixel inside a checked box's
-indicator. A missing SVG plugin paints solid ACCENT at 1:1 contrast."""
 
 
 def check_checkbox_tick(services: StartupServices) -> bool:
-    """Check the rendered tick because missing SVG support silently leaves
-    a solid square even when the checkbox is checked."""
+    """Verify a checked checkbox paints its SVG tick rather than a solid square."""
     from PySide6.QtWidgets import QCheckBox, QStyle, QStyleOptionButton, QVBoxLayout
 
     from polyglotic_desktop.ui_next.views.contrast import contrast
@@ -195,18 +205,7 @@ def check_install(
     *,
     services: StartupServices,
 ) -> int:
-    """Exercise startup offscreen with temporary data and silence, then write JSON.
-
-    Measure the first paint from check entry (`window_seconds`) and process
-    launch (`launch_seconds`). Open one learner before paint as in normal
-    startup. Check the other dictionary after timing.
-
-    Missing dictionaries fail the check even though captions can still run.
-    List set-aside files without opening them and count unreadable rows
-    without writing. Fail for stores the app would refuse to open.
-
-    With `--updates`, an installed copy downloads an available update without
-    applying it."""
+    """Run offline startup checks with temp data and write a JSON report."""
     started = time.perf_counter()
     found: dict[str, object] = {"frozen": services.installed()}
     try:
@@ -225,11 +224,7 @@ def check_install(
             from polyglotic_desktop.platform.linux import system as linux
 
             found["programs_loader_variables"] = linux.loader_variables()
-        # the learning stores and the settings are closed before the folder
-        # is removed, even when a step fails (Windows can't delete an open
-        # SQLite file);
-        # anything still open is left to Windows' temporary-files clean-up
-        # rather than failing the check
+        # Close stores and settings before tempdir cleanup (Windows locks open SQLite files).
         with (
             tempfile.TemporaryDirectory(
                 prefix="polyglotic-check-", ignore_cleanup_errors=True
@@ -241,9 +236,7 @@ def check_install(
                 dictionaries, False, data / "chinese"
             )
             closing.callback(chinese.close)
-            # what's missing is named before the window, so a step that fails
-            # without its dictionaries still says why (the English learner's
-            # is added after the timing, below)
+            # Record missing dictionaries before showing the window.
             found["dictionaries"] = [
                 file.name for file in sorted(dictionaries.glob("*.sqlite"))
             ]
@@ -259,7 +252,7 @@ def check_install(
             closing.callback(desktop.close)
             interface = services.new_interface(desktop, store, tools, per_app=True)
             closing.callback(interface.close)
-            interface.hub.window.show()  # offscreen: a first paint, seen by no one
+            interface.hub.window.show()
             app.processEvents()
             painted = time.perf_counter()
             found["window_seconds"] = round(painted - started, 3)
@@ -269,13 +262,11 @@ def check_install(
             closing.callback(english.close)
             if (problem := english_tools.dictionary_problem) is not None:
                 out[f"{services.learner_dictionary(True)}.sqlite"] = problem.value
-            # from the launch to the paint: the clock read now, less the time
-            # since the paint (the English learner's opening isn't in it)
+            # Exclude English learner open time from launch-to-paint.
             since_paint = time.perf_counter() - painted
             found["launch_seconds"] = round(
                 services.os_adapters().seconds_since_launch() - since_paint, 3
             )
-            # the Microsoft Store's package it runs from, if any (decision 0056)
             found["store_package"] = services.os_adapters().store_package()
             learner_data = learners or services.os_adapters().data_folder()
             found["learning_set_aside"] = set_aside_in(learner_data)
@@ -351,17 +342,14 @@ def check_install(
             found["error"] = "learning data refused: " + ", ".join(sorted(refused))
     except Exception as e:  # noqa: BLE001 - reported: a windowless app has no console
         found.update(ok=False, error=f"{type(e).__name__}: {e}")
-    report.write_text(json.dumps(found, indent=2), encoding="utf-8")
-    return 0 if found["ok"] else 1
+    return _write_report(report, found, bool(found["ok"]))
 
 
 CHECK_CAPTURE_SEC = 5.0
-"""How long `check_capture` listens to each source."""
 
 
 class _Heard:
-    """What a capture delivered to `check_capture`: counts and the loudest
-    sample, never the audio (an `AudioCallback`)."""
+    """Audio callback that records counts and peak amplitude, never samples."""
 
     def __init__(self) -> None:
         self.pieces = 0
@@ -415,9 +403,7 @@ def check_capture(
             heard_all = heard_all and heard.peak > 0
             found[name] = each
     found["ok"] = heard_all
-    report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(json.dumps(found, indent=2), encoding="utf-8")
-    return 0 if heard_all else 1
+    return _write_report(report, found, heard_all)
 
 
 def check_parity(report: Path, system: OsAdapters, os_name: str) -> int:
@@ -467,18 +453,14 @@ def check_parity(report: Path, system: OsAdapters, os_name: str) -> int:
             and found.get("status_after") == startup.NOT_REGISTERED
         )
     found["ok"] = ok
-    report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(json.dumps(found, indent=2), encoding="utf-8")
-    return 0 if ok else 1
+    return _write_report(report, found, ok)
 
 
 NOT_ANYONES = "0000-0000-0000-0000"
-"""An invite code of the right shape that is no one's: `--check-tls` signs
-in with it to hear the server's own "that code isn't valid"."""
 
 
 class _NoCredentials:
-    """`--check-tls`'s credential store: nothing kept, nothing saved."""
+    """No-op credential store used by `--check-tls`."""
 
     def load(self) -> None:
         return None
@@ -494,15 +476,9 @@ class _NoCredentials:
 
 
 def check_tls(report: Path, server: str, app: AppInfo) -> int:
-    """Check TLS for health, sign-in and the session WebSocket.
-
-    Expect the server to reject the dummy code. The WebSocket exercises
-    the separate asyncio handshake used for captions. Write results to
-    JSON and return 0 if all three requests reached the server."""
+    """Check TLS for health, sign-in (expecting rejection), and WebSocket."""
     found = tls_found(server, app)
-    report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(json.dumps(found, indent=2), encoding="utf-8")
-    return 0 if found["ok"] else 1
+    return _write_report(report, found, bool(found["ok"]))
 
 
 def tls_found(server: str, app: AppInfo) -> dict[str, object]:
@@ -538,8 +514,6 @@ def tls_found(server: str, app: AppInfo) -> dict[str, object]:
 
 
 NOT_ANYONES_TOKEN = "pgd_" + "0" * 43
-"""A device token of the right shape that is no one's: `--check-release`
-sends a report with it to hear the server's own "that token isn't valid"."""
 
 
 def check_release(
@@ -551,11 +525,7 @@ def check_release(
     *,
     services: StartupServices,
 ) -> int:
-    """Check the built app's requests through Cloudflare before release.
-
-    Use the app's own user agent for health, sign-in, WebSocket, update
-    and report requests. For dummy credentials, require a refusal from
-    the server itself. Write JSON and return 0 if all checks pass."""
+    """Verify health, sign-in, WebSocket, update feed, and feedback endpoints."""
     found = tls_found(server, app)
     tls_ok = found.pop("ok")
     found.update(updates=updates, channel=channel)
@@ -568,19 +538,13 @@ def check_release(
         and feed.get("package") in (200, 206)
         and found["report"] == "token_not_valid"
     )
-    report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(json.dumps(found, indent=2), encoding="utf-8")
-    return 0 if found["ok"] else 1
+    return _write_report(report, found, bool(found["ok"]))
 
 
 def feed_read(
     updates: str, channel: str, feed_keys: tuple[str, ...]
 ) -> dict[str, object]:
-    """`channel`'s update feed from `updates` as this copy's updater reads
-    it (`adapters.signed_feed`, the app's own name in each request): the
-    feed and its signature, checked against the keys built in
-    (`FEED_KEYS`), and the first byte of its newest full package - the one
-    an update downloads. What each answered."""
+    """Verify `channel`'s signed update feed and fetch the first package byte."""
     import urllib.request
 
     from polyglotic_desktop.adapters import signed_feed
@@ -611,11 +575,7 @@ def feed_read(
 
 
 def report_answered(server: str, app: AppInfo, services: StartupServices) -> str:
-    """A report sent to `server` as "Report a problem" sends one
-    (`connection.feedback`: its address, its headers, a body the protocol
-    accepts), with a token that's no one's (`NOT_ANYONES_TOKEN`): the error
-    our server answered ("token_not_valid" is the one wanted), or what
-    stopped it. Nothing is kept: the server refuses it before reading on."""
+    """Send a feedback report with a dummy token and return the server's error."""
     import urllib.error
     import urllib.request
 
@@ -675,10 +635,6 @@ PACK_CHECKED = {
     "found": "рука",
     "vietnamese": ["Học sinh", "đi"],
 }
-"""What `try_a_pack` finds when a downloaded pack works in this build -
-with or without simplemma (the installed app is without: decision 0123,
-which the release build's own check holds it to) - and Vietnamese's own
-split, plain Python, joining a line's syllables into its pack's words."""
 
 
 def try_a_pack(folder: Path, services: StartupServices) -> dict[str, object]:
@@ -710,13 +666,13 @@ def try_a_pack(folder: Path, services: StartupServices) -> dict[str, object]:
     unpacked = folder / "check-pack-unpacked.sqlite"
     _unpack(packed, unpacked, built.stat().st_size, lambda _: None)
     found["unpacked"] = unpacked.read_bytes() == built.read_bytes()
-    dictionary, file = services.open_pack(unpacked, "ru")
-    try:
+
+    def _ru(dictionary: Any) -> str | None:
         found["opened"] = True
         entries = dictionary.lookup("Руку")
-        found["found"] = entries[0].headword if entries else None
-    finally:
-        file.close()
+        return entries[0].headword if entries else None
+
+    found["found"] = _with_pack(services, unpacked, "ru", _ru)
     found["simplemma"] = importlib.util.find_spec("simplemma") is not None
     vietnamese = folder / "check-pack-vi.sqlite"
     write_dictionary(
@@ -728,37 +684,32 @@ def try_a_pack(folder: Path, services: StartupServices) -> dict[str, object]:
         ],
         {"học sinh": ["wiktvi:1"], "đi": ["wiktvi:2"]},
     )
-    dictionary, file = services.open_pack(vietnamese, "vi")
-    try:  # its syllables joined into the pack's words (decision 0121)
-        line = "Học sinh đi"
-        found["vietnamese"] = [line[a:b] for a, b in dictionary.words(line)]
-    finally:
-        file.close()
+    line = "Học sinh đi"
+    found["vietnamese"] = _with_pack(
+        services, vietnamese, "vi", lambda d: [line[a:b] for a, b in d.words(line)]
+    )
     for path in (built, packed, unpacked, vietnamese):
         path.unlink(missing_ok=True)
     return found
 
 
 INSTALLER_PACK_WORDS = {"ru": "руку", "es": "casas", "fr": "hommes", "ja": "食べ"}
-"""A word each pack finds through its own table (an inflected form)."""
 
 
 def try_the_installers_packs(folder: Path, services: StartupServices) -> dict[str, str]:
-    """The packs a `--packs` build carries (decision 0124), each opened and
-    a word of its language looked up: language/meanings -> its version and
-    the entry found (`?` if none) - empty for a build without."""
+    """Open each bundled pack and look up one inflected word from it."""
     from polyglotic_desktop.adapters.pack_downloads import PackFolder
 
     found = {}
     for (language, meanings), (pack, path) in sorted(
         PackFolder(folder).installed().items()
     ):
-        dictionary, file = services.open_pack(path, language)
-        try:
-            word = INSTALLER_PACK_WORDS.get(language, "")
-            entries = dictionary.lookup(word) if word else []
-            headword = entries[0].headword if entries else "?"
-        finally:
-            file.close()
+        word = INSTALLER_PACK_WORDS.get(language, "")
+
+        def _lookup(dictionary: Any, target: str = word) -> str:
+            entries = dictionary.lookup(target) if target else []
+            return str(entries[0].headword) if entries else "?"
+
+        headword = _with_pack(services, path, language, _lookup)
         found[f"{language}/{meanings}"] = f"{pack.version}: {word} -> {headword}"
     return found

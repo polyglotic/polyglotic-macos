@@ -23,17 +23,17 @@ from polyglotic_desktop.core.lexicon.pack_download import (
     Step,
 )
 from polyglotic_desktop.core.listening.display import JapaneseReading, ReadingSystem
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Card, SwitchButton
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import Card, SwitchButton
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 from polyglotic_desktop.ui_next.learning_page import (
     LearningPage,
     learnable,
     what_it_gives,
 )
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.pack_row import shown
-from polyglotic_desktop.ui_next.toast import current_toast
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.learning import (
     InstalledPackLine,
@@ -125,9 +125,11 @@ def test_learning_routes_to_the_words_section_by_its_name(
         window.nav_buttons["words"].click()
         assert window.current == "words"
         assert hub.words is not None
-        hub.words.select_tab(1)
         settle()
         assert hub.words.export_anki.isVisibleTo(hub.words)
+        hub.words.select_tab(1)
+        settle()
+        assert not hub.words.export_anki.isVisibleTo(hub.words)
 
         window.nav_buttons["learning"].click()
         account = hub.learning.findChild(QPushButton, "learning.account")
@@ -805,6 +807,20 @@ def test_cards_align_five_cells_across_languages_and_keep_quiet_links(
     page.show()
     qapp.processEvents()
 
+    for card in page.cards:
+        assert card.property("wordsPanel") is True
+        assert card.property("learningCard") is True
+    zh_card = page.card("zh")
+    assert zh_card is not None
+    main_badges = [
+        lab
+        for lab in zh_card.language_cell.findChildren(QLabel)
+        if lab.text() == "Main"
+    ]
+    assert len(main_badges) == 1
+    assert main_badges[0].property("collectionBadge") == "accent"
+    assert main_badges[0].toolTip().strip()
+
     assert page.horizontalScrollBar().maximum() == 0
     assert not isinstance(page.installed, Card)
     assert page.installed.isVisible()
@@ -1014,6 +1030,12 @@ def test_pack_states_show_compact_status_and_emit_actions(qapp: QApplication) ->
         and de.pack is not None
     )
     assert ru.pack.buttons["download"].isVisible() and not ru.pack.bar.isVisible()
+    assert "Download dictionary first" in {
+        lab.text() for lab in ru.level_cell.findChildren(QLabel)
+    }
+    assert "Download dictionary first" not in {
+        lab.text() for lab in vi.level_cell.findChildren(QLabel)
+    }
     assert es.pack.buttons["cancel"].isVisible() and es.pack.bar.isVisible()
     assert (
         fr.pack.buttons["retry"].isVisible() and fr.pack.buttons["cancel"].isVisible()

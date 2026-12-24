@@ -21,8 +21,11 @@ from tools import busy_pc
 
 SIZES = (1_000, 10_000, 30_000)
 """Use three vocabulary sizes up to 30,000 words."""
-PLANTED_SECONDS = 0.06
-"""Seconds: deliberately beyond a cold page or tab's 50 ms budget."""
+
+
+def planted_seconds() -> float:
+    """Deliberately exceed the effective cold page/tab limit on any machine."""
+    return (longest_allowed(budgets.PAGE_SWITCH_COLD) + 20.0) / 1000.0
 
 
 def over_page_switch_limit() -> str:
@@ -102,27 +105,40 @@ def test_a_planted_slow_path_fails_the_first_show(
     real = descriptor.fget
     assert real is not None
 
+    delay = planted_seconds()
+    calls = 0
+
     def slow(self: Vocabulary) -> list[SavedSentence]:
-        time.sleep(PLANTED_SECONDS)
+        nonlocal calls
+        calls += 1
+        time.sleep(delay)
         return real(self)
 
     monkeypatch.setattr(Vocabulary, "sentences", property(slow))
+
+    saved_ids = []
 
     def planted_first_show() -> Sampled:
         runs = []
         for _ in range(FRESH):
             show = learner.fresh()
-            learner.tools.vocabulary.save_sentence(
+            saved = learner.tools.vocabulary.save_sentence(
                 (SentencePart("A sentence heard before opening Words."),),
                 "A sentence heard before opening Words.",
                 "",
                 "en",
             )
+            saved_ids.append(saved.id)
             runs.append(learner.timed(show))
         return Sampled((statistics.median(runs),))
 
-    with pytest.raises(AssertionError, match=over_page_switch_limit()):
-        within(budgets.PAGE_SWITCH_COLD, planted_first_show)
+    try:
+        with pytest.raises(AssertionError, match=over_page_switch_limit()):
+            within(budgets.PAGE_SWITCH_COLD, planted_first_show)
+        assert calls > 0
+    finally:
+        for sid in saved_ids:
+            learner.tools.vocabulary.unsave_sentence(sid)
 
 
 @pytest.mark.timing
@@ -136,9 +152,13 @@ def test_a_planted_slow_path_fails_the_saved_tab_cold_open(
     assert isinstance(descriptor, property)
     real = descriptor.fget
     assert real is not None
+    delay = planted_seconds()
+    calls = 0
 
     def slow(self: Vocabulary) -> list[SavedWord]:
-        time.sleep(PLANTED_SECONDS)
+        nonlocal calls
+        calls += 1
+        time.sleep(delay)
         return real(self)
 
     monkeypatch.setattr(Vocabulary, "saved_words", property(slow))
@@ -147,21 +167,21 @@ def test_a_planted_slow_path_fails_the_saved_tab_cold_open(
             budgets.PAGE_SWITCH_COLD,
             lambda: Sampled((learner.tab_open(1, warm=False),)),
         )
+    assert calls > 0
 
 
 @pytest.mark.row(38)
-@pytest.mark.parametrize("tab", [1, 2], ids=["words", "progress"])
 @pytest.mark.timing
-def test_each_other_tab_cold_open_within_its_budget(learner: Learner, tab: int) -> None:
+def test_each_other_tab_cold_open_within_its_budget(learner: Learner) -> None:
     within(
         budgets.PAGE_SWITCH_COLD,
-        lambda: Sampled((learner.tab_open(tab, warm=False),)),
+        lambda: Sampled((learner.tab_open(1, warm=False),)),
     )
 
 
 @pytest.mark.row(38)
 @pytest.mark.timing
-@pytest.mark.parametrize("tab", range(3), ids=["sentences", "words", "progress"])
+@pytest.mark.parametrize("tab", range(2), ids=["sentences", "words"])
 def test_each_tab_warm_open_within_its_budget(learner: Learner, tab: int) -> None:
     within(budgets.WORDS_TAB_WARM, lambda: Sampled((learner.tab_open(tab, warm=True),)))
 
@@ -239,7 +259,7 @@ def test_two_language_30000_show_all_refresh_search_sort_within_click_budget(
         page.show_filter.choose(WordShow.ALL)
         page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.RECENT))
         qapp.processEvents()
-        within(budgets.CLICK, lambda: timed(page._refresh_words))
+        within(budgets.CLICK, lambda: timed(page._table.refresh_words))
 
         # Sort Most heard on Unknown and Refresh on All
         def unknown_most_heard() -> None:
@@ -253,12 +273,12 @@ def test_two_language_30000_show_all_refresh_search_sort_within_click_budget(
         page.show_filter.choose(WordShow.ALL)
         page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.MOST_HEARD))
         qapp.processEvents()
-        within(budgets.CLICK, lambda: timed(page._refresh_words))
+        within(budgets.CLICK, lambda: timed(page._table.refresh_words))
 
         # Sort A–Z on All
         def sort_az() -> None:
             page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.AZ))
-            page._refresh_words()
+            page._table.refresh_words()
 
         within(budgets.CLICK, lambda: timed(sort_az, runs=3))
 
@@ -268,13 +288,13 @@ def test_two_language_30000_show_all_refresh_search_sort_within_click_budget(
 
         def search_sky() -> None:
             page.search.setText("sky")
-            page._searching.stop()
-            page._refresh_words()
+            page._table.searching.stop()
+            page._table.refresh_words()
 
         def search_clear() -> None:
             page.search.setText("")
-            page._searching.stop()
-            page._refresh_words()
+            page._table.searching.stop()
+            page._table.refresh_words()
 
         within(budgets.CLICK, lambda: timed(search_sky))
         within(budgets.CLICK, lambda: timed(search_clear))

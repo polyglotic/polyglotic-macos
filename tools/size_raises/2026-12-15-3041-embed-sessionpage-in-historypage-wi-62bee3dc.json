@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-15",
-  "file": "src/polyglotic_desktop/ui_next/history_page.py",
-  "new_ceiling": 2316,
-  "reason": "embed SessionPage in HistoryPage with Pop out, live-session routing, and LookupCard forwarding"
-}

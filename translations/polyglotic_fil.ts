@@ -100,11 +100,6 @@
     </message>
     <message>
         <location/>
-        <source>Read what we keep and the terms you accepted as a tester.</source>
-        <translation>Alamin ang iniimbak namin at basahin ang mga tuntuning tinanggap mo bilang tester.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Privacy notice</source>
         <translation>Abiso sa privacy</translation>
     </message>
@@ -112,6 +107,11 @@
         <location/>
         <source>Tester agreement</source>
         <translation>Kasunduan ng tester</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Read what we keep and the terms you accepted as a tester.</source>
+        <translation>Alamin ang iniimbak namin at basahin ang mga tuntuning tinanggap mo bilang tester.</translation>
     </message>
     <message>
         <location/>
@@ -494,6 +494,36 @@
         <translation>Hilahin ang itaas na gilid para sa mas maraming linya</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_feedback.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">I-undo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; known</source>
+        <translation type="unfinished">Minarkahan ang “{word}” bilang alam na</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; unknown</source>
+        <translation type="unfinished">Minarkahan ang “{word}” bilang hindi alam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>✓ Known</source>
+        <translation type="unfinished">✓ Alam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>• Unknown</source>
+        <translation type="unfinished">• Hindi alam</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_menu.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Kopyahin</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
         <source>Sessions and their audio are kept on this PC until you delete them.</source>
         <translation type="unfinished">Itinatago ang mga session at ang audio nito sa PC na ito hanggang burahin mo.</translation>
@@ -542,6 +572,228 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
         <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
         <translation>Kailangan ng ugnay ng salita ang orihinal: i-on ang &quot;Ipakita ang orihinal sa ibabaw ng salin&quot; sa Settings</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/view_menu.py"/>
+        <source>Word links need the original text</source>
+        <translation type="unfinished">Kailangan ng mga ugnay ng salita ang orihinal na teksto</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word link coverage is off in Settings</source>
+        <translation type="unfinished">Naka-off ang saklaw ng ugnay ng salita sa Mga Setting</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Off</source>
+        <translation type="unfinished">Mga Setting · Naka-off</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · On hover</source>
+        <translation type="unfinished">Mga Setting · Kapag itinuro</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Underline</source>
+        <translation type="unfinished">Mga Setting · Linya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Arrows</source>
+        <translation type="unfinished">Mga Setting · Arrow</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Follow Settings</source>
+        <translation type="unfinished">Sundin ang Mga Setting</translation>
+    </message>
+    <message>
+        <location/>
+        <source>BASIC</source>
+        <translation type="unfinished">PANGUNAHIN</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ignores known words · no dimming</source>
+        <translation type="unfinished">Binabalewala ang mga alam na salita · walang paglabo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plain</source>
+        <translation type="unfinished">Simple</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clean captions with no links or colour coding.</source>
+        <translation type="unfinished">Malinis na subtitle nang walang link o kulay.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All word links</source>
+        <translation type="unfinished">Lahat ng ugnay ng salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every word linked in colour.</source>
+        <translation type="unfinished">Bawat salita ay naka-link nang may kulay.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>LEARNING</source>
+        <translation type="unfinished">PAG-AARAL</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links vanish as you mark words known</source>
+        <translation type="unfinished">Nawawala ang mga link kapag minarkahang alam na</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links on unknown words · unlinked words marked.</source>
+        <translation type="unfinished">Mga link sa hindi alam na salita · markado ang walang link.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown words</source>
+        <translation type="unfinished">Mga salitang hindi pa alam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Two-colour view (unknown highlighted).</source>
+        <translation type="unfinished">Dalawang-kulay na view (naka-highlight ang hindi alam).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Subtle</source>
+        <translation type="unfinished">Banayad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No colour — gently dims known words only.</source>
+        <translation type="unfinished">Walang kulay — bahagyang nilalabo lang ang mga alam na salita.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dim known words</source>
+        <translation type="unfinished">Labuin ang mga alam na salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show link arrows</source>
+        <translation type="unfinished">Ipakita ang mga arrow ng ugnay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown</source>
+        <translation type="unfinished">Hindi alam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unlinked</source>
+        <translation type="unfinished">Walang link</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Alam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Nai-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Right-click · Ctrl+Z</source>
+        <translation type="unfinished">Mag-right-click · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Subtle mode</source>
+        <translation type="unfinished">Laging naka-on sa Subtle mode</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Gently softens words you already know</source>
+        <translation type="unfinished">Pinapalambot ang mga salitang alam mo na</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Basic modes</source>
+        <translation type="unfinished">Naka-off sa Basic modes</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Word links modes</source>
+        <translation type="unfinished">Laging naka-on sa Word links modes</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stacks arrows under Unknown words mode</source>
+        <translation type="unfinished">Naglalagay ng mga arrow sa Unknown words mode</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Plain and Subtle modes</source>
+        <translation type="unfinished">Naka-off sa Plain at Subtle modes</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption view · {choice}</source>
+        <translation type="unfinished">Tingin ng caption · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript view · {choice}</source>
+        <translation type="unfinished">Tingin ng transcript · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changes word links in Settings for all windows.</source>
+        <translation type="unfinished">Binabago ang ugnay ng salita sa Mga Setting para sa lahat ng window.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{view}
+{settings}
+Right-click any word to mark known · Ctrl+Z</source>
+        <translation type="unfinished">{view}
+{settings}
+I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_init.py"/>
+        <source>{app} captions</source>
+        <translation>Mga caption ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption actions</source>
+        <translation>Mga aksyon sa caption</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_keys.py"/>
+        <source>Nothing to copy yet</source>
+        <translation>Wala pang makokopya</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Copied %Ln caption(s)</source>
+        <translation>
+            <numerusform>Nakopya ang %Ln caption</numerusform>
+            <numerusform>Nakopya ang %Ln caption</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_layout.py"/>
+        <source>Back to live · {n} new</source>
+        <translation>Bumalik sa live · {n} bago</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Bumalik sa live</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -655,7 +907,38 @@
         <translation>Alamin</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>re-spoken</source>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
+        <translation>inulit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Itago ang panel sa gilid</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with translation</source>
+        <translation type="unfinished">Kopyahin kasama ang pagsasalin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with time and language</source>
+        <translation type="unfinished">Kopyahin kasama ang oras at wika</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
+        <source>Hover a caption and click the bookmark to save it</source>
+        <translation type="unfinished">Itapat ang cursor sa isang caption at i-click ang bookmark para i-save ito.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Inalis ang caption — I-undo</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/render/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Kumokonekta ulit - susubok ulit sa {n} seg</translation>
     </message>
@@ -820,76 +1103,7 @@
         <translation>Sobrang daming subok mag-sign in - susubok sa {n} seg</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app} captions</source>
-        <translation>Mga caption ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person</extracomment>
-        <translation>inulit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption actions</source>
-        <translation>Mga aksyon sa caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hide side panel</source>
-        <translation type="unfinished">Itago ang panel sa gilid</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Bumalik sa live · {n} bago</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Bumalik sa live</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy</source>
-        <translation type="unfinished">Kopyahin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with translation</source>
-        <translation type="unfinished">Kopyahin kasama ang pagsasalin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with time and language</source>
-        <translation type="unfinished">Kopyahin kasama ang oras at wika</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing to copy yet</source>
-        <translation>Wala pang makokopya</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Copied %Ln caption(s)</source>
-        <translation>
-            <numerusform>Nakopya ang %Ln caption</numerusform>
-            <numerusform>Nakopya ang %Ln caption</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Hover a caption and click the bookmark to save it</source>
-        <translation type="unfinished">Itapat ang cursor sa isang caption at i-click ang bookmark para i-save ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Inalis ang caption — I-undo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/render/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>Bumalik sa pinakabagong mga caption</translation>
     </message>
@@ -968,6 +1182,197 @@
         <location/>
         <source>Recording failed. Check the selected device in your Linux sound settings.</source>
         <translation type="unfinished">Hindi nai-record ang audio. Suriin ang napiling device sa mga setting ng tunog sa Linux.</translation>
+    </message>
+</context>
+<context>
+    <name>CollectionPicker</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/picker.py"/>
+        <source>New collection</source>
+        <translation type="unfinished">Bagong koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name:</source>
+        <translation type="unfinished">Pangalan ng koleksiyon:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All Saved</source>
+        <translation type="unfinished">Lahat ng na-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection…</source>
+        <translation type="unfinished">+ Bagong koleksiyon…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Reset default to All Saved</source>
+        <translation type="unfinished">I-reset ang default sa Lahat ng na-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection:</source>
+        <translation type="unfinished">Koleksiyon:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep as quick-save default</source>
+        <translation type="unfinished">Panatilihin bilang default sa mabilis na pag-save</translation>
+    </message>
+</context>
+<context>
+    <name>Collections</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/controller.py"/>
+        <source>All Saved</source>
+        <translation type="unfinished">Lahat ng naka-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name</source>
+        <translation type="unfinished">Pangalan ng koleksyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New collection</source>
+        <translation type="unfinished">Bagong koleksyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Palitan ang pangalan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete collection</source>
+        <translation type="unfinished">Burahin ang koleksyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete “{name}”? Your saved words, sentences and transcripts will be kept.</source>
+        <translation type="unfinished">Burahin ang “{name}”? Mananatili ang iyong mga naka-save na salita, pangungusap, at transcript.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/detail.py"/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Mga transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>← Library</source>
+        <translation type="unfinished">← Aklatan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>★ Quick-save default</source>
+        <translation type="unfinished">★ Default sa mabilis na pag-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set as quick-save default</source>
+        <translation type="unfinished">Itakda bilang default</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete</source>
+        <translation type="unfinished">Burahin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Mga pangungusap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation type="unfinished">Mga salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No transcripts in this collection yet.</source>
+        <translation type="unfinished">Wala pang transcript sa koleksyong ito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear quick-save default</source>
+        <translation type="unfinished">Alisin ang default</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Lahat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No sentences in this collection yet.</source>
+        <translation type="unfinished">Wala pang pangungusap sa koleksyong ito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words in this collection yet.</source>
+        <translation type="unfinished">Wala pang salita sa koleksyong ito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from collection</source>
+        <translation type="unfinished">Alisin sa koleksyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Buksan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/page.py"/>
+        <source>Search collections</source>
+        <translation type="unfinished">Maghanap ng koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear search</source>
+        <translation type="unfinished">I-clear ang paghahanap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">I-export sa Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection</source>
+        <translation type="unfinished">+ Bagong koleksyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No collections match.</source>
+        <translation type="unfinished">Walang tumutugmang koleksiyon.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your collections</source>
+        <translation type="unfinished">Iyong mga koleksyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Group words, sentences and transcripts together</source>
+        <translation type="unfinished">Pagsamahin ang mga salita, pangungusap, at transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library</source>
+        <translation type="unfinished">Aklatan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/tiles.py"/>
+        <source>{words} words · {sentences} sentences · {transcripts} transcripts</source>
+        <translation type="unfinished">{words} salita · {sentences} pangungusap · {transcripts} transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More actions</source>
+        <translation type="unfinished">Iba pang aksyon</translation>
     </message>
 </context>
 <context>
@@ -1126,7 +1531,7 @@
 <context>
     <name>Copying</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/copying.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/copying.py"/>
         <source>Copy</source>
         <translation>Kopyahin</translation>
     </message>
@@ -1573,7 +1978,7 @@
 <context>
     <name>DictationKey</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_key.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/dictation_key.py"/>
         <source>Right {key}</source>
         <extracomment>a modifier key on the right of a Mac&apos;s keyboard: {key} is its symbol (⌘)</extracomment>
         <translation>Kanang {key}</translation>
@@ -2014,11 +2419,319 @@
     </message>
 </context>
 <context>
+    <name>Exposure</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Video</source>
+        <translation type="unfinished">Video</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streams</source>
+        <translation type="unfinished">Mga stream</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio</source>
+        <translation type="unfinished">Audio</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Other</source>
+        <translation type="unfinished">Iba pa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Core {top}</source>
+        <translation type="unfinished">Pangunahin {top}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everyday {top}K</source>
+        <translation type="unfinished">Araw-araw {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Media {top}K</source>
+        <translation type="unfinished">Media {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Beyond {top}K</source>
+        <translation type="unfinished">Higit sa {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your exposure starts with your next session</source>
+        <translation type="unfinished">Magsisimula ang exposure mo sa susunod na session</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input hours, words heard, your {weeks}-week activity map, and new words appear here automatically as you listen.</source>
+        <translation type="unfinished">Kusang lalabas dito ang oras ng pakikinig, mga salitang narinig, {weeks}-linggong mapa, at mga bagong salita.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ready to graduate?</source>
+        <translation type="unfinished">Handa nang markahang alam?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fresh encounters today</source>
+        <translation type="unfinished">Bagong salita ngayon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Vocabulary depth</source>
+        <translation type="unfinished">Lalim ng bokabularyo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Immersion diet</source>
+        <translation type="unfinished">Hati ng pakikinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deeper details</source>
+        <translation type="unfinished">Higit pang detalye</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Comprehension &amp; input trend</source>
+        <translation type="unfinished">Takbo ng pag-unawa at input</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Exposure</source>
+        <translation type="unfinished">Exposure</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language</source>
+        <translation type="unfinished">Wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{days}d</source>
+        <translation type="unfinished">{days}a</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Lahat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input time</source>
+        <translation type="unfinished">Oras ng pakikinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words heard</source>
+        <translation type="unfinished">Salitang narinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unique words met</source>
+        <translation type="unfinished">Natatanging salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Activity (last {weeks} weeks)</source>
+        <translation type="unfinished">Aktibidad (nakaraang {weeks} linggo)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Less</source>
+        <translation type="unfinished">Kaunti</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More</source>
+        <translation type="unfinished">Marami</translation>
+    </message>
+    <message>
+        <location/>
+        <source>heard {count}×</source>
+        <translation type="unfinished">narinig {count}×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known?</source>
+        <translation type="unfinished">Alam na?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Nai-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">I-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening to unlock familiarity</source>
+        <translation type="unfinished">Magpatuloy sa pakikinig para sa pamilyaridad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Alam na</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Seen {count}+×</source>
+        <translation type="unfinished">Narinig {count}+×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New / rare</source>
+        <translation type="unfinished">Bago / bihira</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{percent}% familiar speech</source>
+        <translation type="unfinished">{percent}% pamilyar na pananalita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{delta}% vs {days}d</source>
+        <translation type="unfinished">{delta}% kumpara sa {days}a</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All milestones reached</source>
+        <translation type="unfinished">Naabot na lahat ng milestone</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{remaining} to {target}h</source>
+        <translation type="unfinished">{remaining} pa hanggang {target}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening for pace</source>
+        <translation type="unfinished">Magpatuloy sa pakikinig para sa bilis</translation>
+    </message>
+    <message>
+        <location/>
+        <source>~{wpm} words / min</source>
+        <translation type="unfinished">~{wpm} salita / min</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+{count} new today</source>
+        <translation type="unfinished">+{count} bago ngayon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active {active} of {days} days · Longest run {longest} · Best day {best}</source>
+        <translation type="unfinished">Aktibo {active} sa {days} araw · Pinakamahaba {longest} · Pinakamagandang araw {best}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No {first}× or {second}× crossings yet today.</source>
+        <translation type="unfinished">Wala pang umabot sa {first}× o {second}× ngayon.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No new words met yet today.</source>
+        <translation type="unfinished">Wala pang bagong salita ngayon.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No listening breakdown yet.</source>
+        <translation type="unfinished">Wala pang hati ng pakikinig.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent topics: {topics}</source>
+        <translation type="unfinished">Mga huling paksa: {topics}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/home_exposure_card.py"/>
+        <source>Language Exposure</source>
+        <translation type="unfinished">Exposure sa Wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>See full exposure</source>
+        <translation type="unfinished">Tingnan lahat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this week</source>
+        <translation type="unfinished">ngayong linggo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>words heard</source>
+        <translation type="unfinished">salitang narinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>new words met</source>
+        <translation type="unfinished">bagong salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streak: {count}</source>
+        <translation type="unfinished">Streak: {count}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Milestone: {hours}h</source>
+        <translation type="unfinished">Milestone: {hours}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Next: {elapsed}h / {target}h</source>
+        <translation type="unfinished">Susunod: {elapsed}h / {target}h</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
+        <source>{day}: {duration}</source>
+        <translation type="unfinished">{day}: {duration}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{day}: {duration} · {percent}%</source>
+        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
+        <source>{day}: {duration}, {words} words</source>
+        <translation type="unfinished">{day}: {duration}, {words} salita</translation>
+    </message>
+</context>
+<context>
     <name>FeedbackDialog</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui/feedback.py"/>
         <source>How can we reply? (optional)</source>
         <translation>Paano kami sasagot? (opsiyonal)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
+        <translation>Ipinapadala rin: {versions}, at ang ID ng listening session.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}.</source>
+        <translation>Ipinapadala rin: {versions}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No screenshot is taken.</source>
+        <translation>Walang screenshot na kinukuha.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
+        <translation>Huwag mag-paste ng caption ng sinabi ng ibang tao. Baka basahin namin ang feedback sa tulong ng AI tools (Claude ng Anthropic) para ayusin at ibuod ito.</translation>
     </message>
     <message>
         <location/>
@@ -2064,26 +2777,6 @@
         <location/>
         <source>Help&apos;s &quot;no captions?&quot; check is added to your report: ticks and crosses only. This is exactly what&apos;s added:</source>
         <translation>Idinadagdag sa ulat mo ang check na &quot;Walang caption?&quot; ng Tulong: pasado o hindi lang. Ito mismo ang idinadagdag:</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Ipinapadala rin: {versions}, at ang ID ng listening session.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Ipinapadala rin: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Walang screenshot na kinukuha.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Huwag mag-paste ng caption ng sinabi ng ibang tao. Baka basahin namin ang feedback sa tulong ng AI tools (Claude ng Anthropic) para ayusin at ibuod ito.</translation>
     </message>
     <message>
         <location/>
@@ -2150,6 +2843,54 @@
     </message>
 </context>
 <context>
+    <name>GenderBadges</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/gender_badges.py"/>
+        <source>Plural only</source>
+        <translation type="unfinished">Maramihan lamang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine plural</source>
+        <translation type="unfinished">Panlalaki maramihan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine plural</source>
+        <translation type="unfinished">Pambabae maramihan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter plural</source>
+        <translation type="unfinished">Walang kasarian maramihan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender plural</source>
+        <translation type="unfinished">Karaniwang kasarian maramihan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine</source>
+        <translation type="unfinished">Panlalaki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine</source>
+        <translation type="unfinished">Pambabae</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter</source>
+        <translation type="unfinished">Walang kasarian</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender</source>
+        <translation type="unfinished">Karaniwang kasarian</translation>
+    </message>
+</context>
+<context>
     <name>Help</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
@@ -2163,6 +2904,11 @@
     </message>
     <message>
         <location/>
+        <source>Check again</source>
+        <translation>Suriin ulit</translation>
+    </message>
+    <message>
+        <location/>
         <source>No captions?</source>
         <translation>Walang caption?</translation>
     </message>
@@ -2170,16 +2916,6 @@
         <location/>
         <source>Checks each step now and stops at the first problem.</source>
         <translation>Sinusuri ngayon ang bawat hakbang. Hihinto sa unang problema.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check again</source>
-        <translation>Suriin ulit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help and support</source>
-        <translation type="unfinished">Tulong at suporta</translation>
     </message>
     <message>
         <location/>
@@ -2198,23 +2934,13 @@
     </message>
     <message>
         <location/>
-        <source>What&apos;s new</source>
-        <translation>Ano&apos;ng bago</translation>
-    </message>
-    <message>
-        <location/>
         <source>The release notes are in English.</source>
         <translation>Nasa Ingles ang release notes.</translation>
     </message>
     <message>
         <location/>
-        <source>Still stuck?</source>
-        <translation>Hindi pa rin ayos?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your report includes these results, but nothing you heard or read.</source>
-        <translation>Kasama sa ulat mo ang mga resultang ito. Walang isasamang narinig o nabasa mo.</translation>
+        <source>What&apos;s new</source>
+        <translation>Ano&apos;ng bago</translation>
     </message>
     <message>
         <location/>
@@ -2225,6 +2951,21 @@
         <location/>
         <source>Suggest a feature</source>
         <translation>Magmungkahi ng feature</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your report includes these results, but nothing you heard or read.</source>
+        <translation>Kasama sa ulat mo ang mga resultang ito. Walang isasamang narinig o nabasa mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help and support</source>
+        <translation type="unfinished">Tulong at suporta</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Still stuck?</source>
+        <translation>Hindi pa rin ayos?</translation>
     </message>
     <message>
         <location/>
@@ -2319,6 +3060,21 @@
     </message>
     <message>
         <location/>
+        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Lumabas mula sa tray at buksan ulit ang Polyglotic. Kung paulit-ulit, mag-ulat ng problema.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Lumabas mula sa menu bar at buksan ulit ang Polyglotic. Kung paulit-ulit, mag-ulat ng problema.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
+        <translation>Lumabas sa Polyglotic at buksan ulit. Kung paulit-ulit, mag-ulat ng problema.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Not signed in</source>
         <translation>Hindi naka-sign in</translation>
     </message>
@@ -2376,21 +3132,6 @@
         <location/>
         <source>Not connected to the server</source>
         <translation>Hindi nakakonekta sa server</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Lumabas mula sa tray at buksan ulit ang Polyglotic. Kung paulit-ulit, mag-ulat ng problema.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Lumabas mula sa menu bar at buksan ulit ang Polyglotic. Kung paulit-ulit, mag-ulat ng problema.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
-        <translation>Lumabas sa Polyglotic at buksan ulit. Kung paulit-ulit, mag-ulat ng problema.</translation>
     </message>
     <message>
         <location/>
@@ -2498,6 +3239,7 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to use the microphone</source>
+        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Walang pahintulot ang Polyglotic na gamitin ang mikropono</translation>
     </message>
     <message>
@@ -2615,32 +3357,17 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History could not finish saving this session.</source>
-        <translation type="unfinished">Hindi natapos ang pag-save ng session na ito sa History.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not delete the session. Try again.</source>
-        <translation type="unfinished">Hindi ma-delete ang session. Pakisubukan muli.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/delegate.py"/>
         <source>Kept</source>
         <translation type="unfinished">Naka-save</translation>
     </message>
     <message>
         <location/>
-        <source>History</source>
-        <translation type="unfinished">History</translation>
+        <source>Pinned</source>
+        <translation type="unfinished">Naka-pin</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Baguhin</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/retention.py"/>
         <source>Until you delete them</source>
         <translation type="unfinished">Hanggang sa burahin mo ang mga ito</translation>
     </message>
@@ -2668,66 +3395,6 @@
         <location/>
         <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
         <translation type="unfinished">Hindi pinapanatili ang mga bagong sesyon at ang audio nito maliban kung pindutin mo ang Panatilihin sa isa. Tatanungin ka tungkol sa mga napanatili na.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete the sessions already kept?</source>
-        <translation type="unfinished">Burahin ang mga session na nakatago na?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete them</source>
-        <translation type="unfinished">Burahin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep them</source>
-        <translation type="unfinished">Panatilihin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search history</source>
-        <translation type="unfinished">Hanapin sa history</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search names, notes, key words and transcript</source>
-        <translation type="unfinished">Hanapin ang mga pangalan, tala, mahahalagang salita at transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Has saved</source>
-        <translation type="unfinished">May naka-save</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Mga session</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No matching sessions.</source>
-        <translation type="unfinished">Walang tugmang sesyon.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your captioned sessions will appear here.</source>
-        <translation type="unfinished">Lalabas dito ang iyong mga session na may caption.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start captioning</source>
-        <translation type="unfinished">Simulan ang pag-caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recording</source>
-        <translation type="unfinished">Nagre-record</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recorded audio</source>
-        <translation type="unfinished">Na-record na audio</translation>
     </message>
     <message>
         <location/>
@@ -2774,6 +3441,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep them</source>
+        <translation type="unfinished">Panatilihin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>History</source>
+        <translation type="unfinished">History</translation>
+    </message>
+    <message>
+        <location/>
         <source>The session could not be deleted and may still be in History after you quit.</source>
         <translation type="unfinished">Hindi nabura ang sesyon at maaaring nasa kasaysayan pa rin ito pagkasara ng app.</translation>
     </message>
@@ -2786,11 +3463,6 @@
         <location/>
         <source>Quit anyway</source>
         <translation type="unfinished">Lumabas pa rin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Session name</source>
-        <translation type="unfinished">Pangalan ng session</translation>
     </message>
     <message>
         <location/>
@@ -2809,6 +3481,16 @@
         <location/>
         <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
         <translation type="unfinished">Mabubura ang mga transcript at recording nila. Mananatili ang mga naka-save na pangungusap at ang audio ng mga ito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Aalisin din ang session na ito mula sa: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>These sessions will also be removed from: {collections}.</source>
+        <translation type="unfinished">Aalisin din ang mga session na ito mula sa: {collections}.</translation>
     </message>
     <message>
         <location/>
@@ -2832,6 +3514,11 @@
     </message>
     <message>
         <location/>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Hindi ma-delete ang session. Pakisubukan muli.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session deleted — Undo</source>
         <translation type="unfinished">Nabura ang session — I-undo</translation>
     </message>
@@ -2844,29 +3531,24 @@
         </translation>
     </message>
     <message>
-        <location/>
-        <source>The transcript database uses {size} on this PC</source>
-        <translation type="unfinished">{size} ang ginagamit ng database ng transcript sa PC na ito</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/history/row_builder.py"/>
+        <source>Today · {date}</source>
+        <translation type="unfinished">Ngayon · {date}</translation>
     </message>
     <message>
         <location/>
-        <source>The transcript database uses {size} on this Mac</source>
-        <translation type="unfinished">{size} ang ginagamit ng database ng transcript sa Mac na ito</translation>
+        <source>Yesterday · {date}</source>
+        <translation type="unfinished">Kahapon · {date}</translation>
     </message>
     <message>
         <location/>
-        <source>In the line as heard and the fix</source>
-        <translation type="unfinished">Sa linya gaya ng narinig at sa pagwawasto</translation>
+        <source>Recorded audio</source>
+        <translation type="unfinished">Na-record na audio</translation>
     </message>
     <message>
         <location/>
-        <source>In the line as heard</source>
-        <translation type="unfinished">Sa linya gaya ng narinig</translation>
-    </message>
-    <message>
-        <location/>
-        <source>In the fix</source>
-        <translation type="unfinished">Sa pagwawasto</translation>
+        <source>Recording</source>
+        <translation type="unfinished">Nagre-record</translation>
     </message>
     <message>
         <location/>
@@ -2896,19 +3578,54 @@
         </translation>
     </message>
     <message>
-        <location/>
-        <source>Today · {date}</source>
-        <translation type="unfinished">Ngayon · {date}</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/history/ui.py"/>
+        <source>Change</source>
+        <translation type="unfinished">Baguhin</translation>
     </message>
     <message>
         <location/>
-        <source>Yesterday · {date}</source>
-        <translation type="unfinished">Kahapon · {date}</translation>
+        <source>Delete them</source>
+        <translation type="unfinished">Burahin</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">Palitan ang pangalan</translation>
+        <location/>
+        <source>Delete the sessions already kept?</source>
+        <translation type="unfinished">Burahin ang mga session na nakatago na?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search history</source>
+        <translation type="unfinished">Hanapin sa history</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search names, notes, key words and transcript</source>
+        <translation type="unfinished">Hanapin ang mga pangalan, tala, mahahalagang salita at transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Has saved</source>
+        <translation type="unfinished">May naka-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions</source>
+        <translation type="unfinished">Mga session</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No matching sessions.</source>
+        <translation type="unfinished">Walang tugmang sesyon.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captioning</source>
+        <translation type="unfinished">Simulan ang pag-caption</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your captioned sessions will appear here.</source>
+        <translation type="unfinished">Lalabas dito ang iyong mga session na may caption.</translation>
     </message>
     <message>
         <location/>
@@ -2917,18 +3634,68 @@
     </message>
     <message>
         <location/>
-        <source>Keep</source>
-        <translation type="unfinished">Itago</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Kept — click to unpin</source>
-        <translation type="unfinished">Naka-save — i-click para alisin ang pin</translation>
+        <source>Rename</source>
+        <translation type="unfinished">Palitan ang pangalan</translation>
     </message>
     <message>
         <location/>
         <source>Unpin</source>
         <translation type="unfinished">Alisin ang pin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep</source>
+        <translation type="unfinished">Itago</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Session name</source>
+        <translation type="unfinished">Pangalan ng session</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Hindi natapos ang pag-save ng session na ito sa History.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The transcript database uses {size} on this PC</source>
+        <translation type="unfinished">{size} ang ginagamit ng database ng transcript sa PC na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The transcript database uses {size} on this Mac</source>
+        <translation type="unfinished">{size} ang ginagamit ng database ng transcript sa Mac na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the line as heard and the fix</source>
+        <translation type="unfinished">Sa linya gaya ng narinig at sa pagwawasto</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the line as heard</source>
+        <translation type="unfinished">Sa linya gaya ng narinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the fix</source>
+        <translation type="unfinished">Sa pagwawasto</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Naka-pin sa {collections} — protektado laban sa awtomatikong pag-expire</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Idagdag sa koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Kept — click to unpin</source>
+        <translation type="unfinished">Naka-save — i-click para alisin ang pin</translation>
     </message>
 </context>
 <context>
@@ -2970,77 +3737,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
-        <translation>Hindi kayang mag-update ng Polyglotic sa folder na ito. Ilipat ito sa iyong Applications folder (~/Applications) at buksan ito mula roon.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
-        <translation type="unfinished">Hindi kayang mag-update ng Polyglotic dito. Ilipat ito sa Applications at buksan mula roon.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open folder</source>
-        <translation>Buksan ang folder</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Move to Applications and update</source>
-        <translation type="unfinished">Ilipat sa Applications at i-update</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
-        <translation>Handa na ang bersyon {version}. Lumabas at buksan muli ang Polyglotic para tapusin ang pag-update.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit now</source>
-        <translation>Lumabas ngayon</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Sira ang data ng pag-aaral mo sa PC na ito, kaya itinabi ito bilang {name}. Bumabalik ang mga naka-save na salita mo mula sa account mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Sira ang data ng pag-aaral mo sa Mac na ito, kaya itinabi ito bilang {name}. Bumabalik ang mga naka-save na salita mo mula sa account mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Sira ang data ng pag-aaral mo sa PC na ito, kaya hindi itinatabi rito ang mga pagbabago hanggang i-restart mo ang Polyglotic. Babalik ang mga naka-save na salita mula sa account mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Sira ang data ng pag-aaral mo sa Mac na ito, kaya hindi itinatabi rito ang mga pagbabago hanggang i-restart mo ang Polyglotic. Babalik ang mga naka-save na salita mula sa account mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review consent</source>
-        <translation>Suriin ang pahintulot</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes captioned this month: {used}</source>
-        <translation>Mga minutong may caption ngayong buwan: {used}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes this month: {used} of {total}</source>
-        <translation>Mga minuto ngayong buwan: {used} sa {total}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{problem}. {fix}</source>
-        <extracomment>a problem, then how to fix it: two sentences of their own</extracomment>
-        <translation>{problem}. {fix}</translation>
-    </message>
-    <message>
-        <location/>
         <source>Paused</source>
         <translation>Naka-pause</translation>
     </message>
@@ -3161,434 +3857,33 @@
     </message>
     <message>
         <location/>
-        <source>Server status</source>
-        <translation>Status ng server</translation>
-    </message>
-    <message>
-        <location/>
         <source>{line}.</source>
-        <extracomment>Home&apos;s line on why the server can&apos;t be reached, as a sentence in Help</extracomment>
         <translation>{line}.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format</extracomment>
         <translation>Mukhang mali ang petsa o oras ng PC na ito: {date}, {time} ang nakalagay. Gumagana ang mga caption; para ayusin ito, i-on ang Set time automatically sa Settings ng Windows, Time &amp; language, Date &amp; time, at piliin ang Sync now.</translation>
     </message>
     <message>
         <location/>
         <source>This Mac&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time and date automatically in System Settings, General, Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this Mac&apos;s clock says, in its regional format</extracomment>
         <translation>Mukhang mali ang petsa o oras ng Mac na ito: {date}, {time} ang nakalagay. Gumagana ang mga caption; para ayusin ito, i-on ang Set time and date automatically sa System Settings, General, Date &amp; Time.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format. Linux: GNOME&apos;s, KDE&apos;s and Xfce&apos;s settings each have a Date &amp; Time page</extracomment>
         <translation>Mukhang mali ang petsa o oras ng PC na ito: {date}, {time} ang nakalagay. Gumagana ang mga caption; para ayusin ito, i-on ang awtomatikong petsa at oras sa settings ng iyong desktop, sa Date &amp; Time.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>sign in with your email to listen</source>
-        <translation>mag-sign in gamit ang email para makinig</translation>
-    </message>
-    <message>
-        <location/>
-        <source>you need a code from us: an invite, or the one in your Plus email</source>
-        <translation>kailangan mo ng code mula sa amin: invite, o ang nasa Plus email mo</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the tray</source>
-        <translation>ituloy dito o mula sa tray</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the menu bar</source>
-        <translation>ituloy dito o mula sa menu bar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here</source>
-        <translation>ituloy dito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the tray</source>
-        <translation>ituloy gamit ang Ctrl+Alt+P, o mula sa tray</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
-        <translation>ituloy gamit ang Ctrl+Alt+P, o mula sa menu bar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or here</source>
-        <translation>ituloy gamit ang Ctrl+Alt+P, o dito</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
-        <translation>
-            <numerusform>nakatago nang higit %n minuto ang lahat ng window ng caption - ipakita ang mga ito para magpatuloy</numerusform>
-            <numerusform>nakatago nang higit %n minuto ang lahat ng window ng caption - ipakita ang mga ito para magpatuloy</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>nothing is captioned yet</source>
-        <translation>wala pang kina-caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help can check what&apos;s wrong</source>
-        <translation>Masusuri ng Tulong kung ano ang mali</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>lumabas mula sa tray at buksan ulit ang Polyglotic - kung patuloy na humihinto, masusuri ng Tulong kung ano ang mali</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>lumabas mula sa menu bar at buksan ulit ang Polyglotic - kung patuloy na humihinto, masusuri ng Tulong kung ano ang mali</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>lumabas sa Polyglotic at buksan ulit - kung patuloy na humihinto, masusuri ng Tulong kung ano ang mali</translation>
-    </message>
-    <message>
-        <location/>
-        <source>trying again in {seconds} s</source>
-        <translation>susubok ulit sa {seconds} seg</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions in {languages}</source>
-        <translation>mga caption sa {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions without translation</source>
-        <translation>mga caption na walang salin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
-        <translation type="unfinished">huminto ang mga caption. Mananatili ang mga salita, hinanap at transcript mo - kumuha ng Plus para makinig ulit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
-        <translation type="unfinished">huminto ang mga caption. Mananatili ang mga salita at hinanap mo - kumuha ng Plus para makinig ulit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your speech not captioned</source>
-        <translation>hindi kina-caption ang boses mo</translation>
-    </message>
-    <message>
-        <location/>
-        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
-        <translation>dina-download ang update - kusang magre-restart ang Polyglotic kapag handa na</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
-        <translation>na-download na ang update - lumabas mula sa tray at buksan ulit ang Polyglotic para i-install ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
-        <translation>na-download na ang update - lumabas mula sa menu bar at buksan ulit ang Polyglotic para i-install ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
-        <translation>na-download na ang update - lumabas sa Polyglotic at buksan ulit para i-install ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
-        <translation>wala pang handang update - tumitingin ulit ang Polyglotic kada ilang minuto, o hingin sa amin ang pinakabagong installer</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
-        <translation>hindi kayang i-update ng kopyang ito ang sarili - i-install ang pinakabagong Polyglotic (hingin sa amin)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
-        <extracomment>&quot;Library&quot; and &quot;Get updates&quot; are the Microsoft Store app&apos;s own words</extracomment>
-        <translation>ang Microsoft Store ang nag-a-update sa kopyang ito - buksan ang Store, pumunta sa Library at piliin ang Get updates</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>mukhang offline ang PC na ito. Suriin ang koneksyon sa internet. Kung gumagana ito, baka may problema sa Polyglotic</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>mukhang offline ang Mac na ito. Suriin ang koneksyon sa internet. Kung gumagana ito, baka may problema sa Polyglotic</translation>
-    </message>
-    <message>
-        <location/>
-        <source>check your internet connection. If it works, Polyglotic may be down</source>
-        <translation>suriin ang koneksyon mo sa internet. Kung gumagana ito, baka may problema sa Polyglotic</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the problem is with Polyglotic. Captions resume automatically</source>
-        <translation>nasa Polyglotic ang problema. Kusang magpapatuloy ang mga caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions resume automatically shortly</source>
-        <translation>kusang magpapatuloy ang mga caption maya-maya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
-        <translation>hindi ito pinapaabot sa server ng firewall o proxy sa network na ito. Sumubok ng ibang network, o tanungin ang namamahala rito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
-        <translation>may humaharang sa network na ito - Wi-Fi sign-in page, firewall o antivirus. Mag-sign in sa Wi-Fi, o sumubok ng ibang network</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>sinasabi ng PC na ito na {date} ngayon, na hindi puwedeng tama. I-on ang Set time automatically sa Settings ng Windows, Time &amp; language, Date &amp; time, at piliin ang Sync now</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
-        <extracomment>{date}: the date this Mac&apos;s clock says, in its regional format</extracomment>
-        <translation>sinasabi ng Mac na ito na {date} ngayon, na hindi puwedeng tama. I-on ang Set time and date automatically sa System Settings, General, Date &amp; Time</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>sinasabi ng PC na ito na {date} ngayon, na hindi puwedeng tama. I-on ang awtomatikong petsa at oras sa settings ng iyong desktop, sa Date &amp; Time</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
-        <extracomment>a certificate out of date, and this PC&apos;s clock looks right (313)</extracomment>
-        <translation>may humaharang sa network na ito gamit ang expired na certificate - kadalasan ang HTTPS scanning ng antivirus, o isang VPN. I-off ito para sa Polyglotic, o sumubok ng ibang network</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
-        <translation>puno na ang bilang ng bukas sa account mo. Isara ito sa isa, at kusang magsisimula rito ang mga caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
-        <translation>sobrang daming bigong sign-in mula sa network na ito, kaya naghihintay ang server bago papasukin ang PC na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
-        <translation>sobrang daming bigong sign-in mula sa network na ito, kaya naghihintay ang server bago papasukin ang Mac na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>playing</source>
-        <translation>tumutugtog</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not playing</source>
-        <translation>walang pinapatugtog</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not open - captioned when it opens</source>
-        <translation>hindi bukas - kina-caption pagbukas</translation>
-    </message>
-    <message>
-        <location/>
-        <source>every app&apos;s sound</source>
-        <translation>tunog ng bawat app</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the PC plays</source>
-        <translation>lahat ng iba pang pinapatugtog ng PC</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the Mac plays</source>
-        <translation>lahat ng iba pang pinapatugtog ng Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captioning while hidden</source>
-        <translation>nagka-caption habang nakatago</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>paused after %n minute(s) hidden - show it to carry on</source>
-        <translation>
-            <numerusform>naka-pause pagkatapos ng %n minutong nakatago - ipakita ito para magpatuloy</numerusform>
-            <numerusform>naka-pause pagkatapos ng %n minutong nakatago - ipakita ito para magpatuloy</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n ang na-save</numerusform>
-            <numerusform>%n ang na-save</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n bagong salita</numerusform>
-            <numerusform>%n bagong salita</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Orihinal lang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour</source>
-        <translation>Kulay</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename</source>
-        <translation>Palitan ang pangalan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into</source>
-        <translation>Isalin sa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Orihinal lang (walang salin)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions</source>
-        <translation>Mga caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open session</source>
-        <translation type="unfinished">Buksan ang session</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop</source>
-        <translation>Ihinto</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your speech shows in this window - click to stop</source>
-        <translation>Nasa window na ito ang boses mo - i-click para itigil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in this window</source>
-        <translation>Ipakita ang boses ko sa window na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show its caption window</source>
-        <translation>Ipakita ang window ng caption nito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - Ctrl+Alt+H</source>
-        <translation>Nakatago - Ctrl+Alt+H</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - turn off Hide all to show it</source>
-        <translation>Nakatago - i-off ang Itago lahat para ipakita ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>Itigil ang pag-caption ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour of {app}&apos;s label</source>
-        <translation>Kulay ng label ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename {app}</source>
-        <translation>Palitan ang pangalan ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New name for {app}</source>
-        <translation>Bagong pangalan ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app}&apos;s window: translate into</source>
-        <translation>Window ng {app}: isalin sa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in {app}&apos;s window</source>
-        <translation>Ipakita ang boses ko sa window ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show {app}&apos;s caption window</source>
-        <translation>Ipakita ang window ng caption ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open {app}&apos;s session</source>
-        <translation type="unfinished">Buksan ang session ng {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Suggested</source>
-        <translation>Iminumungkahi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption {app}</source>
-        <translation>I-caption ang {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption</source>
-        <translation>I-caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What to caption</source>
-        <translation>Lalagyan ng caption</translation>
     </message>
     <message>
         <location/>
         <source>Not captioning yet</source>
         <translation>Hindi pa nagsimula ang mga caption</translation>
+    </message>
+    <message>
+        <location/>
+        <source>What to caption</source>
+        <translation>Lalagyan ng caption</translation>
     </message>
     <message>
         <location/>
@@ -3599,6 +3894,11 @@
         <location/>
         <source>With one app only</source>
         <translation>Isang app lang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Try apps one by one again</source>
+        <translation>Subukan ulit nang paisa-isa ang mga app</translation>
     </message>
     <message>
         <location/>
@@ -3634,11 +3934,6 @@
         <location/>
         <source>Now pick one of your apps to caption</source>
         <translation>Pumili ngayon ng app na lalagyan ng caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Try apps one by one again</source>
-        <translation>Subukan ulit nang paisa-isa ang mga app</translation>
     </message>
     <message>
         <location/>
@@ -3781,6 +4076,11 @@
         <translation>Itigil ang sample</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
+        <translation>Handa na ang bersyon {version}. Lumabas at buksan muli ang Polyglotic para tapusin ang pag-update.</translation>
+    </message>
+    <message>
         <location/>
         <source>Home</source>
         <translation type="unfinished">Tahanan</translation>
@@ -3837,13 +4137,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening moved to another device.</source>
-        <translation>Lumipat ang pakikinig sa ibang device.</translation>
+        <source>Listen here</source>
+        <translation>Makinig dito</translation>
     </message>
     <message>
         <location/>
-        <source>Listen here</source>
-        <translation>Makinig dito</translation>
+        <source>Listening moved to another device.</source>
+        <translation>Lumipat ang pakikinig sa ibang device.</translation>
     </message>
     <message>
         <location/>
@@ -3942,16 +4242,6 @@
     </message>
     <message>
         <location/>
-        <source>Polyglotic couldn&apos;t start last time.</source>
-        <translation>Hindi nakapagsimula ang Polyglotic noong nakaraan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic ran into an error last time.</source>
-        <translation>Nagka-error ang Polyglotic noong nakaraan.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Send a report…</source>
         <translation>Magpadala ng ulat…</translation>
     </message>
@@ -3962,14 +4252,39 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic couldn&apos;t start last time.</source>
+        <translation>Hindi nakapagsimula ang Polyglotic noong nakaraan.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic ran into an error last time.</source>
+        <translation>Nagka-error ang Polyglotic noong nakaraan.</translation>
+    </message>
+    <message>
+        <location/>
         <source>The report can include the app&apos;s log, which records what went wrong - never what you heard or said. You see it before it&apos;s sent.</source>
         <translation>Puwedeng isama sa ulat ang log ng app, na nagtatala kung ano ang nagkamali - hindi kailanman ang narinig o sinabi mo. Makikita mo ito bago ipadala.</translation>
     </message>
     <message>
         <location/>
         <source>Just ended · {saved} · {new_words}</source>
-        <extracomment>Summary at the top of Home&apos;s Recent after a session ends on window close or Stop.</extracomment>
         <translation type="unfinished">Katatapos lang · {saved} · {new_words}</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>%n ang na-save</numerusform>
+            <numerusform>%n ang na-save</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n bagong salita</numerusform>
+            <numerusform>%n bagong salita</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -4002,21 +4317,6 @@
     </message>
     <message>
         <location/>
-        <source>Start Polyglotic with Windows?</source>
-        <translation>Simulan ang Polyglotic kasabay ng Windows?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open Polyglotic when you log in?</source>
-        <translation>Buksan ang Polyglotic pag nag-log in ka?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start Polyglotic when you sign in?</source>
-        <translation>Simulan ang Polyglotic pag-sign in mo?</translation>
-    </message>
-    <message>
-        <location/>
         <source>Start with Windows</source>
         <translation>Simulan kasabay ng Windows</translation>
     </message>
@@ -4029,6 +4329,21 @@
         <location/>
         <source>Start at sign-in</source>
         <translation>Simulan sa pag-sign in</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic with Windows?</source>
+        <translation>Simulan ang Polyglotic kasabay ng Windows?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Polyglotic when you log in?</source>
+        <translation>Buksan ang Polyglotic pag nag-log in ka?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic when you sign in?</source>
+        <translation>Simulan ang Polyglotic pag-sign in mo?</translation>
     </message>
     <message>
         <location/>
@@ -4049,6 +4364,447 @@
         <location/>
         <source>Something wrong, or an idea?</source>
         <translation>May mali, o may ideya ka?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/picker_rows.py"/>
+        <source>playing</source>
+        <translation>tumutugtog</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not playing</source>
+        <translation>walang pinapatugtog</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not open - captioned when it opens</source>
+        <translation>hindi bukas - kina-caption pagbukas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>every app&apos;s sound</source>
+        <translation>tunog ng bawat app</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the PC plays</source>
+        <translation>lahat ng iba pang pinapatugtog ng PC</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the Mac plays</source>
+        <translation>lahat ng iba pang pinapatugtog ng Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captioning while hidden</source>
+        <translation>nagka-caption habang nakatago</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>paused after %n minute(s) hidden - show it to carry on</source>
+        <translation>
+            <numerusform>naka-pause pagkatapos ng %n minutong nakatago - ipakita ito para magpatuloy</numerusform>
+            <numerusform>naka-pause pagkatapos ng %n minutong nakatago - ipakita ito para magpatuloy</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Orihinal lang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour</source>
+        <translation>Kulay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation>Palitan ang pangalan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into</source>
+        <translation>Isalin sa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>Orihinal lang (walang salin)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions</source>
+        <translation>Mga caption</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open session</source>
+        <translation type="unfinished">Buksan ang session</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation>Ihinto</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your speech shows in this window - click to stop</source>
+        <translation>Nasa window na ito ang boses mo - i-click para itigil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in this window</source>
+        <translation>Ipakita ang boses ko sa window na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show its caption window</source>
+        <translation>Ipakita ang window ng caption nito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - Ctrl+Alt+H</source>
+        <translation>Nakatago - Ctrl+Alt+H</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - turn off Hide all to show it</source>
+        <translation>Nakatago - i-off ang Itago lahat para ipakita ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>Itigil ang pag-caption ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour of {app}&apos;s label</source>
+        <translation>Kulay ng label ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename {app}</source>
+        <translation>Palitan ang pangalan ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New name for {app}</source>
+        <translation>Bagong pangalan ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app}&apos;s window: translate into</source>
+        <translation>Window ng {app}: isalin sa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in {app}&apos;s window</source>
+        <translation>Ipakita ang boses ko sa window ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show {app}&apos;s caption window</source>
+        <translation>Ipakita ang window ng caption ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open {app}&apos;s session</source>
+        <translation type="unfinished">Buksan ang session ng {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Suggested</source>
+        <translation>Iminumungkahi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption {app}</source>
+        <translation>I-caption ang {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption</source>
+        <translation>I-caption</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
+        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Sira ang data ng pag-aaral mo sa PC na ito, kaya itinabi ito bilang {name}. Bumabalik ang mga naka-save na salita mo mula sa account mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Sira ang data ng pag-aaral mo sa Mac na ito, kaya itinabi ito bilang {name}. Bumabalik ang mga naka-save na salita mo mula sa account mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Sira ang data ng pag-aaral mo sa PC na ito, kaya hindi itinatabi rito ang mga pagbabago hanggang i-restart mo ang Polyglotic. Babalik ang mga naka-save na salita mula sa account mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Sira ang data ng pag-aaral mo sa Mac na ito, kaya hindi itinatabi rito ang mga pagbabago hanggang i-restart mo ang Polyglotic. Babalik ang mga naka-save na salita mula sa account mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
+        <translation>Hindi kayang mag-update ng Polyglotic sa folder na ito. Ilipat ito sa iyong Applications folder (~/Applications) at buksan ito mula roon.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Hindi kayang mag-update ng Polyglotic dito. Ilipat ito sa Applications at buksan mula roon.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open folder</source>
+        <translation>Buksan ang folder</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Ilipat sa Applications at i-update</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit now</source>
+        <translation>Lumabas ngayon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Server status</source>
+        <translation>Status ng server</translation>
+    </message>
+    <message>
+        <location/>
+        <source>sign in with your email to listen</source>
+        <translation>mag-sign in gamit ang email para makinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>you need a code from us: an invite, or the one in your Plus email</source>
+        <translation>kailangan mo ng code mula sa amin: invite, o ang nasa Plus email mo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
+        <translation>dina-download ang update - kusang magre-restart ang Polyglotic kapag handa na</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
+        <translation>na-download na ang update - lumabas mula sa tray at buksan ulit ang Polyglotic para i-install ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
+        <translation>na-download na ang update - lumabas mula sa menu bar at buksan ulit ang Polyglotic para i-install ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
+        <translation>na-download na ang update - lumabas sa Polyglotic at buksan ulit para i-install ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
+        <translation>wala pang handang update - tumitingin ulit ang Polyglotic kada ilang minuto, o hingin sa amin ang pinakabagong installer</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
+        <translation>hindi kayang i-update ng kopyang ito ang sarili - i-install ang pinakabagong Polyglotic (hingin sa amin)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
+        <translation>ang Microsoft Store ang nag-a-update sa kopyang ito - buksan ang Store, pumunta sa Library at piliin ang Get updates</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>mukhang offline ang PC na ito. Suriin ang koneksyon sa internet. Kung gumagana ito, baka may problema sa Polyglotic</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>mukhang offline ang Mac na ito. Suriin ang koneksyon sa internet. Kung gumagana ito, baka may problema sa Polyglotic</translation>
+    </message>
+    <message>
+        <location/>
+        <source>check your internet connection. If it works, Polyglotic may be down</source>
+        <translation>suriin ang koneksyon mo sa internet. Kung gumagana ito, baka may problema sa Polyglotic</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the problem is with Polyglotic. Captions resume automatically</source>
+        <translation>nasa Polyglotic ang problema. Kusang magpapatuloy ang mga caption</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions resume automatically shortly</source>
+        <translation>kusang magpapatuloy ang mga caption maya-maya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
+        <translation>hindi ito pinapaabot sa server ng firewall o proxy sa network na ito. Sumubok ng ibang network, o tanungin ang namamahala rito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
+        <translation>may humaharang sa network na ito - Wi-Fi sign-in page, firewall o antivirus. Mag-sign in sa Wi-Fi, o sumubok ng ibang network</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
+        <translation>sinasabi ng PC na ito na {date} ngayon, na hindi puwedeng tama. I-on ang Set time automatically sa Settings ng Windows, Time &amp; language, Date &amp; time, at piliin ang Sync now</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
+        <translation>sinasabi ng Mac na ito na {date} ngayon, na hindi puwedeng tama. I-on ang Set time and date automatically sa System Settings, General, Date &amp; Time</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
+        <translation>sinasabi ng PC na ito na {date} ngayon, na hindi puwedeng tama. I-on ang awtomatikong petsa at oras sa settings ng iyong desktop, sa Date &amp; Time</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
+        <translation>may humaharang sa network na ito gamit ang expired na certificate - kadalasan ang HTTPS scanning ng antivirus, o isang VPN. I-off ito para sa Polyglotic, o sumubok ng ibang network</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
+        <translation>puno na ang bilang ng bukas sa account mo. Isara ito sa isa, at kusang magsisimula rito ang mga caption</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
+        <translation>sobrang daming bigong sign-in mula sa network na ito, kaya naghihintay ang server bago papasukin ang PC na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
+        <translation>sobrang daming bigong sign-in mula sa network na ito, kaya naghihintay ang server bago papasukin ang Mac na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the tray</source>
+        <translation>ituloy dito o mula sa tray</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the menu bar</source>
+        <translation>ituloy dito o mula sa menu bar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here</source>
+        <translation>ituloy dito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the tray</source>
+        <translation>ituloy gamit ang Ctrl+Alt+P, o mula sa tray</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
+        <translation>ituloy gamit ang Ctrl+Alt+P, o mula sa menu bar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or here</source>
+        <translation>ituloy gamit ang Ctrl+Alt+P, o dito</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
+        <translation>
+            <numerusform>nakatago nang higit %n minuto ang lahat ng window ng caption - ipakita ang mga ito para magpatuloy</numerusform>
+            <numerusform>nakatago nang higit %n minuto ang lahat ng window ng caption - ipakita ang mga ito para magpatuloy</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>nothing is captioned yet</source>
+        <translation>wala pang kina-caption</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help can check what&apos;s wrong</source>
+        <translation>Masusuri ng Tulong kung ano ang mali</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>lumabas mula sa tray at buksan ulit ang Polyglotic - kung patuloy na humihinto, masusuri ng Tulong kung ano ang mali</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>lumabas mula sa menu bar at buksan ulit ang Polyglotic - kung patuloy na humihinto, masusuri ng Tulong kung ano ang mali</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>lumabas sa Polyglotic at buksan ulit - kung patuloy na humihinto, masusuri ng Tulong kung ano ang mali</translation>
+    </message>
+    <message>
+        <location/>
+        <source>trying again in {seconds} s</source>
+        <translation>susubok ulit sa {seconds} seg</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions in {languages}</source>
+        <translation>mga caption sa {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions without translation</source>
+        <translation>mga caption na walang salin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
+        <translation type="unfinished">huminto ang mga caption. Mananatili ang mga salita, hinanap at transcript mo - kumuha ng Plus para makinig ulit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
+        <translation type="unfinished">huminto ang mga caption. Mananatili ang mga salita at hinanap mo - kumuha ng Plus para makinig ulit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your speech not captioned</source>
+        <translation>hindi kina-caption ang boses mo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review consent</source>
+        <translation>Suriin ang pahintulot</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes captioned this month: {used}</source>
+        <translation>Mga minutong may caption ngayong buwan: {used}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes this month: {used} of {total}</source>
+        <translation>Mga minuto ngayong buwan: {used} sa {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{problem}. {fix}</source>
+        <translation>{problem}. {fix}</translation>
     </message>
 </context>
 <context>
@@ -4392,13 +5148,14 @@
     <message>
         <location/>
         <source>Translations into {name} - change any time in Settings</source>
+        <extracomment>{name}: the chosen language&apos;s own name, e.g. &quot;Deutsch&quot; or &quot;日本語&quot;</extracomment>
         <translation>Mga salin sa {name} — palitan anumang oras sa Settings</translation>
     </message>
 </context>
 <context>
     <name>Languages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>English</source>
         <translation>Ingles</translation>
     </message>
@@ -4637,6 +5394,56 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Captions and translation work in every language without adding it.</source>
+        <translation type="unfinished">Gumagana ang mga caption at pagsasalin sa bawat wika kahit hindi ito idagdag.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add a language</source>
+        <translation type="unfinished">Magdagdag ng wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose a language</source>
+        <translation>Pumili ng wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this PC</source>
+        <translation>Mga diksiyonaryo sa PC na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this Mac</source>
+        <translation>Mga diksiyonaryo sa Mac na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} removed. Its words are kept. · Undo</source>
+        <translation type="unfinished">Inalis ang {language}. Naka-save pa rin ang mga salita mo. · I-undo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this PC ({size})</source>
+        <translation type="unfinished">Diksiyonaryong {language} na naiwan sa PC na ito ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this Mac ({size})</source>
+        <translation type="unfinished">Diksiyonaryong {language} na naiwan sa Mac na ito ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove</source>
+        <translation>Alisin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} - {tier}</source>
+        <translation>{language} - {tier}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Full dictionary</source>
         <translation>Buong diksiyonaryo</translation>
     </message>
@@ -4729,9 +5536,39 @@
         </translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Main</source>
         <translation type="unfinished">Pangunahin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your primary learning language — shown first in Home and Library. Switch it from another language&apos;s menu.</source>
+        <translation type="unfinished">Pangunahin mong wika sa pag-aaral — unang ipinapakita sa Home at Library. Palitan ito mula sa menu ng ibang wika.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Its commonest words are recorded ({size}).</source>
+        <translation>Naka-record ang mga pinakakaraniwang salita ({size}).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings for {language}</source>
+        <translation type="unfinished">Basa para sa {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop learning {language}</source>
+        <translation>Itigil ang pag-aaral ng {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Mananatili ang mga salita sa wikang ito. Burahin ang mga ito sa Account</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More options for {language}</source>
+        <translation type="unfinished">Iba pang opsyon para sa {language}</translation>
     </message>
     <message>
         <location/>
@@ -4765,33 +5602,8 @@
     </message>
     <message>
         <location/>
-        <source>Its commonest words are recorded ({size}).</source>
-        <translation>Naka-record ang mga pinakakaraniwang salita ({size}).</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings for {language}</source>
-        <translation type="unfinished">Basa para sa {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove</source>
-        <translation>Alisin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop learning {language}</source>
-        <translation>Itigil ang pag-aaral ng {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Mananatili ang mga salita sa wikang ito. Burahin ang mga ito sa Account</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More options for {language}</source>
-        <translation type="unfinished">Iba pang opsyon para sa {language}</translation>
+        <source>Download dictionary first</source>
+        <translation type="unfinished">I-download muna ang diksyunaryo</translation>
     </message>
     <message>
         <location/>
@@ -4885,51 +5697,6 @@
         <location/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Minarkahan nang maramihan. Ibabalik ng I-reset ang antas mo sa: {level}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions and translation work in every language without adding it.</source>
-        <translation type="unfinished">Gumagana ang mga caption at pagsasalin sa bawat wika kahit hindi ito idagdag.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add a language</source>
-        <translation type="unfinished">Magdagdag ng wika</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Choose a language</source>
-        <translation>Pumili ng wika</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this PC</source>
-        <translation>Mga diksiyonaryo sa PC na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this Mac</source>
-        <translation>Mga diksiyonaryo sa Mac na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} removed. Its words are kept. · Undo</source>
-        <translation type="unfinished">Inalis ang {language}. Naka-save pa rin ang mga salita mo. · I-undo</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this PC ({size})</source>
-        <translation type="unfinished">Diksiyonaryong {language} na naiwan sa PC na ito ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this Mac ({size})</source>
-        <translation type="unfinished">Diksiyonaryong {language} na naiwan sa Mac na ito ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} - {tier}</source>
-        <translation>{language} - {tier}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
@@ -5123,7 +5890,7 @@
 <context>
     <name>LearningLanguage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>Chinese</source>
         <translation>Tsino</translation>
     </message>
@@ -5189,7 +5956,7 @@
         <translation type="unfinished">Pakinggan</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
         <source>{name} ({key})</source>
         <translation type="unfinished">{name} ({key})</translation>
     </message>
@@ -5268,6 +6035,11 @@
     <name>LookupCard</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Translated by a machine, not yet checked by a person</source>
+        <translation>Awtomatikong salin, wala pang pagsusuri ng tao</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/copy.py"/>
         <source>Egyptian</source>
         <extracomment>Short Arabic dialect label on a dictionary sense</extracomment>
         <translation type="unfinished">Ehipsyo</translation>
@@ -5432,9 +6204,104 @@
         <translation>binalewala</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/interactions.py"/>
+        <source>No {language} voice on this PC</source>
+        <translation>Walang boses na {language} sa PC na ito</translation>
+    </message>
+    <message>
         <location/>
-        <source>Translated by a machine, not yet checked by a person</source>
-        <translation>Awtomatikong salin, wala pang pagsusuri ng tao</translation>
+        <source>No {language} voice on this Mac</source>
+        <translation>Walang boses na {language} sa Mac na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop (R)</source>
+        <translation>Itigil (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Say it (R)</source>
+        <translation>Sabihin (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">Markahang hindi alam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark known</source>
+        <translation type="unfinished">Markahang alam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">Alisin sa mga naka-save na pangungusap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">I-save ang pangungusap na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Look up {word}</source>
+        <translation>Hanapin ang {word}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">I-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved words</source>
+        <translation>Alisin sa mga naka-save na salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose collections</source>
+        <translation type="unfinished">Pumili ng koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add it to the languages on your Learning page</source>
+        <translation>Idagdag sa mga wika sa Pag-aaral mo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Don&apos;t ask about this language again</source>
+        <translation>Huwag nang itanong ang wikang ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back (Backspace)</source>
+        <translation>Bumalik (Backspace)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Close (Esc)</source>
+        <translation>Isara (Esc)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens Windows&apos; Settings, where voices are added</source>
+        <translation>Binubuksan ang Settings ng Windows, kung saan nagdadagdag ng boses</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens System Settings, where voices are added</source>
+        <translation>Binubuksan ang System Settings, kung saan nagdadagdag ng boses</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
+        <translation>Kopyahin ang salita, ang bigkas at kahulugan nito (Ctrl+C)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/sections.py"/>
+        <source>basic dictionary</source>
+        <translation>basic na diksiyonaryo</translation>
     </message>
     <message>
         <location/>
@@ -5498,11 +6365,6 @@
     </message>
     <message>
         <location/>
-        <source>basic dictionary</source>
-        <translation>basic na diksiyonaryo</translation>
-    </message>
-    <message>
-        <location/>
         <source>Saved</source>
         <translation type="unfinished">Na-save</translation>
     </message>
@@ -5530,11 +6392,6 @@
         <location/>
         <source>Full phrase not found</source>
         <translation>Hindi nakita ang buong parirala</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save</source>
-        <translation type="unfinished">I-save</translation>
     </message>
     <message>
         <location/>
@@ -5581,91 +6438,6 @@
         <source>Save sentence</source>
         <translation type="unfinished">I-save ang pangungusap</translation>
     </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this PC</source>
-        <translation>Walang boses na {language} sa PC na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this Mac</source>
-        <translation>Walang boses na {language} sa Mac na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop (R)</source>
-        <translation>Itigil (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Say it (R)</source>
-        <translation>Sabihin (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark unknown</source>
-        <translation type="unfinished">Markahang hindi alam</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Markahang alam</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved sentences</source>
-        <translation type="unfinished">Alisin sa mga naka-save na pangungusap</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save this sentence</source>
-        <translation type="unfinished">I-save ang pangungusap na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Look up {word}</source>
-        <translation>Hanapin ang {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved words</source>
-        <translation>Alisin sa mga naka-save na salita</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add it to the languages on your Learning page</source>
-        <translation>Idagdag sa mga wika sa Pag-aaral mo</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Don&apos;t ask about this language again</source>
-        <translation>Huwag nang itanong ang wikang ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back (Backspace)</source>
-        <translation>Bumalik (Backspace)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Close (Esc)</source>
-        <translation>Isara (Esc)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens Windows&apos; Settings, where voices are added</source>
-        <translation>Binubuksan ang Settings ng Windows, kung saan nagdadagdag ng boses</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens System Settings, where voices are added</source>
-        <translation>Binubuksan ang System Settings, kung saan nagdadagdag ng boses</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
-        <translation>Kopyahin ang salita, ang bigkas at kahulugan nito (Ctrl+C)</translation>
-    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -5678,6 +6450,11 @@
         <location/>
         <source>Library</source>
         <translation type="unfinished">Aklatan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Progress</source>
+        <translation type="unfinished">Progreso</translation>
     </message>
     <message>
         <location/>
@@ -5776,7 +6553,7 @@
 <context>
     <name>Maintenance</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/maintenance.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/maintenance.py"/>
         <source>{time} ({zone})</source>
         <extracomment>a time and the time zone of the learner&apos;s PC it&apos;s in, said once in a line about planned maintenance: &quot;07:30 (AEDT)&quot;, &quot;Sunday 07:30 (UTC+11)&quot;</extracomment>
         <translation>{time} ({zone})</translation>
@@ -6122,7 +6899,7 @@
 <context>
     <name>Panels</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Readings</source>
         <translation>Basa</translation>
     </message>
@@ -6588,26 +7365,6 @@
     </message>
     <message>
         <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Ipinapadala rin: {versions}, at ang ID ng listening session.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Ipinapadala rin: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Walang screenshot na kinukuha.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Huwag mag-paste ng caption ng sinabi ng ibang tao. Baka basahin namin ang feedback sa tulong ng AI tools (Claude ng Anthropic) para ayusin at ibuod ito.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Look</source>
         <translation>Itsura</translation>
     </message>
@@ -6682,6 +7439,11 @@
     <name>SaveStrip</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">I-drag ang mga handle · Shift+←/→ gumagalaw sa dulo · Alt+Shift+←/→ sa simula · Enter para mag-save</translation>
+    </message>
+    <message>
+        <location/>
         <source>Sentence</source>
         <translation type="unfinished">Pangungusap</translation>
     </message>
@@ -6734,11 +7496,6 @@
         <location/>
         <source>Save</source>
         <translation type="unfinished">I-save</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
-        <translation type="unfinished">I-drag ang mga handle · Shift+←/→ gumagalaw sa dulo · Alt+Shift+←/→ sa simula · Enter para mag-save</translation>
     </message>
     <message>
         <location/>
@@ -6811,6 +7568,62 @@
         <translation type="unfinished">{author} · Tatoeba blg. {number} · {licence}</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_actions.py"/>
+        <source>Could not save audio clip</source>
+        <translation type="unfinished">Hindi ma-save ang audio clip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip</source>
+        <translation type="unfinished">I-save ang audio clip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio clip copied</source>
+        <translation type="unfinished">Nakopya ang audio clip</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
+        <source>{found} of %Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>{found} sa %Ln naka-save na pangungusap</numerusform>
+            <numerusform>{found} sa %Ln naka-save na pangungusap</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln naka-save na pangungusap</numerusform>
+            <numerusform>%Ln naka-save na pangungusap</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>All saved words</source>
+        <translation>Lahat ng na-save na salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Hindi kilalang wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Lahat ng wikang sinasalita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No saved sentences with this word yet</source>
+        <translation type="unfinished">Wala pang naka-save na pangungusap na may salitang ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save a caption to keep it here</source>
+        <translation>Mag-save ng caption para panatilihin ito rito</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Burahin</translation>
@@ -6822,6 +7635,21 @@
     </message>
     <message>
         <location/>
+        <source>Copy audio clip</source>
+        <translation type="unfinished">Kopyahin ang audio clip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip…</source>
+        <translation type="unfinished">I-save ang audio clip…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection…</source>
+        <translation type="unfinished">Idagdag sa koleksiyon…</translation>
+    </message>
+    <message>
+        <location/>
         <source>As heard: {sentence}</source>
         <translation type="unfinished">Gaya ng narinig: {sentence}</translation>
     </message>
@@ -6829,6 +7657,16 @@
         <location/>
         <source>Text-to-speech</source>
         <translation type="unfinished">Teksto patungong boses</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Idagdag sa koleksiyon</translation>
     </message>
     <message>
         <location/>
@@ -6870,31 +7708,10 @@
         <source>Undo</source>
         <translation type="unfinished">I-undo</translation>
     </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>{found} of %Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>{found} sa %Ln naka-save na pangungusap</numerusform>
-            <numerusform>{found} sa %Ln naka-save na pangungusap</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln naka-save na pangungusap</numerusform>
-            <numerusform>%Ln naka-save na pangungusap</numerusform>
-        </translation>
-    </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Saved sentences</source>
         <translation>Mga naka-save na pangungusap</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save a caption to keep it here</source>
-        <translation>Mag-save ng caption para panatilihin ito rito</translation>
     </message>
     <message>
         <location/>
@@ -6913,11 +7730,6 @@
     </message>
     <message>
         <location/>
-        <source>All spoken languages</source>
-        <translation type="unfinished">Lahat ng wikang sinasalita</translation>
-    </message>
-    <message>
-        <location/>
         <source>Newest first</source>
         <translation type="unfinished">Pinakabago muna</translation>
     </message>
@@ -6925,6 +7737,11 @@
         <location/>
         <source>Oldest first</source>
         <translation type="unfinished">Pinakaluma muna</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Bilis ng pag-play</translation>
     </message>
     <message>
         <location/>
@@ -6938,23 +7755,8 @@
     </message>
     <message>
         <location/>
-        <source>All saved words</source>
-        <translation>Lahat ng na-save na salita</translation>
-    </message>
-    <message>
-        <location/>
         <source>Heard in: {word}</source>
         <translation type="unfinished">Narinig sa: {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unknown language</source>
-        <translation type="unfinished">Hindi kilalang wika</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No saved sentences with this word yet</source>
-        <translation type="unfinished">Wala pang naka-save na pangungusap na may salitang ito</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +7801,11 @@
     </message>
     <message>
         <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Aalisin din ang session na ito mula sa: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Live</source>
         <translation type="unfinished">Live</translation>
     </message>
@@ -7014,6 +7821,16 @@
     </message>
     <message>
         <location/>
+        <source>Pinned</source>
+        <translation type="unfinished">Naka-pin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Naka-pin sa {collections} — protektado laban sa awtomatikong pag-expire</translation>
+    </message>
+    <message>
+        <location/>
         <source>Pop out</source>
         <translation type="unfinished">Buksan nang hiwalay</translation>
     </message>
@@ -7021,6 +7838,16 @@
         <location/>
         <source>Open this session in its own window</source>
         <translation type="unfinished">Buksan ang session na ito sa sariling window</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Idagdag sa koleksiyon</translation>
     </message>
     <message>
         <location/>
@@ -7103,22 +7930,7 @@
         <translation type="unfinished">I-adjust</translation>
     </message>
     <message>
-        <location/>
-        <source>Review ({count})</source>
-        <translation type="unfinished">Balikan ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review</source>
-        <translation type="unfinished">Balik-aral</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Linya gaya ng narinig: {line}</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
         <source> · edited copy</source>
         <translation type="unfinished"> · na-edit na kopya</translation>
     </message>
@@ -7126,11 +7938,6 @@
         <location/>
         <source>Show edited copy</source>
         <translation type="unfinished">Ipakita ang na-edit na kopya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>This session wasn&apos;t kept</source>
-        <translation type="unfinished">Hindi itinago ang session na ito</translation>
     </message>
     <message>
         <location/>
@@ -7146,6 +7953,26 @@
         <location/>
         <source>The saved copy was edited; the transcript stays as heard.</source>
         <translation type="unfinished">Na-edit ang naka-save na kopya; nananatili ang transcript gaya ng narinig.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">Balikan ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review</source>
+        <translation type="unfinished">Balik-aral</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session wasn&apos;t kept</source>
+        <translation type="unfinished">Hindi itinago ang session na ito</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/navigation.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Linya gaya ng narinig: {line}</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -7207,13 +8034,13 @@
     </message>
     <message>
         <location/>
-        <source>Switch sort order</source>
-        <translation type="unfinished">Palitan ang pagkakasunod-sunod</translation>
+        <source>Order heard</source>
+        <translation type="unfinished">Ayos ng pagkarinig</translation>
     </message>
     <message>
         <location/>
-        <source>Order heard</source>
-        <translation type="unfinished">Ayos ng pagkarinig</translation>
+        <source>Unknown words</source>
+        <translation type="unfinished">Mga salitang hindi pa alam</translation>
     </message>
     <message>
         <location/>
@@ -7234,6 +8061,21 @@
         <location/>
         <source>Add a note</source>
         <translation type="unfinished">Magdagdag ng tala</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">Palitan ang pagkakasunod-sunod</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show fewer</source>
+        <translation type="unfinished">Ipakita nang mas kaunti</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show all {count}</source>
+        <translation type="unfinished">Ipakita lahat ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7321,6 +8163,11 @@
     </message>
     <message>
         <location/>
+        <source>Recording volume</source>
+        <translation type="unfinished">Lakas ng tunog ng recording</translation>
+    </message>
+    <message>
+        <location/>
         <source>Space</source>
         <translation type="unfinished">Space</translation>
     </message>
@@ -7328,6 +8175,21 @@
         <location/>
         <source>Press Space to play or pause</source>
         <translation type="unfinished">Pindutin ang Space para i-play o i-pause</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording volume {percent}%</source>
+        <translation type="unfinished">Lakas ng tunog ng recording {percent}%</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mute recording</source>
+        <translation type="unfinished">I-mute ang recording</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unmute recording</source>
+        <translation type="unfinished">I-unmute ang recording</translation>
     </message>
     <message>
         <location/>
@@ -7484,7 +8346,12 @@
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <source>On each caption window&apos;s settings menu</source>
+        <translation type="unfinished">Sa menu ng mga setting ng bawat window ng caption</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
         <source>Open System Settings</source>
         <translation>Buksan ang System Settings</translation>
     </message>
@@ -7742,11 +8609,6 @@
         <location/>
         <source>No setting matches “{query}”.</source>
         <translation type="unfinished">Walang setting na tumutugma sa “{query}”.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>On each caption window&apos;s settings menu</source>
-        <translation type="unfinished">Sa menu ng mga setting ng bawat window ng caption</translation>
     </message>
     <message>
         <location/>
@@ -8044,26 +8906,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
-        <translation type="unfinished">Walang nag-e-expire: nananatili sa History ang bawat session, kasama ang audio nito, hanggang burahin mo ito. Ipinapakita ng row na ito ang espasyong ginagamit nila.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
-        <translation type="unfinished">Itinatago ang mga session at ang audio nito habang tumatakbo ang Polyglotic. Pag-quit mo, pipiliin mo kung itatago ito ng History.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
-        <translation type="unfinished">Hindi itinatago ang mga bagong session at ang audio nito maliban kung pindutin mo ang Itago sa isa. Tatanungin ka tungkol sa mga naitago na.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Third-party notices</source>
-        <translation>Mga abiso ng third party</translation>
-    </message>
-    <message>
-        <location/>
         <source>Languages</source>
         <translation type="unfinished">Mga wika</translation>
     </message>
@@ -8089,6 +8931,69 @@
     </message>
     <message>
         <location/>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Bersiyon {version}, mula sa Microsoft Store, na nag-a-update dito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Version {version} ({channel}).</source>
+        <translation>Bersiyon {version} ({channel}).</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n session ang napanatili</numerusform>
+            <numerusform>%n session ang napanatili</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · {size} sa database ng transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Walang napanatiling session</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Burahin ang lahat ng transcript sa History at ang mga recording nito? {sessions}. Mananatili ang mga na-save na salita at pangungusap kasama ang audio nito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Binubura ang History…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Hindi natapos ang pagbura ng History. Subukan ulit.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: choose another.</source>
+        <translation>Nasa ibang program ang {key}: pumili ng iba.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>Nasa ibang program ang {key}: itinabi ang {kept}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">Sa mga window ng Polyglotic, pindutin nang matagal ang {key} habang nagsasalita. Bitawan ang key para i-type ang teksto.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>Pindutin ang {key} at magsalita; bitawan, at mata-type ito.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_nav.py"/>
         <source>Softer contrast</source>
         <translation type="unfinished">Mas malambot na kontrast</translation>
     </message>
@@ -8198,14 +9103,24 @@
         <translation type="unfinished">Mga bagong salita</translation>
     </message>
     <message>
-        <location/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Bersiyon {version}, mula sa Microsoft Store, na nag-a-update dito.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_rows.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
+        <translation type="unfinished">Walang nag-e-expire: nananatili sa History ang bawat session, kasama ang audio nito, hanggang burahin mo ito. Ipinapakita ng row na ito ang espasyong ginagamit nila.</translation>
     </message>
     <message>
         <location/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Bersiyon {version} ({channel}).</translation>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">Itinatago ang mga session at ang audio nito habang tumatakbo ang Polyglotic. Pag-quit mo, pipiliin mo kung itatago ito ng History.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">Hindi itinatago ang mga bagong session at ang audio nito maliban kung pindutin mo ang Itago sa isa. Tatanungin ka tungkol sa mga naitago na.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Third-party notices</source>
+        <translation>Mga abiso ng third party</translation>
     </message>
     <message>
         <location/>
@@ -8370,7 +9285,6 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
-        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Hindi pinapayagan ang Polyglotic na mag-type sa ibang app, kaya walang nata-type sa mga sinasabi mo. Sa System Settings, buksan ang Privacy &amp; Security, pagkatapos ang Accessibility, at i-on ang Polyglotic.</translation>
     </message>
     <message>
@@ -8408,39 +9322,6 @@
         <source>Delete all</source>
         <translation type="unfinished">Burahin lahat</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n kept session(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n session ang napanatili</numerusform>
-            <numerusform>%n session ang napanatili</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>{sessions} · {size} in the transcript database</source>
-        <translation type="unfinished">{sessions} · {size} sa database ng transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing kept</source>
-        <translation type="unfinished">Walang napanatiling session</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
-        <translation type="unfinished">Burahin ang lahat ng transcript sa History at ang mga recording nito? {sessions}. Mananatili ang mga na-save na salita at pangungusap kasama ang audio nito.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Deleting History…</source>
-        <translation type="unfinished">Binubura ang History…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not finish deleting History. Try again.</source>
-        <translation type="unfinished">Hindi natapos ang pagbura ng History. Subukan ulit.</translation>
-    </message>
     <message>
         <location/>
         <source>The app&apos;s language</source>
@@ -8475,26 +9356,6 @@
         <location/>
         <source>Tell us what reads wrong</source>
         <translation>Sabihin kung ano ang mali ang dating</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>Nasa ibang program ang {key}: pumili ng iba.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>Nasa ibang program ang {key}: itinabi ang {kept}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">Sa mga window ng Polyglotic, pindutin nang matagal ang {key} habang nagsasalita. Bitawan ang key para i-type ang teksto.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>Pindutin ang {key} at magsalita; bitawan, at mata-type ito.</translation>
     </message>
 </context>
 <context>
@@ -8535,48 +9396,7 @@
         <translation>I-caption din ang kanta. Ipinapadala ang musika habang tumutugtog</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lines already in {language}</source>
-        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
-        <translation>Mga linyang {language} na</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
-        <translation>{language} ang wika ng window na ito, kaya walang salin ang mga linyang iyon. Isalin ang mga ito sa pangalawang wika o panatilihin ang orihinal.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Leave as they are</source>
-        <translation>Hayaan lang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also translate into {language}</source>
-        <translation>Isalin din sa {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - playing</source>
-        <translation>{app} - tumutugtog</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - starts when it plays</source>
-        <translation>{app} - hintay ng tunog</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
-        <translation>Magsisimula ang pag-caption kapag nagpatugtog ng tunog ang {app} - baka lumampas ang unang mga segundo</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_rows.py"/>
         <source>The language this window&apos;s captions are translated into</source>
         <translation>Ang wikang pinagsasalinan ng mga caption ng window na ito</translation>
     </message>
@@ -8661,7 +9481,48 @@
         <translation type="unfinished">Tulad ng app</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_style.py"/>
+        <source>{percent}%</source>
+        <translation>{percent}%</translation>
+    </message>
+    <message>
         <location/>
+        <source>Lines already in {language}</source>
+        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
+        <translation>Mga linyang {language} na</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
+        <translation>{language} ang wika ng window na ito, kaya walang salin ang mga linyang iyon. Isalin ang mga ito sa pangalawang wika o panatilihin ang orihinal.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Leave as they are</source>
+        <translation>Hayaan lang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also translate into {language}</source>
+        <translation>Isalin din sa {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - playing</source>
+        <translation>{app} - tumutugtog</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - starts when it plays</source>
+        <translation>{app} - hintay ng tunog</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
+        <translation>Magsisimula ang pag-caption kapag nagpatugtog ng tunog ang {app} - baka lumampas ang unang mga segundo</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>Orihinal lang</translation>
     </message>
@@ -8750,6 +9611,16 @@
     </message>
     <message>
         <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Idagdag sa koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
         <source>Saved words</source>
         <translation type="unfinished">Mga naka-save na salita</translation>
     </message>
@@ -8757,11 +9628,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
         <source>Side panel</source>
         <translation type="unfinished">Panel sa gilid</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation type="unfinished">Bumalik sa live</translation>
     </message>
     <message>
         <location/>
@@ -8792,6 +9658,11 @@
         <location/>
         <source>Back</source>
         <translation type="unfinished">Bumalik</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/controls.py"/>
+        <source>Back to live</source>
+        <translation type="unfinished">Bumalik sa live</translation>
     </message>
     <message>
         <location/>
@@ -8825,13 +9696,13 @@
     </message>
     <message>
         <location/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Nakaraang naka-save na linya</translation>
+        <source>Next occurrence</source>
+        <translation type="unfinished">Susunod na paglitaw</translation>
     </message>
     <message>
         <location/>
-        <source>Next occurrence</source>
-        <translation type="unfinished">Susunod na paglitaw</translation>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Nakaraang naka-save na linya</translation>
     </message>
     <message>
         <location/>
@@ -8852,7 +9723,7 @@
         <translation type="unfinished">Bumalik sa live · {n} bago</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/saved.py"/>
         <source>Nothing saved yet - press {key} on a caption to save it.</source>
         <translation type="unfinished">Wala pang naka-save - pindutin ang {key} sa isang caption para i-save ito.</translation>
     </message>
@@ -9300,6 +10171,27 @@
 </context>
 <context>
     <name>TranscriptWindow</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/caption/word_actions.py"/>
+        <source>Mark %n word(s) as known</source>
+        <translation type="unfinished">
+            <numerusform>Markahan ang %n salita bilang alam na</numerusform>
+            <numerusform>Markahan ang %n salita bilang alam na</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Mark %n word(s) as unknown</source>
+        <translation type="unfinished">
+            <numerusform>Markahan ang %n salita bilang hindi alam</numerusform>
+            <numerusform>Markahan ang %n salita bilang hindi alam</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words changed. Check the selection and try again.</source>
+        <translation type="unfinished">Walang nabagong salita. Suriin ang pinili at subukan muli.</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Back</source>
@@ -9316,7 +10208,17 @@
         <translation>{app} - Transcript</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>
+        <source>Copy what was said</source>
+        <translation>Kopyahin ang sinabi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the translation</source>
+        <translation>Kopyahin ang salin</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_paint.py"/>
         <source>re-spoken</source>
         <translation>inulit</translation>
     </message>
@@ -9341,32 +10243,7 @@
         <translation>Wala pa - dito nagtitipon ang mga tapos na caption.</translation>
     </message>
     <message>
-        <location/>
-        <source>Copy what was said</source>
-        <translation>Kopyahin ang sinabi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the translation</source>
-        <translation>Kopyahin ang salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Orihinal lang (walang salin)</translation>
-    </message>
-    <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Hindi ma-save ang {name}. Baka bukas ito sa ibang program, o read-only ang folder - isara ito o pumili ng ibang folder, at subukan ulit.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - ipinapakita ang boses ko</translation>
-    </message>
-    <message>
-        <location/>
         <source>Transcript</source>
         <translation type="unfinished">Transkripsyon</translation>
     </message>
@@ -9382,6 +10259,21 @@
     </message>
     <message>
         <location/>
+        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
+        <translation>Teksto (*.txt);;Subtitle (*.srt);;Spreadsheet (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Hindi ma-save ang {name}. Baka bukas ito sa ibang program, o read-only ang folder - isara ito o pumili ng ibang folder, at subukan ulit.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - shows my speech</source>
+        <translation>{app} - ipinapakita ang boses ko</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
         <source>Previous saved line</source>
         <translation type="unfinished">Nakaraang naka-save na linya</translation>
     </message>
@@ -9404,86 +10296,6 @@
         <location/>
         <source>{position} of {total} saved</source>
         <translation type="unfinished">{position} sa {total} na na-save</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out</source>
-        <translation type="unfinished">Ihiwalay</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">Ihiwalay ang transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>Mas maliit na teksto (Ctrl+wheel)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>Mas malaking teksto (Ctrl+wheel)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>Hanapin sa transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>I-clear ang paghahanap</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all</source>
-        <translation>Kopyahin lahat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>I-save ang mga tapos na caption bilang teksto, subtitle (SRT) o CSV</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>Kopyahin lahat, I-save bilang…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>Iba pa: Kopyahin lahat, I-save bilang…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation type="unfinished">Mga Setting</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">Ikabit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">Ikabit ang transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Orihinal lang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>Isalin sa: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>Orihinal lang - walang salin</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -9531,18 +10343,98 @@
     </message>
     <message>
         <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Bumalik sa live · {n} bago</translation>
-    </message>
-    <message>
-        <location/>
         <source>Back to live</source>
         <translation>Bumalik sa live</translation>
     </message>
     <message>
         <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Teksto (*.txt);;Subtitle (*.srt);;Spreadsheet (*.csv)</translation>
+        <source>Back to live · {n} new</source>
+        <translation>Bumalik sa live · {n} bago</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
+        <source>Copy all</source>
+        <translation>Kopyahin lahat</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
+        <source>Pop out</source>
+        <translation type="unfinished">Ihiwalay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pop out transcript</source>
+        <translation type="unfinished">Ihiwalay ang transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller text (Ctrl+wheel)</source>
+        <translation>Mas maliit na teksto (Ctrl+wheel)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger text (Ctrl+wheel)</source>
+        <translation>Mas malaking teksto (Ctrl+wheel)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>Orihinal lang (walang salin)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search the transcript</source>
+        <translation>Hanapin sa transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear the search</source>
+        <translation>I-clear ang paghahanap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
+        <translation>I-save ang mga tapos na caption bilang teksto, subtitle (SRT) o CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all, Save transcript as…</source>
+        <translation>Kopyahin lahat, I-save bilang…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More: Copy all, Save transcript as…</source>
+        <translation>Iba pa: Kopyahin lahat, I-save bilang…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation type="unfinished">Mga Setting</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Attach</source>
+        <translation type="unfinished">Ikabit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Attach transcript</source>
+        <translation type="unfinished">Ikabit ang transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Orihinal lang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into: {language}</source>
+        <translation>Isalin sa: {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only - no translation</source>
+        <translation>Orihinal lang - walang salin</translation>
     </message>
 </context>
 <context>
@@ -9580,6 +10472,238 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Upgrade</source>
+        <translation>Mag-upgrade</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Manage subscription</source>
+        <translation>Pamahalaan ang subscription</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Resume auto-renew</source>
+        <translation>Ipagpatuloy ang auto-renewal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Terms</source>
+        <translation>Mga tuntunin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Auto-renewal terms</source>
+        <translation>Mga tuntunin ng awtomatikong pag-renew</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Check connection</source>
+        <translation type="unfinished">Suriin ang koneksyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Use a code</source>
+        <translation>Gumamit ng code</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation>Ilapat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove code</source>
+        <translation>Alisin ang code</translation>
+    </message>
+    <message>
+        <location/>
+        <source>terms</source>
+        <translation type="unfinished">mga tuntunin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">patakaran sa refund</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Awtomatikong nagre-renew ang Plus hanggang sa kanselahin mo ito. Tingnan ang aming {terms} at {refund_policy}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review change</source>
+        <translation>Suriin ang pagbabago</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Confirm change</source>
+        <translation>Kumpirmahin ang pagbabago</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this PC</source>
+        <translation>Magbayad sa PC na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this Mac</source>
+        <translation>Magbayad sa Mac na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show payment QR code</source>
+        <translation>Ipakita ang QR code para magbayad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>QR code for payment</source>
+        <translation>QR code para sa pagbabayad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checkout</source>
+        <translation>Pagbabayad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan</source>
+        <translation>Iyong plan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to Account</source>
+        <translation>Bumalik sa Account</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Restore purchase</source>
+        <translation>Ibalik ang binili</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch to {period}</source>
+        <translation>Lumipat sa {period}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking your plan…</source>
+        <translation>Sinusuri ang iyong plan…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plan unavailable</source>
+        <translation>Hindi available ang plan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sign in to see your plan.</source>
+        <translation>Mag-sign in para makita ang iyong plan.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>A daily free allowance: about 20 minutes of listening.*
+*Available while capacity allows. The amount can vary and may be less at busy times.</source>
+        <translation type="unfinished">Araw-araw na libreng allowance: humigit-kumulang 20 minuto ng pakikinig.*
+*Available habang kaya ng kapasidad. Maaaring magbago ang dami at maaaring mas kaunti sa mga oras na abala.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. Your plan is updating.</source>
+        <translation>Tapos na. Ina-update ang plan mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Select plan</source>
+        <translation>Pumili ng plan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recommended</source>
+        <translation>Inirerekomenda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>= {price} a month</source>
+        <translation>= {price} kada buwan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>◷ Listening allowance    ◈ Learning tools</source>
+        <translation>◷ Limitasyon sa pakikinig    ◈ Mga tool sa pagkatuto</translation>
+    </message>
+    <message>
+        <location/>
+        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
+        <translation>∞ Walang limitasyong pakikinig    ◈ Mga tool sa pagkatuto    ⚡ Priyoridad</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/billing_flow.py"/>
+        <source>Checking the caption connection…</source>
+        <translation type="unfinished">Sinusuri ang koneksyon ng caption…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can reach our server from here.</source>
+        <translation type="unfinished">Naaabot ng mga caption ang server namin mula rito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can’t reach our server from here.</source>
+        <translation type="unfinished">Hindi naaabot ng mga caption ang server namin mula rito.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking the code…</source>
+        <translation>Sinusuri ang code…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changing your plan…</source>
+        <translation>Binabago ang plan mo…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>That change isn’t available for your plan.</source>
+        <translation>Hindi available ang pagbabagong iyan para sa plan mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Working out the change…</source>
+        <translation>Kinukuwenta ang pagbabago…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan change is still being confirmed.</source>
+        <translation>Kinukumpirma pa ang pagbabago sa plano mo.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. {plan} starts from {date}.</source>
+        <translation>Tapos na. Magsisimula ang {plan} sa {date}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Preparing checkout…</source>
+        <translation>Inihahanda ang pagbabayad…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan updates when payment is confirmed.</source>
+        <translation>Maa-update ang iyong plan kapag nakumpirma ang bayad.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Scan the QR code to pay on your phone.</source>
+        <translation>I-scan ang QR code gamit ang phone mo para magbayad.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/copy.py"/>
         <source>Alpha</source>
         <translation>Alpha</translation>
     </message>
@@ -9607,11 +10731,6 @@
         <location/>
         <source>Premium</source>
         <translation>Premium</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plan unavailable</source>
-        <translation>Hindi available ang plan</translation>
     </message>
     <message>
         <location/>
@@ -9767,233 +10886,6 @@
         <location/>
         <source>This pass starts when your current pass ends.</source>
         <translation>Magsisimula ang pass na ito kapag natapos ang kasalukuyan mong pass.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Upgrade</source>
-        <translation>Mag-upgrade</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan</source>
-        <translation>Iyong plan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Manage subscription</source>
-        <translation>Pamahalaan ang subscription</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Resume auto-renew</source>
-        <translation>Ipagpatuloy ang auto-renewal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Terms</source>
-        <translation>Mga tuntunin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Auto-renewal terms</source>
-        <translation>Mga tuntunin ng awtomatikong pag-renew</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check connection</source>
-        <translation type="unfinished">Suriin ang koneksyon</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Use a code</source>
-        <translation>Gumamit ng code</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Code</source>
-        <translation>Code</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Apply</source>
-        <translation>Ilapat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove code</source>
-        <translation>Alisin ang code</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checkout</source>
-        <translation>Pagbabayad</translation>
-    </message>
-    <message>
-        <location/>
-        <source>terms</source>
-        <translation type="unfinished">mga tuntunin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>refund policy</source>
-        <translation type="unfinished">patakaran sa refund</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
-        <translation type="unfinished">Awtomatikong nagre-renew ang Plus hanggang sa kanselahin mo ito. Tingnan ang aming {terms} at {refund_policy}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review change</source>
-        <translation>Suriin ang pagbabago</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Confirm change</source>
-        <translation>Kumpirmahin ang pagbabago</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this PC</source>
-        <translation>Magbayad sa PC na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this Mac</source>
-        <translation>Magbayad sa Mac na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show payment QR code</source>
-        <translation>Ipakita ang QR code para magbayad</translation>
-    </message>
-    <message>
-        <location/>
-        <source>QR code for payment</source>
-        <translation>QR code para sa pagbabayad</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Account</source>
-        <translation>Bumalik sa Account</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Restore purchase</source>
-        <translation>Ibalik ang binili</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the caption connection…</source>
-        <translation type="unfinished">Sinusuri ang koneksyon ng caption…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can reach our server from here.</source>
-        <translation type="unfinished">Naaabot ng mga caption ang server namin mula rito.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can’t reach our server from here.</source>
-        <translation type="unfinished">Hindi naaabot ng mga caption ang server namin mula rito.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking your plan…</source>
-        <translation>Sinusuri ang iyong plan…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sign in to see your plan.</source>
-        <translation>Mag-sign in para makita ang iyong plan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>A daily free allowance: about 20 minutes of listening.*
-*Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Araw-araw na libreng allowance: humigit-kumulang 20 minuto ng pakikinig.*
-*Available habang kaya ng kapasidad. Maaaring magbago ang dami at maaaring mas kaunti sa mga oras na abala.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. Your plan is updating.</source>
-        <translation>Tapos na. Ina-update ang plan mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Select plan</source>
-        <translation>Pumili ng plan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recommended</source>
-        <translation>Inirerekomenda</translation>
-    </message>
-    <message>
-        <location/>
-        <source>= {price} a month</source>
-        <translation>= {price} kada buwan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>◷ Listening allowance    ◈ Learning tools</source>
-        <translation>◷ Limitasyon sa pakikinig    ◈ Mga tool sa pagkatuto</translation>
-    </message>
-    <message>
-        <location/>
-        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
-        <translation>∞ Walang limitasyong pakikinig    ◈ Mga tool sa pagkatuto    ⚡ Priyoridad</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the code…</source>
-        <translation>Sinusuri ang code…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Switch to {period}</source>
-        <translation>Lumipat sa {period}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Changing your plan…</source>
-        <translation>Binabago ang plan mo…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>That change isn’t available for your plan.</source>
-        <translation>Hindi available ang pagbabagong iyan para sa plan mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Working out the change…</source>
-        <translation>Kinukuwenta ang pagbabago…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan change is still being confirmed.</source>
-        <translation>Kinukumpirma pa ang pagbabago sa plano mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. {plan} starts from {date}.</source>
-        <translation>Tapos na. Magsisimula ang {plan} sa {date}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Preparing checkout…</source>
-        <translation>Inihahanda ang pagbabayad…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan updates when payment is confirmed.</source>
-        <translation>Maa-update ang iyong plan kapag nakumpirma ang bayad.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Scan the QR code to pay on your phone.</source>
-        <translation>I-scan ang QR code gamit ang phone mo para magbayad.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade_terms.py"/>
@@ -10180,7 +11072,7 @@
 <context>
     <name>WordClasses</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/word_classes.py"/>
         <source>Noun</source>
         <translation>Pangngalan</translation>
     </message>
@@ -10222,159 +11114,6 @@
 </context>
 <context>
     <name>Words</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Not enough heard yet</source>
-        <translation>Kulang pa ang narinig</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Shows once you&apos;ve heard %Ln word(s) {period}, so one short session doesn&apos;t swing it.</source>
-        <translation>
-            <numerusform>Lalabas kapag nakarinig ka ng %Ln salita {period}, para hindi ito maapektuhan ng isang maikling session.</numerusform>
-            <numerusform>Lalabas kapag nakarinig ka ng %Ln salita {period}, para hindi ito maapektuhan ng isang maikling session.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in %Ln day(s)</source>
-        <translation>
-            <numerusform>sa %Ln araw</numerusform>
-            <numerusform>sa %Ln araw</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every word you heard, you knew.</source>
-        <translation>Alam mo ang bawat salitang narinig mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know any of the words you heard.</source>
-        <translation type="unfinished">Wala kang alam sa mga salitang narinig mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know most of the words you heard.</source>
-        <translation type="unfinished">Hindi mo alam ang karamihan sa mga salitang narinig mo.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know {one} word in {total}.</source>
-        <translation type="unfinished">Hindi mo alam ang {one} sa bawat {total} salita.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{follow} is &quot;can follow, with effort&quot;; {comfortable} &quot;comfortable, guess the rest&quot;.</source>
-        <translation>Ang {follow} ay &quot;nasusundan, nang may pagsisikap&quot;; ang {comfortable} ay &quot;kumportable, nahuhulaan ang iba&quot;.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>of the words you heard, you knew</source>
-        <translation>sa mga salitang narinig mo, alam mo ang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} min</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} oras</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h {minutes} min</source>
-        <translation>{hours} oras {minutes} min</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>{time} in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>{time} sa nakaraang %Ln araw</numerusform>
-            <numerusform>{time} sa nakaraang %Ln araw</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this PC.</source>
-        <translation>Oras na naka-on ang mga caption, binilang sa PC na ito.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this Mac.</source>
-        <translation>Oras na naka-on ang mga caption, binilang sa Mac na ito.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>+%Ln new {period}</source>
-        <translation>
-            <numerusform>+%Ln bago {period}</numerusform>
-            <numerusform>+%Ln bago {period}</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>sa nakaraang %Ln araw</numerusform>
-            <numerusform>sa nakaraang %Ln araw</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Heard in a finished caption at least once; names and your own speech don&apos;t count.</source>
-        <translation>Narinig nang kahit isang beses sa tapos na caption; hindi kasama ang mga pangalan at sarili mong boses.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{met} met</source>
-        <translation>{met} nakita</translation>
-    </message>
-    <message>
-        <location/>
-        <source>coverage {percent}</source>
-        <translation>saklaw {percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What you&apos;ve heard</source>
-        <translation>Ang narinig mo</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this PC from finished captions, and kept here.</source>
-        <translation>Binilang sa PC na ito mula sa mga tapos na caption, at itinatabi rito.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this Mac from finished captions, and kept here.</source>
-        <translation>Binilang sa Mac na ito mula sa mga tapos na caption, at itinatabi rito.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words met</source>
-        <translation>Mga salitang nakita</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Coverage, last %Ln day(s)</source>
-        <translation>
-            <numerusform>Saklaw, nakaraang %Ln araw</numerusform>
-            <numerusform>Saklaw, nakaraang %Ln araw</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Listening</source>
-        <translation>Pakikinig</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Saved</source>
@@ -10427,7 +11166,22 @@
         <translation type="unfinished">Idagdag ang iyong tala</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
+        <source>{minutes} min</source>
+        <translation>{minutes} min</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h</source>
+        <translation>{hours} oras</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h {minutes} min</source>
+        <translation>{hours} oras {minutes} min</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Not set yet - words count as known up to a middle level.</source>
         <translation>Hindi pa naitakda - itinuturing na alam ang mga salita hanggang gitnang antas.</translation>
     </message>
@@ -10450,6 +11204,41 @@
         <location/>
         <source>{scheme}: {level}</source>
         <translation>{scheme}: {level}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/progress/page.py"/>
+        <source>Progress</source>
+        <translation type="unfinished">Progreso</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Filter by language</source>
+        <translation type="unfinished">I-filter ayon sa wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Loading your words…</source>
+        <translation>Nilo-load ang mga salita mo…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Baguhin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change your level</source>
+        <translation>Baguhin ang antas mo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All languages</source>
+        <translation type="unfinished">Lahat ng wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level: {level}</source>
+        <translation type="unfinished">Ang antas mo: {level}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
@@ -10475,81 +11264,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Clear search</source>
         <translation>I-clear ang paghahanap</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>HSK {level}</source>
-        <translation>HSK {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top {last}</source>
-        <translation type="unfinished">Nangungunang {last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{first}-{last}</source>
-        <translation>{first}-{last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown</source>
-        <translation type="unfinished">{known} alam · {new} hindi alam</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown · {unheard} not heard</source>
-        <translation type="unfinished">{known} alam · {new} hindi alam · {unheard} hindi narinig</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{band}: {counts}</source>
-        <translation>{band}: {counts}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>known</source>
-        <translation>alam na</translation>
-    </message>
-    <message>
-        <location/>
-        <source>unknown</source>
-        <translation type="unfinished">hindi alam</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not heard</source>
-        <translation>di pa narinig</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Frequency</source>
-        <translation>Dalas ng paggamit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>HSK level</source>
-        <translation>Antas ng HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Group words by frequency or HSK level</source>
-        <translation>Ipangkat ang mga salita ayon sa dalas ng paggamit o antas ng HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by HSK level</source>
-        <translation>Mga salita ayon sa antas ng HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rarer</source>
-        <translation>Mas bihira</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by frequency</source>
-        <translation>Mga salita ayon sa dalas ng paggamit</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -10582,6 +11296,87 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Library</source>
+        <translation type="unfinished">Aklatan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">I-export sa Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library sections</source>
+        <translation type="unfinished">Mga seksyon ng aklatan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Mga pangungusap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Mga Salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Mga transcript</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/detail_ops.py"/>
+        <source>%Ln word(s) removed — Undo</source>
+        <translation type="unfinished">
+            <numerusform>Inalis ang %Ln salita — I-undo</numerusform>
+            <numerusform>Inalis ang %Ln salita — I-undo</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove saved words</source>
+        <translation>Alisin ang mga naka-save na salita</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
+        <translation>
+            <numerusform>Alisin ang %Ln naka-save na salita? Kasama ring mawawala ang linyang pinag-save-an nito.</numerusform>
+            <numerusform>Alisin ang %Ln naka-save na salita? Kasama ring mawawala ang mga linyang pinag-save-an nila.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/export_ops.py"/>
+        <source>Anki deck (.apkg)</source>
+        <translation>Anki deck (.apkg)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Only words not yet exported in this format</source>
+        <translation>Mga salitang hindi pa na-e-export sa format na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Anki import help</source>
+        <translation>Tulong sa pag-import sa Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export words to Anki</source>
+        <translation>I-export ang mga salita sa Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSVs (*.csv)</source>
+        <translation>Mga CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/helpers.py"/>
         <source>Your note</source>
         <translation>Iyong tala</translation>
     </message>
@@ -10686,11 +11481,6 @@
     </message>
     <message>
         <location/>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <location/>
         <source>No known words yet</source>
         <translation>Wala pang salitang alam mo na</translation>
     </message>
@@ -10705,67 +11495,12 @@
         <translation>Ingles</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Baguhin</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/page_ops.py"/>
+        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
+        <translation>Ito ang mga salita mo sa {running}. Gagamitin ang {chosen} mula sa susunod na pagbukas ng Polyglotic, at may sarili itong mga salita.</translation>
     </message>
     <message>
-        <location/>
-        <source>Change your level</source>
-        <translation>Baguhin ang antas mo</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Loading your words…</source>
-        <translation>Nilo-load ang mga salita mo…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level: {level}</source>
-        <translation type="unfinished">Ang antas mo: {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library</source>
-        <translation type="unfinished">Aklatan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library sections</source>
-        <translation type="unfinished">Mga seksyon ng aklatan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sentences</source>
-        <translation type="unfinished">Mga pangungusap</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words</source>
-        <translation>Mga Salita</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Progress</source>
-        <translation type="unfinished">Progreso</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Filter by language</source>
-        <translation type="unfinished">I-filter ayon sa wika</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export to Anki…</source>
-        <translation type="unfinished">I-export sa Anki…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All languages</source>
-        <translation type="unfinished">Lahat ng wika</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/table_ops.py"/>
         <source>Practise saved lines</source>
         <translation type="unfinished">Magsanay sa mga naka-save na linya</translation>
     </message>
@@ -10858,57 +11593,6 @@
         <location/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Wala pang salita. Lalabas dito ang mga salita kapag narinig mo na ang mga ito.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln word(s) removed — Undo</source>
-        <translation type="unfinished">
-            <numerusform>Inalis ang %Ln salita — I-undo</numerusform>
-            <numerusform>Inalis ang %Ln salita — I-undo</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove saved words</source>
-        <translation>Alisin ang mga naka-save na salita</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
-        <translation>
-            <numerusform>Alisin ang %Ln naka-save na salita? Kasama ring mawawala ang linyang pinag-save-an nito.</numerusform>
-            <numerusform>Alisin ang %Ln naka-save na salita? Kasama ring mawawala ang mga linyang pinag-save-an nila.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki deck (.apkg)</source>
-        <translation>Anki deck (.apkg)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Only words not yet exported in this format</source>
-        <translation>Mga salitang hindi pa na-e-export sa format na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki import help</source>
-        <translation>Tulong sa pag-import sa Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export words to Anki</source>
-        <translation>I-export ang mga salita sa Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>CSVs (*.csv)</source>
-        <translation>Mga CSV (*.csv)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
-        <translation>Ito ang mga salita mo sa {running}. Gagamitin ang {chosen} mula sa susunod na pagbukas ng Polyglotic, at may sarili itong mga salita.</translation>
     </message>
 </context>
 <context>

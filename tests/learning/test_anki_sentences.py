@@ -10,8 +10,10 @@ from functools import cache
 from pathlib import Path
 
 import pytest
+from tests import legacy_clips
 from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.learning.test_vocabulary import lookup
+from tests.sqlite_files import MemoryDatabase
 
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -35,6 +37,7 @@ from polyglotic_desktop.core.learning.vocabulary import (
     words_and_sentences,
 )
 from polyglotic_desktop.core.shared import EntryId
+from polyglotic_desktop.platform.clip_store import flac
 
 AT = datetime(2026, 11, 17, 4, 0, tzinfo=UTC)
 PINK, TEAL = (f'<span style="border-bottom: 2px solid {c}">' for c in LINK_COLOURS[:2])
@@ -137,6 +140,7 @@ def test_sentences_are_exported_with_the_words_and_once_when_only_new() -> None:
 def test_edited_sentence_is_exportable_again_after_restart_without_other_notes(
     learning_file: Path, background: bool
 ) -> None:
+    # Exercise a full file close and restart after both direct and queued writes.
     clock = Clock()
     word = EntryId("x:market")
     with closing(
@@ -213,10 +217,10 @@ def test_edited_sentence_is_exportable_again_after_restart_without_other_notes(
 
 
 def test_a_failed_export_marker_change_rolls_back_the_sentence_edit(
-    tmp_path: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
-    path = tmp_path / "learning.sqlite"
-    with closing(SqliteLearningStore(path)) as store:
+    # Read the committed state from a new connection after the trigger aborts.
+    with closing(memory_database.open_learning()) as store:
         vocab = Vocabulary(store, lookup, "hsk-2025")
         original = vocab.save_sentence((SentencePart("As heard."),), "As heard.", "")
         for file in AnkiFormat:
@@ -234,7 +238,7 @@ def test_a_failed_export_marker_change_rolls_back_the_sentence_edit(
         for file in AnkiFormat:
             assert vocab.anki_words(True, file).export().entry_ids == ()
 
-    with closing(SqliteLearningStore(path)) as store:
+    with closing(memory_database.open_learning()) as store:
         reread = Vocabulary(store, lookup, "hsk-2025")
         assert reread.sentence(original.id) == original
         for file in AnkiFormat:
@@ -246,7 +250,9 @@ def test_words_and_sentences_are_counted_from_any_iterable() -> None:
     assert words_and_sentences(iter(keys)) == (2, 1)
 
 
-def test_export_respects_owned_audio(tmp_path: Path) -> None:
+def test_export_respects_owned_audio(
+    disposable_store_dir: Path, memory_database: MemoryDatabase
+) -> None:
     """Words -> Export to Anki attaches only each saved sentence's bounded owned clip.
 
     Never leaks session recordings, recent clips or unrelated sentences; keeps
@@ -262,15 +268,14 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
     import soundfile as sf
     from PySide6.QtCore import QEventLoop
     from PySide6.QtWidgets import QApplication, QFileDialog
-    from tests.legacy_clips import seed_legacy_session
     from tests.test_anki_package import read_apkg
+    from tests.test_audio_clips import memory_clip_store
 
     from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
     from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS, STORE_MIB
     from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
     from polyglotic_desktop.main.sentence_audio import attach_owned_clips
     from polyglotic_desktop.platform.clip_recorder import ClipRecorder
-    from polyglotic_desktop.platform.clip_store import ClipStore, flac
     from polyglotic_desktop.platform.session_audio import SessionAudio
     from polyglotic_desktop.ports.clips import ClipMode, Recording
     from polyglotic_desktop.ui_next.words_page import WordsPage
@@ -285,12 +290,15 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
         )
         return np.rint(0.35 * np.sin(2 * np.pi * hz * t) * 32768).astype(np.int16)
 
-    store = ClipStore(tmp_path / "clips.sqlite")
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(store, session_audio=audio)
+    # Keep a real Opus recording beside the two files saved through the UI
+    # so a leak from the session into the exported package is observable.
+    audio = SessionAudio(disposable_store_dir / "session-recordings")
     vocab = Vocabulary(MemoryLearningStore(), lookup, "en-frequency", clock=Clock(AT))
 
-    try:
+    with (
+        memory_clip_store(memory_database) as store,
+        closing(ClipRecorder(store, session_audio=audio)) as clips,
+    ):
         # Owned sentence with its own bounded FLAC clip.
         owned = vocab.save_sentence(
             (SentencePart("Owned clip sentence.", "Phrase possédée."),),
@@ -320,7 +328,7 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
             [(0, owned_flac)],
         )
         # Session FLAC, recent clip, unrelated sentence clip and session Opus must never leak.
-        seed_legacy_session(
+        legacy_clips.seed_legacy_session(
             store,
             Recording("sess-1-flac", "sess-1", 1.0, ClipMode.SESSION, "src", 0),
             [(0, session_flac)],
@@ -361,8 +369,8 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
         page = WordsPage([learner])
         page.use_sentence_clips(lambda sentences: attach_owned_clips(clips, sentences))
         try:
-            apkg_path = tmp_path / "exported.apkg"
-            csv_path = tmp_path / "exported.csv"
+            apkg_path = disposable_store_dir / "exported.apkg"
+            csv_path = disposable_store_dir / "exported.csv"
 
             def _trigger_export(action_name: str, target_path: Path) -> None:
                 loop = QEventLoop()
@@ -381,6 +389,7 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
                         a for a in menu.actions() if a.objectName() == action_name
                     )
                     action.trigger()
+                    menu.close()
                     loop.exec()
                 page.export_done.disconnect(loop.quit)
 
@@ -449,27 +458,26 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
             page.close()
             page.deleteLater()
             app.processEvents()
-    finally:
-        clips.close()
 
 
 def test_single_block_sentence_flac_rejects_spoofed_overlong_duration(
-    tmp_path: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
     """L1: single-block sentence_flac must verify decoded frame count <= max_frames."""
     import numpy as np
+    from tests.test_audio_clips import memory_clip_store
 
     from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS
     from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
     from polyglotic_desktop.main.sentence_audio import attach_owned_clips
     from polyglotic_desktop.platform.clip_recorder import ClipRecorder
-    from polyglotic_desktop.platform.clip_store import ClipStore, flac
     from polyglotic_desktop.ports.anki_deck import DeckSentence
     from polyglotic_desktop.ports.clips import ClipMode, Recording
 
-    store = ClipStore(tmp_path / "clips.sqlite")
-    clips = ClipRecorder(store)
-    try:
+    with (
+        memory_clip_store(memory_database) as store,
+        closing(ClipRecorder(store)) as clips,
+    ):
         long_silence = np.zeros((RECENT_SECONDS + 5) * VAD_SAMPLE_RATE, dtype=np.int16)
         spoofed = bytearray(flac(long_silence))
         orig_si = int.from_bytes(spoofed[18:26], "big")
@@ -478,6 +486,7 @@ def test_single_block_sentence_flac_rejects_spoofed_overlong_duration(
             Recording("s-spoof-long", "sess", 1.0, ClipMode.SENTENCE, "src", 0),
             [(0, bytes(spoofed))],
         )
+        assert store.has("s-spoof-long")
         assert store.sentence_flac("s-spoof-long") is None
         deck = DeckSentence(
             guid="g-spoof",
@@ -492,5 +501,3 @@ def test_single_block_sentence_flac_rejects_spoofed_overlong_duration(
         )
         (attached,) = attach_owned_clips(clips, [deck])
         assert attached.clip_flac is None
-    finally:
-        clips.close()

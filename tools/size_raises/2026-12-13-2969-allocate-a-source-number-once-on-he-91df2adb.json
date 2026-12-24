@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-13",
-  "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
-  "new_ceiling": 1492,
-  "reason": "Allocate a source number once on header insertion and keep Undo and deletion atomic without retaining source identifiers."
-}

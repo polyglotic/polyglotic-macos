@@ -1,8 +1,0 @@
-{
-  "by": 13,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 171081,
-  "prior_ceiling": 171068,
-  "reason": "PR #2048 review fixes (H1 vocab/StudyPage teardown guards, M1-M3, L1-L5)"
-}

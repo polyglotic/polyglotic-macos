@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 174568,
-  "prior_ceiling": 174566,
-  "reason": "handle SOURCE_KEY_SAMPLE stop in Hub._stop_live_session"
-}

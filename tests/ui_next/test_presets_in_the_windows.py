@@ -54,7 +54,8 @@ def test_the_bar_has_the_word_links_button(
 ) -> None:
     window = opened(windows, qapp)
     window._show_band(True)
-    assert window.buttons["links"].isVisible()
+    assert window.local_view.button.isVisible()
+    assert "links" not in window.buttons
     for gone in ("quiet", "fill", "aligned"):
         assert gone not in window.buttons
 
@@ -64,8 +65,8 @@ def test_an_explicit_look_sets_both_windows_opacity(
 ) -> None:
     windows.set_captioned([("Video Player.exe", APP), ("Microphone", MIC)])
     first, second = windows.windows.values()
-    windows._set_opacity(first, 0.42)
-    windows._set_opacity(second, 0.79)
+    windows._layout.set_opacity(first, 0.42)
+    windows._layout.set_opacity(second, 0.79)
 
     windows.set_look(replace(windows.look, opacity=0.93))
 
@@ -112,7 +113,7 @@ def test_cog_uses_full_opacity_range_and_outlines_text(
             panel = QImage(window.size(), QImage.Format.Format_ARGB32_Premultiplied)
             panel.fill(0)
             with QPainter(panel) as painter:
-                window.canvas._panel(painter, 0, panel.height())
+                window.canvas._paint.paint_surface_panel(painter, 0, panel.height())
             alpha = panel.pixelColor(20, 60).alpha()
             assert alpha in (0, 1) if percent == 0 else alpha == 255
             assert window.canvas.ink.edge is (
@@ -281,8 +282,8 @@ def test_a_language_picked_while_the_original_only_shows_asks_for_translations(
 def test_cog_omits_long_lines_and_bar_tooltips_omit_timing_and_show_keys(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
+    from polyglotic_desktop.os_words import hotkeys_here
     from polyglotic_desktop.ui.settings import AppSettings
-    from polyglotic_desktop.ui_next.os_words import hotkeys_here
     from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS, ROWS
 
     window = opened(windows, qapp)

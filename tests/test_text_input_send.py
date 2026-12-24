@@ -1,48 +1,20 @@
-"""The real paste and typing path runs under test: each platform's `text_input` sends
-through the OS unless it's
-handed a stand-in, and behaves the same in a test run as in the app - no
-`PYTEST_CURRENT_TEST` check left in them. These hand each one a stand-in
-for the OS call and see it reached; `tests/conftest.py`'s
-`_nothing_typed_for_real` keeps every other test from typing for real."""
+"""Exercise the typing adapters with stand-ins for the OS calls.
+The session fixture in conftest.py blocks real keyboard input.
+"""
 
 import sys
 from collections.abc import Sequence
 
 import pytest
 
-from polyglotic_desktop.platform.linux import text_input as linux
 from polyglotic_desktop.platform.macos import text_input as macos
-
-
-def test_linux_paste_reaches_the_injected_sender() -> None:
-    pasted: list[int] = []
-
-    def send(window: int) -> bool:
-        pasted.append(window)
-        return True
-
-    assert linux.paste(0x2A00007, send) is True
-    assert pasted == [0x2A00007]
-    assert linux.paste(0, send) is False  # no window had the keyboard
-    assert pasted == [0x2A00007]
-
-
-def test_a_linux_paste_without_a_stand_in_sends_nothing_in_a_test_run(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def x11() -> object:
-        raise AssertionError("reached the PC's X11 display")
-
-    monkeypatch.setattr(linux, "_xlib", x11)
-    assert linux.paste(0x2A00007) is False
 
 
 @pytest.mark.skipif(
     sys.platform != "win32",
     reason="the Windows module loads user32 as it's imported: Windows only",
 )
-def test_windows_paste_reaches_the_injected_sender() -> None:
-    """Windows types (Unicode key events) where Linux pastes."""
+def test_windows_typing_reaches_the_injected_sender() -> None:
     from polyglotic_desktop.platform.windows import text_input as windows
 
     sent: list[str] = []

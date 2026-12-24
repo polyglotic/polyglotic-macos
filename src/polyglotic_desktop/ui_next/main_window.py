@@ -1,49 +1,13 @@
 """The main window: a sidebar and one page at a time.
 
-- **The sidebar** (200 px) shows live sources above Home.
-  The top pages follow `SIDEBAR_ORDER`, with Settings, Help and Quit below.
-  The top bar also returns to the live sources from any page except Study.
-- **The pages** sit in one column at most 720 px wide, centred - the
-  extra width is margin (Words' table may use up to 960). It opens at
-  1000 x 740, at least 960 x 680 times the text size (`roomy_size`, a Settings section
-  fits without scrolling at the common sizes), kept to the screen - or at the size the
-  learner left it
-  (`fit_to`'s `kept`). Its minimum, what an edge can make it, is 760 x 520
-  (`minimum_size`), where every page still fits without a horizontal
-  scrollbar up to `FLOOR_SCALE` - wider with the text above that, and
-  kept to a small screen: a minimum of 960 x 680 times the text size was
-  the size it opened at from the Normal text size up, so the arrows
-  showed on every edge and none made it smaller.
-  Switching pages keeps each page's scroll position.
-- **Text size** is Windows' times the app's own (`style.text_scale`):
-  the text, the sidebar (when wide), the columns and the size it opens at
-  all grow with it. While `main` lets it follow Windows (`follows_text_size`),
-  a change Qt reports restyles the window and is announced
-  (`text_size_changed`); so does the app's own, chosen in Settings
-  (`set_app_text_size`) - at once, no restart.
-- **The theme** is a stylesheet from the theme's tokens (`style`), on
-  this window's parts, not on the window: on the sidebar, on each page
-  from when it's first shown (decision 0149: the first page added has it
-  at once), and on each dialog the window opens - no app-wide stylesheet
-  repolishing every widget in the app. A theme or text size change
-  restyles the sidebar and the page on show at once, and each other page
-  as it's next shown (`go_to`): Qt restyles every widget under a changed
-  stylesheet, shown or not, and Home is 128 of the window's 857 widgets
-  (decision 0148). The window paints its own
-  background; painted parts read the tokens when they paint. A page that
-  shows one part of itself at a time (Settings' sections) can take the
-  stylesheet on its parts instead (`InParts`, decision 0152). After the
-  start (`main` waits a second), each page not on show gets the stylesheet
-  ahead, one page per turn of the event loop (`style_ahead`), so a first
-  click on it doesn't wait for it (decision 0158).
-
-Closing the window keeps the app in the tray. `main` uses `hidden_to_tray`
-to explain that once. On desktops without a tray (such as GNOME without
-its extension), `main` handles `closed_without_tray`.
+Shows live sources above `SIDEBAR_ORDER`, with Settings, Help, and Quit below.
+Pages sit in centred columns (720 px, 960 px for Words) and receive theme
+stylesheets per part (`style_ahead` / `InParts`) rather than app-wide.
+Closing hides to the tray (`hidden_to_tray`) or emits `closed_without_tray`.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
 from itertools import pairwise
 from typing import Protocol, runtime_checkable
@@ -85,17 +49,17 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.perf import spans
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import label
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
 from polyglotic_desktop.ui_next.home import COLUMN
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import label
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.glyphs import paint as paint_glyph
+from polyglotic_desktop.ui_next.kit.resize_handle import CURSORS, ResizeHandle
 from polyglotic_desktop.ui_next.live_strip import (
     LiveSessionBar,
     SidebarLiveStrip,
     SidebarStartCaptionsButton,
 )
-from polyglotic_desktop.ui_next.resize_handle import CURSORS, ResizeHandle
 
 ROOMY = (960, 680)
 """The least it opens at, at 100 % text size (`roomy_size`), where the
@@ -125,17 +89,14 @@ WORDS_COLUMN = 960
 SIDEBAR_GLYPHS = {
     "home": Glyph.HOME,
     "words": Glyph.WORDS,
+    "progress": Glyph.SPARK,
     "learning": Glyph.LEARNING,
     "history": Glyph.HISTORY,
     "account": Glyph.ACCOUNT,
     "settings": Glyph.SETTINGS,
     "help": Glyph.HELP,
 }
-"""Decorative marks for every named sidebar destination."""
-
-SIDEBAR_ORDER = ("home", "words", "learning", "history", "account")
-"""Sidebar order, independent of the order in which `main` adds pages.
-Unlisted pages follow these in insertion order."""
+SIDEBAR_ORDER = ("home", "words", "progress", "learning", "account")
 
 
 def _sidebar_rank(key: str) -> int:
@@ -182,12 +143,7 @@ def sidebar_icon_colour(
     checked: bool = False,
     hovered: bool = False,
 ) -> QColor:
-    """Icon ink for a sidebar item.
-
-    Main sections take their theme hue token (soft at rest, lifted slightly on
-    hover, full strength when selected). Footer actions keep a brighter neutral
-    icon at rest and step up to TEXT on hover or selection.
-    """
+    """Return theme icon ink for a sidebar item based on section and state."""
     if not enabled:
         return QColor(theme["TEXT_FAINT"])
     token = (
@@ -203,6 +159,27 @@ def sidebar_icon_colour(
             )
         return colour
     return QColor(theme["TEXT" if hovered or checked else "TEXT_DIM"])
+
+
+def _paint_button_glyph(
+    button: QAbstractButton,
+    glyph: Glyph,
+    *,
+    section: str | None = None,
+    foot: bool = False,
+    checked: bool = False,
+) -> None:
+    colour = sidebar_icon_colour(
+        style.current(),
+        section,
+        foot=foot,
+        enabled=button.isEnabled(),
+        checked=checked,
+        hovered=button.underMouse(),
+    )
+    painter = QPainter(button)
+    _paint_sidebar_glyph(button, painter, glyph, style.px(13 if foot else 15), colour)
+    painter.end()
 
 
 class SidebarButton(QPushButton):
@@ -223,18 +200,13 @@ class SidebarButton(QPushButton):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        colour = sidebar_icon_colour(
-            style.current(),
-            self.section,
+        _paint_button_glyph(
+            self,
+            self.glyph,
+            section=self.section,
             foot=self.foot,
-            enabled=self.isEnabled(),
             checked=self.isChecked(),
-            hovered=self.underMouse(),
         )
-        side = style.px(13 if self.foot else 15)
-        painter = QPainter(self)
-        _paint_sidebar_glyph(self, painter, self.glyph, side, colour)
-        painter.end()
 
 
 class SidebarQuitButton(QToolButton):
@@ -242,18 +214,7 @@ class SidebarQuitButton(QToolButton):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        colour = sidebar_icon_colour(
-            style.current(),
-            None,
-            foot=True,
-            enabled=self.isEnabled(),
-            checked=False,
-            hovered=self.underMouse(),
-        )
-        side = style.px(13)
-        painter = QPainter(self)
-        _paint_sidebar_glyph(self, painter, Glyph.START, side, colour)
-        painter.end()
+        _paint_button_glyph(self, Glyph.START, foot=True)
 
 
 @runtime_checkable
@@ -263,7 +224,7 @@ class InParts(Protocol):
     restyled all 481 of its widgets (decision 0152)."""
 
     def use_sheet(self, sheet: str) -> None:
-        """`sheet` on what it shows now; on any other part when it's shown."""
+        """Apply `sheet` to visible parts and defer the rest until shown."""
 
 
 @runtime_checkable
@@ -275,11 +236,7 @@ class PreparedAhead(Protocol):
 
 
 def minimum_size() -> tuple[int, int]:
-    """The window's minimum at the text size now - what its edges can make
-    it - before it's kept to the screen: FLOOR, every page fitting it
-    without a horizontal scrollbar, up to FLOOR_SCALE; above it FLOOR's
-    width grown as the text grows past it. Never taller: every page and
-    the sidebar scroll down."""
+    """Return minimum window size scaled past `FLOOR_SCALE` (never taller)."""
     if QApplication.platformName() == "cocoa":
         return MAC_FLOOR
     grown = max(1.0, style.text_scale() / FLOOR_SCALE)
@@ -287,8 +244,7 @@ def minimum_size() -> tuple[int, int]:
 
 
 def roomy_size() -> tuple[int, int]:
-    """The least it opens at, at the text size now (`fit_to`): ROOMY times
-    the text size, a Settings section fitting it without scrolling."""
+    """Return scaled `ROOMY` initial window size."""
     return style.px(ROOMY[0]), style.px(ROOMY[1])
 
 
@@ -297,9 +253,7 @@ def _tr(text: str) -> str:
 
 
 class Centred(QWidget):
-    """A page that scrolls by itself, kept to a centred column of
-    at most `width` px plus its own margins - at the text size now, again
-    after a restyle."""
+    """Keep a scrollable page centred at `width` px plus margins."""
 
     def __init__(self, page: QWidget, width: int) -> None:
         super().__init__()
@@ -324,8 +278,7 @@ class Centred(QWidget):
 
 
 class EnterClicks(QObject):
-    """Enter (or Return) on a button clicks it, as Space does: Qt's buttons
-    take Enter only in a dialog, so on the sidebar it did nothing."""
+    """Click focused enabled buttons on Enter/Return (Qt only does so in dialogs)."""
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if (
@@ -342,24 +295,14 @@ class EnterClicks(QObject):
 
 
 class MainWindow(QMainWindow):
-    """The hub: Home, Library, Languages, History, Account (`SIDEBAR_ORDER`);
-    Settings and Help at the sidebar's foot."""
+    """The hub window hosting `SIDEBAR_ORDER` pages, Settings, and Help."""
 
     hidden_to_tray = Signal()
-    """Closed, not quit: it was hidden and the app runs on in the tray."""
     closed_without_tray = Signal()
-    """Closed where the desktop has no tray (`no_tray`): still shown - `main`
-    asks the first time, then hides it or quits."""
     text_size_changed = Signal()
-    """The text size changed while it ran - Windows' (`follows_text_size`)
-    or the app's own (`set_app_text_size`): the window is restyled; `main`
-    restyles the others."""
     live_source_wanted = Signal(str)
-    """A live source was selected in the sidebar or the top bar."""
     stop_live_wanted = Signal(str)
-    """Stop captioning requested for a source key (or empty string for all)."""
     start_captions_wanted = Signal()
-    """Idle sidebar primary tile clicked to start default PC/Mac captions."""
 
     def __init__(self, quit_action: QAction) -> None:
         super().__init__()
@@ -376,12 +319,51 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
         self.setCentralWidget(root)
 
+        self._enter_clicks = EnterClicks(self)
+        self._build_sidebar(quit_action)
+
+        content_col = QVBoxLayout()
+        content_col.setContentsMargins(0, 0, 0, 0)
+        content_col.setSpacing(0)
+        self.live_bar = LiveSessionBar(root)
+        self.live_bar.source_chosen.connect(self._choose_live_source)
+        self.live_bar.stop_wanted.connect(lambda: self.stop_live_wanted.emit(""))
+        self._install_enter(self.live_bar, self.live_bar.stop_button)
+        content_col.addWidget(self.live_bar)
+        self.stack = QStackedWidget()
+        self.stack.setObjectName("Content")
+        content_col.addWidget(self.stack, 1)
+        self.resize_handles: list[ResizeHandle] = []
+        if QApplication.platformName() == "cocoa":
+            self.stack.setSizePolicy(
+                QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored
+            )
+            self.resize_handles = [ResizeHandle(root, edge) for edge in CURSORS]
+        layout.addWidget(self.sidebar)
+        layout.addLayout(content_col, 1)
+        # Not a QButtonGroup: exclusive groups behave like radios for Tab.
+        self.nav_buttons: dict[str, QPushButton] = {}
+        self.top_buttons: list[QPushButton] = []
+        self._top_keys: list[str] = []
+        self.foot_buttons: list[QPushButton] = []
+        self.pages: dict[str, QWidget] = {}
+        self._nav_aliases: dict[str, Callable[[], None]] = {}
+        self.current = ""
+        self.theme = style.current()
+        self.sheet = style.stylesheet(self.theme)
+        self.sidebar.setStyleSheet(self.sheet)
+        self.live_bar.setStyleSheet(self.sheet)
+        self._ahead: list[str] = []
+        self._prepared_ahead: set[QWidget] = set()
+
+    def _install_enter(self, *widgets: QWidget) -> None:
+        for w in widgets:
+            w.installEventFilter(self._enter_clicks)
+
+    def _build_sidebar(self, quit_action: QAction) -> None:
         self.sidebar = QFrame()
         self.sidebar.setObjectName("Sidebar")
         self.sidebar.setFixedWidth(style.px(SIDEBAR))
-        # its column scrolls in a window shorter than it - the floor at the
-        # Largest text size - and fills a taller one, the foot at
-        # the bottom
         self.side_column = QWidget()
         self.side_column.setObjectName("SidebarColumn")
         self.side_scroll = QScrollArea()
@@ -394,9 +376,7 @@ class MainWindow(QMainWindow):
         )
         self.side_scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.side_scroll.viewport().setAutoFillBackground(False)
-        self.side_column.setAutoFillBackground(
-            False
-        )  # after `setWidget`, which turns it on
+        self.side_column.setAutoFillBackground(False)  # after setWidget enables it
         holder = QVBoxLayout(self.sidebar)
         holder.setContentsMargins(0, 0, 0, 0)
         holder.addWidget(self.side_scroll)
@@ -412,13 +392,12 @@ class MainWindow(QMainWindow):
         brand.addStretch(1)
         side.addLayout(brand)
         side.addSpacing(18)
-        self._enter_clicks = EnterClicks(self)
         self._live_box = QVBoxLayout()
         self._live_box.setContentsMargins(0, 0, 0, 0)
         self._live_box.setSpacing(0)
         self.start_captions_button = SidebarStartCaptionsButton()
         self.start_captions_button.clicked.connect(self.start_captions_wanted.emit)
-        self.start_captions_button.installEventFilter(self._enter_clicks)
+        self._install_enter(self.start_captions_button)
         self._live_box.addWidget(self.start_captions_button)
         self.live_strips = [self._add_live_strip("sidebar.live_strip")]
         self._active_live_key: str | None = None
@@ -431,14 +410,13 @@ class MainWindow(QMainWindow):
         self.foot.setSpacing(2)
         side.addLayout(self.foot)
         side.addSpacing(12)
-        # faint and small (the stylesheet's #machine_made): the quietest line
-        # in the sidebar, under the pages' buttons, not among them
-        machine_made = label(
-            _tr("Captions and translations are made by machine and can be wrong."),
-            "machine_made",
-            wrap=True,
+        side.addWidget(
+            label(
+                _tr("Captions and translations are made by machine and can be wrong."),
+                "machine_made",
+                wrap=True,
+            )
         )
-        side.addWidget(machine_made)
         side.addSpacing(12)
         self.quit_button = SidebarQuitButton()
         self.quit_button.setObjectName("SidebarQuitButton")
@@ -446,56 +424,29 @@ class MainWindow(QMainWindow):
         self.quit_button.setProperty("kind", "ghost")
         self.quit_button.setCursor(Qt.CursorShape.PointingHandCursor)
         side.addWidget(self.quit_button)
-        self.quit_button.installEventFilter(self._enter_clicks)
-
-        content_col = QVBoxLayout()
-        content_col.setContentsMargins(0, 0, 0, 0)
-        content_col.setSpacing(0)
-        self.live_bar = LiveSessionBar(root)
-        self.live_bar.source_chosen.connect(self._choose_live_source)
-        self.live_bar.stop_wanted.connect(lambda: self.stop_live_wanted.emit(""))
-        self.live_bar.installEventFilter(self._enter_clicks)
-        self.live_bar.stop_button.installEventFilter(self._enter_clicks)
-        content_col.addWidget(self.live_bar)
-        self.stack = QStackedWidget()
-        self.stack.setObjectName("Content")
-        content_col.addWidget(self.stack, 1)
-        self.resize_handles: list[ResizeHandle] = []
-        if QApplication.platformName() == "cocoa":
-            self.stack.setSizePolicy(
-                QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored
-            )
-            self.resize_handles = [ResizeHandle(root, edge) for edge in CURSORS]
-        layout.addWidget(self.sidebar)
-        layout.addLayout(content_col, 1)
-        # not a QButtonGroup: an exclusive group of buttons is radio-like in
-        # Qt - once one has had the focus, Tab stops only on the checked one
-        # - and the lab's keyboard check wants every page button a Tab stop
-        self.nav_buttons: dict[str, QPushButton] = {}
-        self.top_buttons: list[QPushButton] = []
-        """The top group's buttons as shown, top to bottom (`SIDEBAR_ORDER`)."""
-        self._top_keys: list[str] = []
-        """Their pages' keys, in the same order."""
-        self.foot_buttons: list[QPushButton] = []
-        self.pages: dict[str, QWidget] = {}
-        self.current = ""
-        self.theme = style.current()
-        self.sheet = style.stylesheet(self.theme)
-        """The stylesheet its parts have, or have when next shown."""
-        self.sidebar.setStyleSheet(self.sheet)
-        self.live_bar.setStyleSheet(self.sheet)
-        self._ahead: list[str] = []
-        """The pages `style_ahead` has still to look at, next first."""
-        self._prepared_ahead: set[QWidget] = set()
-        """Pages whose one post-start preparation turn has run."""
+        self._install_enter(self.quit_button)
 
     # -- pages ---------------------------------------------------------------------------
 
     def add_history_page(self, page: QWidget, *, history_kept: bool) -> None:
-        """Add History, between Languages and Account (`SIDEBAR_ORDER`), only
-        while the archive release gate is on."""
-        if history_kept:
-            self.add_page("history", _tr("History"), page)
+        """Attach History inside Library when present, else as a hidden route."""
+        if not history_kept:
+            return
+        words = self.pages.get("words")
+        inner = words.page if isinstance(words, Centred) else words
+        attach = getattr(inner, "attach_history_page", None)
+        if inner is not None and callable(attach):
+            attach(page)
+
+            def open_history_section() -> None:
+                self.go_to("words")
+                show = getattr(inner, "show_history_section", None)
+                if callable(show):
+                    show()
+
+            self._nav_aliases["history"] = open_history_section
+            return
+        self.add_page("history", _tr("History"), page, place=None)
 
     def add_page(
         self,
@@ -505,11 +456,9 @@ class MainWindow(QMainWindow):
         place: str | None = "top",
         width: int | None = None,
     ) -> None:
-        """`page` under `key`, with a sidebar button at the `place` ("top",
-        "foot", or None: reached only through `go_to`). `width`: kept to a
-        centred column this wide (a page that scrolls by itself)."""
+        """Register `page` under `key` with optional sidebar placement and column width."""
         shown = Centred(page, width) if width else page
-        if not self.stack.count():  # the page on show until `go_to`
+        if not self.stack.count():
             self._give(shown)  # not yet polished: nothing restyled
         # each other page gets it when `go_to` first shows it (`_styled`):
         # every page with a sheet of its own, polished when the window is
@@ -550,11 +499,7 @@ class MainWindow(QMainWindow):
         """Tab walks the sidebar first - the pages' buttons top to bottom,
         then Quit - and the page after it. Qt's chain is a cycle in the
         order widgets were made, walked from the window's first child:
-        it put Quit first and the buttons (made here, after their page)
-        last. Only a focusable widget can anchor a move, so Quit is the
-        anchor: the buttons go after it, Quit goes to the cycle's end
-        (after the pages' last control), then back after the last button
-        - a move Qt would skip while the last button's next was Quit."""
+        it put Quit first and the buttons after."""
         buttons: list[QAbstractButton] = [
             self.start_captions_button,
             *(w for s in self.live_strips for w in (s, s.stop_button)),
@@ -577,11 +522,9 @@ class MainWindow(QMainWindow):
 
     def _add_live_strip(self, name: str) -> SidebarLiveStrip:
         strip = SidebarLiveStrip(name)
-        # A reused strip can point to a different source at click time.
         strip.clicked.connect(lambda: self._choose_live_source(strip.source_key))
         strip.stop_wanted.connect(self.stop_live_wanted.emit)
-        strip.installEventFilter(self._enter_clicks)
-        strip.stop_button.installEventFilter(self._enter_clicks)
+        self._install_enter(strip, strip.stop_button)
         self._live_box.addWidget(strip)
         return strip
 
@@ -640,29 +583,29 @@ class MainWindow(QMainWindow):
                 )
             self._chain_sidebar()
         for index, strip in enumerate(self.live_strips):
-            if index < len(entries):
-                key, text = entries[index]
-                strip.source_key = key
-                strip.stop_key = "" if joined_strip else key
-                strip.show()
-                strip.setText(style.button_text(text))
-                strip.setAccessibleName(text)
-                strip.setToolTip(_tr("Return to {name}").format(name=text))
-                strip.updateGeometry()
-            else:
-                strip.source_key = ""
-                strip.stop_key = ""
+            active = index < len(entries)
+            key, text = entries[index] if active else ("", "")
+            strip.source_key = key
+            strip.stop_key = "" if (joined_strip or not active) else key
+            strip.setVisible(active)
+            if not active:
                 strip.setChecked(False)
-                strip.hide()
-                strip.setText("")
-                strip.setAccessibleName("")
-                strip.setToolTip("")
+            strip.setText(style.button_text(text) if active else "")
+            strip.setAccessibleName(text)
+            strip.setToolTip(
+                _tr("Return to {name}").format(name=text) if active else ""
+            )
+            if active:
+                strip.updateGeometry()
         self.live_bar.set_entries(entries)
         self._sync_live_checked()
         self.live_bar.sync_visibility(self.current)
 
     def go_to(self, key: str) -> None:
         """Shows page `key` (each keeps where it was scrolled to)."""
+        if key in self._nav_aliases:
+            self._nav_aliases[key]()
+            return
         if key not in self.pages:
             return
         for each, button in self.nav_buttons.items():  # a click toggled it
@@ -681,8 +624,7 @@ class MainWindow(QMainWindow):
     # -- theme ---------------------------------------------------------------------------
 
     def set_theme(self, theme: style.Theme, logo: QPixmap | None = None) -> None:
-        """The window's theme (and its logo for it): this window restyled,
-        and the painted parts repainted - nothing outside it."""
+        """Apply `theme` (and optional `logo`) to this window only."""
         if logo is not None:
             self.logo.setPixmap(logo)
         if theme == self.theme:
@@ -694,8 +636,7 @@ class MainWindow(QMainWindow):
             self.update()
 
     def _restyle_shown(self) -> None:
-        """The stylesheet now (theme and text size) on the parts shown: the
-        sidebar, current page and visible dialogs."""
+        """Apply current stylesheet to sidebar, current page, and visible dialogs."""
         before, self.sheet = self.sheet, style.stylesheet(self.theme)
         self.sidebar.setStyleSheet(self.sheet)
         self.live_bar.setStyleSheet(self.sheet)
@@ -735,16 +676,13 @@ class MainWindow(QMainWindow):
         """Each page not on show with the stylesheet now, one page per turn
         of the event loop, so no turn waits for them all: `main` calls it a
         second after the start (decision 0158). Its first show then restyles
-        nothing - Words' took 20 ms more with it at 10,000 words met. A page shown
-        first got it then (`go_to`); one
-        added later, or restyled by a theme change later, gets it as before."""
+        nothing - Words' took 20 ms more with it at 10,000 words met."""
         self._ahead = list(self.pages)
         self._style_next()
 
     def _style_next(self) -> None:
         while self._ahead:
             page = self.pages[self._ahead.pop(0)]
-            # a page in parts says itself whether it has it (`use_sheet`)
             stale = isinstance(page, InParts) or page.styleSheet() != self.sheet
             if stale and page is not self.stack.currentWidget():
                 self._styled(page)
@@ -753,10 +691,12 @@ class MainWindow(QMainWindow):
                 # slot.  In particular, it can never lengthen the synchronous
                 # `style_ahead` call or the page's first visible switch.
                 prepared = page.page if isinstance(page, Centred) else page
-                if isinstance(prepared, PreparedAhead):
-                    QTimer.singleShot(0, self, partial(self._prepare, page))
-                else:
-                    QTimer.singleShot(0, self, self._style_next)
+                slot = (
+                    partial(self._prepare, page)
+                    if isinstance(prepared, PreparedAhead)
+                    else self._style_next
+                )
+                QTimer.singleShot(0, self, slot)
                 return
 
     def _prepare(self, shown: QWidget) -> None:
@@ -778,9 +718,7 @@ class MainWindow(QMainWindow):
             part.setStyleSheet(self.sheet)
 
     def childEvent(self, event: QChildEvent) -> None:
-        """A dialog over this window (a question, the level picker) in its
-        stylesheet, as the window's parts are: given it when Qt has
-        polished it, before it's sized and shown."""
+        """Style newly polished child dialogs with the window sheet."""
         super().childEvent(event)
         child = event.child()
         if (
@@ -792,23 +730,21 @@ class MainWindow(QMainWindow):
             child.setStyleSheet(self.sheet)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        """Its background, in the theme's (no stylesheet on the window
-        itself to paint it): behind the pages' margins."""
+        """Fill window background behind page margins."""
         QPainter(self).fillRect(event.rect(), QColor(self.theme["BG"]))
 
     # -- text size -----------------------------------------------------------------------
 
     def event(self, event: QEvent) -> bool:
         if self.follows_text_size and event.type() in (
-            QEvent.Type.ApplicationFontChange,  # the system font changed
-            QEvent.Type.ThemeChange,  # Windows' settings changed
+            QEvent.Type.ApplicationFontChange,
+            QEvent.Type.ThemeChange,
         ):
             self.follow_text_size()
         return super().event(event)
 
     def follow_text_size(self) -> None:
-        """Windows' text size, as Qt reads it now: if it changed, the
-        window restyled at it, and `text_size_changed`."""
+        """Follow OS text scale changes and emit `text_size_changed`."""
         scale = style.text_scale_of(QApplication.font())
         if scale == style.windows_text_scale():
             return
@@ -818,9 +754,7 @@ class MainWindow(QMainWindow):
         self.text_size_changed.emit()
 
     def set_app_text_size(self, size: str) -> None:
-        """The app's own text size (Settings > App: a `style.APP_TEXT_SIZES`
-        key): if it changed, the window restyled at it, and
-        `text_size_changed` - at once, as for Windows'."""
+        """Apply an app text size key and emit `text_size_changed` if changed."""
         before = style.text_scale()
         style.use_app_text_size(size)
         if style.text_scale() == before:
@@ -830,25 +764,16 @@ class MainWindow(QMainWindow):
         self.text_size_changed.emit()
 
     def restyle(self) -> None:
-        """The window at the text size now: its stylesheet (its pages follow
-        it: Home's column, Words' rows - each as it's next shown), its
-        sidebar and minimum."""
+        """Reapply stylesheet, screen-clamped minimum size, and sidebar width."""
         self._restyle_shown()
-        screen = self.screen()
-        if screen is not None:
+        if (screen := self.screen()) is not None:
             self._keep_minimum_to(screen.availableGeometry())
         self._fit_sidebar(self.width())
 
     # -- the window ----------------------------------------------------------------------
 
     def fit_to(self, area: QRect, kept: tuple[int, int] | None = None) -> None:
-        """Its first size and place: `kept` - the size the learner left it
-        at - or else `SIZE` (`roomy_size` at a large
-        text size), or less on a small screen - never under its minimum
-        kept to the screen (`FLOOR` at least) - in the middle of `area` (a
-        screen's work area, the taskbar left out). At 150 %, a 1920 x 1080
-        laptop has 1280 x 672 for it, and 1,000 x 740 put its foot - Help,
-        Quit - under the taskbar."""
+        """Size and centre within work `area`, respecting `kept` or `roomy_size`."""
         least = self._keep_minimum_to(area)
         room = area.width() - FRAME, area.height() - FRAME
         roomy = roomy_size()
@@ -862,9 +787,7 @@ class MainWindow(QMainWindow):
         )
 
     def _keep_minimum_to(self, area: QRect) -> tuple[int, int]:
-        """The minimum at the text size now, kept to `area` (a screen's
-        work area) and never under `FLOOR`: at a large text size on a
-        small screen the pages scroll down - and may scroll sideways."""
+        """Clamp minimum size to `area`, never below `FLOOR` (or `MAC_FLOOR`)."""
         room = area.width() - FRAME, area.height() - FRAME
         wanted = minimum_size()
         floor = MAC_FLOOR if QApplication.platformName() == "cocoa" else FLOOR
@@ -880,12 +803,7 @@ class MainWindow(QMainWindow):
             handle.fit()
 
     def _fit_sidebar(self, width: int) -> None:
-        """The sidebar's width for a window `width` wide: SIDEBAR, at the
-        text size; narrower than NARROW, SIDEBAR_AT_MINIMUM. And on a small
-        screen - narrower than the usual first size (`SIZE`) - at a large
-        text size only as wide as its words need, at least 184, so the page
-        keeps the room to fit without scrolling sideways.
-        Wider, the page's column keeps its lines to a readable length."""
+        """Size the sidebar for `width`, keeping narrow windows scrollable."""
         compact = QApplication.platformName() == "cocoa" and width < FLOOR[0]
         self.logo.setVisible(not compact)
         if compact:
@@ -898,13 +816,11 @@ class MainWindow(QMainWindow):
             return
         narrow = style.px(SIDEBAR_AT_MINIMUM)
         if width < SIZE[0]:
-            needs = max(SIDEBAR_AT_MINIMUM, self.sidebar_needs())
-            narrow = min(narrow, needs)
+            narrow = min(narrow, max(SIDEBAR_AT_MINIMUM, self.sidebar_needs()))
         self.sidebar.setFixedWidth(narrow)
 
     def sidebar_needs(self) -> int:
-        """How wide the sidebar's words need it: its column's, and a scroll
-        bar's beside them in a window shorter than the column."""
+        """Return sidebar width needed for its column plus any scrollbar."""
         needs = self.side_column.minimumSizeHint().width()
         if self.side_column.sizeHint().height() > self.side_scroll.viewport().height():
             needs += self.side_scroll.verticalScrollBar().sizeHint().width()

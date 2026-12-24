@@ -6,16 +6,18 @@ import threading
 import time
 import tracemalloc
 from collections.abc import Iterator, Sequence
-from contextlib import closing
+from contextlib import closing, contextmanager
 from functools import cache
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pytest
 import soundfile as sf
+from tests import legacy_clips
 from tests.learning.fakes import MemoryLearningStore
 from tests.learning.test_sentences import PARTS, vocabulary
-from tests.legacy_clips import seed_legacy_session
+from tests.sqlite_files import MemoryDatabase
 from tests.test_exchange import AT, Rig
 from tests.test_speaking import HUIHUI, Output, Voices, speaker_with
 from tests.test_speech_pipeline import APP, T0, FakeCapture, LoudnessDetector, drain
@@ -34,8 +36,10 @@ from polyglotic_desktop.core.listening.timing import (
     Decision,
     TranscriptionRequest,
 )
+from polyglotic_desktop.platform import clip_store
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.platform.opus import opus_compression_level
 from polyglotic_desktop.platform.session_audio import SessionAudio, SessionAudioWriter
 from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
 from polyglotic_desktop.ports.clips import ClipMode, Recording
@@ -70,6 +74,42 @@ def pcm(samples: np.ndarray) -> bytes:
 
 def read(store: ClipStore, key: str) -> bytes:
     return b"".join(block for block, rate in store.playback(key) if rate == RATE)
+
+
+@contextmanager
+def memory_clip_store(database: MemoryDatabase) -> Iterator[ClipStore]:
+    """Route both ClipStore and the legacy clock writer to the same SQLite database."""
+    path = Mock(spec_set=["exists"])
+    path.exists.return_value = True
+    sqlite = database.sqlite_for(path)
+    with (
+        patch.object(clip_store, "sqlite3", sqlite),
+        patch.object(legacy_clips, "sqlite3", sqlite),
+    ):
+        yield ClipStore(path)
+
+
+@contextmanager
+def seed_clip_file(path: Path) -> Iterator[ClipStore]:
+    """Prepare existing clips in memory before a real reopen, deletion or recovery."""
+    assert not path.exists()
+    database = MemoryDatabase()
+    with closing(database.connect()) as db, memory_clip_store(database) as seed:
+        yield seed
+        path.write_bytes(db.serialize())
+
+
+@cache
+def _clip_schema() -> bytes:
+    with closing(ClipStore(Path(":memory:"))._open()) as db:
+        return db.serialize()
+
+
+def initialized_clips(path: Path) -> ClipStore:
+    """Give each worker a fresh file when only the recording writes need to persist."""
+    assert not path.exists()
+    path.write_bytes(_clip_schema())
+    return ClipStore(path)
 
 
 class MemoryClips(ClipStore):
@@ -118,6 +158,7 @@ def test_sentence_uses_both_margins_and_an_early_save_waits_off_thread(
     try:
         recorder.frame("app", 0, samples[: 2 * RATE])
         recorder.mark("app", "c", 1, 2)
+        assert not store.path.exists()
         recorder.save_sentence("s", [("app", "c")])
         recorder.drain()
         assert not store.path.exists()
@@ -125,6 +166,7 @@ def test_sentence_uses_both_margins_and_an_early_save_waits_off_thread(
         assert not recorder.has("never-saved")
         recorder.frame("app", 2, samples[2 * RATE :])
         recorder.drain()
+        assert store.path.is_file()
         margin = round(MARGIN.value * RATE)
         assert read(store, "s") == pcm(samples[RATE - margin : 2 * RATE + margin])
         assert recorder.has("s") and store.has("s")
@@ -200,16 +242,19 @@ def test_reopened_session_uses_history_time_after_a_late_recording_start(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "audio-clips.sqlite"
-    store = ClipStore(path)
     first = np.full(RATE, 8192, dtype=np.int16)
     second = -first
-    for key, offset, samples in (("first", 102.25, first), ("second", 112.25, second)):
-        seed_legacy_session(
-            store,
-            Recording(key, "history", offset, ClipMode.SESSION, "Public", 0),
-            [(round(offset * RATE), flac(samples))],
-            origin=100 * RATE,
-        )
+    with seed_clip_file(path) as store:
+        for key, offset, samples in (
+            ("first", 102.25, first),
+            ("second", 112.25, second),
+        ):
+            legacy_clips.seed_legacy_session(
+                store,
+                Recording(key, "history", offset, ClipMode.SESSION, "Public", 0),
+                [(round(offset * RATE), flac(samples))],
+                origin=100 * RATE,
+            )
 
     reopened = ClipStore(path).session_audio("history")
     assert reopened is not None
@@ -232,35 +277,42 @@ def test_reopened_session_uses_history_time_after_a_late_recording_start(
     playing.close()
 
 
-def test_sentence_writes_leave_no_legacy_clock(tmp_path: Path) -> None:
-    store = ClipStore(tmp_path / "clips.sqlite")
-    samples = np.ones(RATE, dtype=np.int16)
-    seed_legacy_session(
-        store,
-        Recording("old", "history", 1, ClipMode.SESSION, "Public", 0),
-        [(RATE, flac(-samples))],
-        origin=RATE,
-    )
-    store.mark_removed("old")
-    for key, write in (("new", store.append), ("old", store.replace_recording)):
-        clip = Recording(key, "saved", 2, ClipMode.SENTENCE, "Public", 0)
-        write(clip, [(0, flac(samples))])
-        assert read(store, key) == samples.tobytes()
-    with closing(sqlite3.connect(store.path)) as db:
+def test_sentence_writes_leave_no_legacy_clock(memory_database: MemoryDatabase) -> None:
+    with memory_clip_store(memory_database) as store:
+        samples = np.ones(RATE, dtype=np.int16)
+        legacy_clips.seed_legacy_session(
+            store,
+            Recording("old", "history", 1, ClipMode.SESSION, "Public", 0),
+            [(RATE, flac(-samples))],
+            origin=RATE,
+        )
+        store.mark_removed("old")
+        for key, write in (("new", store.append), ("old", store.replace_recording)):
+            clip = Recording(key, "saved", 2, ClipMode.SENTENCE, "Public", 0)
+            write(clip, [(0, flac(samples))])
+            assert read(store, key) == samples.tobytes()
+    with closing(memory_database.connect()) as db:
         clocks = dict(db.execute("SELECT id, history_origin_frame FROM recordings"))
         assert clocks == {"new": None, "old": None}
 
 
 def test_legacy_session_and_older_writer_stay_playable_after_clock_upgrade(
-    legacy_path: Path,
+    tmp_path: Path,
+    legacy_store_bytes: bytes,
 ) -> None:
     samples = np.full(RATE, 0.25, dtype=np.float32)
     encoded = flac(np.frombuffer(pcm(samples), dtype="<i2"))
-    with closing(sqlite3.connect(legacy_path)) as db, db:
+    # Persist the complete pre-upgrade file once. The older writer below
+    # must then reopen the real file after ClipStore migrates it.
+    legacy_path = tmp_path / "audio-clips.sqlite"
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(legacy_store_bytes)
         db.execute(
             "INSERT INTO recordings VALUES ('old','history',1.0,'session','Public')"
         )
         db.execute("INSERT INTO blocks VALUES ('old',?,?)", (90 * RATE, encoded))
+        db.commit()
+        legacy_path.write_bytes(db.serialize())
 
     upgraded = ClipStore(legacy_path)
     with closing(sqlite3.connect(legacy_path)) as db, db:
@@ -357,7 +409,7 @@ def test_clip_recorder_marks_restores_and_purges_removed_sentence_clip(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "audio-clips.sqlite"
-    store = ClipStore(path)
+    store = initialized_clips(path)
     recorder = ClipRecorder(store)
     try:
         recorder.set_clipping(True)
@@ -449,10 +501,11 @@ def test_legacy_session_and_recent_clip_keep_exact_samples_and_delete(
     samples = audio()
     path = tmp_path / "clips.sqlite"
     recent_pcm = pcm(long_capture.ravel()[-120 * RATE :])
-    ClipStore(path).append(
-        Recording("old", "previous", 1.0, "recent", "Public fixture", 0),
-        [(0, flac(np.frombuffer(recent_pcm, dtype="<i2")))],
-    )
+    with seed_clip_file(path) as seed:
+        seed.append(
+            Recording("old", "previous", 1.0, "recent", "Public fixture", 0),
+            [(0, flac(np.frombuffer(recent_pcm, dtype="<i2")))],
+        )
     store = ClipStore(path)
     store.append(
         Recording("whole", "history", 2.0, ClipMode.SESSION, "Public fixture", 0),
@@ -485,59 +538,67 @@ def test_legacy_session_and_recent_clip_keep_exact_samples_and_delete(
         recorder.close()
 
 
+@pytest.fixture
+def window_store(memory_database: MemoryDatabase) -> Iterator[tuple[ClipStore, Mock]]:
+    # Observe the worker after schema setup. Even a transient open while holding
+    # a window must fail the test, and Save still uses real SQLite connections.
+    with (
+        memory_clip_store(memory_database) as store,
+        patch.object(
+            clip_store.sqlite3, "connect", wraps=clip_store.sqlite3.connect
+        ) as connect,
+    ):
+        yield store, connect
+
+
 def test_clipping_keeps_exact_samples_across_a_ring_wrap(
-    disposable_store_dir: Path, long_capture: np.ndarray
+    window_store: tuple[ClipStore, Mock], long_capture: np.ndarray
 ) -> None:
-    # Holding the window must leave the database absent until Save.
-    store = ClipStore(disposable_store_dir / "clips.sqlite")
-    recorder = ClipRecorder(store)
-    recorder.set_clipping(True)
-    try:
+    store, connect = window_store
+    with closing(ClipRecorder(store)) as recorder:
+        recorder.set_clipping(True)
         for index, samples in enumerate(long_capture):
             recorder.frame("app", index * len(samples) / RATE, samples)
             recorder.drain()
-        assert not store.path.exists()
+        connect.assert_not_called()
         end = long_capture.size / RATE
         recorder.mark("app", "window", 0, end - MARGIN.value)
         recorder.save_sentence("kept", [("app", "window")])
         recorder.drain()
+        connect.assert_called()
         assert read(store, "kept") == pcm(long_capture.ravel()[-120 * RATE :])
-    finally:
-        recorder.close()
 
 
 def test_clipping_expires_old_samples_and_fills_a_quiet_gap(
-    disposable_store_dir: Path,
+    window_store: tuple[ClipStore, Mock],
 ) -> None:
-    # Holding the window must leave the database absent until Save.
-    store = ClipStore(disposable_store_dir / "clips.sqlite")
-    recorder = ClipRecorder(store)
+    store, connect = window_store
     samples = audio()
-    recorder.set_clipping(True)
-    try:
+    with closing(ClipRecorder(store)) as recorder:
+        recorder.set_clipping(True)
         recorder.frame("app", 0, samples)
         # The first packet after a long gap must clear all earlier speech.
         recorder.frame("app", 125, samples[:RATE])
         recorder.mark("app", "expired", 0, 1)
         recorder.mark("app", "quiet", 6, 125 - MARGIN.value)
         recorder.drain()
-        assert not store.path.exists()
+        connect.assert_not_called()
         recorder.save_sentence("old", [("app", "expired")])
         recorder.save_sentence("kept", [("app", "quiet")])
         recorder.drain()
+        connect.assert_called()
         assert not recorder.has("old")
         assert read(store, "kept") == bytes(119 * RATE * 2)
-    finally:
-        recorder.close()
 
 
 def test_session_deletion_also_removes_attached_sentences(
-    disposable_store_dir: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
     # Playback must read both stored blocks in order after overlapping margins are cut.
-    store = ClipStore(disposable_store_dir / "clips.sqlite")
-    recorder = ClipRecorder(store)
-    try:
+    with (
+        memory_clip_store(memory_database) as store,
+        closing(ClipRecorder(store)) as recorder,
+    ):
         recorder.set_clipping(True)
         recorder.frame("app", 0, audio())
         recorder.mark("app", "a", 1, 2)
@@ -552,15 +613,13 @@ def test_session_deletion_also_removes_attached_sentences(
         recorder.delete(saved.session)
         recorder.drain()
         assert read(store, saved.key) == b""
-    finally:
-        recorder.close()
 
 
 def test_removing_a_category_after_restart_deletes_its_sentence_audio(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "clips.sqlite"
-    store = ClipStore(path)
+    store = initialized_clips(path)
     recorder = ClipRecorder(store)
     learning = MemoryLearningStore()
     vocab = vocabulary(learning)
@@ -684,7 +743,7 @@ class MemoryOpusWriter(SessionAudioWriter):
             channels=1,
             format="OGG",
             subtype="OPUS",
-            compression_level=1 - OPUS_BITRATE_KBPS.value / 256,
+            compression_level=opus_compression_level(OPUS_BITRATE_KBPS.value * 1000),
         )
 
     def write(self, samples: np.ndarray) -> None:
@@ -909,7 +968,7 @@ def test_clipping_keeps_a_saved_sentence_with_or_without_record(
     samples = audio()
     margin = round(MARGIN.value * RATE)
     # Reopen saved FLAC alongside the live session's finalized Opus recording.
-    store = ClipStore(disposable_store_dir / "clips.sqlite")
+    store = initialized_clips(disposable_store_dir / "clips.sqlite")
     sessions = SessionAudio(disposable_store_dir / "sessions", recover_on_open=False)
     recorder = ClipRecorder(
         store, session_audio=sessions, clock=lambda: 0.0, label_of=lambda _: "Fixture"

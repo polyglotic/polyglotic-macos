@@ -5,20 +5,33 @@ failure content-free."""
 
 from __future__ import annotations
 
+import base64
 import gzip
 import hashlib
 import json
 import logging
+import sqlite3
 import threading
 import time
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from dataclasses import dataclass, field
+from functools import cache
 from itertools import count
 from pathlib import Path
 
 import pytest
+from tests import packs_storage
 from tests.packs_server import StandIn
-from tests.packs_storage import KEY, PUBLIC, Bucket, publish, tiny_pack, tree_hash
+from tests.packs_storage import (
+    KEY,
+    PUBLIC,
+    Bucket,
+    empty_list,
+    publish,
+    tiny_pack,
+    tree_hash,
+)
 from tools.package import publish_packs
 
 from polyglotic_desktop.adapters import pack_downloads
@@ -88,35 +101,55 @@ class Seen:
         return self.progress[-1]
 
 
-def _build_bucket(
-    tmp_path_factory: pytest.TempPathFactory, name: str, *, padding: int = 0
-) -> Bucket:
-    root = tmp_path_factory.mktemp(name)
-    built = root / "built"
-    tiny_pack(built, padding=padding)
-    tiny_pack(built, meanings="zh")
-    out = root / "bucket"
-    with pytest.MonkeyPatch.context() as patch:
-        assert publish(patch, out, built) == 0
-    return Bucket(out, tree_hash(out))
+plain_bucket = packs_storage.plain_bucket
+
+
+@pytest.fixture(scope="session")
+@cache
+def russian_pack(plain_bucket: Bucket) -> bytes:
+    return gzip.decompress((plain_bucket.unchanged() / FILE).read_bytes())
+
+
+def installed_pack(path: Path, image: bytes, version: str) -> Path:
+    """Inventory needs independent real files. Stamp each copy before writing it once."""
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(image)
+        db.execute("UPDATE info SET value = ? WHERE key = 'pack_version'", (version,))
+        db.commit()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(db.serialize())
+    return path
 
 
 @pytest.fixture(scope="module")
-def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
-    """Built once for the module with tiny real packs."""
-    return _build_bucket(tmp_path_factory, "bucket")
-
-
-@pytest.fixture(scope="module")
-def chunked_bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
-    """About 300 kB gzipped, built once for tests that cut, stall, or
-    trickle multi-chunk downloads."""
-    return _build_bucket(tmp_path_factory, "chunked-bucket", padding=5000)
+def chunked_download(plain_bucket: Bucket, russian_pack: bytes) -> tuple[bytes, bytes]:
+    """Keep a full block and a tail after the second cut at byte 200,000.
+    One long gloss survives compression without thousands of indexed rows.
+    Sign the enlarged file in memory and serve it over the same HTTP stand-in.
+    """
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(russian_pack)
+        filler = base64.b64encode(hashlib.shake_128(b"pack").digest(264_000)).decode()
+        db.execute("UPDATE entries SET meanings = ? WHERE n = 2", (filler,))
+        db.commit()
+        image = db.serialize()
+    packed = gzip.compress(image, mtime=0)
+    assert len(packed) > 200_000 + 64 * 1024
+    _, data = split_signed_list((plain_bucket.unchanged() / LIST).read_bytes())
+    whole = json.loads(data)
+    offer = next(p for p in whole["packs"] if p["meanings"] == "en")
+    offer.update(
+        size=len(image),
+        sha256=hashlib.sha256(image).hexdigest(),
+        gz_size=len(packed),
+        gz_sha256=hashlib.sha256(packed).hexdigest(),
+    )
+    return resigned(json.dumps(whole).encode()), packed
 
 
 @pytest.fixture
-def server(bucket: Bucket) -> Iterator[StandIn]:
-    with StandIn(bucket.unchanged()) as stand_in:
+def server(plain_bucket: Bucket) -> Iterator[StandIn]:
+    with StandIn(plain_bucket.unchanged()) as stand_in:
         try:
             yield stand_in
         finally:
@@ -125,15 +158,14 @@ def server(bucket: Bucket) -> Iterator[StandIn]:
 
 @pytest.fixture
 def chunked_server(
-    chunked_bucket: Bucket, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[StandIn]:
+    monkeypatch: pytest.MonkeyPatch,
+    server: StandIn,
+    chunked_download: tuple[bytes, bytes],
+) -> StandIn:
     # Keep multiple reads and partial blocks at the cuts with a smaller pack.
     monkeypatch.setattr(pack_downloads, "BLOCK", 64 * 1024)
-    with StandIn(chunked_bucket.unchanged()) as stand_in:
-        try:
-            yield stand_in
-        finally:
-            _drain_open_deliveries()
+    server.faults.swap[LIST], server.faults.swap[FILE] = chunked_download
+    return server
 
 
 _OPEN_DELIVERIES: list[PackDeliveries] = []
@@ -179,47 +211,54 @@ def deliveries(
 JAPANESE_OBJECT = "packs/v1/test.system.dic.gz"
 
 
-@pytest.fixture(scope="module")
-def japanese_bucket(
-    tmp_path_factory: pytest.TempPathFactory,
-) -> tuple[Bucket, Rider, bytes]:
-    """A Japanese pack and its required dictionary beside it in fake
-    storage, built once for the module."""
-    root = tmp_path_factory.mktemp("japanese")
-    built = root / "japanese-built"
-    tiny_pack(built, language="ja", dictionary="jmdict")
-    tiny_pack(built, language="ja", dictionary="jmdict", meanings="zh")
-    bucket = root / "japanese-bucket"
+@pytest.fixture(scope="session")
+@cache
+def japanese_bucket(test_profile: Path) -> Bucket:
+    """Download and caption tests share a real pack but need different Sudachi data."""
+    root = test_profile / "japanese-packs"
+    built = root / "built"
+    bucket = root / "bucket"
     with pytest.MonkeyPatch.context() as patch:
-        assert publish(patch, bucket, built, language="ja") == 0
-    dictionary = b"stand-in Sudachi system dictionary"
+        patch.setattr(
+            packs_storage, "WORDS", (("jmdict:1", "食べる", "たべる", "to eat"),)
+        )
+        tiny_pack(built, language="ja", dictionary="jmdict")
+        tiny_pack(built, language="ja", dictionary="jmdict", meanings="zh")
+        assert (
+            publish(patch, bucket, built, empty_list(test_profile), language="ja") == 0
+        )
+    return Bucket(bucket, tree_hash(bucket))
+
+
+def japanese_rider(name: str, dictionary: bytes) -> tuple[Rider, bytes]:
     packed = gzip.compress(dictionary, mtime=0)
     rider = Rider(
         kind="japanese-dictionary",
         format="test",
         min_app="0.1.5",
-        file="test.system.dic",
+        file=name,
         size=len(dictionary),
         sha256=hashlib.sha256(dictionary).hexdigest(),
         gz_size=len(packed),
         gz_sha256=hashlib.sha256(packed).hexdigest(),
     )
-    (bucket / JAPANESE_OBJECT).parent.mkdir(parents=True, exist_ok=True)
-    (bucket / JAPANESE_OBJECT).write_bytes(packed)
-    return Bucket(bucket, tree_hash(bucket)), rider, packed
+    return rider, packed
 
 
 @pytest.fixture
 def japanese_server(
-    japanese_bucket: tuple[Bucket, Rider, bytes], monkeypatch: pytest.MonkeyPatch
+    japanese_bucket: Bucket, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[tuple[StandIn, Rider, bytes]]:
     """The shared Japanese bucket, its rider the app's for this test."""
-    bucket, rider, packed = japanese_bucket
+    rider, packed = japanese_rider(
+        "test.system.dic", b"stand-in Sudachi system dictionary"
+    )
     monkeypatch.setattr("polyglotic_desktop.adapters.japanese_dictionary.RIDER", rider)
     monkeypatch.setattr(
         "polyglotic_desktop.adapters.japanese_dictionary.OBJECT_NAME", JAPANESE_OBJECT
     )
-    with StandIn(bucket.unchanged()) as stand_in:
+    with StandIn(japanese_bucket.unchanged()) as stand_in:
+        stand_in.faults.swap[JAPANESE_OBJECT] = packed
         try:
             yield stand_in, rider, packed
         finally:
@@ -468,15 +507,14 @@ def test_required_japanese_dictionary_checks_room_before_metered_and_resumes(
 ) -> None:
     server, rider, _packed = japanese_server
     ja_reader = Reader(frozenset({"1"}), frozenset({"japanese"}), "0.1.12")
-    initial = Seen()
-    seed = deliveries(server, tmp_path, initial, reader=ja_reader)
-    seed.want("ja", "en")
-    initial.wait()
-    seed.close()
-    seed.join(10)
-    dictionary_path = tmp_path / "packs" / rider.file
-    dictionary_path.unlink()
-    server.requests.clear()
+    # Only the pack is already installed. Exercise the missing dictionary
+    # without fetching, installing and immediately deleting it during setup.
+    folder = tmp_path / "packs"
+    folder.mkdir()
+    name = "jmdict-en-2026.11.14.sqlite"
+    packed = server.folder / "packs" / "files" / (name + ".gz")
+    (folder / name).write_bytes(gzip.decompress(packed.read_bytes()))
+    dictionary_path = folder / rider.file
 
     checks: list[str] = []
     available = 0
@@ -525,14 +563,25 @@ def test_required_japanese_dictionary_checks_room_before_metered_and_resumes(
 
 
 def test_font_admission_checks_metered_before_room_and_resumes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
-    from tests.test_font_packs import READER as FONT_READER
-    from tests.test_font_packs import built_faces
-    from tests.test_font_packs import publish as publish_fonts
+    from tests import test_font_packs
 
     bucket_dir = tmp_path / "font-bucket"
-    assert publish_fonts(monkeypatch, bucket_dir, built_faces(tmp_path / "built")) == 0
+    # Admission and progress use a real face and licence but don't load the
+    # face into Qt. Publish the smallest bundled face for this transfer.
+    monkeypatch.setattr(
+        test_font_packs,
+        "FACE",
+        test_font_packs.FACE.with_name("NotoSansThaiLooped-Medium.ttf"),
+    )
+    faces = test_font_packs.built_faces(tmp_path / "built")
+    assert (
+        test_font_packs.publish(
+            monkeypatch, bucket_dir, faces, empty_list(test_profile)
+        )
+        == 0
+    )
     checks: list[str] = []
     available = 0
     riders_delivered: list[Path] = []
@@ -551,7 +600,7 @@ def test_font_admission_checks_metered_before_room_and_resumes(
         got = PackDeliveries(
             offers,
             PackFolder(tmp_path / "fonts"),
-            FONT_READER,
+            test_font_packs.READER,
             seen.on_progress,
             seen.on_installed,
             on_rider=lambda _o, _r, path: riders_delivered.append(path),
@@ -608,9 +657,7 @@ def test_a_pack_only_a_newer_app_reads_is_never_downloaded(
 ) -> None:
     seen = Seen()
     old_app = Reader(frozenset({"1"}), frozenset({"spaced"}), "0.1.4")
-    deliveries(server, tmp_path, seen).reader = old_app
-    got = deliveries(server, tmp_path, seen)
-    got.reader = old_app
+    got = deliveries(server, tmp_path, seen, reader=old_app)
     got.want("ru", "en")
     seen.wait()
     assert seen.last.problem is Problem.NEEDS_NEWER_APP and seen.last.stopped
@@ -705,16 +752,12 @@ def test_already_on_this_pc_isnt_downloaded_again(
 
 
 def test_the_folder_keeps_the_newest_and_names_the_rest(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, russian_pack: bytes
 ) -> None:
-    from polyglotic_desktop.adapters.sqlite_dictionary import add_info
-
-    folder = tmp_path / "packs"
-    old = tiny_pack(folder)
-    add_info(old, {"pack_version": "2026.11.1"})
+    folder = tmp_path
+    old = installed_pack(folder / "wiktru.sqlite", russian_pack, "2026.11.1")
     new = folder / "wiktru-en-2026.11.14.sqlite"
-    new.write_bytes(old.read_bytes())
-    add_info(new, {"pack_version": "2026.11.14"})
+    new.write_bytes(russian_pack)
     packs = PackFolder(folder)
     reads: list[Path] = []
     pack_of = pack_downloads._pack_of
@@ -739,11 +782,8 @@ def test_a_download_that_unpacks_wrong_is_refused(
     """Right size and SHA-256 for the download, but what it unpacks to isn't
     the list's file: refused, both deleted (only a list we signed could
     say so - this is the second check holding on its own)."""
-    import gzip
-    import hashlib
-
     whole = json.loads(served_list(server)[1])
-    other = gzip.compress(b"not a dictionary" * 1000)
+    other = gzip.compress(b"not a dictionary")
     entry = next(p for p in whole["packs"] if p["meanings"] == "en")
     entry["gz_size"], entry["gz_sha256"] = len(other), hashlib.sha256(other).hexdigest()
     server.faults.swap[FILE] = other
@@ -756,15 +796,14 @@ def test_a_download_that_unpacks_wrong_is_refused(
 
 
 def test_a_gzip_bomb_stops_at_the_lists_size(tmp_path: Path) -> None:
-    import gzip
-
     from polyglotic_desktop.adapters.pack_downloads import _unpack
 
     bomb = tmp_path / "bomb.gz"
-    bomb.write_bytes(gzip.compress(b"\0" * 50_000_000))
+    limit = 1024
+    bomb.write_bytes(gzip.compress(b"\0" * (50 * limit)))
     out = tmp_path / "out"
-    _unpack(bomb, out, 1_000_000, lambda _: None)
-    assert out.stat().st_size == 1_000_001  # cut one past: refused by its size
+    _unpack(bomb, out, limit, lambda _: None)
+    assert out.stat().st_size == limit + 1  # cut one past: refused by its size
 
 
 def test_retry_while_waiting_tries_at_once(
@@ -849,16 +888,14 @@ def test_no_list_published_yet_is_said_calmly(server: StandIn, tmp_path: Path) -
 
 
 def test_a_newer_pack_on_this_pc_is_never_replaced_by_an_older(
-    server: StandIn, tmp_path: Path
+    server: StandIn, tmp_path: Path, russian_pack: bytes
 ) -> None:
     """Whatever a list says - an old one served to a PC that never read the
     newer - a pack on this PC is never replaced by an older version
     (checker's 2)."""
-    from polyglotic_desktop.adapters.sqlite_dictionary import add_info
-
-    folder = tmp_path / "packs"
-    newer = tiny_pack(folder)
-    add_info(newer, {"pack_version": "2027.1.1"})
+    newer = installed_pack(
+        tmp_path / "packs" / "wiktru.sqlite", russian_pack, "2027.1.1"
+    )
     seen = Seen()
     deliveries(server, tmp_path, seen).want("ru", "en")
     until_true(lambda: any(p.step is Step.DONE for p in seen.progress))

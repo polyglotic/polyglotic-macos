@@ -55,8 +55,9 @@ from polyglotic_desktop.core.listening.hotkeys import (
     refusal as hotkey_refusal,
 )
 from polyglotic_desktop.core.listening.line_keys import line_keys
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import (
+from polyglotic_desktop.ui_next.explain import tip_control
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import (
     Card,
     Flow,
     Segmented,
@@ -64,9 +65,10 @@ from polyglotic_desktop.ui_next.controls import (
     label,
     right_row,
 )
-from polyglotic_desktop.ui_next.dictation_key import KeyBox, key_words
-from polyglotic_desktop.ui_next.dictation_key import refusal_words as key_refusal_words
-from polyglotic_desktop.ui_next.explain import tip_control
+from polyglotic_desktop.ui_next.kit.dictation_key import KeyBox, key_words
+from polyglotic_desktop.ui_next.kit.dictation_key import (
+    refusal_words as key_refusal_words,
+)
 
 
 def _tr(text: str) -> str:

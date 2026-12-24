@@ -21,6 +21,7 @@ MRO = {
     ],
     "polyglotic_desktop.ui_next.caption_window.CaptionWindow": [
         "CaptionWindow",
+        "CaptionHost",
         "SystemMoveMixin",
         "CaptionTopLevel",
         "QWidget",
@@ -35,7 +36,7 @@ MRO = {
         "Object",
         "object",
     ],
-    "polyglotic_desktop.ui_next.caption_layout.CaptionLayout": [
+    "polyglotic_desktop.ui_next.render.caption_layout.CaptionLayout": [
         "CaptionLayout",
         "object",
     ],
@@ -59,9 +60,18 @@ MRO = {
         "Object",
         "object",
     ],
-    "polyglotic_desktop.core.learning.vocabulary.Vocabulary": ["Vocabulary", "object"],
+    "polyglotic_desktop.core.learning.vocabulary.Vocabulary": [
+        "Vocabulary",
+        "SentenceMixin",
+        "SyncMixin",
+        "ExposureMixin",
+        "WordsMixin",
+        "object",
+    ],
     "polyglotic_desktop.connection.session.ListeningSession": [
         "ListeningSession",
+        "SessionLoopMixin",
+        "SessionWireMixin",
         "object",
     ],
 }

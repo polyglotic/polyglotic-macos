@@ -207,7 +207,7 @@ def test_an_old_preset_and_steady_start_as_instant_and_are_kept_on_disk(
         assert list(built.windows.windows) == ["Chat App"]
         window = built.windows.windows["Chat App"]
         failed: list[Exception] = []  # the canvas logs a paint's error, not raises it
-        monkeypatch.setattr(window.canvas, "_log_paint_failure", failed.append)
+        monkeypatch.setattr(window.canvas._paint, "log_paint_failure", failed.append)
         window.show()
         assert not hasattr(built.windows, "timing") and not hasattr(window, "timing")
         first, second = finished_updates(2, source=window.source)

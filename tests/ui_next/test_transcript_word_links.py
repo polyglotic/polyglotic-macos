@@ -8,11 +8,12 @@ from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from itertools import cycle
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from PySide6.QtCore import Qt, QTimeZone
+from PySide6.QtCore import QEvent, Qt, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
@@ -44,11 +45,12 @@ from polyglotic_desktop.main import Panels
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.settings import Settings
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.archive_presentation import PLAYING_WORD_ROLE
-from polyglotic_desktop.ui_next.caption_layout import LINK_MARK
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.history_page import HistoryPage
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.render.caption_layout import LINK_MARK
+from polyglotic_desktop.ui_next.render.word_links_control import PairedLinkOverlay
 from polyglotic_desktop.ui_next.saved_sentence_readings import ReadingSentenceLabel
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
@@ -63,8 +65,10 @@ from polyglotic_desktop.ui_next.views.sentence_links import (
     sentence_link_spans,
     toggled_links_look,
 )
+from polyglotic_desktop.ui_next.views.surface_display import (
+    SurfaceDisplayMode as Mode,
+)
 from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
-from polyglotic_desktop.ui_next.word_links_control import PairedLinkOverlay
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 APP = SourceId("video")
@@ -202,11 +206,10 @@ def test_live_transcript_word_links_toggle_and_karaoke(qapp: QApplication) -> No
         window.show()
         qapp.processEvents()
 
-        # Starts from caption setting (ON) with plain Word links button
-        assert window.links_button.isVisible()
-        assert window.links_button.isChecked()
-        assert window.links_button.accessibleName() == "Word links"
-        assert window.links_button.toolTip() == "Word links"
+        # Starts from caption setting (ON) with unified Viewing Mode trigger
+        assert window.local_view.button.isVisible()
+        assert not hasattr(window, "links_button")
+        assert "Transcript view" in window.local_view.button.accessibleName()
         assert window.list.engine.style.arrows is True
         line_on = window.list.lines[0]
         assert line_on.rows[0].links and line_on.rows[1].links
@@ -222,22 +225,19 @@ def test_live_transcript_word_links_toggle_and_karaoke(qapp: QApplication) -> No
         img_on = window.list.grab().toImage()
         assert _has_link_marks(window.list, line_on)
 
-        # Toggle OFF -> links disappear and pixels change
-        QTest.mouseClick(window.links_button, Qt.MouseButton.LeftButton)
+        # Choose Plain via unified Viewing Mode popover -> links disappear
+        window.local_view._choose_mode(Mode.PLAIN)
         qapp.processEvents()
-        assert wanted == [False]
-        assert not window.links_button.isChecked()
+        assert not wanted
         assert window.list.engine.style.arrows is False
         line_off = window.list.lines[0]
         assert not _has_link_marks(window.list, line_off)
         img_off = window.list.grab().toImage()
         assert img_on != img_off
 
-        # Toggle back ON -> links return
-        QTest.mouseClick(window.links_button, Qt.MouseButton.LeftButton)
+        # Follow Settings -> links return
+        window.local_view._choose_mode(None)
         qapp.processEvents()
-        assert wanted == [False, True]
-        assert window.links_button.isChecked()
         assert window.list.engine.style.arrows is True
         assert _has_link_marks(window.list, window.list.lines[0])
     finally:
@@ -419,25 +419,23 @@ def test_side_panel_and_end_of_session_review_word_links_toggle(
         panel.resize(420, 440)
         qapp.processEvents()
 
-        assert panel.links_button.isVisible()
-        assert panel.links_button.isChecked()
-        assert panel.links_button.accessibleName() == "Word links"
+        assert panel.local_view.button.isVisible()
+        assert not hasattr(panel, "links_button")
         assert _has_link_marks(panel.canvas, panel.canvas.lines[0])
         img_on = panel.canvas.grab().toImage()
 
         # Hidden on Words tab (no transcript lines there)
         panel.select_tab("words")
         qapp.processEvents()
-        assert not panel.links_button.isVisible()
+        assert not panel.local_view.button.isVisible()
 
-        # Back to Transcript tab and toggle OFF
+        # Back to Transcript tab and switch to Plain via unified popover
         panel.select_tab("transcript")
         qapp.processEvents()
-        assert panel.links_button.isVisible()
-        QTest.mouseClick(panel.links_button, Qt.MouseButton.LeftButton)
+        assert panel.local_view.button.isVisible()
+        panel.local_view._choose_mode(Mode.PLAIN)
         qapp.processEvents()
-        assert wanted == [False]
-        assert not panel.links_button.isChecked()
+        assert not wanted
         assert not _has_link_marks(panel.canvas, panel.canvas.lines[0])
         img_off = panel.canvas.grab().toImage()
         assert img_on != img_off
@@ -460,14 +458,12 @@ def test_side_panel_and_end_of_session_review_word_links_toggle(
         open_review("Video", APP)
         qapp.processEvents()
         assert panel.tabs["saved"].isChecked()
-        assert panel.links_button.isVisible()
-        assert not panel.links_button.isChecked()
+        assert panel.local_view.look.word_links is WordLinks.OFF
         img_review_off = panel.canvas.grab().toImage()
 
-        QTest.mouseClick(panel.links_button, Qt.MouseButton.LeftButton)
+        panel.local_view._choose_mode(None)
         qapp.processEvents()
-        assert wanted == [False, True]
-        assert panel.links_button.isChecked()
+        assert panel.local_view.look.word_links is WordLinks.ARROWS
         assert _has_link_marks(panel.canvas, panel.canvas.lines[0])
         img_review_on = panel.canvas.grab().toImage()
         assert img_review_on != img_review_off
@@ -516,6 +512,7 @@ def test_words_saved_sentences_and_word_detail_word_links_toggle_and_karaoke(
     try:
         page.resize(860, 560)
         page.show()
+        page.select_tab(0)
         qapp.processEvents()
 
         # Saved sentences card starts ON from caption look
@@ -579,6 +576,7 @@ def test_words_saved_sentences_and_word_detail_word_links_toggle_and_karaoke(
 
             QTest.mouseClick(heard.links_button, Qt.MouseButton.LeftButton)
             qapp.processEvents()
+            QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
             assert wanted[-1] is False
             assert not heard.links_button.isChecked()
             assert heard.findChild(PairedLinkOverlay) is None
@@ -652,6 +650,7 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
         (part,), SAMPLE_ORIG, SAMPLE_TRANS, "en", spoken_language="zh"
     )
     words = WordsPage(tools)
+    words.select_tab(0)
     words.follow_look(panels.look.value)
     words.links_wanted.connect(lambda on: panels.change_bar_look(on, ()))
     windows.look_changed.connect(lambda: words.follow_look(panels.look.value))
@@ -673,8 +672,8 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
 
         # All five start ON matching the global setting
         assert cap_win.controls["links"].isChecked()
-        assert live_win.links_button.isChecked()
-        assert side_panel.links_button.isChecked()
+        assert live_win.local_view.look.word_links is WordLinks.ARROWS
+        assert side_panel.local_view.look.word_links is WordLinks.ARROWS
         assert session.links_button.isChecked()
         assert words.sentences.links_button.isChecked()
 
@@ -683,8 +682,8 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
         qapp.processEvents()
         assert settings.value.word_links == WordLinks.OFF.value
         assert not cap_win.controls["links"].isChecked()
-        assert not live_win.links_button.isChecked()
-        assert not side_panel.links_button.isChecked()
+        assert live_win.local_view.look.word_links is WordLinks.OFF
+        assert side_panel.local_view.look.word_links is WordLinks.OFF
         assert not session.links_button.isChecked()
         assert not words.sentences.links_button.isChecked()
 
@@ -693,8 +692,8 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
         qapp.processEvents()
         assert settings.value.word_links == WordLinks.ARROWS.value
         assert cap_win.controls["links"].isChecked()
-        assert live_win.links_button.isChecked()
-        assert side_panel.links_button.isChecked()
+        assert live_win.local_view.look.word_links is WordLinks.ARROWS
+        assert side_panel.local_view.look.word_links is WordLinks.ARROWS
         assert session.links_button.isChecked()
         assert words.sentences.links_button.isChecked()
     finally:
@@ -743,8 +742,10 @@ def test_transcript_word_links_paint_and_toggle_within_budgets(
             lambda: sampled(qapp, [partial(resize_step, n) for n in range(20)]),
         )
 
+        toggle_mode = cycle((Mode.PLAIN, None))
+
         def toggle_step() -> None:
-            window.links_button.click()
+            window.local_view._choose_mode(next(toggle_mode))
             window.list.repaint()
 
         within(

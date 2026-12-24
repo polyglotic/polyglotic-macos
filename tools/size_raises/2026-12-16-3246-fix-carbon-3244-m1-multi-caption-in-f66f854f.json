@@ -1,8 +1,0 @@
-{
-  "by": 12,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 177922,
-  "prior_ceiling": 177910,
-  "reason": "fix M1 multi-caption inline edit translation handling in SaveStripState.apply_selection_edit"
-}

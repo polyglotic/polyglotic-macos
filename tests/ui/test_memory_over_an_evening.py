@@ -29,8 +29,8 @@ from polyglotic_desktop.main import (
 )
 from polyglotic_desktop.perf.budgets import MEMORY_HOUR
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next import caption_layout
 from polyglotic_desktop.ui_next.caption_window import Marked
+from polyglotic_desktop.ui_next.render import caption_layout
 
 PER_MINUTE = 16
 """Finished captions a minute, both apps together: what 223's hour of two

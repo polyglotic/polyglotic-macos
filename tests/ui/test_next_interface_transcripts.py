@@ -10,7 +10,6 @@ import time
 import traceback
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import cast
@@ -22,12 +21,13 @@ from PySide6.QtGui import QEnterEvent, QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QSlider, QWidget
 from tests.budget_judge import sampled, within
+from tests.shell import conftest as shell_fixtures
 from tests.shell import recorder
 from tests.shell.test_record_pause_resume import _frequencies, _tone
 from tests.shell.test_recording_retention_quit import _wait_for
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.history_seed import history_archive
-from tests.ui_next.made_up import EN, finished_updates
+from tests.ui_next.made_up import EN, FakeSpeaker, finished_updates
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
@@ -43,13 +43,11 @@ from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionLine
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import ScreenWorkArea
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.history_page import HistoryPage
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
-from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.transcript_window import FOLD_BELOW
 from polyglotic_desktop.ui_next.transcripts import (
     DOCK_GAP_PX,
@@ -63,7 +61,16 @@ KEY = "Web Browser"
 LIVE_SOURCES = ("Public lesson", "Public radio")
 
 
-def _live_recording_process(work: Path, stage: str) -> None:
+# The shell verifies History's file identity when its worker opens the database.
+recording_seed = shell_fixtures.recording_seed
+recording_work = shell_fixtures.recording_work
+shell_templates = shell_fixtures.shell_templates
+shell_environment = shell_fixtures.shell_environment
+
+
+def _live_recording_process(
+    work: Path, stage: str, environment: dict[str, str]
+) -> None:
     result = subprocess.run(
         [
             sys.executable,
@@ -72,7 +79,7 @@ def _live_recording_process(work: Path, stage: str) -> None:
             str(work),
             stage,
         ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+        env=dict(os.environ, **environment, QT_QPA_PLATFORM="offscreen"),
         capture_output=True,
         text=True,
         timeout=70,
@@ -82,16 +89,18 @@ def _live_recording_process(work: Path, stage: str) -> None:
 
 
 def test_live_recorded_extent_grows_while_inline_playback_leaves_capture_running(
-    tmp_path: Path,
+    recording_work: Path,
+    shell_environment: dict[str, str],
 ) -> None:
-    _live_recording_process(tmp_path, "grow")
-    _live_recording_process(tmp_path, "reopen")
+    _live_recording_process(recording_work, "grow", shell_environment)
+    _live_recording_process(recording_work, "reopen", shell_environment)
 
 
 def test_live_recording_seek_skips_pauses_and_keeps_the_selected_source(
-    tmp_path: Path,
+    recording_work: Path,
+    shell_environment: dict[str, str],
 ) -> None:
-    _live_recording_process(tmp_path, "gap")
+    _live_recording_process(recording_work, "gap", shell_environment)
 
 
 def _recording_journey(work: Path, stage: str) -> None:
@@ -215,8 +224,8 @@ def _recording_journey(work: Path, stage: str) -> None:
                     assert window.record_button.isChecked() == checked
 
                 def feed(name, at, hz, seconds):
-                    for chunk in range(seconds * 4):
-                        capturers[name](at + chunk / 4, _tone(hz).tobytes())
+                    # Flush once per cue or growth checkpoint. The tone is 250 ms.
+                    capturers[name](at, _tone(hz).tobytes() * (4 * seconds))
 
                 def deliver(name, at, hz, passage, key, *, seconds=5):
                     window = interface.windows.windows[name]
@@ -402,6 +411,9 @@ def _recording_journey(work: Path, stage: str) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
+        if stage == "reopen":
+            recorder.memory_capture(patch)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_make_os_adapters", source_adapters)
         patch.setattr(recorder, "_install_main_wrappers", install)
@@ -416,7 +428,7 @@ def _recording_journey(work: Path, stage: str) -> None:
             ],
             raising=False,
         )
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
         if failures:
             raise failures[0]
         assert receipt["exit_code"] == 0 and not receipt["running_note_left"]
@@ -480,15 +492,13 @@ def test_replaying_the_selected_recording_survives_popping_out_and_attaching(
     updates = finished_updates(20, source=APP_1)
     for update in updates:
         desktop.feed.apply(update)
-    stamp = datetime.now(UTC).isoformat()
+    stamp = "2026-12-12T10:00:00+00:00"
     archive = history_archive()
     selected = SessionHeader(
-        "selected", stamp, stamp, "video", APP_1, "en", KEY, "", True
+        "selected", stamp, None, "video", APP_1, "en", KEY, "", True
     )
     neighbour = replace(selected, id="neighbour", source_id="other-app")
-    pending = replace(selected, id="pending-delete")
-    legacy = replace(selected, id="legacy")
-    for header in (selected, neighbour, pending, legacy):
+    for header in (selected, neighbour):
         archive.add_lines(
             header,
             [
@@ -501,47 +511,26 @@ def test_replaying_the_selected_recording_survives_popping_out_and_attaching(
             ],
         )
 
-    assert archive.request_audio_deletion(pending.id)
-
-    class Speaker:
+    class Speaker(FakeSpeaker):
         def __init__(self) -> None:
-            self.said: list[str] = []
+            super().__init__()
             self.blocks: list[tuple[bytes, int]] = []
 
         def play_clip(self, load, sounding, ended, fallback=None):
             self.blocks.append(next(load()))
 
-        def voices(self) -> tuple[Voice, ...]:
-            return (Voice("voice", "Voice", "en"),)
-
-        def say(self, text, voice, rate, sounding, ended):
-            self.said.append(text)
-            ended(True)
-
-        def stop(self):
-            pass
-
     speaker = Speaker()
-    page = HistoryPage(archive)
-    calls = []
-
-    def playback_for(session_id: str) -> SessionPlayback | None:
-        calls.append(session_id)
-        if archive.audio_deletion_pending(session_id):
-            return None
-        sound = 0.25 if session_id == selected.id else -0.25
-        stretch = Stretch(
-            "speech", 0, 8000, 3200, lambda _at, n: np.full(n, sound, np.float32)
-        )
-        audio = RecordedSession(
-            (stretch,), 8000, has_history_timing=session_id != legacy.id
-        )
-        return SessionPlayback(audio, speaker, lambda *_: None)
-
-    page.playback_for = playback_for
-    transcripts.open_recorded_line = lambda reference, shown: page.open_session(
-        reference.session_id, reference.line_number, replay_in=shown
+    stretch = Stretch(
+        "speech", 0, 8000, 3200, lambda _at, n: np.full(n, 0.25, np.float32)
     )
+    audio = RecordedSession((stretch,), 8000, has_history_timing=True)
+    transcripts.use_live_recordings(
+        archive,
+        lambda sid, source: audio if (sid, source) == (selected.id, APP_1) else None,
+        speaker,
+        lambda *_: None,
+    )
+    transcripts.recording_started(APP_1, selected.id)
     ids = {
         str(updates[0].caption_id): LineRef(neighbour.id, 1),
         str(updates[1].caption_id): LineRef(selected.id, 2),
@@ -553,55 +542,40 @@ def test_replaying_the_selected_recording_survives_popping_out_and_attaching(
     )
     try:
         transcripts.menu.actions()[0].trigger()
-        qapp.processEvents()
         shown = transcripts.shown[KEY]
+        _wait_for(lambda: shown.live_player is not None, "No live recording")
+        playback = shown.live_player
+        assert playback is not None and playback.isVisible()
         shown.list.scroll_by(1000)
-        anchor = shown.transcript.scroll.anchor
-        assert anchor is not None
         lines = {line.caption_id: line for line in shown.transcript.lines}
 
-        def listen(index: int) -> None:
+        def listen(index: int, label: str) -> None:
             menu = shown.list.line_menu(lines[updates[index].caption_id])
             next(
-                action
-                for action in menu.actions()
-                if action.text() in ("Play the recording", "Read aloud", "Stop")
+                action for action in menu.actions() if action.text() == label
             ).trigger()
 
-        listen(0)
-        assert page.session is None and len(speaker.said) == 1 and not calls
-        listen(1)
-        assert (
-            page.session is None and len(speaker.said) == 2 and calls == [selected.id]
-        )
-        listen(2)
-        session = page.session
-        assert session is not None and session.header.id == selected.id
-        assert not session.isWindow() and session.isVisible()
-        playback = session.playback
-        assert playback is not None
+        listen(0, "Read aloud")  # Another session with the same timing.
+        listen(1, "Read aloud")  # Outside the readable recording.
+        assert len(speaker.said) == 2 and not speaker.blocks
+        listen(2, "Play the recording")
+        anchor = shown.transcript.scroll.anchor
+        assert anchor is not None and anchor.key == lines[updates[2].caption_id].key
         assert playback.timeline.value() == 50
         ((pcm, rate),) = speaker.blocks
         assert rate == 8000 and np.all(np.frombuffer(pcm, dtype="<i2") == 8192)
 
-        for invalid in (neighbour, pending, legacy):
-            assert not page.open_session(invalid.id, 1, replay_in=shown)
-            assert page.session is session and playback.timeline.value() == 50
-        shown.attach.click()
-        qapp.processEvents()
-        assert shown.parentWidget() is None
-        assert page.session is session and playback.timeline.value() == 50
-        shown.attach.click()
-        qapp.processEvents()
-        assert shown.parentWidget() is caption
-        assert page.session is session and playback.timeline.value() == 50
-        assert len(speaker.blocks) == 1
-        session.back.click()
-        assert page.session is None
-        assert shown.list.isVisible() and shown.transcript.scroll.anchor == anchor
-        assert shown.attach.isVisible()
+        for parent in (None, caption):
+            shown.attach.click()
+            qapp.processEvents()
+            assert shown.parentWidget() is parent
+            assert shown.live_player is playback and playback.isVisible()
+            assert playback.timeline.value() == 50 and len(speaker.blocks) == 1
+            assert shown.list.isVisible() and shown.transcript.scroll.anchor == anchor
+            assert shown.attach.isVisible()
+        shown.pill.click()
+        assert shown.transcript.scroll.anchor is None and not shown.list.said_now
     finally:
-        page.close()
         archive.close()
 
 
@@ -626,8 +600,8 @@ def test_your_lines_are_labelled_you_in_the_same_transcript(
     assert KEY in shown.windowTitle()
     drawn = {line.caption_id: line for line, _, _ in shown.list.drawn}
     assert set(drawn) == {app_line.caption_id, your_line.caption_id}
-    app_heading = shown.list._headings[drawn[app_line.caption_id].key]
-    your_heading = shown.list._headings[drawn[your_line.caption_id].key]
+    app_heading = shown.list._paint.headings[drawn[app_line.caption_id].key]
+    your_heading = shown.list._paint.headings[drawn[your_line.caption_id].key]
     assert app_heading.you is None
     assert your_heading.you is not None
     start, end = your_heading.you

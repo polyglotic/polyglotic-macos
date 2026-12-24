@@ -15,8 +15,8 @@ from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.languages import language_name, target_languages
-from polyglotic_desktop.ui_next.toast import hide_toast, toast_text
+from polyglotic_desktop.ui_next.kit.languages import language_name, target_languages
+from polyglotic_desktop.ui_next.kit.toast import hide_toast, toast_text
 from polyglotic_desktop.ui_next.transcript_window import FOLD_BELOW, TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import ORIGINAL_ONLY
@@ -110,7 +110,7 @@ def test_each_copy_says_copied(window: TranscriptWindow, qapp: QApplication) -> 
     qapp.processEvents()
     assert button.text() == "✓ Copied" and button.width() >= width
     assert QGuiApplication.clipboard().text() == window.text()
-    window._copied_shown.timeout.emit()
+    window._strip.copied_shown.timeout.emit()
     qapp.processEvents()
     assert button.text() == "Copy all"
     window.resize(FOLD_BELOW - 1, window.height())
@@ -275,7 +275,7 @@ def test_a_selection_copied_from_its_menu_says_so_and_ctrl_c_doesnt(
     window: TranscriptWindow,
 ) -> None:
     listed = window.list
-    listed.select_all()
+    listed._input.select_all()
     menu = listed.menu_at(0)
     assert menu is not None
     try:
@@ -283,5 +283,5 @@ def test_a_selection_copied_from_its_menu_says_so_and_ctrl_c_doesnt(
         assert said_after(copy.trigger) == "Copied to clipboard"
     finally:
         menu.deleteLater()
-    assert said_after(listed.copy_selection) == ""  # bare copy_selection()
-    assert said_after(listed.copy_by_key) == "Copied to clipboard"  # Ctrl+C's
+    assert said_after(listed._input.copy_selection) == ""  # bare copy_selection()
+    assert said_after(listed._input.copy_by_key) == "Copied to clipboard"  # Ctrl+C's

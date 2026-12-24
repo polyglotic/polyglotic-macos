@@ -227,14 +227,14 @@ def probe(work: Path, *, listening: bool) -> None:
                         )
                         assert state["connection"].listening is not None
 
-                    def publish(index: int, at: float):
+                    def publish(index: int, at: float, *, duration: float = 0.04):
                         key = f"synthetic-resume-{index}"
                         text = TEXT[index]
                         # The fake audio source bypasses VAD sends. A real reply
                         # gets its line range from the client's sent-speech record.
                         listening = state["connection"].listening
                         assert listening is not None
-                        end = at + 0.04
+                        end = at + duration
                         listening._remember_sent(key, "finished", at, end, end, None)
                         server.send_to_all(
                             {
@@ -262,10 +262,11 @@ def probe(work: Path, *, listening: bool) -> None:
                         _wait_for(lambda: history.line_for(key) is not None, text)
                         return history.line_for(key)
 
+                    tone_duration = FRAME_COUNT / VAD_SAMPLE_RATE - 0.02
                     press(True)
                     start = capture.clock()
                     capture.frame(SOURCE, start, _tone(440))
-                    first = publish(0, start + 0.02)
+                    first = publish(0, start + 0.02, duration=tone_duration)
                     assert first is not None
                     QTest.qWait(280)
                     press(False)
@@ -279,7 +280,7 @@ def probe(work: Path, *, listening: bool) -> None:
                     press(True)
                     start = capture.clock()
                     capture.frame(SOURCE, start, _tone(880))
-                    last = publish(2, start + 0.02)
+                    last = publish(2, start + 0.02, duration=tone_duration)
                     assert last is not None and last.session_id == first.session_id
                     captured.append(first.session_id)
                 else:
@@ -408,12 +409,16 @@ def probe(work: Path, *, listening: bool) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=listening)
+        if not listening:
+            # Both stretches and the neighbour are already on disk for playback.
+            recorder.memory_capture(patch)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install_probe)
         patch.setattr(recorder, "FakeServer", observe_server)
         patch.setattr(recorder._FakeSpeaker, "play_clip", observe_sound, raising=False)
         patch.setattr(clip_recorder.ClipRecorder, "__init__", observe_recorder)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
         if failures:
             print(f"Private journey assertion: {failures[0]}", file=sys.stderr)
             raise failures[0]
@@ -427,16 +432,16 @@ def probe(work: Path, *, listening: bool) -> None:
 @pytest.mark.row(112)
 @pytest.mark.row(113)
 def test_record_button_pause_and_resume_reopen_one_session_with_a_playable_gap(
-    tmp_path: Path,
+    recording_work: Path,
 ) -> None:
-    neighbour = tmp_path / "data" / "session-recordings" / OTHER_SESSION
+    neighbour = recording_work / "data" / "session-recordings" / OTHER_SESSION
     session = None
     for stage in ("record", "reopen"):
-        result = run_probe(__file__, tmp_path, stage, stdin=session)
+        result = run_probe(__file__, recording_work, stage, stdin=session)
         assert result.returncode == 0, result.stdout + result.stderr
         if stage == "record":
             session = read_result(result.stdout)["session"]
-            _add_other_sessions(tmp_path, session)
+            _add_other_sessions(recording_work, session)
             before = {item.name: item.read_bytes() for item in neighbour.iterdir()}
     assert before and before == {
         item.name: item.read_bytes() for item in neighbour.iterdir()

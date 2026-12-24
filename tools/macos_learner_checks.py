@@ -247,12 +247,15 @@ def quarantine_value(flags: str = SAFARI, at: float | None = None) -> str:
 # -- on the Mac -------------------------------------------------------------------------
 
 
-def sh(command: list[str], seconds: float = 120, **kw: Any) -> dict[str, Any]:
+def sh(
+    command: list[str], seconds: float = 120, *, stdout_only: bool = False, **kw: Any
+) -> dict[str, Any]:
     try:
         done = subprocess.run(
             command, capture_output=True, text=True, timeout=seconds, check=False, **kw
         )
-        return {"code": done.returncode, "out": (done.stdout + done.stderr)[-3000:]}
+        out = done.stdout if stdout_only else done.stdout + done.stderr
+        return {"code": done.returncode, "out": out[-3000:]}
     except subprocess.TimeoutExpired:
         return {"code": None, "out": f"timed out after {seconds:.0f} s"}
     except OSError as e:
@@ -490,11 +493,16 @@ class Learner:
 
     def downloaded(self) -> None:
         assert self.app is not None
+        self.unpacked = None
         downloads = Path.home() / "Downloads"
         downloads.mkdir(exist_ok=True)
         target = downloads / "Polyglotic-macos-arm64-alpha.zip"
         shutil.copyfile(self.downloaded_zip(), target)
-        sh(["xattr", "-w", "com.apple.quarantine", quarantine_value(), str(target)])
+        attribute = "com.apple.quarantine"
+        written = sh(["xattr", "-w", attribute, quarantine_value(), str(target)])
+        if written["code"] != 0:
+            self.add("downloaded", FAIL, "could not set quarantine on the zip")
+            return
         unpacked = downloads / APP_NAME
         shutil.rmtree(unpacked, ignore_errors=True)
         # as Finder's double-click opens it: Archive Utility, which gives the
@@ -508,17 +516,30 @@ class Learner:
             if there(unpacked / EXECUTABLE) and not busy:
                 break
             time.sleep(1)
-        seen = sh(["ls", "-led@", str(unpacked), str(unpacked / "Contents"),
-                   str(unpacked / "Contents" / "MacOS")])["out"][-800:]  # fmt: skip
-        if not there(unpacked / EXECUTABLE):
+        archive_succeeded = there(unpacked / EXECUTABLE)
+        if not archive_succeeded:
             by = "ditto, the quarantine given by hand (Archive Utility didn't)"
             sh(["chmod", "-R", "u+rwx", str(unpacked)])
             shutil.rmtree(unpacked, ignore_errors=True)
             sh(["ditto", "-x", "-k", str(target), str(downloads)], 300)
-            sh(["xattr", "-r", "-w", "com.apple.quarantine", quarantine_value(),
-                str(unpacked)])  # fmt: skip
-        if not there(unpacked / EXECUTABLE):
-            self.add("downloaded", FAIL, f"no {APP_NAME} came out of the zip")
+            if not there(unpacked / EXECUTABLE):
+                self.add("downloaded", FAIL, f"no {APP_NAME} came out of the zip")
+                return
+            fallback = sh(
+                ["xattr", "-r", "-w", attribute, quarantine_value(), str(unpacked)]
+            )
+            if fallback["code"] != 0:
+                self.add(
+                    "downloaded", FAIL, "could not set quarantine on the unpacked app"
+                )
+                shutil.rmtree(unpacked, ignore_errors=True)
+                return
+        evidence = sh(["xattr", "-p", attribute, str(unpacked)], stdout_only=True)
+        if evidence["code"] != 0 or not evidence["out"].strip():
+            self.add(
+                "downloaded", FAIL, "could not verify quarantine on the unpacked app"
+            )
+            shutil.rmtree(unpacked, ignore_errors=True)
             return
         self.unpacked = unpacked
         verified = sh(
@@ -527,9 +548,14 @@ class Learner:
         built, came = requirement(self.app), requirement(unpacked)
         spctl = sh(["spctl", "-a", "-vv", "-t", "exec", str(unpacked)])
         verdict = gatekeeper_said(spctl["out"])
-        quarantined = sh(["xattr", "-p", "com.apple.quarantine", str(unpacked)])["out"]
-        facts = {"unpacked_by": by, "as_unpacked": seen, "gatekeeper": verdict,
-                 "quarantine": quarantined.strip()[:120]}  # fmt: skip
+        facts = {
+            "unpacked_by": by,
+            "as_unpacked": "Archive Utility succeeded"
+            if archive_succeeded
+            else "needed ditto",
+            "gatekeeper": verdict,
+            "quarantine": "present",
+        }
         if verified["code"] != 0 or verdict == "broken":
             self.add(
                 "downloaded", FAIL, "the downloaded app's signature is broken", **facts

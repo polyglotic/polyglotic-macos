@@ -15,14 +15,14 @@ from polyglotic_desktop.core.listening.display import JapaneseReading
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import CaptionWindow, caption_style
+from polyglotic_desktop.ui_next.render.caption_layout import (
     OWN_BAR_GAP_PX,
     CaptionLayout,
     CaptionStyle,
     Ink,
     LaidLine,
 )
-from polyglotic_desktop.ui_next.caption_window import CaptionWindow, caption_style
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Labels, Line
 from polyglotic_desktop.ui_next.views.flow import FlowOptions

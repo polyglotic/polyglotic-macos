@@ -54,7 +54,7 @@ class SurfacePlaybackBinder(QObject):
 
     @Slot()
     def _sync(self) -> None:
-        if isValid(self._surface) and self.sender() is self.speaker:
+        if isValid(self._surface):
             self._changed()
 
     def bind_reader(self, reader: SelectionReading | None) -> None:

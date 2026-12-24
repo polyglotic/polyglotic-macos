@@ -1,8 +1,0 @@
-{
-  "by": 16,
-  "date": "2026-12-13",
-  "dimension": "physical_lines",
-  "new_ceiling": 168839,
-  "prior_ceiling": 168823,
-  "reason": "(transcript Find feedback): +16 source lines for a visible result count and no-match state in transcript_window.py; approved on 2026-12-13 after a quiet GPUbox startup check (median 520 ms against the base's 529 ms)."
-}

@@ -1,5 +1,6 @@
 """Defer the choice of learning language until after first run (decision 0085)."""
 
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,15 +15,19 @@ from tools.i18n import extract
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
+from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem, Step
 from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE, PackOffer
 from polyglotic_desktop.core.shared import papers
 from polyglotic_desktop.dialog_widgets import TextDialog
 from polyglotic_desktop.main.first_window import first_run
+from polyglotic_desktop.main.pack_delivery import PackDelivery
+from polyglotic_desktop.main.pack_start import LearningOffer
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ports.learning import StoredLevel
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next.languages import caption_language_of, own_targets
-from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.kit.languages import caption_language_of, own_targets
+from polyglotic_desktop.ui_next.kit.toast import current_toast
+from polyglotic_desktop.ui_next.pack_row import PackRow
 
 AT = datetime(2026, 11, 16, 9, tzinfo=UTC)
 AGREED = ConsentChoice(
@@ -40,9 +45,14 @@ def test_the_choice_is_read_leniently() -> None:
 class RecordingDeliveries:
     def __init__(self) -> None:
         self.wanted: list[tuple[str, str]] = []
+        self.metered_ok: list[bool] = []
 
-    def want(self, code: str, meanings: str, **_: object) -> None:
+    def want(self, code: str, meanings: str, metered_ok: bool = False) -> None:
         self.wanted.append((code, meanings))
+        self.metered_ok.append(metered_ok)
+
+    def cancel(self, code: str) -> None:
+        pass
 
     def refresh(self) -> None:
         pass
@@ -69,6 +79,142 @@ def pack(code: str) -> PackOffer:
         credits="Test dictionary contributors",
         credits_text="Test dictionary credits",
     )
+
+
+LanguagePage = tuple[Built, PackDelivery, RecordingDeliveries]
+
+
+@pytest.fixture
+def languages(qapp: QApplication, tmp_path: Path) -> Iterator[LanguagePage]:
+    built = Built(MemorySettingsStore())
+    packs = PackDelivery(tmp_path / "packs", {}, "en", main.pack_reader(FROM_SOURCE))
+    deliveries = RecordingDeliveries()
+    packs.deliveries = deliveries  # type: ignore[assignment]
+    try:
+        built.hub.use_packs(packs)
+        built.hub.window.show()
+        built.hub.home.add_language.click()
+        assert built.hub.window.current == "learning"
+        yield built, packs, deliveries
+    finally:
+        qapp.processEvents()
+        packs.close()
+        built.close()
+
+
+def add_language(built: Built, code: str = "sv") -> None:
+    page = built.hub.learning
+    index = page.choices.findData(code)
+    assert index >= 0
+    page.choices.setCurrentIndex(index)
+    page.add.click()
+    QApplication.processEvents()
+    assert built.desktop.settings.value.learning_languages.learns(code)
+
+
+def pack_row(built: Built, code: str = "sv") -> PackRow:
+    card = built.hub.learning.card(code)
+    assert card is not None and card.pack is not None
+    built.hub.learning.ensureWidgetVisible(card.pack)
+    QApplication.processEvents()
+    assert card.pack.said.isVisible()
+    return card.pack
+
+
+@pytest.mark.parametrize("lookup", [False, True], ids=["languages", "learn-too"])
+def test_added_language_auto_downloads_immediately_when_offers_loaded(
+    languages: LanguagePage, lookup: bool
+) -> None:
+    built, packs, deliveries = languages
+    packs._listed.emit((pack("sv"),), None)
+    if lookup:
+        LearningOffer(built.desktop.settings).learn_too("sv")
+    else:
+        add_language(built)
+    assert deliveries.wanted == [("sv", "en")]
+    assert deliveries.metered_ok == [False]
+    packs._progress.emit(PackProgress("sv", Step.WAITING))
+    assert pack_row(built).said.text() == "Waiting for another dictionary to finish."
+
+
+@pytest.mark.parametrize("cached", [False, True])
+def test_added_language_auto_downloads_once_pending_manifest_resolves(
+    languages: LanguagePage, cached: bool
+) -> None:
+    built, packs, deliveries = languages
+    if cached:
+        packs.offers = (pack("es"),)
+    add_language(built)
+    assert packs.list_checking and not deliveries.wanted
+    packs._listed.emit((pack("sv"),), None)
+    assert deliveries.wanted == [("sv", "en")]
+    packs._listed.emit((pack("sv"), pack("es")), None)
+    assert deliveries.wanted == [("sv", "en")]
+
+
+@pytest.mark.parametrize("action", ["cancel", "stop"])
+def test_manual_cancel_or_remove_clears_pending_auto_download(
+    languages: LanguagePage, action: str
+) -> None:
+    built, packs, deliveries = languages
+    add_language(built)
+    cancel = pack_row(built).buttons["cancel"]
+    assert cancel.isVisible()
+    if action == "cancel":
+        cancel.click()
+    else:
+        card = built.hub.learning.card("sv")
+        assert card is not None and card.stop is not None
+        card.stop.click()
+    packs._listed.emit((pack("sv"),), None)
+    LearningOffer(built.desktop.settings).not_now("es")
+    packs._listed.emit((pack("sv"), pack("es")), None)
+    assert not deliveries.wanted
+    if action == "stop":
+        LearningOffer(built.desktop.settings).learn_too("sv")
+    else:
+        download = pack_row(built).buttons["download"]
+        assert download.isVisible()
+        download.click()
+    assert deliveries.wanted == [("sv", "en")]
+
+
+def test_languages_page_displays_auto_download_status_and_unavailable_note(
+    languages: LanguagePage,
+) -> None:
+    built, packs, deliveries = languages
+    add_language(built)
+    LearningOffer(built.desktop.settings).learn_too("es")
+    row = pack_row(built)
+    assert row.said.text() == "Checking the list of dictionaries."
+    assert row.bar.isVisible() and row.buttons["cancel"].isVisible()
+    packs._listed.emit((pack("sv"),), None)
+    assert deliveries.wanted == [("sv", "en")]
+    row = pack_row(built)
+    packs._progress.emit(PackProgress("sv", Step.DOWNLOADING, 1_000_000, 4_000_000))
+    assert row.said.text().startswith("Downloading:")
+    assert row.bar.isVisible() and row.bar.value() == 25
+    packs._progress.emit(PackProgress("sv", Step.CHECKING, 2, 4))
+    assert row.said.text() == "Checking the file." and row.bar.value() == 50
+    unavailable = pack_row(built, "es")
+    card = built.hub.learning.card("es")
+    assert card is not None and card.gives.text() == "No dictionary yet"
+    assert unavailable.said.text() == "Its dictionary isn't ready to download yet."
+    assert unavailable.buttons["retry"].isVisible()
+
+
+def test_failed_manifest_leaves_retry_instead_of_a_pending_download(
+    languages: LanguagePage,
+) -> None:
+    built, packs, deliveries = languages
+    add_language(built)
+    packs._listed.emit(None, Problem.OFFLINE)
+    row = pack_row(built)
+    assert row.said.text() == "The list of dictionaries couldn't be checked."
+    assert row.buttons["retry"].isVisible() and not deliveries.wanted
+    row.buttons["retry"].click()
+    packs._listed.emit((pack("sv"),), None)
+    assert deliveries.wanted == [("sv", "en")]
 
 
 @pytest.mark.row(70)

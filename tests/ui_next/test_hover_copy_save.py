@@ -44,8 +44,8 @@ from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.ports.clips import CaptionRefs
 from polyglotic_desktop.ui_next.caption_window import STILL_OVER_MS
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.toast import (
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.toast import (
     Toast,
     current_toast,
     hide_toast,
@@ -443,7 +443,7 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
     mouse(caption, "move", tile.center(), held=False)
     qapp.processEvents()
     assert caption.hovered_line == line.key
-    trailing = caption.line_edit_button
+    trailing = caption.line_save_button
     slot = caption.canvas.mapFromGlobal(trailing.mapToGlobal(trailing.rect().center()))
     assert slot.x() > tile.right()
     caption.line_save_button.click()
@@ -453,7 +453,7 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
     transcript.saved_tab.click()
     (saved,) = transcript.list.lines
     assert saved.caption_id == line.caption_id
-    assert transcript.list.save_glyph(saved) is Glyph.SAVE_FILLED
+    assert transcript.list._actions.save_glyph(saved) is Glyph.SAVE_FILLED
 
     mouse(caption, "move", caption.canvas.placed[-1][2].center(), held=False)
     caption.canvas.repaint()
@@ -493,10 +493,10 @@ def test_transcript_bookmark_fills_and_unsaves_on_second_click(
     QTest.mouseMove(shown, point)
     pill = shown.findChild(QWidget, "transcript_window.line_actions")
     assert pill is not None and pill.isVisible()
-    save, listen, copy, edit = pill.findChildren(QToolButton)
+    listen, copy, edit, save = pill.findChildren(QToolButton)
     assert [
-        button.objectName().rsplit(".", 1)[-1] for button in (save, listen, copy, edit)
-    ] == ["save", "listen", "copy", "edit"]
+        button.objectName().rsplit(".", 1)[-1] for button in (listen, copy, edit, save)
+    ] == ["listen", "copy", "edit", "save"]
     QTest.mouseClick(copy, Qt.MouseButton.LeftButton)
     assert QGuiApplication.clipboard().text() == (
         "我的电脑又卡了，我得重新启动。\nMy computer froze again, I have to restart it."
@@ -505,7 +505,9 @@ def test_transcript_bookmark_fills_and_unsaves_on_second_click(
     _confirm_strip(shown.window())
     assert saved_key(line) in shown._saved_occurrences
     assert len(vocabulary.sentences) == 1
-    assert shown.line_menu(line).actions()[0].text() == "Unsave caption"
+    menu_texts = [a.text() for a in shown.line_menu(line).actions()]
+    assert "Unsave caption" in menu_texts
+    assert menu_texts.index("Unsave caption") > menu_texts.index("Copy")
 
     QApplication.sendEvent(shown, QEvent(QEvent.Type.Leave))
     assert pill.isHidden()
@@ -769,13 +771,15 @@ def test_a_transcript_bookmark_empties_once_its_sentence_is_unsaved_elsewhere(
     line = shown.transcript.lines[-2]
     vocabulary = tools.vocabulary
     assert shown.save_line(line)
-    assert shown.save_glyph(line) is Glyph.SAVE_FILLED
+    assert shown._actions.save_glyph(line) is Glyph.SAVE_FILLED
     (saved,) = vocabulary.sentences
 
     vocabulary.unsave_sentence(saved.id)  # the Words page's Remove
 
-    assert shown.save_glyph(line) is Glyph.SAVE
-    assert shown.line_menu(line).actions()[0].text() == "Save caption"
+    assert shown._actions.save_glyph(line) is Glyph.SAVE
+    menu_texts = [a.text() for a in shown.line_menu(line).actions()]
+    assert "Save caption" in menu_texts
+    assert menu_texts.index("Save caption") > menu_texts.index("Copy")
     assert shown.save_line(line)  # saved again, not a second unsave
     assert len(vocabulary.sentences) == 1
     hide_toast()
@@ -797,8 +801,8 @@ def test_the_same_words_twice_in_a_transcript_are_two_bookmarks(
     assert len(vocabulary.sentences) == 2
     assert shown.save_line(second)  # the second unsaved
 
-    assert shown.save_glyph(first) is Glyph.SAVE_FILLED
-    assert shown.save_glyph(second) is Glyph.SAVE
+    assert shown._actions.save_glyph(first) is Glyph.SAVE_FILLED
+    assert shown._actions.save_glyph(second) is Glyph.SAVE
     assert len(vocabulary.sentences) == 1
     hide_toast()
 
@@ -947,7 +951,7 @@ def test_toast_text_fades_and_ends(
     shown = window(windows)
     now = [100.0]
     monkeypatch.setattr(
-        "polyglotic_desktop.ui_next.toast._reduced_motion", lambda: False
+        "polyglotic_desktop.ui_next.kit.toast._reduced_motion", lambda: False
     )
     toast = Toast(shown, clock=lambda: now[0])
     try:
@@ -1007,7 +1011,7 @@ def test_your_own_speech_has_its_save_and_copy_on_the_left(
         "placed",
         lambda: [(yours if ln.key == line.key else ln, x, r) for ln, x, r in placed()],
     )
-    shown._place_line_actions()
+    shown._layout.place_line_actions()
     mine = shown.line_actions.geometry()
     assert mine.center().x() < rect.center().x()
     assert mine.left() <= round(rect.left()) + 2

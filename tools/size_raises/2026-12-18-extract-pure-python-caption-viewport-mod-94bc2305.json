@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-18",
-  "dimension": "files",
-  "new_ceiling": 531,
-  "prior_ceiling": 530,
-  "reason": "Extract pure-Python caption_viewport module out of Canvas"
-}

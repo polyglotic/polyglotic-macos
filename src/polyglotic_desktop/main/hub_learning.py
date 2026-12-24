@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from functools import partial
-from typing import Protocol
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
@@ -14,24 +13,23 @@ from polyglotic_desktop.core.learning.languages import LearningLanguages, Tier, 
 from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.learning.vocabulary import Changed, LineSource
 from polyglotic_desktop.main.pack_delivery import PackDelivery
-from polyglotic_desktop.ui.app import DesktopApp
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import (
     AppSettings,
     learning_changes,
     reset_point_changes,
 )
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.home import HomePage
-from polyglotic_desktop.ui_next.languages import in_sentence, learned_name
-from polyglotic_desktop.ui_next.learning_page import LearningPage, reset_question
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.languages import in_sentence, learned_name
+from polyglotic_desktop.ui_next.learning_page import reset_question
 from polyglotic_desktop.ui_next.level_picker import LevelPicker
-from polyglotic_desktop.ui_next.main_window import MainWindow as NextMainWindow
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.views import known_words
 from polyglotic_desktop.ui_next.views.learning import cards as learning_cards
 from polyglotic_desktop.ui_next.views.words import level_line
-from polyglotic_desktop.ui_next.words_page import WordsPage
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.main.hub import Hub
 
 
 def _tr_app(text: str) -> str:
@@ -62,29 +60,12 @@ def _learning_settings(value: AppSettings) -> tuple[object, ...]:
     return (value.learning_languages, reset)
 
 
-class _LearningHost(Protocol):
-    desktop: DesktopApp
-    home: HomePage
-    words: WordsPage | None
-    window: NextMainWindow
-    learning: LearningPage
-    packs: PackDelivery | None
-    level_of: Callable[[str], KnownLine | None] | None
-    ask_reset: Callable[[str, str], bool]
-    _on_language_opened_heard: Callable[[LearningTools], None] | None
-
-    def show(self, picker: bool = True) -> None: ...
-    def open_saved_sentences(self) -> None: ...
-    def change_level(self, code: str = "") -> None: ...
-    def show_learning(self) -> None: ...
-    def set_level(self, code: str, known: int) -> None: ...
-
-
 class LearningController:
     """Keep Home, Languages and the Library in step with the open learners."""
 
-    def __init__(self, hub: _LearningHost) -> None:
+    def __init__(self, hub: Hub) -> None:
         self._hub = hub
+        self._languages = hub.desktop.settings.value.learning_languages
         self._undo_known: dict[str, tuple[Before, int]] = {}
         """Each language's Undo after a quick mark, this session only: the
         line before it, and how many words it marked."""
@@ -102,7 +83,7 @@ class LearningController:
         if tools is not None:  # and its learning data set aside at the start
             self._dictionary_out()
             self._learning_data_changed()
-        self._hub.show_learning()
+        self.show_learning()
         desktop.settings.changed.connect(self._learning_settings_changed)
         if tools is not None:  # a level picked or changed
             tools.changed.connect(self._learning_changed)
@@ -133,12 +114,16 @@ class LearningController:
         if self._hub.words is not None:
             self._hub.words.add_learner(other)
             other.read_ahead_done.connect(self._hub.words.learning_changed)
+        if self._hub.progress is not None:
+            self._hub.progress.add_learner(other)
+            other.read_ahead_done.connect(self._hub.progress.learning_changed)
+            other.read_ahead_done.connect(self._hub._refresh_home_exposure)
         if self._hub._on_language_opened_heard is not None:
             self._hub._on_language_opened_heard(other)
         self._follow_problems(other)
         self._dictionary_out()
         self._learning_data_changed()
-        self._hub.show_learning()
+        self.show_learning()
         if other.language in self._ask_level:
             self._ask_level.discard(other.language)
             if other.vocabulary.line is None:
@@ -182,24 +167,23 @@ class LearningController:
         self._learning_shown = _learning_settings(value)
         packs = tuple(tools.basic) if tools is not None else ()
         delivery = self._hub.packs
-        self._hub.learning.pack_line = (
-            delivery.line if delivery is not None else lambda _: None
-        )
-        self._hub.learning.show_learning(
+        page = self._hub.learning
+        page.pack_line = delivery.line if delivery is not None else lambda _: None
+        page.show_learning(
             languages,
             learning_cards(
                 languages,
                 tuple(open_now),
                 level_of,
                 packs,
-                delivery.line if delivery is not None else lambda _: None,
+                page.pack_line,
                 self._quick_marks_of,
                 delivery.recorded_line if delivery is not None else lambda _: (0, ""),
             ),
             running,
         )
         if delivery is not None:
-            self._hub.learning.show_installed(delivery.installed_lines())
+            page.show_installed(delivery.installed_lines())
             delivery.wanted_list(languages.all)
         if self._hub.words is not None and running is not None:
             self._hub.words.show_in_use(tuple(open_now), value.learning)
@@ -225,12 +209,20 @@ class LearningController:
         """A setting changed: Learning's page again only if what it shows
         from the settings did - each showing reads another language's
         level from its file, which can happen on every move of a drag."""
-        if _learning_settings(self._hub.desktop.settings.value) != self._learning_shown:
-            self._hub.show_learning()
+        value = self._hub.desktop.settings.value
+        before, self._languages = self._languages, value.learning_languages
+        if _learning_settings(value) != self._learning_shown:
+            self.show_learning()
+        # Add language and the lookup card's Learn it too both save this choice.
+        packs = self._hub.packs
+        if packs is not None and before != self._languages:
+            for code in self._languages.all:
+                if not before.learns(code) and tier_of(code) is Tier.BASIC:
+                    packs.language_added(code)
 
     def _learning_changed(self, what: str) -> None:
         if what == Changed.LEVEL.value:
-            self._hub.show_learning()
+            self.show_learning()
 
     def _show_level_line(self) -> None:
         """Offer Learning or the active language's unset level on Home."""
@@ -278,25 +270,14 @@ class LearningController:
                     removed, lambda: self._restore_learning_language(removed, before)
                 )
             return
-        packs = self._hub.packs
-        if packs is not None:
-            for code in languages.all:
-                line = packs.line(code)
-                if (
-                    not before.learns(code)
-                    and line.size
-                    and not line.installed_version
-                    and line.progress is None
-                ):
-                    packs.asked(code, "download")
+        added = [code for code in languages.all if not before.learns(code)]
         tools = self._hub.desktop.tools
         if tools is not None:
-            for code in languages.all:
+            for code in added:
                 # a full language; a pack language whose pack is here, so its
                 # learning data opens in a moment too (decision 0175) - one
                 # whose pack is still to download isn't asked out of the blue
-                asked = tier_of(code) is Tier.FULL or code in tools.basic
-                if before.learns(code) or not asked:
+                if tier_of(code) is not Tier.FULL and code not in tools.basic:
                     continue
                 ours = tools.of(code)
                 if ours.language != code:  # opens in a moment (`open_added`):
@@ -304,9 +285,8 @@ class LearningController:
                 elif ours.vocabulary.line is None:
                     self._hub.change_level(code)
                     break  # one question at a time
-        if packs is not None and any(
-            not before.learns(code) for code in languages.all if code in packs.built_in
-        ):
+        packs = self._hub.packs
+        if packs is not None and any(code in packs.built_in for code in added):
             packs.check_built_in()  # its recorded words, now (decision 0197)
 
     def _restore_learning_language(self, code: str, before: LearningLanguages) -> None:
@@ -408,7 +388,7 @@ class LearningController:
         if tools is None:
             return
         target = tools.of(code or None).language
-        self._hub.show_learning()
+        self.show_learning()
         self._hub.window.go_to("learning")
         self._hub.learning.open_level_list(target)
 
@@ -428,7 +408,7 @@ class LearningController:
             self._hub.window,
         )
         if picker.exec():
-            self._hub.set_level(tools.language, picker.known())
+            self.set_level(tools.language, picker.known())
         picker.deleteLater()
 
     def set_level(self, code: str, known: int) -> None:
@@ -465,7 +445,7 @@ class LearningController:
             else None
         )
         if at is None:
-            self._hub.open_saved_sentences()
+            self.open_saved_sentences()
             return
         self._hub.window.go_to("words")
         self._hub.show(picker=False)

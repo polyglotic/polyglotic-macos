@@ -30,7 +30,7 @@ from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.caption_layout import Mark
+from polyglotic_desktop.ui_next.render.caption_layout import Mark
 
 RANKS = {"人": 5, "这个": 20, "电脑": 1200, "游戏": 1300, "研究": 1400, "足球": 1500}
 """A learner of 1,000 words: 人 and 这个 known by the line; 电脑, 游戏 and

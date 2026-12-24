@@ -1,8 +1,0 @@
-{
-  "by": 51,
-  "date": "2026-12-08",
-  "dimension": "physical_lines",
-  "new_ceiling": 141701,
-  "prior_ceiling": 141650,
-  "reason": "adds compact visible Languages geometry and the existing Readings action"
-}

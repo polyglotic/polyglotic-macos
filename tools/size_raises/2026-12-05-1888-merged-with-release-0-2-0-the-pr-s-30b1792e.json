@@ -1,8 +1,0 @@
-{
-  "by": 84,
-  "date": "2026-12-05",
-  "dimension": "physical_lines",
-  "new_ceiling": 169481,
-  "prior_ceiling": 169397,
-  "reason": "the PR's sentence editor in saved_sentences.py (Also fix it in the transcript, Back to as heard) over the base"
-}

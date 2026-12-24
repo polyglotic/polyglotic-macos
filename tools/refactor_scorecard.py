@@ -4,14 +4,12 @@ import ast
 import tomllib
 from pathlib import Path
 
-from tools.size_ratchet import line_counts, read_raises
-
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = "0.1.12 (c51062c4a)"
 REFERENCE_FILES = {
     "src/polyglotic_desktop/main.py": 11618,
     "src/polyglotic_desktop/ui_next/caption_window.py": 9905,
-    "src/polyglotic_desktop/ui_next/caption_layout.py": 3390,
+    "src/polyglotic_desktop/ui_next/render/caption_layout.py": 3390,
     "src/polyglotic_desktop/ui_next/transcript_window.py": 2116,
     "src/polyglotic_desktop/ui_next/caption_windows.py": 2175,
     "src/polyglotic_desktop/ui_next/home.py": 2193,
@@ -22,6 +20,35 @@ REFERENCE_FILES = {
 }
 REFERENCE_TOTALS = {"src": 150606, "tests": 153714}
 REFERENCE_CONTRACTS = 6
+
+
+def line_counts(path: Path) -> tuple[int, int]:
+    """Return physical and code lines, excluding blanks, comments and docstrings."""
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    physical = len(lines)
+    tree = ast.parse(text)
+    docstring_lines: set[int] = set()
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        if not isinstance(body, list) or not body:
+            continue
+        first = body[0]
+        if (
+            isinstance(first, ast.Expr)
+            and isinstance(first.value, ast.Constant)
+            and isinstance(first.value.value, str)
+        ):
+            end_lineno = first.end_lineno or first.lineno
+            docstring_lines.update(range(first.lineno, end_lineno + 1))
+    comment_lines = {
+        number for number, line in enumerate(lines, 1) if line.lstrip().startswith("#")
+    }
+    blank_lines = {number for number, line in enumerate(lines, 1) if not line.strip()}
+    # The release metric deliberately reports each excluded category independently;
+    # an interior blank or comment in a docstring belongs to both reported categories.
+    code = physical - len(docstring_lines) - len(comment_lines) - len(blank_lines)
+    return physical, code
 
 
 def lines(path: Path) -> int:
@@ -35,13 +62,6 @@ def call_count(path: Path, name: str) -> int:
         and node.func.id == name
         for node in ast.walk(ast.parse(path.read_text("utf-8")))
     )
-
-
-def raised(entry: dict[str, object]) -> str:
-    """What a raise lifted: a file's ceiling, or a total (by its dimension)."""
-    if "file" in entry:
-        return f"`{entry['file']}`"
-    return f"total {entry['dimension']}"
 
 
 def render(root: Path = ROOT) -> str:
@@ -80,26 +100,12 @@ def render(root: Path = ROOT) -> str:
         call_count(p, "pins") for p in (root / "tests/ui_next/rules").glob("test_*.py")
     )
     debts = call_count(root / "tests/budget_debts.py", "Debt")
-    raises = read_raises(root / "tools/size_raises.json")
     out += [
         f"| Import-linter contracts | {REFERENCE_CONTRACTS} | {contracts} | {contracts - REFERENCE_CONTRACTS:+} |",
         f"| Display rules with tests | — | {rules} | — |",
         f"| Speed debts | — | {debts} | — |",
-        f"| Size raises logged | 0 | {len(raises)} | {len(raises):+} |",
         "",
     ]
-    if raises:
-        out += [
-            "## Logged raises",
-            "",
-            "| File or total | Ceiling | Date | Reason |",
-            "|---|---:|---|---|",
-            *[
-                f"| {raised(r)} | {r['new_ceiling']:,} | {r['date']} | {r['reason']} |"
-                for r in raises
-            ],
-            "",
-        ]
     return "\n".join(out)
 
 

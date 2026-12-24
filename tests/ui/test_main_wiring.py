@@ -4,21 +4,31 @@ settings become the server's settings, and the sources follow the user's
 choice. Made-up apps only."""
 
 import threading
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QWidget
-from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QWidget,
+)
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
 from tools.recorded_captions import clause, finished
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.connection import listening
 from polyglotic_desktop.connection.reconnect import StopReason
 from polyglotic_desktop.connection.session import SessionState, Status
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
@@ -47,6 +57,7 @@ from polyglotic_desktop.main import (
 )
 from polyglotic_desktop.main.qt_listener import QtListener, wire_continuation_refresh
 from polyglotic_desktop.main.settings_projection import listening_settings
+from polyglotic_desktop.main.window_wiring import wire_caption_windows, wire_transcripts
 from polyglotic_desktop.platform.audio_buffer import AudioBuffer
 from polyglotic_desktop.ports.capture import (
     AppList,
@@ -54,6 +65,7 @@ from polyglotic_desktop.ports.capture import (
     PlayingApp,
     SourceCategory,
 )
+from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.views.plan import PlanLine, PlanWords
@@ -299,7 +311,13 @@ def test_kept_session_notice_is_gated_through_the_real_history_wiring(
     # Opening the same file models the restart case as well as normal startup.
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, FakeAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop,
+        store,
+        None,
+        per_app=True,
+        history_start=KeepFor.FOREVER if history_enabled else None,
+    )
     shown = Mock(return_value=True)
     monkeypatch.setattr(built.windows, "show_kept_notice", shown)
     try:
@@ -325,6 +343,196 @@ def test_kept_session_notice_is_gated_through_the_real_history_wiring(
         built.close()
         desktop.close()
         store.close()
+
+
+def test_history_bindings_follow_one_interface(
+    qapp: QApplication, history_file: Path
+) -> None:
+    """Use a file for the independent History writer and the next launch."""
+    from tests.ui.test_history_heard_in_wiring import (
+        APP_NAME,
+        SOURCE,
+        caption,
+        english_tools,
+        save_word,
+    )
+    from tests.ui.test_main_updates import wait_for
+
+    store = MemorySettingsStore(
+        {
+            "learning": "en",
+            "also_learning": ["zh"],
+            "apps": [APP_NAME],
+            "history_enabled": True,
+            "history_keep_for": KeepFor.FOREVER.value,
+        }
+    )
+    tools = english_tools()
+    texts = ["我的电脑又卡了。", "一起打游戏吧。", "我喝茶。"]
+    with (
+        closing(DesktopApp(store, tools, FakeAppList())) as desktop,
+        closing(
+            new_interface(
+                desktop,
+                store,
+                tools,
+                per_app=True,
+                archive_path=history_file,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
+    ):
+        history, archive, page = (
+            built.history,
+            built.history_archive,
+            built.history_page,
+        )
+        assert history is not None and archive is not None and page is not None
+        home = built.hub.home
+        with patch.object(
+            home, "show_recent_sessions", wraps=home.show_recent_sessions
+        ) as initial:
+            wait_for(lambda: initial.called)
+            initial.assert_called_once_with(())
+
+        wire_caption_windows(built.windows, desktop, lambda: None)
+        wire_transcripts(built.transcripts, desktop)
+        # Keep caption rendering from synchronously preparing `other` before line 431.
+        built.windows.word_breaks = None
+        built.windows.set_captioned([(APP_NAME, SOURCE)])
+        desktop.set_connection(ConnectionState.LISTENING)
+        other = chinese_tools(ready=False)
+        tools.learn_beside(other)
+        built.hub.language_opened(other)
+        computer = save_word(other, "电脑")
+
+        with (
+            patch.object(
+                home, "show_recent_sessions", wraps=home.show_recent_sessions
+            ) as refresh,
+            patch.object(
+                built.windows, "show_kept_notice", wraps=built.windows.show_kept_notice
+            ) as notice,
+        ):
+            # Three commits before Qt delivers any save. The first starts a
+            # read, the next two should cause just one follow-up read.
+            for number, text in enumerate(texts, 1):
+                desktop.feed.apply(caption(text, number, "zh"))
+                assert history.recorder.flush()
+            wait_for(lambda: refresh.call_count >= 2)
+            assert history.recorder.flush()
+            qapp.processEvents()
+            assert refresh.call_count == 2
+            notice.assert_called_once()
+            assert desktop.settings.value.kept_session_notice_shown
+        sid = home.recent_rows[0].session_id
+        assert sid is not None
+        assert [row.original for row in archive.open_at(sid, 1)] == texts
+        assert archive.heard_in(computer) == []
+        assert desktop.feed.record.pending
+        other.prepare()
+        wait_for(lambda: not desktop.feed.record.pending)
+        assert history.recorder.flush()
+        assert [hit.line.original for hit in archive.heard_in(computer)] == [texts[0]]
+
+        built.hub.window.show()
+        built.hub.window.go_to("history")
+        assert page.open_session(sid, 3)
+        built.transcripts.show(APP_NAME)
+        qapp.processEvents()
+        shown = built.transcripts.shown[APP_NAME]
+        menu = shown.list.line_menu(shown.transcript.all_lines[-1])
+        try:
+            edit = next(action for action in menu.actions() if action.text() == "Edit")
+            menu.popup(shown.list.mapToGlobal(shown.list.rect().center()))
+            qapp.processEvents()
+            QTest.mouseClick(
+                menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(edit).center()
+            )
+        finally:
+            menu.close()
+            menu.deleteLater()
+        qapp.processEvents()
+        original = shown.findChild(QLineEdit, "transcript_window.editor.original")
+        save = shown.findChild(QPushButton, "transcript_window.editor.save")
+        assert original is not None and save is not None
+        assert original.isVisible() and save.isVisible()
+        assert original.text() == texts[2]
+        original.selectAll()
+        QTest.keyClicks(original, "Fixed text")
+        with patch.object(page, "reload_line", wraps=page.reload_line) as reload_line:
+            QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+            assert history.recorder.flush()
+            wait_for(lambda: reload_line.called)
+            reload_line.assert_called_once_with(LineRef(sid, 3))
+        assert page.session is not None
+        assert "Fixed text" in page.session.transcript.item(2).text()
+        other.vocabulary.unsave(computer)
+        assert history.recorder.flush()
+
+    with (
+        closing(DesktopApp(store, None, FakeAppList())) as restarted,
+        closing(
+            new_interface(
+                restarted,
+                store,
+                None,
+                per_app=True,
+                archive_path=history_file,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as reopened,
+    ):
+        reopened.hub.window.show()
+        reopened.hub.window.go_to("home")
+        recent = reopened.hub.home.recent_rows[0]
+        wait_for(recent.isVisible)
+        assert recent.session_id == sid
+        QTest.mouseClick(recent, Qt.MouseButton.LeftButton)
+        assert reopened.history_page is not None
+        assert reopened.history_page.session is not None
+        assert reopened.history_archive is not None
+        rows = reopened.history_archive.open_at(sid, 1)
+        assert [row.original for row in rows] == texts
+        assert [row.edited_original for row in rows] == [None, None, "Fixed text"]
+        assert reopened.history_archive.heard_in(computer) == []
+        assert restarted.settings.value.kept_session_notice_shown
+
+
+def test_closed_interface_stops_following_history(
+    qapp: QApplication, history_file: Path
+) -> None:
+    """The writer uses its own connection. Close before Qt delivers its read."""
+    from tests.ui.test_history_heard_in_wiring import save_word
+
+    tools = chinese_tools()
+    computer = save_word(tools, "电脑")
+    store = MemorySettingsStore({"learning": "zh"})
+    with closing(DesktopApp(store, tools, FakeAppList())) as desktop:
+        built = new_interface(
+            desktop,
+            store,
+            tools,
+            per_app=True,
+            archive_path=history_file,
+            history_start=KeepFor.FOREVER,
+        )
+        home, history = built.hub.home, built.history
+        assert history is not None
+        with (
+            patch.object(
+                home, "show_recent_sessions", wraps=home.show_recent_sessions
+            ) as show,
+            patch.object(history, "forget_heard", wraps=history.forget_heard) as forget,
+        ):
+            with closing(built):
+                built.transcripts.apply(finished("last", clause("Last caption.")))
+                assert history.recorder.flush()
+            qapp.processEvents()
+            tools.vocabulary.unsave(computer)
+            show.assert_not_called()
+            forget.assert_not_called()
+            assert desktop.feed.record.on_delayed_words is None
 
 
 def test_minutes_and_notices_reach_home_on_the_qt_thread(qapp: QApplication) -> None:

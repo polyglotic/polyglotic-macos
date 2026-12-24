@@ -29,10 +29,11 @@ from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.core.listening.captions import Clause, Language
+from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.ports.history import LineRef
-from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.history_groups import GroupTranscript
-from polyglotic_desktop.ui_next.line_actions import LineActionKey
+from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey
+from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.side_panel import SidePanel
@@ -212,9 +213,9 @@ def _exercise_strip(
     QApplication.processEvents()
     QTest.mouseMove(canvas, _point(canvas, 0, 0, 3))
     QApplication.processEvents()
-    assert canvas._pill is not None and canvas._pill.isVisible()
+    assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
     QTest.mouseClick(
-        canvas._pill.buttons[LineActionKey.SAVE], Qt.MouseButton.LeftButton
+        canvas._actions.pill.buttons[LineActionKey.SAVE], Qt.MouseButton.LeftButton
     )
     assert host.save_strip is not None
     assert host.save_strip.state.selected_original() == "Wait, listen up."
@@ -257,7 +258,7 @@ def _edit_and_undo(
         assert (
             host.archive.lines_for_refs([ref])[0].edited_original == "Hey, listen up."
         )
-        assert host._lines[0].edited_original == "Hey, listen up."
+        assert host._nav.lines[0].edited_original == "Hey, listen up."
     else:
         edit = host.model.edit_for(host.model.all_lines[0])
         assert edit and edit.original == "Hey, listen up."
@@ -266,7 +267,7 @@ def _edit_and_undo(
     strip.edit_cancel_button.click()
     if isinstance(host, SessionPage):
         assert not host.archive.lines_for_refs([ref])[0].has_edit
-        assert not host._lines[0].has_edit
+        assert not host._nav.lines[0].has_edit
     else:
         assert host.model.edit_for(host.model.all_lines[0]) is None
     assert strip.state.end_word.text == "my"
@@ -322,7 +323,9 @@ def test_side_panel_pill_drag_save_and_adjust(
             panel.canvas.editing = None
         panel.setFixedWidth(340)
         panel.recordings = history
-        panel.canvas.line_for = lambda cid: LineRef(sid, int(str(cid)[2:]))
+        panel.canvas.line_for = lambda cid: LineRef(
+            sid, int(parent_caption_id(str(cid))[2:])
+        )
         panel.select_tab("transcript")
         strip = _exercise_strip(panel, panel.canvas)
         assert not panel.model.scroll.following
@@ -433,7 +436,13 @@ def test_grouped_history_saves_anchor_session(
             page.show()
             qapp.processEvents()
             canvas = page.transcript
-            assert [row.session_id for row in page._lines] == ["a", "b", "a", "b", "a"]
+            assert [row.session_id for row in page._nav.lines] == [
+                "a",
+                "b",
+                "a",
+                "b",
+                "a",
+            ]
             if backwards:
                 _drag(canvas, _point(canvas, 2, 0, 12), _point(canvas, 1, 0, 2))
             else:
@@ -521,4 +530,4 @@ def test_invalid_history_bounds_do_not_bookmark_other_lines(
                 for line in page.transcript.lines
                 if page.transcript.is_bookmarked(line)
             ] == [1]
-            assert not page._bookmarked_rows
+            assert not page._nav.bookmarked_rows

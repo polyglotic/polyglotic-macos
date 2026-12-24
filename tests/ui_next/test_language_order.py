@@ -5,7 +5,7 @@ on top for everyone."""
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.ui_next.languages import language_name, target_languages
+from polyglotic_desktop.ui_next.kit.languages import language_name, target_languages
 
 
 def codes(own: list[str] | None) -> list[str]:

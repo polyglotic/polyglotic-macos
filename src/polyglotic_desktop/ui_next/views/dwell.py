@@ -1,8 +1,8 @@
-"""Reading settings for the live caption queue and override validation.
+"""Reading settings retained for saved overrides.
 
-The queue times originals and translations by script. Keep the former
-card settings registered so existing override files still load and pass
-through the same reading rules.
+Live captions follow the newest line even when translations arrive late.
+Keep the former queue and card settings registered so existing override
+files still load and pass through the same reading rules.
 """
 
 from polyglotic_desktop.core.shared.tunables import tunable
@@ -66,7 +66,7 @@ READ_SWITCH_SEC = tunable(
     (0.1, 0.6),
     source="585/3104: eye switch between caption tracks",
 )
-"""Seconds: eye switch cost between caption tracks in the reading queue."""
+"""Seconds to switch between caption tracks in the former queue."""
 LATE_TRANSLATION_SEC = tunable(
     "dwell.late_translation",
     0.75,
@@ -74,7 +74,7 @@ LATE_TRANSLATION_SEC = tunable(
     (0.5, 2.0),
     source="3104/3199: delay after finish that marks a translation late for reading hold",
 )
-"""Seconds after a caption finishes before a newly arriving translation is treated as late."""
+"""Seconds after a caption finished before the queue treated a translation as late."""
 AFTER_LAST_WORD_SEC = tunable(
     "dwell.after_last_word",
     1.0,

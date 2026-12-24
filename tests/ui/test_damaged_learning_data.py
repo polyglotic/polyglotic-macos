@@ -5,8 +5,9 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtWidgets import QApplication
+from tests.sqlite_files import compact_learning_schema as _learning_schema  # noqa: F401 - learning_file fixture
 from tests.test_background_learning import damage
-from tests.test_learning_set_aside import DAMAGE, SENTENCE, contents
+from tests.test_learning_set_aside import DAMAGE, SENTENCE, contents, overwrite_page
 from tests.ui.test_check_install import checked
 
 from polyglotic_desktop import main
@@ -30,8 +31,7 @@ def test_the_learning_tools_start_with_a_new_store(
     bundled_dictionaries: Path, tmp_path: Path, damage: str, english: bool
 ) -> None:
     folder = bundled_dictionaries
-    data = tmp_path / "data"
-    data.mkdir()
+    data = tmp_path
     name = "learning-en.sqlite" if english else "learning.sqlite"
     make, _ = DAMAGE[damage]
     make(data / name)
@@ -101,12 +101,12 @@ def test_a_new_store_is_new_and_a_whole_one_isnt(
 
 def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
     bundled_dictionaries: Path,
-    tmp_path: Path,
+    learning_file: Path,
 ) -> None:
     """Sync restores saved words and statuses. The level comes from its separate local
     copy (decision 0048)."""
     folder = bundled_dictionaries
-    data = tmp_path / "data"
+    data = learning_file.parent
     tools, store = main.learner_tools(folder, False, data)
     vocabulary = tools.vocabulary
     vocabulary.set_level(Level("hsk-2025", 3))
@@ -126,7 +126,7 @@ def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
     vocabulary.mark_exported([computer.entry_id])
     on_the_server = vocabulary.learning_state()  # what this PC has sent
     store.close()
-    DAMAGE["overwritten in places"][0](data / "learning.sqlite")
+    overwrite_page(learning_file)
 
     tools, store = main.learner_tools(folder, False, data)
     vocabulary = tools.vocabulary
@@ -153,14 +153,12 @@ def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
 
 
 def test_damage_found_by_the_first_read_is_set_aside_as_at_the_start(
-    bundled_dictionaries: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    bundled_dictionaries: Path, learning_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Damage SQLite's own check missed, found by the snapshot's read: set
     aside, and a new store started - not an empty session."""
     folder = bundled_dictionaries
-    data = tmp_path / "data"
-    tools, store = main.learner_tools(folder, False, data)
-    store.close()
+    data = learning_file.parent
     load = SqliteLearningStore.load
     reads: list[SqliteLearningStore] = []
 
@@ -186,13 +184,13 @@ def test_damage_found_by_the_first_read_is_set_aside_as_at_the_start(
 def test_damage_found_later_tells_the_tools_once(
     qapp: QApplication,
     bundled_dictionaries: Path,
-    tmp_path: Path,
+    learning_file: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A save failing on a damaged file, from the store's thread to the
     learner's tools: nothing more is saved, and where the file went."""
     folder = bundled_dictionaries
-    data = tmp_path / "data"
+    data = learning_file.parent
     tools, store = main.learner_tools(folder, False, data)
     seen: list[object] = []
     tools.learning_damaged.connect(seen.append)
@@ -224,8 +222,7 @@ def test_deleting_the_learning_data_forgets_the_file_set_aside_once_its_gone(
     """Deleting local data must also clear references to the copy set aside at
     startup."""
     folder = bundled_dictionaries
-    data = tmp_path / "data"
-    data.mkdir()
+    data = tmp_path
     make, _ = DAMAGE[damage]
     make(data / "learning.sqlite")
     tools, store = main.learner_tools(folder, False, data)

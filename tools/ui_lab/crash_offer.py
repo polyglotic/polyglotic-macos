@@ -11,8 +11,8 @@ hidden. Made up: no run of anyone's.
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget
 
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.crash_offer import CrashOffer
+from polyglotic_desktop.ui_next.kit import style
 from tools.ui_lab.lab import Lab, State
 
 SAMPLE = (

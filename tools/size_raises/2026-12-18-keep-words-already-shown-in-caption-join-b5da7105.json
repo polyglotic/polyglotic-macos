@@ -1,8 +1,0 @@
-{
-  "by": 74,
-  "date": "2026-12-18",
-  "dimension": "physical_lines",
-  "new_ceiling": 179016,
-  "prior_ceiling": 178942,
-  "reason": "Keep words already shown in caption joins on screen: word fingerprints on scene rows, every joined caption's shown rows carried, a finishing caption never blinking, and a join under an older caption's key kept on the page."
-}

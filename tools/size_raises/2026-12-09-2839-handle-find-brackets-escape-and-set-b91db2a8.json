@@ -1,8 +1,0 @@
-{
-  "by": 7,
-  "date": "2026-12-09",
-  "dimension": "physical_lines",
-  "new_ceiling": 142278,
-  "prior_ceiling": 142271,
-  "reason": "handle Find, brackets, Escape, and Settings sync before deferred transcript controls build"
-}

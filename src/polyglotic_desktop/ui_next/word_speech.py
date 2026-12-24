@@ -17,8 +17,8 @@ from collections.abc import Callable, Sequence
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 
+from polyglotic_desktop.os_words import on_linux, pc_or_mac
 from polyglotic_desktop.ports.speaker import RECORDED, Sounding, Speaker, Voice
-from polyglotic_desktop.ui_next.os_words import on_linux, pc_or_mac
 from polyglotic_desktop.ui_next.views.speech import (
     MAC_SPEECH_SETTINGS,
     NORMAL,

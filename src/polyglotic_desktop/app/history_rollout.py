@@ -1,4 +1,4 @@
-"""Resolve a profile's retention before an authorized History rollout."""
+"""Resolve a profile's retention before opening History."""
 
 from enum import Enum, auto
 
@@ -16,7 +16,6 @@ HISTORY_CHOICE_NOTICE = "history_choice_notice"
 
 
 class HistoryHold(Enum):
-    RELEASE_OFF = auto()
     NEEDS_CHOICE = auto()
 
 
@@ -33,18 +32,14 @@ def confirm_history_choice(stored: dict[str, object]) -> dict[str, object]:
 
 
 def history_at_startup(
-    notice_revision: str | None,
     settings: SettingsRead,
     *,
     prior_local_data: bool,
 ) -> KeepFor | HistoryHold:
     """Resolve the raw profile before opening a potentially writable archive.
 
-    The build must explicitly supply its validated notice revision. A retention
-    result may be used only after the owning archive is available.
+    A retention result may be used only after the owning archive is available.
     """
-    if notice_revision != HISTORY_NOTICE_REVISION:
-        return HistoryHold.RELEASE_OFF
     if settings.state is SettingsFileState.MISSING and not prior_local_data:
         return DEFAULT_KEEP_FOR
     raw = settings.values

@@ -169,22 +169,11 @@ def test_the_output_chosen_while_its_plugged_in() -> None:
         server.change(outputs=[SPEAKERS])  # unplugged: the default then
         wait_for(lambda: len(server.recordings) == 2)
         assert server.recordings[1].source == "alsa_output.speakers.monitor"
+        server.change(outputs=[SPEAKERS, HEADPHONES])
+        wait_for(lambda: len(server.recordings) == 3)
+        assert server.recordings[2].source == HEADPHONES.monitor
     finally:
         system.stop()
-
-
-def test_speaker_hold_does_not_use_a_different_output_when_one_is_selected() -> None:
-    server = FakeServer()
-    assert capture.output_monitor(server, HEADPHONES.name, strict_device=True) == (
-        HEADPHONES.monitor,
-        HEADPHONES.description,
-    )
-    server.outputs = [SPEAKERS]
-    assert capture.output_monitor(server, HEADPHONES.name, strict_device=True) is None
-    assert capture.output_monitor(server, None, strict_device=True) == (
-        SPEAKERS.monitor,
-        SPEAKERS.description,
-    )
 
 
 def test_no_output_at_all_says_so() -> None:

@@ -5,7 +5,7 @@ import sys
 from dataclasses import replace
 
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QToolButton
 from tests.ui.fakes import WindowStore
 from tests.ui_next.test_caption_window import MIC, areas, window_of
 from tests.ui_next.test_joined_window import THREE
@@ -14,7 +14,7 @@ from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.ui_next.caption_window import STRIP, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS, ROWS
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView
@@ -30,7 +30,11 @@ def test_the_button_shows_and_asks_for_word_links(qapp: QApplication) -> None:
     window = window_of(qapp)
     try:
         button = window.controls["links"]
-        assert window.buttons["links"].defaultAction() is button
+        assert "links" not in window.buttons
+        assert window.band.findChild(QToolButton, "caption_window.band.links") is None
+        assert window.band.findChild(QToolButton, "caption_window.band.view") is (
+            window.local_view.button
+        )
         assert window.controls["links"].glyph is Glyph.LINKS
         assert not button.icon().isNull()
         assert button.text() == "Word links"

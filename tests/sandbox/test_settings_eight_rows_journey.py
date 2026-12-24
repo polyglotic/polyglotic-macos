@@ -31,7 +31,7 @@ from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import DORMANT_RETIRED_KEYS
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
@@ -123,7 +123,12 @@ def test_settings_changes_preserve_retired_keys_in_an_old_file(
     store = JsonSettingsStore(path)
     desktop = DesktopApp(store, None, FakeAppList())
     interface = new_interface(
-        desktop, store, None, per_app=True, archive_path=tmp_path / "history.db"
+        desktop,
+        store,
+        None,
+        per_app=True,
+        archive_path=tmp_path / "history.db",
+        history_start=KeepFor.FOREVER,
     )
     try:
         # loads without error; typed retired values are now unknown fields

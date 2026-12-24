@@ -160,13 +160,18 @@ def clamped(rect: Rect, area: Rect) -> Rect:
 
 
 def edges_at(
-    x: float, y: float, width: int, height: int, edge_zone: int = EDGE_ZONE
+    x: float,
+    y: float,
+    width: int,
+    height: int,
+    edge_zone: int = EDGE_ZONE,
+    corner_zone: int = CORNER_ZONE,
 ) -> Edge:
     """The edges a press at (`x`, `y`) inside a window of that size would
-    resize: two in a CORNER_ZONE square at a corner, one within EDGE_ZONE
+    resize: two in a `corner_zone` square at a corner, one within `edge_zone`
     of an edge, none elsewhere."""
-    left, right = x < CORNER_ZONE, x >= width - CORNER_ZONE
-    top, bottom = y < CORNER_ZONE, y >= height - CORNER_ZONE
+    left, right = x < corner_zone, x >= width - corner_zone
+    top, bottom = y < corner_zone, y >= height - corner_zone
     found = Edge.NONE
     if (left or right) and (top or bottom):  # a corner
         found = (Edge.LEFT if left else Edge.RIGHT) | (Edge.TOP if top else Edge.BOTTOM)
@@ -180,6 +185,31 @@ def edges_at(
         elif y >= height - edge_zone:
             found |= Edge.BOTTOM
     return found
+
+
+def edges_in(
+    x: float,
+    y: float,
+    width: int,
+    height: int,
+    *,
+    left: int = 0,
+    top: int = 0,
+    right: int = 0,
+    bottom: int = 0,
+    edge_zone: int = EDGE_ZONE,
+    corner_zone: int = CORNER_ZONE,
+) -> Edge:
+    """Measure resize zones inward from the painted panel border while keeping
+    the outer shadow margin grabbable."""
+    return edges_at(
+        x - left,
+        y - top,
+        width - left - right,
+        height - top - bottom,
+        edge_zone,
+        corner_zone,
+    )
 
 
 def resized(

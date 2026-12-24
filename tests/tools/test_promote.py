@@ -119,13 +119,11 @@ def test_a_release_build_is_promoted_with_its_flavour_unchanged(
 
 
 @pytest.mark.usefixtures("no_qt")
-@pytest.mark.parametrize(
-    ("notice", "accepted"), [(None, "3.5"), ("3.5", "3.5"), ("future", "3.5")]
-)
+@pytest.mark.parametrize("notice", [None, "3.5", "future"])
 def test_a_promoted_build_keeps_the_time_it_was_built(
-    tmp_path: Path, notice: str | None, accepted: str | None
+    tmp_path: Path, notice: str | None
 ) -> None:
-    """The promoted build keeps its time and its optional History notice."""
+    """Promotion preserves legacy stamp fields even when the app ignores them."""
     stamped = {
         "version": "0.1.0",
         "channel": "win-x64-alpha",
@@ -142,7 +140,8 @@ def test_a_promoted_build_keeps_the_time_it_was_built(
     promoted_stamp = (app / promote.STAMP).read_bytes()
     fields = json.loads(promoted_stamp)
     assert fields == {**stamped, "channel": "win-x64-beta"}
-    assert from_stamp(fields).history_notice == accepted
+    assert from_stamp(fields) == from_stamp({"flavour": "release"})
+    assert not hasattr(from_stamp(fields), "history_notice")
     promoted = package(
         tmp_path / "beta.nupkg", "win-x64-beta", **{promote.STAMP: promoted_stamp}
     )

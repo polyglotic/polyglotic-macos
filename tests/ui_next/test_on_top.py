@@ -164,3 +164,48 @@ def test_without_a_card_open_nothing_is_put_on_top(
     windows.set_captioned([("app", APP), ("other", OTHER_APP), ("third", THIRD_APP)])
     windows.show_window("app")
     assert band.put == []
+
+
+def test_opening_and_pinning_lookup_card_relifts_it_without_activating(
+    windows: CaptionWindows, band: Band, qapp: QApplication
+) -> None:
+    """After hover, hover-to-pin flag toggle, or reopen, re-lift the card above
+    caption windows without stealing activation."""
+    from polyglotic_desktop.ui_next.views.lookup import LookupContext, WordAt
+
+    band.game = False
+    card = windows.card
+    assert card is not None
+    area = Rect(0, 0, 1920, 1040)
+    word = WordAt(
+        word="电脑",
+        context=LookupContext("电脑"),
+        at=(0, 2),
+        rect=Rect(100, 100, 60, 24),
+        row=Rect(80, 96, 300, 32),
+        area=area,
+        key=(1, 0, 0, 2),
+        language="zh",
+    )
+
+    card._open(word, pinned=False, source=windows.windows["app"])
+    assert card.isVisible()
+    assert not card.isActiveWindow()
+    assert band.put == [([], [int(card.winId())])]
+
+    # Hover -> pinned toggles WindowTransparentForInput (hide, flag change, show).
+    card.pin(word, origin=windows.windows["app"])
+    assert card.pinned
+    assert not card.isActiveWindow()
+    assert band.put[-1] == ([], [int(card.winId())])
+    assert len(band.put) == 2
+
+    # Pinned -> close -> hover re-lifts again using the live winId.
+    card.close_card()
+    card._open(word, pinned=False, source=windows.windows["app"])
+    assert card.isVisible()
+    assert not card.pinned
+    assert not card.isActiveWindow()
+    assert band.put[-1] == ([], [int(card.winId())])
+    assert len(band.put) == 3
+    qapp.processEvents()

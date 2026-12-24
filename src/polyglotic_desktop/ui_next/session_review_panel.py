@@ -21,14 +21,15 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QToolButton,
-    QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.app.session_recall import RecallQuestion
-from polyglotic_desktop.ui_next import glyphs, style
-from polyglotic_desktop.ui_next.controls import Flow
-from polyglotic_desktop.ui_next.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import Flow
+from polyglotic_desktop.ui_next.kit.form import column, named
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.list_chrome import action_button
 from polyglotic_desktop.ui_next.session_chrome import formatted_audio_size
 from polyglotic_desktop.ui_next.session_recall import SessionRecall
 from polyglotic_desktop.ui_next.views.history_tiles import (
@@ -37,6 +38,7 @@ from polyglotic_desktop.ui_next.views.history_tiles import (
 )
 
 __all__ = [
+    "PREVIEW_COUNT",
     "REVIEW_COLUMN_MIN_WIDTH",
     "REVIEW_COLUMN_WIDTH",
     "ContentList",
@@ -47,9 +49,23 @@ __all__ = [
     "parse_key_words",
 ]
 
+PREVIEW_COUNT = 5
+
 
 def _tr(text: str) -> str:
     return QApplication.translate("SessionPage", text)
+
+
+def _hbox(
+    parent: QWidget | None = None,
+    *,
+    margins: tuple[int, int, int, int] = (0, 0, 0, 0),
+    spacing: int = 0,
+) -> QHBoxLayout:
+    box = QHBoxLayout(parent) if parent is not None else QHBoxLayout()
+    box.setContentsMargins(*margins)
+    box.setSpacing(spacing)
+    return box
 
 
 def parse_key_words(raw: str) -> list[str]:
@@ -143,21 +159,16 @@ class KeyWordsField(QWidget):
         self._words: list[str] = parse_key_words(initial)
         self._chip_widgets: list[QWidget] = []
 
-        root = QVBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(6)
+        root = column(self, spacing=6)
 
-        self._chips_host = QWidget(self)
-        self._chips_host.setObjectName("session_page.key_word_chips")
+        self._chips_host = named(QWidget(self), "session_page.key_word_chips")
         self._chips_flow = Flow(self._chips_host, spacing=6, line_spacing=6)
         root.addWidget(self._chips_host)
 
-        add_row = QHBoxLayout()
-        add_row.setContentsMargins(0, 0, 0, 0)
-        add_row.setSpacing(6)
-        self.add_input = QLineEdit(self)
-        self.add_input.setObjectName("session_page.key_word_input")
-        self.add_input.setAccessibleName(_tr("Add a key word"))
+        add_row = _hbox(spacing=6)
+        self.add_input = named(
+            QLineEdit(self), "session_page.key_word_input", _tr("Add a key word")
+        )
         self.add_input.setPlaceholderText(_tr("Add a key word"))
         self.add_input.setMinimumWidth(0)
         self.add_input.returnPressed.connect(self._commit_input)
@@ -165,12 +176,13 @@ class KeyWordsField(QWidget):
         add_row.addWidget(self.add_input, 1)
         self.setFocusProxy(self.add_input)
 
-        self.add_button = QPushButton(_tr("Add"), self)
-        self.add_button.setObjectName("session_page.add_key_word")
-        self.add_button.setProperty("kind", "quiet")
-        self.add_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.add_button = action_button(
+            _tr("Add"),
+            "session_page.add_key_word",
+            kind="quiet",
+            clicked=self._commit_input,
+        )
         self.add_button.setEnabled(False)
-        self.add_button.clicked.connect(self._commit_input)
         add_row.addWidget(self.add_button)
         root.addLayout(add_row)
 
@@ -243,22 +255,25 @@ class KeyWordsField(QWidget):
         while self._chips_flow.takeAt(0) is not None:
             pass
         for word in self._words:
-            chip = QFrame(self._chips_host)
-            chip.setObjectName("session_page.key_word_chip")
-            chip.setProperty("keywordChip", True)
-            row = QHBoxLayout(chip)
-            row.setContentsMargins(8, 2, 2, 2)
-            row.setSpacing(4)
+            chip = named(
+                QFrame(self._chips_host),
+                "session_page.key_word_chip",
+                keywordChip=True,
+            )
+            row = _hbox(chip, margins=(8, 2, 2, 2), spacing=4)
             label = QLabel(word, chip)
             label.setTextFormat(Qt.TextFormat.PlainText)
             row.addWidget(label)
-            remove = QToolButton(chip)
-            remove.setObjectName("session_page.remove_key_word")
-            remove.setProperty("keywordRemove", True)
-            remove.setProperty("chip", True)
+            tip = _tr("Remove {word}").format(word=word)
+            remove = named(
+                QToolButton(chip),
+                "session_page.remove_key_word",
+                tip,
+                keywordRemove=True,
+                chip=True,
+            )
             remove.setText("×")
-            remove.setAccessibleName(_tr("Remove {word}").format(word=word))
-            remove.setToolTip(_tr("Remove {word}").format(word=word))
+            remove.setToolTip(tip)
             remove.setCursor(Qt.CursorShape.PointingHandCursor)
             remove.setMinimumSize(24, 24)
             remove.clicked.connect(lambda _checked=False, w=word: self.remove_word(w))
@@ -303,23 +318,14 @@ def _icon_label(
 def _stat_tile(
     name: str, glyph: Glyph, caption: str, parent: QWidget
 ) -> tuple[QFrame, QLabel]:
-    tile = QFrame(parent)
-    tile.setObjectName(name)
-    tile.setProperty("reviewStat", True)
-    col = QVBoxLayout(tile)
-    col.setContentsMargins(10, 8, 10, 8)
-    col.setSpacing(2)
-    value = QLabel("0", tile)
-    value.setObjectName(f"{name}.value")
-    value.setProperty("statValue", True)
+    tile = named(QFrame(parent), name, reviewStat=True)
+    col = column(tile, margins=(10, 8, 10, 8), spacing=2)
+    value = named(QLabel("0", tile), f"{name}.value", statValue=True)
     col.addWidget(value)
-    sub = QHBoxLayout()
-    sub.setContentsMargins(0, 0, 0, 0)
-    sub.setSpacing(4)
+    sub = _hbox(spacing=4)
     sub.addWidget(_icon_label(glyph, size=12))
-    label = QLabel(caption, tile)
+    label = named(QLabel(caption, tile), foot=True)
     label.setWordWrap(True)
-    label.setProperty("foot", True)
     sub.addWidget(label, 1)
     col.addLayout(sub)
     return tile, value
@@ -334,19 +340,13 @@ def _section_header(
     action: QWidget | None = None,
     parent: QWidget,
 ) -> tuple[QHBoxLayout, QLabel, QLabel | None]:
-    row = QHBoxLayout()
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(6)
+    row = _hbox(spacing=6)
     row.addWidget(_icon_label(glyph, colour_token="ACCENT", size=14))
-    heading = QLabel(title, parent)
-    heading.setObjectName(name)
-    heading.setProperty("sectionHeading", True)
+    heading = named(QLabel(title, parent), name, sectionHeading=True)
     row.addWidget(heading)
     badge: QLabel | None = None
     if count_name is not None:
-        badge = QLabel("0", parent)
-        badge.setObjectName(count_name)
-        badge.setProperty("countPill", True)
+        badge = named(QLabel("0", parent), count_name, countPill=True)
         row.addWidget(badge)
     row.addStretch(1)
     if action is not None:
@@ -371,46 +371,36 @@ class SessionReviewPanel(QWidget):
         super().__init__(parent)
         self.setObjectName("session_page.review_panel")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        root = QVBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+        root = column(self, spacing=0)
 
-        self.scroll_area = _FitWidthScrollArea(self)
-        self.scroll_area.setObjectName("session_page.review_scroll")
+        self.scroll_area = named(
+            _FitWidthScrollArea(self), "session_page.review_scroll"
+        )
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.viewport().setAutoFillBackground(False)
         self.scroll_area.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
         root.addWidget(self.scroll_area, 1)
 
-        body = QWidget(self.scroll_area)
-        body.setObjectName("session_page.review_body")
+        body = named(QWidget(self.scroll_area), "session_page.review_body")
         body.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        layout = QVBoxLayout(body)
-        layout.setContentsMargins(16, 12, 16, 12)
-        layout.setSpacing(12)
+        layout = column(body, margins=(16, 12, 16, 12), spacing=12)
 
-        # Rail title: icon + bold Review heading.
-        title_row = QHBoxLayout()
-        title_row.setContentsMargins(0, 0, 0, 0)
-        title_row.setSpacing(8)
+        title_row = _hbox(spacing=8)
         title_row.addWidget(
             _icon_label(Glyph.TRANSCRIPTS, colour_token="TEXT", size=16)
         )
-        self.review_heading = QLabel(_tr("Review"), body)
-        self.review_heading.setObjectName("session_page.review_heading")
-        self.review_heading.setProperty("railTitle", True)
+        self.review_heading = named(
+            QLabel(_tr("Review"), body), "session_page.review_heading", railTitle=True
+        )
         title_row.addWidget(self.review_heading)
         title_row.addStretch(1)
         layout.addLayout(title_row)
 
-        # Three scan figures: Saved, New words, Lines.
-        stats_host = QWidget(body)
-        stats_host.setObjectName("session_page.stats")
-        stats_row = QHBoxLayout(stats_host)
-        stats_row.setContentsMargins(0, 0, 0, 0)
-        stats_row.setSpacing(6)
+        stats_host = named(QWidget(body), "session_page.stats")
+        stats_row = _hbox(stats_host, spacing=6)
         saved_tile, self.stat_saved = _stat_tile(
             "session_page.stat_saved", Glyph.SAVE, _tr("Saved"), stats_host
         )
@@ -424,66 +414,57 @@ class SessionReviewPanel(QWidget):
             stats_row.addWidget(tile, 1)
         layout.addWidget(stats_host)
 
-        # Saved sentences section (icon, heading, count pill, Practise action).
-        saved_section = QVBoxLayout()
-        saved_section.setContentsMargins(0, 0, 0, 0)
-        saved_section.setSpacing(6)
+        saved_section = column(spacing=6)
         self.quick_recall = SessionRecall(
-            recall_loader,
-            heading=_tr("Saved sentences"),
-            heading_glyph=Glyph.SAVE,
+            recall_loader, heading=_tr("Saved sentences"), heading_glyph=Glyph.SAVE
         )
         self.saved_count_badge = self.quick_recall.count_badge
         saved_section.addWidget(self.quick_recall)
-        self.saved = ContentList(body)
-        self.saved.setObjectName("session_page.saved_list")
-        self.saved.setAccessibleName(_tr("Saved from this session"))
+        self.saved = named(
+            ContentList(body),
+            "session_page.saved_list",
+            _tr("Saved from this session"),
+        )
         saved_section.addWidget(self.saved)
         layout.addLayout(saved_section)
 
-        # New words section (icon, heading, count pill, sort toggle).
-        self.new_words_box = QWidget(body)
-        self.new_words_box.setObjectName("session_page.new_words_section")
-        words_layout = QVBoxLayout(self.new_words_box)
-        words_layout.setContentsMargins(0, 0, 0, 0)
-        words_layout.setSpacing(6)
         self._sort_mode = "count"
-        self.new_words_sort = QPushButton(_tr("Most heard"), self.new_words_box)
-        self.new_words_sort.setObjectName("session_page.new_words_sort")
-        self.new_words_sort.setProperty("kind", "quiet")
-        self.new_words_sort.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.new_words_sort.setToolTip(_tr("Switch sort order"))
+        self._new_words_expanded = False
+        self._unknown_words_expanded = False
 
         def toggle_sort() -> None:
             self._sort_mode = "order" if self._sort_mode == "count" else "count"
-            self.new_words_sort.setText(
+            text = (
                 _tr("Most heard") if self._sort_mode == "count" else _tr("Order heard")
             )
+            self.new_words_sort.setText(text)
+            self.unknown_words_sort.setText(text)
             on_sort_new_words(self._sort_mode)
 
-        self.new_words_sort.clicked.connect(toggle_sort)
-        words_head, self.new_words_heading, self.new_words_count_badge = (
-            _section_header(
-                Glyph.SPARK,
-                _tr("New words"),
-                name="session_page.new_words_heading",
-                count_name="session_page.new_words_count",
-                action=self.new_words_sort,
-                parent=self.new_words_box,
-            )
+        (
+            self.new_words_box,
+            self.new_words_sort,
+            self.new_words_heading,
+            self.new_words_count_badge,
+            self.new_words,
+            self.new_words_more,
+        ) = self._build_word_section(
+            body, "new_words", Glyph.SPARK, _tr("New words"), toggle_sort, False
         )
-        words_layout.addLayout(words_head)
-        self.new_words = ContentList(self.new_words_box)
-        self.new_words.setObjectName("session_page.new_words_list")
-        self.new_words.setAccessibleName(_tr("New words"))
-        words_layout.addWidget(self.new_words)
-        self.new_words_box.hide()
-        self.new_words.hide()
         layout.addWidget(self.new_words_box)
+        (
+            self.unknown_words_box,
+            self.unknown_words_sort,
+            self.unknown_words_heading,
+            self.unknown_words_count_badge,
+            self.unknown_words,
+            self.unknown_words_more,
+        ) = self._build_word_section(
+            body, "unknown_words", Glyph.SEARCH, _tr("Unknown words"), toggle_sort, True
+        )
+        layout.addWidget(self.unknown_words_box)
 
-        kw_section = QVBoxLayout()
-        kw_section.setContentsMargins(0, 0, 0, 0)
-        kw_section.setSpacing(6)
+        kw_section = column(spacing=6)
         kw_head, _, _ = _section_header(
             Glyph.EDIT,
             _tr("Key words"),
@@ -496,9 +477,7 @@ class SessionReviewPanel(QWidget):
         kw_section.addWidget(self.key_words)
         layout.addLayout(kw_section)
 
-        note_section = QVBoxLayout()
-        note_section.setContentsMargins(0, 0, 0, 0)
-        note_section.setSpacing(6)
+        note_section = column(spacing=6)
         note_head, _, _ = _section_header(
             Glyph.TRANSCRIPTS,
             _tr("Note"),
@@ -506,9 +485,11 @@ class SessionReviewPanel(QWidget):
             parent=body,
         )
         note_section.addLayout(note_head)
-        self.notes = QPlainTextEdit(initial_notes, body)
-        self.notes.setObjectName("session_page.notes")
-        self.notes.setAccessibleName(_tr("Session note"))
+        self.notes = named(
+            QPlainTextEdit(initial_notes, body),
+            "session_page.notes",
+            _tr("Session note"),
+        )
         self.notes.setPlaceholderText(_tr("Add a note"))
         self.notes.setMinimumHeight(style.px(80))
         self.notes.setMaximumHeight(style.px(160))
@@ -517,11 +498,110 @@ class SessionReviewPanel(QWidget):
         )
         note_section.addWidget(self.notes)
         layout.addLayout(note_section)
-
         layout.addStretch(1)
         self.scroll_area.setWidget(body)
 
-    def set_stats(self, *, saved: int, new_words: int, lines: int) -> None:
+    def _build_word_section(
+        self,
+        parent: QWidget,
+        prefix: str,
+        glyph: Glyph,
+        title: str,
+        on_sort: Callable[[], None],
+        unknown: bool,
+    ) -> tuple[QWidget, QPushButton, QLabel, QLabel | None, ContentList, QPushButton]:
+        box = named(QWidget(parent), f"session_page.{prefix}_section")
+        col = column(box, spacing=6)
+        sort_btn = action_button(
+            _tr("Most heard"),
+            f"session_page.{prefix}_sort",
+            kind="quiet",
+            tip=_tr("Switch sort order"),
+            clicked=on_sort,
+        )
+        head, heading, badge = _section_header(
+            glyph,
+            title,
+            name=f"session_page.{prefix}_heading",
+            count_name=f"session_page.{prefix}_count",
+            action=sort_btn,
+            parent=box,
+        )
+        col.addLayout(head)
+        listing = named(ContentList(box), f"session_page.{prefix}_list", title)
+        col.addWidget(listing)
+        more_btn = action_button(
+            "",
+            f"session_page.{prefix}_more",
+            kind="quiet",
+            clicked=lambda: self._toggle_more(unknown),
+            hidden=True,
+        )
+        col.addWidget(more_btn, 0, Qt.AlignmentFlag.AlignLeft)
+        box.hide()
+        listing.hide()
+        return box, sort_btn, heading, badge, listing, more_btn
+
+    def _toggle_more(self, unknown: bool) -> None:
+        if unknown:
+            self._unknown_words_expanded = not self._unknown_words_expanded
+        else:
+            self._new_words_expanded = not self._new_words_expanded
+        self._sync_group(unknown)
+
+    def _sync_group(self, unknown: bool) -> None:
+        args = (
+            (
+                self.unknown_words,
+                self.unknown_words_box,
+                self.unknown_words_heading,
+                self.unknown_words_more,
+                self._unknown_words_expanded,
+            )
+            if unknown
+            else (
+                self.new_words,
+                self.new_words_box,
+                self.new_words_heading,
+                self.new_words_more,
+                self._new_words_expanded,
+            )
+        )
+        self._sync_word_section(*args)
+
+    @staticmethod
+    def _sync_word_section(
+        listing: ContentList,
+        box: QWidget,
+        heading: QLabel,
+        more_btn: QPushButton,
+        expanded: bool,
+    ) -> None:
+        count = listing.count()
+        has_words = count > 0
+        box.setVisible(has_words)
+        heading.setVisible(has_words)
+        listing.setVisible(has_words)
+        if not has_words:
+            more_btn.hide()
+            return
+        for idx in range(count):
+            item = listing.item(idx)
+            if item is not None:
+                item.setHidden(not expanded and idx >= PREVIEW_COUNT)
+        has_more = count > PREVIEW_COUNT
+        more_btn.setVisible(has_more)
+        if has_more:
+            more_btn.setText(
+                _tr("Show fewer")
+                if expanded
+                else _tr("Show all {count}").format(count=count)
+            )
+        listing.sync_heights()
+
+    def set_stats(
+        self, *, saved: int, new_words: int, lines: int, unknown_words: int = 0
+    ) -> None:
         locale = QLocale()
         self.stat_saved.setText(locale.toString(saved))
         self.stat_new_words.setText(locale.toString(new_words))
@@ -530,6 +610,8 @@ class SessionReviewPanel(QWidget):
             self.saved_count_badge.setText(locale.toString(saved))
         if self.new_words_count_badge is not None:
             self.new_words_count_badge.setText(locale.toString(new_words))
+        if self.unknown_words_count_badge is not None:
+            self.unknown_words_count_badge.setText(locale.toString(unknown_words))
 
     def sync_saved_visibility(self) -> None:
         has_saved = self.saved.count() > 0
@@ -538,12 +620,8 @@ class SessionReviewPanel(QWidget):
             self.saved.sync_heights()
 
     def sync_new_words_visibility(self) -> None:
-        has_words = self.new_words.count() > 0
-        self.new_words_box.setVisible(has_words)
-        self.new_words_heading.setVisible(has_words)
-        self.new_words.setVisible(has_words)
-        if has_words:
-            self.new_words.sync_heights()
+        self._sync_group(False)
+        self._sync_group(True)
 
 
 class SessionReviewDrawer(QWidget):
@@ -559,10 +637,7 @@ class SessionReviewDrawer(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.panel = panel
         self._column_mode: bool | None = None
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(panel, 1)
+        column(self, spacing=0).addWidget(panel, 1)
 
     def apply_layout(
         self,

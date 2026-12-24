@@ -11,8 +11,8 @@ from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import interface_language
 from polyglotic_desktop.ui.sign_in import SignInDialog
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.consent import WINDOW_FRAME, ConsentDialog
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.language_picker import LanguagePicker
 from polyglotic_desktop.ui_next.level_picker import LevelPicker
 from polyglotic_desktop.ui_next.views import known_words

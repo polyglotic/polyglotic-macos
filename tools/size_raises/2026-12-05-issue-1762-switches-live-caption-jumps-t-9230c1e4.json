@@ -1,8 +1,0 @@
-{
-  "by": 42,
-  "date": "2026-12-05",
-  "dimension": "physical_lines",
-  "new_ceiling": 170341,
-  "prior_ceiling": 170299,
-  "reason": "switches live caption jumps to the Transcript tab and steps saved occurrences in session order"
-}

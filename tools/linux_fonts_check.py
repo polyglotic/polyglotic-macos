@@ -71,7 +71,7 @@ def one(language: str) -> dict[str, Any]:
     from PySide6.QtWidgets import QApplication
 
     from polyglotic_desktop.ui import interface_language
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
     from tools.ui_lab import checks
 
     app = QApplication(["polyglotic-fonts-check"])

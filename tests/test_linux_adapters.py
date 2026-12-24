@@ -68,7 +68,7 @@ def test_linux_gets_a_whole_record() -> None:
             field.name == "dictation" or field.name == "list_voices_at_start"
         ):  # Both are opt-in on Linux.
             assert piece is False
-        elif field.name in {"unlock_spot", "clipboard_typing"}:
+        elif field.name == "unlock_spot":
             assert isinstance(piece, bool)
         else:
             assert callable(piece), field.name

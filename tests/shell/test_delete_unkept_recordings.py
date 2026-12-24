@@ -145,10 +145,11 @@ def probe(
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=fail_audio and not reopening)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(SessionAudio, "delete", delete_recording)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     if failures:
         print(f"Delete unkept fixture: {failures[0]}", file=sys.stderr)
         raise failures[0]

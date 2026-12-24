@@ -129,12 +129,11 @@ jobs:
         run: |
           notes=""
           [ ! -s build/version-notes.md ] || notes=build/version-notes.md
-          docker run --rm -v "$PWD:/w" -w /w -e RELEASE_FROM="$UPDATES" -e RELEASE_NOTES="$notes" ubuntu:22.04 \
-            bash tools/package/linux_build.sh "v$VERSION" "$CHANNEL" "$OUT" 0.0.1 "$VERSION" || true
-          python3 -c "import json,re,sys; p=json.load(open(sys.argv[1]))['problems']; left=[x for x in p if not re.search(r'over \d+ ms', x)]; print('budgets missed:', [x for x in p if x not in left]); sys.exit('the build check: ' + '; '.join(left) if left else 0)" "$OUT/summary.json"
+          docker run --rm -e RUNNER_ENVIRONMENT -v "$PWD:/w" -w /w -e RELEASE_FROM="$UPDATES" -e RELEASE_NOTES="$notes" ubuntu:22.04 \
+            bash tools/package/linux_build.sh "v$VERSION" "$CHANNEL" "$OUT" 0.0.1 "$VERSION"
           mkdir -p appimage
           mv "$OUT"/Polyglotic-0.0.1.AppImage "$OUT/Polyglotic-$VERSION.AppImage" appimage/
-          cp "$OUT"/summary.json appimage/ 2>/dev/null || true
+          cp "$OUT"/summary.json appimage/
           ls -la appimage
 
       - name: What's published, set apart (the AppImage every job checks is its AppImage)

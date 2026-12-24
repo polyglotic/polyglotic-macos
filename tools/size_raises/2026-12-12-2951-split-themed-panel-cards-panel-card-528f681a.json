@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-12",
-  "dimension": "files",
-  "new_ceiling": 462,
-  "prior_ceiling": 460,
-  "reason": "split themed panel cards (panel_cards.py) and panel saved/words/chips views (panel_saved.py)"
-}

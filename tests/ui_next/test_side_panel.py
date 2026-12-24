@@ -30,8 +30,8 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import Level
-from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.panel_cards import PanelWordRow
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.side_panels import PANEL_WIDTH_KEY
@@ -154,7 +154,7 @@ def test_panels_close_after_destroyed_card(session: Session) -> None:
 def test_streaming_panel_updates_in_place_and_only_finished_lines_can_be_saved(
     session: Session,
 ) -> None:
-    from polyglotic_desktop.ui_next.line_actions import LineActionKey
+    from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey
 
     panel = session.open()
     panel.tabs["transcript"].click()
@@ -173,11 +173,11 @@ def test_streaming_panel_updates_in_place_and_only_finished_lines_can_be_saved(
         keys.append(line.key)
         assert not session.finished
         assert canvas.sentence_save_state(line.key) is None
-        assert not canvas.toggle_sentence_save(line.key)
+        assert not canvas._actions.toggle_sentence_save(line.key)
         assert not canvas.line_menu(line).actions()
         QTest.mouseMove(canvas, canvas.placed[-1][1].center().toPoint())
         assert canvas.hovered_line == line.key
-        assert canvas._pill is None or not canvas._pill.isVisible()
+        assert canvas._actions.pill is None or not canvas._actions.pill.isVisible()
         QTest.keyClick(canvas, Qt.Key.Key_E)
         assert canvas.editing is not None and canvas.editing.editor is None
         assert panel.save_strip is None
@@ -196,8 +196,8 @@ def test_streaming_panel_updates_in_place_and_only_finished_lines_can_be_saved(
     assert session.finished == [finished]
     assert canvas.sentence_save_state(line.key) is False
     QTest.mouseMove(canvas, canvas.placed[-1][1].center().toPoint())
-    assert canvas._pill is not None and canvas._pill.isVisible()
-    canvas._pill.buttons[LineActionKey.SAVE].click()
+    assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
+    canvas._actions.pill.buttons[LineActionKey.SAVE].click()
     assert panel.save_strip is not None
     panel.save_strip.save_button.click()
     session.qapp.processEvents()
@@ -841,17 +841,17 @@ def test_row6_saved_tab_shows_counts_themed_cards_popout_and_persists_width(
 def test_row7_empty_saved_hint_tracks_active_local_keys(session: Session) -> None:
     panel = session.open()
     assert "press S" in panel.saved_view.empty.text()
-    assert "press S" in panel.canvas.empty_text()
+    assert "press S" in panel.canvas._paint.empty_text()
 
     session.windows.local_keys.follow({}, {"save": "b"}, True)
     panel.refresh()
     assert "press B" in panel.saved_view.empty.text()
-    assert "press B" in panel.canvas.empty_text()
+    assert "press B" in panel.canvas._paint.empty_text()
 
     session.windows.local_keys.follow({}, {"save": ""}, True)
     panel.refresh()
     assert "click Save" in panel.saved_view.empty.text()
-    assert "click Save" in panel.canvas.empty_text()
+    assert "click Save" in panel.canvas._paint.empty_text()
 
 
 @pytest.mark.row(8)
@@ -1093,7 +1093,7 @@ def test_row90_joined_panel_uses_source_chips_and_change_only_source_labels_with
             "",
             "Browser",
         ]
-        headings = [panel.canvas._heading(line) for line in panel.canvas.lines]
+        headings = [panel.canvas._paint.heading(line) for line in panel.canvas.lines]
         assert headings[0].dot is not None and headings[0].dot[1] == "#6acbe9"
         assert headings[1].dot is None
         assert headings[2].dot is not None and headings[2].dot[1] == "#c98ad8"
@@ -1209,7 +1209,7 @@ def _panel_heading_pos(panel: SidePanel, line_key: int, label: str) -> QPoint:
     line, rect = next(
         entry for entry in panel.canvas.placed if entry[0].key == line_key
     )
-    heading = panel.canvas._heading(line)
+    heading = panel.canvas._paint.heading(line)
     index = heading.layout.text().index(label) + len(label) // 2
     x, _ = cast(tuple[float, int], heading.layout.lineAt(0).cursorToX(index))
     return QPoint(round(PAD + x), round(rect.top() + heading.height / 2))
@@ -1292,7 +1292,7 @@ def test_row97_98_99_side_panel_inline_edit_show_as_heard_and_restore(
         assert panel.canvas.lines[0].rows[1].text == "I drink coffee."
         panel.canvas.repaint()
         shown_line = panel.canvas.lines[0]
-        assert "Show as heard" in panel.canvas._heading(shown_line).layout.text()
+        assert "Show as heard" in panel.canvas._paint.heading(shown_line).layout.text()
 
         # Hover shows as-heard tooltip; clicking "Show as heard" toggles back and forth.
         toggle_pos = _panel_heading_pos(panel, shown_line.key, "Show as heard")
@@ -1304,7 +1304,8 @@ def test_row97_98_99_side_panel_inline_edit_show_as_heard_and_restore(
         assert panel.canvas.lines[0].rows[0].text == "我喝茶。"
         panel.canvas.repaint()
         assert (
-            "Show the fix" in panel.canvas._heading(panel.canvas.lines[0]).layout.text()
+            "Show the fix"
+            in panel.canvas._paint.heading(panel.canvas.lines[0]).layout.text()
         )
 
         back_pos = _panel_heading_pos(panel, panel.canvas.lines[0].key, "Show the fix")
@@ -1383,7 +1384,7 @@ def test_row100_side_panel_unticked_edit_reveals_and_lights_saved_card(
     assert panel.canvas.lines[0].rows[0].text == "我喝茶。"
     panel.canvas.repaint()
     shown_line = panel.canvas.lines[0]
-    assert "Edited copy" in panel.canvas._heading(shown_line).layout.text()
+    assert "Edited copy" in panel.canvas._paint.heading(shown_line).layout.text()
     copy_pos = _panel_heading_pos(panel, shown_line.key, "Edited copy")
     QTest.mouseMove(panel.canvas, copy_pos)
     session.qapp.processEvents()
@@ -1478,3 +1479,91 @@ def test_row101_side_panel_find_reaches_both_texts_without_false_as_heard(
 
     panel.search.clear()
     assert panel.search_status.isHidden()
+
+
+def test_side_panel_public_api_state_dock_editor_and_keys(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """Covers SidePanel public state round-trip, dock placement, editor, keys, and collections."""
+    from tests.ui_next.made_up import FakeSpeaker
+
+    from polyglotic_desktop.adapters.sqlite_collections import SqliteCollections
+    from polyglotic_desktop.core.collections import CollectionKind
+    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+    from polyglotic_desktop.ui_next.views.surface_display import (
+        SurfaceDisplayMode as Mode,
+    )
+
+    session = Session(qapp)
+    try:
+        u1, u2 = finished_updates(2, start=1)
+        session.feed(u1, u2)
+        panel = session.open()
+        panel.select_tab("transcript")
+        qapp.processEvents()
+
+        # apply_view updates the canvas display from local_view.
+        panel.local_view._choose_mode(Mode.PLAIN)
+        panel.apply_view()
+        display = panel.canvas._state.display
+        assert display is not None and display.mode is Mode.PLAIN
+
+        # view_state / restore_view_state round-trip tab and scroll positions.
+        panel.select_tab("words")
+        qapp.processEvents()
+        saved_state = panel.view_state()
+        assert saved_state["tab"] == "words"
+        panel.select_tab("transcript")
+        panel.restore_view_state(saved_state)
+        assert panel.controls.tab == "words"
+
+        # dock_rect / place_dock return and apply valid geometry inside the work area.
+        caption_rect = Rect(100, 100, 600, 160)
+        dock = panel.dock_rect(caption_rect, AREA, 420)
+        assert dock.width > 0 and dock.height > 0
+        old_size = panel._host.size()
+        old_caption = panel._host.caption_rect()
+        panel.place_dock(
+            QRect(dock.x, dock.y, dock.width, dock.height), old_size, old_caption
+        )
+        assert panel.width() == dock.width and panel.height() == dock.height
+
+        # mount_editor places an editor widget into the editor slot.
+        marker = QWidget(panel)
+        panel.mount_editor(marker)
+        assert panel._editor_slot.indexOf(marker) >= 0
+
+        # reveal_saved_copy switches to Saved and focuses the line.
+        line = panel.model.all_lines[0]
+        panel.reveal_saved_copy(line)
+        assert panel.controls.tab == "saved"
+        assert panel.controls.selected == line.key
+
+        # refresh_soon arms the coalesced refresh timer while visible.
+        panel.refresh_soon()
+        assert panel.refresh_timer.isActive()
+
+        # saved_card_keys and control_keys expose non-empty key tuples.
+        card_keys = panel.saved_card_keys()
+        assert isinstance(card_keys.save, str) and isinstance(card_keys.copy, str)
+        ctrl_keys = panel.control_keys()
+        assert len(ctrl_keys) == 5
+
+        # sentence_collections resolves names for assigned items.
+        store = SqliteCollections(tmp_path / "collections.db")
+        try:
+            col = store.create_collection("Travel")
+            store.add_item(col.id, CollectionKind.SENTENCE, str(MANDARIN), "s1")
+            assert panel.sentence_collections(store, str(MANDARIN), "s1") == ("Travel",)
+            assert panel.sentence_collections(store, str(MANDARIN), "missing") == ()
+        finally:
+            store.close()
+
+        # use_line_speaker attaches and cleanly detaches a speaker.
+        speaker = LineSpeaker(FakeSpeaker(), lambda _lang: None)
+        panel.use_line_speaker(speaker)
+        assert panel.canvas.line_speaker is speaker
+        panel.use_line_speaker(None)
+        assert panel.canvas.line_speaker is None
+    finally:
+        session.close()

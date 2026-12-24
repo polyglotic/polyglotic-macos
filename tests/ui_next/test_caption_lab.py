@@ -18,7 +18,7 @@ from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.display import LinkLine
 from polyglotic_desktop.main import caption_look, settings_after_look
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next.caption_layout import LINK_PX, Ink
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.caption_window import (
     CaptionWindow,
     caption_style,
@@ -26,6 +26,7 @@ from polyglotic_desktop.ui_next.caption_window import (
     paint_loading,
     unfinished_ink,
 )
+from polyglotic_desktop.ui_next.render.caption_layout import LINK_PX, Ink
 from polyglotic_desktop.ui_next.views.arrivals import OLDER_ALPHA, Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.contrast import _mix, contrast, contrast_alpha
@@ -83,7 +84,7 @@ def arrived(qapp: QApplication, clock: Clock) -> CaptionWindow:
 
 
 def floor(window: CaptionWindow) -> float:
-    ink = window._ink()
+    ink = presentation.ink(window.local_view.look)
     assert ink.panel is not None
     return contrast_alpha(ink.original.name(), ink.panel, OLDER_ALPHA)
 

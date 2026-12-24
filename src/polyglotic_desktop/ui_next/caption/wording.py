@@ -3,21 +3,26 @@
 Keep the shortcut hints consistent with the hotkeys available on
 the current platform."""
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.shared.language_rules import ReadingLine, rules
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.languages import (
+from polyglotic_desktop.os_words import hotkeys_here, pc_mac_or_linux
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.languages import (
     language_name,
     spoken_name,
     spoken_names,
 )
-from polyglotic_desktop.ui_next.os_words import hotkeys_here, pc_mac_or_linux
 from polyglotic_desktop.ui_next.views.placement import Preset
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.core.listening.captions import Language
 
 
 def _tr(text: str) -> str:

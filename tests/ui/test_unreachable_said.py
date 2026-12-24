@@ -42,6 +42,7 @@ from polyglotic_desktop.main import (
     wire_caption_windows,
 )
 from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
 from polyglotic_desktop.ports.capture import AudioCallback
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
@@ -49,7 +50,6 @@ from polyglotic_desktop.ui_next import home as home_page
 from polyglotic_desktop.ui_next.caption_window import notice_text
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.help_page import HelpPage
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui_next.views.caption_window import Notice, Notices
 from polyglotic_desktop.ui_next.views.home import (
     HomeState,

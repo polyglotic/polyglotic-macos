@@ -26,7 +26,7 @@ from polyglotic_desktop.ui.feedback import FeedbackDialog
 from polyglotic_desktop.ui.icons import TRAY_SIZES, tray_icon
 from polyglotic_desktop.ui.problem_report import Part, ProblemReportDialog
 from polyglotic_desktop.ui.sign_in import sign_out_question
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from tools.ui_lab import caption_window
 from tools.ui_lab.home import MadeUpApps, Memory
 from tools.ui_lab.lab import Lab, State

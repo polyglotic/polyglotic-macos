@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 473,
-  "prior_ceiling": 472,
-  "reason": "extract testable main/session_recording.py coordinator from main/__init__.py (H2/L2)"
-}

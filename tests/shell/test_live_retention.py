@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
 from tests.shell import recorder
 from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
+from tests.ui_next.capture import assert_png_capture
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor
@@ -149,12 +150,12 @@ def probe(work: Path, case: str) -> None:
                     QToolButton, "picker.keep_session"
                 )
                 if case == "pictures":
-                    assert hub.window.grab().save(str(work / "home.png"))
+                    assert_png_capture(hub.window)
                     if chip is not None:
                         menu = chip.menu()
                         menu.popup(chip.mapToGlobal(chip.rect().bottomLeft()))
                         QApplication.processEvents()
-                        assert menu.grab().save(str(work / "kept-menu.png"))
+                        assert_png_capture(menu)
                         menu.close()
                         choose(chip, "Don't keep this session")
                         _wait_for(
@@ -164,11 +165,11 @@ def probe(work: Path, case: str) -> None:
                             ),
                             "the Undo pill did not fit its text",
                         )
-                        assert hub.window.grab().save(str(work / "undo.png"))
+                        assert_png_capture(hub.window)
                         QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
                     hub.open_caption_settings("sessions")
                     QApplication.processEvents()
-                    assert hub.window.grab().save(str(work / "settings-sessions.png"))
+                    assert_png_capture(hub.window)
                     add = hub.settings.findChild(QToolButton, "settings.never_keep.add")
                     if add is not None:
                         choose(add, PLAYER)
@@ -184,9 +185,7 @@ def probe(work: Path, case: str) -> None:
                             ),
                             "the exclusion chip did not appear",
                         )
-                        assert hub.window.grab().save(
-                            str(work / "settings-exclusion.png")
-                        )
+                        assert_png_capture(hub.window)
                     return
                 assert chip is not None and chip.isVisible()
                 session = first.session_id
@@ -301,13 +300,17 @@ def probe(work: Path, case: str) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
+        if case in {"pin", "pictures"}:
+            # These inspect the saved retention choice and rendered controls.
+            recorder.memory_capture(patch)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(recorder, "FakeServer", make_server)
         patch.setattr(recorder._FakeAppList, "playing_apps", fake_apps)
         patch.setattr(SqliteHistory, "add_lines", observe_write)
         patch.setattr(CaptionWindows, "show_session_end", observe_end)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     if errors:
         traceback.print_exception(errors[0])
         raise errors[0]

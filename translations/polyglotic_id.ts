@@ -100,11 +100,6 @@
     </message>
     <message>
         <location/>
-        <source>Read what we keep and the terms you accepted as a tester.</source>
-        <translation>Lihat data yang kami simpan dan ketentuan yang kamu setujui sebagai peserta uji coba.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Privacy notice</source>
         <translation>Pemberitahuan privasi</translation>
     </message>
@@ -112,6 +107,11 @@
         <location/>
         <source>Tester agreement</source>
         <translation>Perjanjian penguji</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Read what we keep and the terms you accepted as a tester.</source>
+        <translation>Lihat data yang kami simpan dan ketentuan yang kamu setujui sebagai peserta uji coba.</translation>
     </message>
     <message>
         <location/>
@@ -493,6 +493,36 @@
         <translation>Tarik tepi atas untuk menambah baris</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_feedback.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">Urungkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; known</source>
+        <translation type="unfinished">“{word}” ditandai sudah dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; unknown</source>
+        <translation type="unfinished">“{word}” ditandai belum dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>✓ Known</source>
+        <translation type="unfinished">✓ Dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>• Unknown</source>
+        <translation type="unfinished">• Belum dikenal</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_menu.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Salin</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
         <source>Sessions and their audio are kept on this PC until you delete them.</source>
         <translation type="unfinished">Sesi beserta audionya disimpan di PC ini sampai kamu menghapusnya.</translation>
@@ -541,6 +571,227 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
         <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
         <translation>Tautan kata butuh ucapan aslinya: nyalakan &quot;Tampilkan teks asli di atas terjemahan&quot; di Pengaturan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/view_menu.py"/>
+        <source>Word links need the original text</source>
+        <translation type="unfinished">Tautan kata memerlukan teks asli</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word link coverage is off in Settings</source>
+        <translation type="unfinished">Cakupan tautan kata mati di Pengaturan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Off</source>
+        <translation type="unfinished">Pengaturan · Mati</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · On hover</source>
+        <translation type="unfinished">Pengaturan · Saat diarahkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Underline</source>
+        <translation type="unfinished">Pengaturan · Garis bawah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Arrows</source>
+        <translation type="unfinished">Pengaturan · Panah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Follow Settings</source>
+        <translation type="unfinished">Ikuti Pengaturan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>BASIC</source>
+        <translation type="unfinished">DASAR</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ignores known words · no dimming</source>
+        <translation type="unfinished">Abaikan kata yang dikenal · tanpa peredupan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plain</source>
+        <translation type="unfinished">Polos</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clean captions with no links or colour coding.</source>
+        <translation type="unfinished">Takarir bersih tanpa tautan atau kode warna.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All word links</source>
+        <translation type="unfinished">Semua tautan kata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every word linked in colour.</source>
+        <translation type="unfinished">Setiap kata ditautkan dengan warna.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>LEARNING</source>
+        <translation type="unfinished">BELAJAR</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links vanish as you mark words known</source>
+        <translation type="unfinished">Tautan hilang saat kata ditandai dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links on unknown words · unlinked words marked.</source>
+        <translation type="unfinished">Tautan pada kata belum dikenal · kata tanpa tautan ditandai.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown words</source>
+        <translation type="unfinished">Kata yang belum dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Two-colour view (unknown highlighted).</source>
+        <translation type="unfinished">Tampilan dua warna (belum dikenal disorot).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Subtle</source>
+        <translation type="unfinished">Samar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No colour — gently dims known words only.</source>
+        <translation type="unfinished">Tanpa warna — hanya meredupkan lembut kata dikenal.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dim known words</source>
+        <translation type="unfinished">Redupkan kata yang dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show link arrows</source>
+        <translation type="unfinished">Tampilkan panah tautan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown</source>
+        <translation type="unfinished">Belum dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unlinked</source>
+        <translation type="unfinished">Tidak tertaut</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Tersimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Right-click · Ctrl+Z</source>
+        <translation type="unfinished">Klik kanan · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Subtle mode</source>
+        <translation type="unfinished">Selalu aktif di mode Halus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Gently softens words you already know</source>
+        <translation type="unfinished">Melembutkan kata yang sudah Anda kenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Basic modes</source>
+        <translation type="unfinished">Nonaktif di mode Dasar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Word links modes</source>
+        <translation type="unfinished">Selalu aktif di mode Tautan kata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stacks arrows under Unknown words mode</source>
+        <translation type="unfinished">Menampilkan panah di bawah mode Kata belum dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Plain and Subtle modes</source>
+        <translation type="unfinished">Nonaktif di mode Polos dan Halus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption view · {choice}</source>
+        <translation type="unfinished">Tampilan subtitle · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript view · {choice}</source>
+        <translation type="unfinished">Tampilan transkrip · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changes word links in Settings for all windows.</source>
+        <translation type="unfinished">Mengubah tautan kata di Pengaturan untuk semua jendela.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{view}
+{settings}
+Right-click any word to mark known · Ctrl+Z</source>
+        <translation type="unfinished">{view}
+{settings}
+Klik kanan kata mana pun untuk menandai dikenal · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_init.py"/>
+        <source>{app} captions</source>
+        <translation>Subtitle {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption actions</source>
+        <translation>Tindakan untuk subtitle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_keys.py"/>
+        <source>Nothing to copy yet</source>
+        <translation>Belum ada yang bisa disalin</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Copied %Ln caption(s)</source>
+        <translation>
+            <numerusform>%Ln subtitle disalin</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_layout.py"/>
+        <source>Back to live · {n} new</source>
+        <translation>Kembali ke langsung · {n} baru</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Kembali ke langsung</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -654,7 +905,38 @@
         <translation>Deteksi</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>re-spoken</source>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
+        <translation>diulang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Sembunyikan panel samping</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with translation</source>
+        <translation type="unfinished">Salin dengan terjemahan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with time and language</source>
+        <translation type="unfinished">Salin dengan waktu dan bahasa</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
+        <source>Hover a caption and click the bookmark to save it</source>
+        <translation type="unfinished">Arahkan kursor ke takarir dan klik penanda untuk menyimpannya.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Teks dihapus — Urungkan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/render/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Menyambung ulang - coba lagi dalam {n} dtk</translation>
     </message>
@@ -819,75 +1101,7 @@
         <translation>Terlalu banyak percobaan masuk - coba lagi dalam {n} dtk</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app} captions</source>
-        <translation>Subtitle {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person</extracomment>
-        <translation>diulang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption actions</source>
-        <translation>Tindakan untuk subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hide side panel</source>
-        <translation type="unfinished">Sembunyikan panel samping</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Kembali ke langsung · {n} baru</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Kembali ke langsung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy</source>
-        <translation type="unfinished">Salin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with translation</source>
-        <translation type="unfinished">Salin dengan terjemahan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with time and language</source>
-        <translation type="unfinished">Salin dengan waktu dan bahasa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing to copy yet</source>
-        <translation>Belum ada yang bisa disalin</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Copied %Ln caption(s)</source>
-        <translation>
-            <numerusform>%Ln subtitle disalin</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Hover a caption and click the bookmark to save it</source>
-        <translation type="unfinished">Arahkan kursor ke takarir dan klik penanda untuk menyimpannya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Teks dihapus — Urungkan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/render/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>Kembali ke subtitle terbaru</translation>
     </message>
@@ -966,6 +1180,197 @@
         <location/>
         <source>Recording failed. Check the selected device in your Linux sound settings.</source>
         <translation type="unfinished">Perekaman gagal. Periksa perangkat yang dipilih di setelan suara Linux.</translation>
+    </message>
+</context>
+<context>
+    <name>CollectionPicker</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/picker.py"/>
+        <source>New collection</source>
+        <translation type="unfinished">Koleksi baru</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name:</source>
+        <translation type="unfinished">Nama koleksi:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All Saved</source>
+        <translation type="unfinished">Semua tersimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection…</source>
+        <translation type="unfinished">+ Koleksi baru…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Reset default to All Saved</source>
+        <translation type="unfinished">Reset default ke Semua tersimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection:</source>
+        <translation type="unfinished">Koleksi:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep as quick-save default</source>
+        <translation type="unfinished">Jadikan default simpan cepat</translation>
+    </message>
+</context>
+<context>
+    <name>Collections</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/controller.py"/>
+        <source>All Saved</source>
+        <translation type="unfinished">Semua tersimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name</source>
+        <translation type="unfinished">Nama koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New collection</source>
+        <translation type="unfinished">Koleksi baru</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Ganti nama</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete collection</source>
+        <translation type="unfinished">Hapus koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete “{name}”? Your saved words, sentences and transcripts will be kept.</source>
+        <translation type="unfinished">Hapus “{name}”? Kata, kalimat, dan transkrip yang tersimpan akan tetap disimpan.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/detail.py"/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>← Library</source>
+        <translation type="unfinished">← Pustaka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>★ Quick-save default</source>
+        <translation type="unfinished">★ Bawaan simpan cepat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set as quick-save default</source>
+        <translation type="unfinished">Jadikan bawaan simpan cepat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete</source>
+        <translation type="unfinished">Hapus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Kalimat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation type="unfinished">Kata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No transcripts in this collection yet.</source>
+        <translation type="unfinished">Belum ada transkrip dalam koleksi ini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear quick-save default</source>
+        <translation type="unfinished">Hapus bawaan simpan cepat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Semua</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No sentences in this collection yet.</source>
+        <translation type="unfinished">Belum ada kalimat dalam koleksi ini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words in this collection yet.</source>
+        <translation type="unfinished">Belum ada kata dalam koleksi ini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from collection</source>
+        <translation type="unfinished">Hapus dari koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Buka</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/page.py"/>
+        <source>Search collections</source>
+        <translation type="unfinished">Cari koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear search</source>
+        <translation type="unfinished">Hapus pencarian</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Ekspor ke Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection</source>
+        <translation type="unfinished">+ Koleksi baru</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No collections match.</source>
+        <translation type="unfinished">Tidak ada koleksi yang cocok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your collections</source>
+        <translation type="unfinished">Koleksi Anda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Group words, sentences and transcripts together</source>
+        <translation type="unfinished">Kelompokkan kata, kalimat, dan transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library</source>
+        <translation type="unfinished">Pustaka</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/tiles.py"/>
+        <source>{words} words · {sentences} sentences · {transcripts} transcripts</source>
+        <translation type="unfinished">{words} kata · {sentences} kalimat · {transcripts} transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More actions</source>
+        <translation type="unfinished">Tindakan lain</translation>
     </message>
 </context>
 <context>
@@ -1124,7 +1529,7 @@
 <context>
     <name>Copying</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/copying.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/copying.py"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
@@ -1568,7 +1973,7 @@
 <context>
     <name>DictationKey</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_key.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/dictation_key.py"/>
         <source>Right {key}</source>
         <extracomment>a modifier key on the right of a Mac&apos;s keyboard: {key} is its symbol (⌘)</extracomment>
         <translation>{key} kanan</translation>
@@ -2006,11 +2411,319 @@
     </message>
 </context>
 <context>
+    <name>Exposure</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Video</source>
+        <translation type="unfinished">Video</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streams</source>
+        <translation type="unfinished">Siaran langsung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio</source>
+        <translation type="unfinished">Audio</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Other</source>
+        <translation type="unfinished">Lainnya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Core {top}</source>
+        <translation type="unfinished">Inti {top}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everyday {top}K</source>
+        <translation type="unfinished">Sehari-hari {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Media {top}K</source>
+        <translation type="unfinished">Media {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Beyond {top}K</source>
+        <translation type="unfinished">Di atas {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your exposure starts with your next session</source>
+        <translation type="unfinished">Paparan bahasa Anda dimulai pada sesi berikutnya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input hours, words heard, your {weeks}-week activity map, and new words appear here automatically as you listen.</source>
+        <translation type="unfinished">Jam mendengar, kata yang didengar, peta aktivitas {weeks} minggu, dan kata baru muncul otomatis di sini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ready to graduate?</source>
+        <translation type="unfinished">Siap ditandai dikenal?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fresh encounters today</source>
+        <translation type="unfinished">Kata baru hari ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Vocabulary depth</source>
+        <translation type="unfinished">Kedalaman kosakata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Immersion diet</source>
+        <translation type="unfinished">Porsi imersi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deeper details</source>
+        <translation type="unfinished">Detail lanjutan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Comprehension &amp; input trend</source>
+        <translation type="unfinished">Tren pemahaman &amp; input</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Exposure</source>
+        <translation type="unfinished">Paparan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language</source>
+        <translation type="unfinished">Bahasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{days}d</source>
+        <translation type="unfinished">{days}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Semua</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input time</source>
+        <translation type="unfinished">Waktu mendengar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words heard</source>
+        <translation type="unfinished">Kata didengar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unique words met</source>
+        <translation type="unfinished">Kata unik ditemui</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Activity (last {weeks} weeks)</source>
+        <translation type="unfinished">Aktivitas ({weeks} minggu terakhir)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Less</source>
+        <translation type="unfinished">Sedikit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More</source>
+        <translation type="unfinished">Banyak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>heard {count}×</source>
+        <translation type="unfinished">terdengar {count}×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known?</source>
+        <translation type="unfinished">Sudah tahu?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Tersimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Simpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening to unlock familiarity</source>
+        <translation type="unfinished">Terus dengarkan untuk membuka keakraban</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Seen {count}+×</source>
+        <translation type="unfinished">Didengar {count}+×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New / rare</source>
+        <translation type="unfinished">Baru / jarang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{percent}% familiar speech</source>
+        <translation type="unfinished">{percent}% ucapan akrab</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{delta}% vs {days}d</source>
+        <translation type="unfinished">{delta}% vs {days}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All milestones reached</source>
+        <translation type="unfinished">Semua target tercapai</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{remaining} to {target}h</source>
+        <translation type="unfinished">{remaining} lagi ke {target}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening for pace</source>
+        <translation type="unfinished">Terus dengarkan untuk melihat kecepatan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>~{wpm} words / min</source>
+        <translation type="unfinished">~{wpm} kata / mnt</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+{count} new today</source>
+        <translation type="unfinished">+{count} baru hari ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active {active} of {days} days · Longest run {longest} · Best day {best}</source>
+        <translation type="unfinished">Aktif {active} dari {days} hari · Rangkaian terpanjang {longest} · Hari terbaik {best}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No {first}× or {second}× crossings yet today.</source>
+        <translation type="unfinished">Belum ada kata mencapai {first}× atau {second}× hari ini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No new words met yet today.</source>
+        <translation type="unfinished">Belum ada kata baru hari ini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No listening breakdown yet.</source>
+        <translation type="unfinished">Belum ada rincian kategori.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent topics: {topics}</source>
+        <translation type="unfinished">Topik terbaru: {topics}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/home_exposure_card.py"/>
+        <source>Language Exposure</source>
+        <translation type="unfinished">Paparan Bahasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>See full exposure</source>
+        <translation type="unfinished">Lihat paparan lengkap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this week</source>
+        <translation type="unfinished">minggu ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>words heard</source>
+        <translation type="unfinished">kata didengar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>new words met</source>
+        <translation type="unfinished">kata baru</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streak: {count}</source>
+        <translation type="unfinished">Beruntun: {count}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Milestone: {hours}h</source>
+        <translation type="unfinished">Target: {hours}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Next: {elapsed}h / {target}h</source>
+        <translation type="unfinished">Berikutnya: {elapsed}h / {target}h</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
+        <source>{day}: {duration}</source>
+        <translation type="unfinished">{day}: {duration}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{day}: {duration} · {percent}%</source>
+        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
+        <source>{day}: {duration}, {words} words</source>
+        <translation type="unfinished">{day}: {duration}, {words} kata</translation>
+    </message>
+</context>
+<context>
     <name>FeedbackDialog</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui/feedback.py"/>
         <source>How can we reply? (optional)</source>
         <translation>Bagaimana kami membalas? (opsional)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
+        <translation>Juga dikirim: {versions}, dan ID sesi mendengarkan.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}.</source>
+        <translation>Juga dikirim: {versions}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No screenshot is taken.</source>
+        <translation>Tidak ada tangkapan layar.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
+        <translation>Jangan tempel subtitle berisi kata-kata orang lain. Kami mungkin membaca masukan dengan bantuan alat AI (Claude dari Anthropic) untuk memilah dan meringkasnya.</translation>
     </message>
     <message>
         <location/>
@@ -2056,26 +2769,6 @@
         <location/>
         <source>Help&apos;s &quot;no captions?&quot; check is added to your report: ticks and crosses only. This is exactly what&apos;s added:</source>
         <translation>Hasil pemeriksaan &quot;Tidak ada subtitle?&quot; di Bantuan ditambahkan ke laporanmu: hanya lulus atau gagal. Inilah yang ditambahkan:</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Juga dikirim: {versions}, dan ID sesi mendengarkan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Juga dikirim: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Tidak ada tangkapan layar.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Jangan tempel subtitle berisi kata-kata orang lain. Kami mungkin membaca masukan dengan bantuan alat AI (Claude dari Anthropic) untuk memilah dan meringkasnya.</translation>
     </message>
     <message>
         <location/>
@@ -2142,6 +2835,54 @@
     </message>
 </context>
 <context>
+    <name>GenderBadges</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/gender_badges.py"/>
+        <source>Plural only</source>
+        <translation type="unfinished">Hanya jamak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine plural</source>
+        <translation type="unfinished">Maskulin jamak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine plural</source>
+        <translation type="unfinished">Feminin jamak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter plural</source>
+        <translation type="unfinished">Netral jamak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender plural</source>
+        <translation type="unfinished">Gender umum jamak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine</source>
+        <translation type="unfinished">Maskulin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine</source>
+        <translation type="unfinished">Feminin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter</source>
+        <translation type="unfinished">Netral</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender</source>
+        <translation type="unfinished">Gender umum</translation>
+    </message>
+</context>
+<context>
     <name>Help</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
@@ -2155,6 +2896,11 @@
     </message>
     <message>
         <location/>
+        <source>Check again</source>
+        <translation>Periksa lagi</translation>
+    </message>
+    <message>
+        <location/>
         <source>No captions?</source>
         <translation>Tidak ada subtitle?</translation>
     </message>
@@ -2162,16 +2908,6 @@
         <location/>
         <source>Checks each step now and stops at the first problem.</source>
         <translation>Pemeriksaan berjalan langkah demi langkah dan berhenti saat menemukan masalah.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check again</source>
-        <translation>Periksa lagi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help and support</source>
-        <translation type="unfinished">Bantuan dan dukungan</translation>
     </message>
     <message>
         <location/>
@@ -2190,23 +2926,13 @@
     </message>
     <message>
         <location/>
-        <source>What&apos;s new</source>
-        <translation>Yang baru</translation>
-    </message>
-    <message>
-        <location/>
         <source>The release notes are in English.</source>
         <translation>Catatan rilis dalam bahasa Inggris.</translation>
     </message>
     <message>
         <location/>
-        <source>Still stuck?</source>
-        <translation>Masih buntu?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your report includes these results, but nothing you heard or read.</source>
-        <translation>Laporan menyertakan hasil pemeriksaan ini. Isi audio dan teks yang kamu lihat tidak disertakan.</translation>
+        <source>What&apos;s new</source>
+        <translation>Yang baru</translation>
     </message>
     <message>
         <location/>
@@ -2217,6 +2943,21 @@
         <location/>
         <source>Suggest a feature</source>
         <translation>Usulkan fitur</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your report includes these results, but nothing you heard or read.</source>
+        <translation>Laporan menyertakan hasil pemeriksaan ini. Isi audio dan teks yang kamu lihat tidak disertakan.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help and support</source>
+        <translation type="unfinished">Bantuan dan dukungan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Still stuck?</source>
+        <translation>Masih buntu?</translation>
     </message>
     <message>
         <location/>
@@ -2309,6 +3050,21 @@
     </message>
     <message>
         <location/>
+        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Keluar dari baki sistem dan buka Polyglotic lagi. Kalau terus terjadi, laporkan masalah.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Keluar dari bar menu dan buka Polyglotic lagi. Kalau terus terjadi, laporkan masalah.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
+        <translation>Keluar dari Polyglotic dan buka lagi. Kalau terus terjadi, laporkan masalah.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Not signed in</source>
         <translation>Belum masuk</translation>
     </message>
@@ -2366,21 +3122,6 @@
         <location/>
         <source>Not connected to the server</source>
         <translation>Tidak terhubung ke server</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Keluar dari baki sistem dan buka Polyglotic lagi. Kalau terus terjadi, laporkan masalah.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Keluar dari bar menu dan buka Polyglotic lagi. Kalau terus terjadi, laporkan masalah.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
-        <translation>Keluar dari Polyglotic dan buka lagi. Kalau terus terjadi, laporkan masalah.</translation>
     </message>
     <message>
         <location/>
@@ -2484,6 +3225,7 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to use the microphone</source>
+        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic tidak diizinkan memakai mikrofon</translation>
     </message>
     <message>
@@ -2601,32 +3343,17 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History could not finish saving this session.</source>
-        <translation type="unfinished">Penyimpanan sesi ini ke Riwayat tidak dapat diselesaikan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not delete the session. Try again.</source>
-        <translation type="unfinished">Sesi tidak dapat dihapus. Silakan coba lagi.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/delegate.py"/>
         <source>Kept</source>
         <translation type="unfinished">Disimpan</translation>
     </message>
     <message>
         <location/>
-        <source>History</source>
-        <translation type="unfinished">Riwayat</translation>
+        <source>Pinned</source>
+        <translation type="unfinished">Disematkan</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Ubah</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/retention.py"/>
         <source>Until you delete them</source>
         <translation type="unfinished">Sampai Anda menghapusnya</translation>
     </message>
@@ -2654,66 +3381,6 @@
         <location/>
         <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
         <translation type="unfinished">Sesi baru beserta audionya tidak disimpan kecuali Anda menekan Simpan pada sesi tersebut. Anda akan ditanya tentang sesi yang sudah tersimpan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete the sessions already kept?</source>
-        <translation type="unfinished">Hapus sesi yang sudah disimpan?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete them</source>
-        <translation type="unfinished">Hapus</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep them</source>
-        <translation type="unfinished">Simpan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search history</source>
-        <translation type="unfinished">Cari riwayat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search names, notes, key words and transcript</source>
-        <translation type="unfinished">Cari nama, catatan, kata kunci, dan transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Has saved</source>
-        <translation type="unfinished">Ada yang disimpan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Sesi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No matching sessions.</source>
-        <translation type="unfinished">Tidak ada sesi yang cocok.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your captioned sessions will appear here.</source>
-        <translation type="unfinished">Sesi dengan teks Anda akan muncul di sini.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start captioning</source>
-        <translation type="unfinished">Mulai teks</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recording</source>
-        <translation type="unfinished">Sedang merekam</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recorded audio</source>
-        <translation type="unfinished">Audio rekaman</translation>
     </message>
     <message>
         <location/>
@@ -2759,6 +3426,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep them</source>
+        <translation type="unfinished">Simpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>History</source>
+        <translation type="unfinished">Riwayat</translation>
+    </message>
+    <message>
+        <location/>
         <source>The session could not be deleted and may still be in History after you quit.</source>
         <translation type="unfinished">Sesi tidak dapat dihapus dan mungkin masih ada di Riwayat setelah Anda keluar.</translation>
     </message>
@@ -2771,11 +3448,6 @@
         <location/>
         <source>Quit anyway</source>
         <translation type="unfinished">Tetap keluar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Session name</source>
-        <translation type="unfinished">Nama sesi</translation>
     </message>
     <message>
         <location/>
@@ -2793,6 +3465,16 @@
         <location/>
         <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
         <translation type="unfinished">Transkrip dan rekamannya akan dihapus. Kalimat tersimpan beserta audionya tetap ada.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Sesi ini juga akan dihapus dari: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>These sessions will also be removed from: {collections}.</source>
+        <translation type="unfinished">Sesi-sesi ini juga akan dihapus dari: {collections}.</translation>
     </message>
     <message>
         <location/>
@@ -2816,6 +3498,11 @@
     </message>
     <message>
         <location/>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Sesi tidak dapat dihapus. Silakan coba lagi.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session deleted — Undo</source>
         <translation type="unfinished">Sesi dihapus — Urungkan</translation>
     </message>
@@ -2825,6 +3512,131 @@
         <translation type="unfinished">
             <numerusform>%n sesi dihapus — Urungkan</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history/row_builder.py"/>
+        <source>Today · {date}</source>
+        <translation type="unfinished">Hari ini · {date}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Yesterday · {date}</source>
+        <translation type="unfinished">Kemarin · {date}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recorded audio</source>
+        <translation type="unfinished">Audio rekaman</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording</source>
+        <translation type="unfinished">Sedang merekam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Live now</source>
+        <translation type="unfinished">Sedang berlangsung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Untitled</source>
+        <translation type="unfinished">Tanpa judul</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>%n tersimpan</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved word(s)</source>
+        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n kata tersimpan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history/ui.py"/>
+        <source>Change</source>
+        <translation type="unfinished">Ubah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete them</source>
+        <translation type="unfinished">Hapus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete the sessions already kept?</source>
+        <translation type="unfinished">Hapus sesi yang sudah disimpan?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search history</source>
+        <translation type="unfinished">Cari riwayat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search names, notes, key words and transcript</source>
+        <translation type="unfinished">Cari nama, catatan, kata kunci, dan transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Has saved</source>
+        <translation type="unfinished">Ada yang disimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions</source>
+        <translation type="unfinished">Sesi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No matching sessions.</source>
+        <translation type="unfinished">Tidak ada sesi yang cocok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captioning</source>
+        <translation type="unfinished">Mulai teks</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your captioned sessions will appear here.</source>
+        <translation type="unfinished">Sesi dengan teks Anda akan muncul di sini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Buka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Ganti nama</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unpin</source>
+        <translation type="unfinished">Lepas sematan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep</source>
+        <translation type="unfinished">Simpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Session name</source>
+        <translation type="unfinished">Nama sesi</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Penyimpanan sesi ini ke Riwayat tidak dapat diselesaikan.</translation>
     </message>
     <message>
         <location/>
@@ -2853,63 +3665,18 @@
     </message>
     <message>
         <location/>
-        <source>Live now</source>
-        <translation type="unfinished">Sedang berlangsung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Untitled</source>
-        <translation type="unfinished">Tanpa judul</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n tersimpan</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved word(s)</source>
-        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
-        <translation type="unfinished">
-            <numerusform>%n kata tersimpan</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Today · {date}</source>
-        <translation type="unfinished">Hari ini · {date}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Yesterday · {date}</source>
-        <translation type="unfinished">Kemarin · {date}</translation>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Disematkan di {collections} — terlindung dari kedaluwarsa otomatis</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">Ganti nama</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open</source>
-        <translation type="unfinished">Buka</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep</source>
-        <translation type="unfinished">Simpan</translation>
+        <source>Add to collection</source>
+        <translation type="unfinished">Tambahkan ke koleksi</translation>
     </message>
     <message>
         <location/>
         <source>Kept — click to unpin</source>
         <translation type="unfinished">Disimpan — klik untuk melepas sematan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unpin</source>
-        <translation type="unfinished">Lepas sematan</translation>
     </message>
 </context>
 <context>
@@ -2951,77 +3718,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
-        <translation>Polyglotic tidak bisa memperbarui dirinya di folder ini. Pindahkan ke folder Applications kamu (~/Applications) dan jalankan dari sana.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
-        <translation type="unfinished">Polyglotic tidak bisa memperbarui dirinya di sini. Pindahkan ke Aplikasi dan buka dari sana.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open folder</source>
-        <translation>Buka folder</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Move to Applications and update</source>
-        <translation type="unfinished">Pindahkan ke Aplikasi dan perbarui</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
-        <translation>Versi {version} sudah siap. Keluar lalu buka kembali Polyglotic untuk menyelesaikan pembaruan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit now</source>
-        <translation>Keluar sekarang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Data belajarmu di PC ini rusak, jadi disisihkan sebagai {name}. Kata yang kamu simpan sedang kembali dari akunmu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Data belajarmu di Mac ini rusak, jadi disisihkan sebagai {name}. Kata yang kamu simpan sedang kembali dari akunmu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Data belajarmu di PC ini rusak, jadi perubahan tidak disimpan di sini sampai kamu memulai ulang Polyglotic. Kata yang disimpan lalu kembali dari akunmu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Data belajarmu di Mac ini rusak, jadi perubahan tidak disimpan di sini sampai kamu memulai ulang Polyglotic. Kata yang disimpan lalu kembali dari akunmu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review consent</source>
-        <translation>Tinjau persetujuan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes captioned this month: {used}</source>
-        <translation>Menit bersubtitle bulan ini: {used}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes this month: {used} of {total}</source>
-        <translation>Menit bulan ini: {used} dari {total}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{problem}. {fix}</source>
-        <extracomment>a problem, then how to fix it: two sentences of their own</extracomment>
-        <translation>{problem}. {fix}</translation>
-    </message>
-    <message>
-        <location/>
         <source>Paused</source>
         <translation>Dijeda</translation>
     </message>
@@ -3142,430 +3838,33 @@
     </message>
     <message>
         <location/>
-        <source>Server status</source>
-        <translation>Status server</translation>
-    </message>
-    <message>
-        <location/>
         <source>{line}.</source>
-        <extracomment>Home&apos;s line on why the server can&apos;t be reached, as a sentence in Help</extracomment>
         <translation>{line}.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format</extracomment>
         <translation>Tanggal atau jam PC ini sepertinya salah: tertulis {date}, {time}. Subtitle tetap berjalan; untuk membetulkannya, aktifkan Atur waktu secara otomatis di Pengaturan Windows, Waktu &amp; bahasa, Tanggal &amp; waktu, lalu pilih Sinkronkan sekarang.</translation>
     </message>
     <message>
         <location/>
         <source>This Mac&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time and date automatically in System Settings, General, Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this Mac&apos;s clock says, in its regional format</extracomment>
         <translation>Tanggal atau jam Mac ini sepertinya salah: tertulis {date}, {time}. Subtitle tetap berjalan; untuk membetulkannya, aktifkan Atur tanggal dan waktu secara otomatis di Pengaturan Sistem, Umum, Tanggal &amp; Waktu.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format. Linux: GNOME&apos;s, KDE&apos;s and Xfce&apos;s settings each have a Date &amp; Time page</extracomment>
         <translation>Tanggal atau jam PC ini sepertinya salah: tertulis {date}, {time}. Subtitle tetap berjalan; untuk membetulkannya, aktifkan tanggal dan waktu otomatis di pengaturan desktop-mu, di bagian Tanggal &amp; Waktu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>sign in with your email to listen</source>
-        <translation>masuk dengan email untuk mendengarkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>you need a code from us: an invite, or the one in your Plus email</source>
-        <translation>kamu perlu kode dari kami: undangan, atau kode di email Plus-mu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the tray</source>
-        <translation>lanjutkan di sini atau dari baki sistem</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the menu bar</source>
-        <translation>lanjutkan di sini atau dari bar menu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here</source>
-        <translation>lanjutkan di sini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the tray</source>
-        <translation>lanjutkan dengan Ctrl+Alt+P, atau dari baki sistem</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
-        <translation>lanjutkan dengan Ctrl+Alt+P, atau dari bar menu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or here</source>
-        <translation>lanjutkan dengan Ctrl+Alt+P, atau di sini</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
-        <translation>
-            <numerusform>semua jendela subtitle disembunyikan lebih dari %n menit - tampilkan untuk melanjutkan</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>nothing is captioned yet</source>
-        <translation>belum ada yang diberi subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help can check what&apos;s wrong</source>
-        <translation>Bantuan bisa memeriksa apa yang salah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>keluar dari baki sistem dan buka Polyglotic lagi - kalau terus berhenti, Bantuan bisa memeriksa apa yang salah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>keluar dari bar menu dan buka Polyglotic lagi - kalau terus berhenti, Bantuan bisa memeriksa apa yang salah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>keluar dari Polyglotic dan buka lagi - kalau terus berhenti, Bantuan bisa memeriksa apa yang salah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>trying again in {seconds} s</source>
-        <translation>coba lagi dalam {seconds} dtk</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions in {languages}</source>
-        <translation>subtitle dalam bahasa {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions without translation</source>
-        <translation>subtitle tanpa terjemahan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
-        <translation type="unfinished">subtitle berhenti. Kata, pencarian, dan transkripmu tetap ada - dapatkan Plus untuk mendengarkan lagi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
-        <translation type="unfinished">subtitle berhenti. Kata dan pencarianmu tetap ada - dapatkan Plus untuk mendengarkan lagi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your speech not captioned</source>
-        <translation>suaramu tidak diberi subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
-        <translation>mengunduh pembaruan - Polyglotic memulai ulang sendiri saat siap</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
-        <translation>pembaruan sudah diunduh - keluar dari baki sistem dan buka Polyglotic lagi untuk memasangnya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
-        <translation>pembaruan sudah diunduh - keluar dari bar menu dan buka Polyglotic lagi untuk memasangnya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
-        <translation>pembaruan sudah diunduh - keluar dari Polyglotic dan buka lagi untuk memasangnya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
-        <translation>belum ada pembaruan - Polyglotic memeriksa lagi tiap beberapa menit, atau minta installer terbaru ke kami</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
-        <translation>salinan ini tidak bisa memperbarui sendiri - pasang Polyglotic terbaru (minta ke kami)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
-        <extracomment>&quot;Library&quot; and &quot;Get updates&quot; are the Microsoft Store app&apos;s own words</extracomment>
-        <translation>Microsoft Store memperbarui salinan ini - buka Store, ke Pustaka, lalu pilih Dapatkan pembaruan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>PC ini tampaknya luring. Periksa koneksi internetnya. Jika koneksi lancar, Polyglotic mungkin sedang bermasalah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>Mac ini tampaknya luring. Periksa koneksi internetnya. Jika koneksi lancar, Polyglotic mungkin sedang bermasalah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>check your internet connection. If it works, Polyglotic may be down</source>
-        <translation>periksa koneksi internetmu. Jika koneksi lancar, Polyglotic mungkin sedang bermasalah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the problem is with Polyglotic. Captions resume automatically</source>
-        <translation>Polyglotic sedang bermasalah. Subtitle akan berlanjut otomatis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions resume automatically shortly</source>
-        <translation>subtitle akan segera berlanjut otomatis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
-        <translation>firewall atau proxy di jaringan ini tidak membiarkannya menjangkau server. Coba jaringan lain, atau tanya pengelola jaringan ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
-        <translation>ada yang menghalangi di jaringan ini - halaman masuk Wi-Fi, firewall, atau antivirus. Masuk ke Wi-Fi, atau coba jaringan lain</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>PC ini menunjukkan {date}, dan itu tidak mungkin benar. Aktifkan Atur waktu secara otomatis di Pengaturan Windows, Waktu &amp; bahasa, Tanggal &amp; waktu, lalu pilih Sinkronkan sekarang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
-        <extracomment>{date}: the date this Mac&apos;s clock says, in its regional format</extracomment>
-        <translation>Mac ini menunjukkan {date}, dan itu tidak mungkin benar. Aktifkan Atur tanggal dan waktu secara otomatis di Pengaturan Sistem, Umum, Tanggal &amp; Waktu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>PC ini menunjukkan {date}, dan itu tidak mungkin benar. Aktifkan tanggal dan waktu otomatis di pengaturan desktop-mu, di bagian Tanggal &amp; Waktu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
-        <extracomment>a certificate out of date, and this PC&apos;s clock looks right (313)</extracomment>
-        <translation>ada yang menghalangi di jaringan ini dengan sertifikat yang kedaluwarsa - paling sering pemindaian HTTPS dari antivirus, atau VPN. Matikan untuk Polyglotic, atau coba jaringan lain</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
-        <translation>akunmu sudah terbuka di sebanyak mungkin PC. Keluar di salah satunya, dan subtitle mulai di sini dengan sendirinya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
-        <translation>terlalu banyak percobaan masuk yang gagal dari jaringan ini, jadi server menunggu sebelum mengizinkan PC ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
-        <translation>terlalu banyak percobaan masuk yang gagal dari jaringan ini, jadi server menunggu sebelum mengizinkan Mac ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>playing</source>
-        <translation>memutar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not playing</source>
-        <translation>tidak memutar suara</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not open - captioned when it opens</source>
-        <translation>tidak terbuka - diberi subtitle saat dibuka</translation>
-    </message>
-    <message>
-        <location/>
-        <source>every app&apos;s sound</source>
-        <translation>suara semua aplikasi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the PC plays</source>
-        <translation>semua yang lain yang diputar PC</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the Mac plays</source>
-        <translation>semua yang lain yang diputar Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captioning while hidden</source>
-        <translation>memberi subtitle saat disembunyikan</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>paused after %n minute(s) hidden - show it to carry on</source>
-        <translation>
-            <numerusform>dijeda setelah disembunyikan %n menit - tampilkan untuk melanjutkan</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n tersimpan</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n kata baru</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Hanya asli</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour</source>
-        <translation>Warna</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename</source>
-        <translation>Ganti nama</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into</source>
-        <translation>Terjemahkan ke</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Hanya asli (tanpa terjemahan)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions</source>
-        <translation>Subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open session</source>
-        <translation type="unfinished">Buka sesi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop</source>
-        <translation>Hentikan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your speech shows in this window - click to stop</source>
-        <translation>Suaramu tampil di jendela ini - klik untuk berhenti</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in this window</source>
-        <translation>Tampilkan suaraku di jendela ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show its caption window</source>
-        <translation>Tampilkan jendela subtitle-nya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - Ctrl+Alt+H</source>
-        <translation>Disembunyikan - Ctrl+Alt+H</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - turn off Hide all to show it</source>
-        <translation>Disembunyikan - matikan Sembunyikan semua untuk menampilkannya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>Berhenti memberi subtitle {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour of {app}&apos;s label</source>
-        <translation>Warna label {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename {app}</source>
-        <translation>Ganti nama {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New name for {app}</source>
-        <translation>Nama baru untuk {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app}&apos;s window: translate into</source>
-        <translation>Jendela {app}: terjemahkan ke</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in {app}&apos;s window</source>
-        <translation>Tampilkan suaraku di jendela {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show {app}&apos;s caption window</source>
-        <translation>Tampilkan jendela subtitle {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open {app}&apos;s session</source>
-        <translation type="unfinished">Buka sesi {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Suggested</source>
-        <translation>Disarankan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption {app}</source>
-        <translation>Beri subtitle {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption</source>
-        <translation>Beri subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What to caption</source>
-        <translation>Sumber subtitle</translation>
     </message>
     <message>
         <location/>
         <source>Not captioning yet</source>
         <translation>Subtitle belum dimulai</translation>
+    </message>
+    <message>
+        <location/>
+        <source>What to caption</source>
+        <translation>Sumber subtitle</translation>
     </message>
     <message>
         <location/>
@@ -3576,6 +3875,11 @@
         <location/>
         <source>With one app only</source>
         <translation>Dengan satu aplikasi saja</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Try apps one by one again</source>
+        <translation>Coba lagi satu per satu</translation>
     </message>
     <message>
         <location/>
@@ -3611,11 +3915,6 @@
         <location/>
         <source>Now pick one of your apps to caption</source>
         <translation>Sekarang pilih satu aplikasi untuk diberi subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Try apps one by one again</source>
-        <translation>Coba lagi satu per satu</translation>
     </message>
     <message>
         <location/>
@@ -3758,6 +4057,11 @@
         <translation>Hentikan contoh</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
+        <translation>Versi {version} sudah siap. Keluar lalu buka kembali Polyglotic untuk menyelesaikan pembaruan.</translation>
+    </message>
+    <message>
         <location/>
         <source>Home</source>
         <translation>Beranda</translation>
@@ -3814,13 +4118,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening moved to another device.</source>
-        <translation>Mendengarkan pindah ke perangkat lain.</translation>
+        <source>Listen here</source>
+        <translation>Dengarkan di sini</translation>
     </message>
     <message>
         <location/>
-        <source>Listen here</source>
-        <translation>Dengarkan di sini</translation>
+        <source>Listening moved to another device.</source>
+        <translation>Mendengarkan pindah ke perangkat lain.</translation>
     </message>
     <message>
         <location/>
@@ -3919,16 +4223,6 @@
     </message>
     <message>
         <location/>
-        <source>Polyglotic couldn&apos;t start last time.</source>
-        <translation>Polyglotic tidak bisa dimulai terakhir kali.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic ran into an error last time.</source>
-        <translation>Polyglotic mengalami galat terakhir kali.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Send a report…</source>
         <translation>Kirim laporan…</translation>
     </message>
@@ -3939,14 +4233,37 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic couldn&apos;t start last time.</source>
+        <translation>Polyglotic tidak bisa dimulai terakhir kali.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic ran into an error last time.</source>
+        <translation>Polyglotic mengalami galat terakhir kali.</translation>
+    </message>
+    <message>
+        <location/>
         <source>The report can include the app&apos;s log, which records what went wrong - never what you heard or said. You see it before it&apos;s sent.</source>
         <translation>Laporan bisa menyertakan log aplikasi, yang mencatat apa yang salah - tidak pernah yang kamu dengar atau ucapkan. Kamu melihatnya sebelum dikirim.</translation>
     </message>
     <message>
         <location/>
         <source>Just ended · {saved} · {new_words}</source>
-        <extracomment>Summary at the top of Home&apos;s Recent after a session ends on window close or Stop.</extracomment>
         <translation type="unfinished">Baru saja berakhir · {saved} · {new_words}</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>%n tersimpan</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n kata baru</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -3978,21 +4295,6 @@
     </message>
     <message>
         <location/>
-        <source>Start Polyglotic with Windows?</source>
-        <translation>Mulai Polyglotic bersama Windows?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open Polyglotic when you log in?</source>
-        <translation>Buka Polyglotic saat kamu masuk?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start Polyglotic when you sign in?</source>
-        <translation>Mulai Polyglotic saat kamu masuk?</translation>
-    </message>
-    <message>
-        <location/>
         <source>Start with Windows</source>
         <translation>Mulai bersama Windows</translation>
     </message>
@@ -4005,6 +4307,21 @@
         <location/>
         <source>Start at sign-in</source>
         <translation>Mulai saat masuk</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic with Windows?</source>
+        <translation>Mulai Polyglotic bersama Windows?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Polyglotic when you log in?</source>
+        <translation>Buka Polyglotic saat kamu masuk?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic when you sign in?</source>
+        <translation>Mulai Polyglotic saat kamu masuk?</translation>
     </message>
     <message>
         <location/>
@@ -4025,6 +4342,445 @@
         <location/>
         <source>Something wrong, or an idea?</source>
         <translation>Ada yang salah, atau punya ide?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/picker_rows.py"/>
+        <source>playing</source>
+        <translation>memutar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not playing</source>
+        <translation>tidak memutar suara</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not open - captioned when it opens</source>
+        <translation>tidak terbuka - diberi subtitle saat dibuka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>every app&apos;s sound</source>
+        <translation>suara semua aplikasi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the PC plays</source>
+        <translation>semua yang lain yang diputar PC</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the Mac plays</source>
+        <translation>semua yang lain yang diputar Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captioning while hidden</source>
+        <translation>memberi subtitle saat disembunyikan</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>paused after %n minute(s) hidden - show it to carry on</source>
+        <translation>
+            <numerusform>dijeda setelah disembunyikan %n menit - tampilkan untuk melanjutkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Hanya asli</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour</source>
+        <translation>Warna</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation>Ganti nama</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into</source>
+        <translation>Terjemahkan ke</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>Hanya asli (tanpa terjemahan)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions</source>
+        <translation>Subtitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open session</source>
+        <translation type="unfinished">Buka sesi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation>Hentikan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your speech shows in this window - click to stop</source>
+        <translation>Suaramu tampil di jendela ini - klik untuk berhenti</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in this window</source>
+        <translation>Tampilkan suaraku di jendela ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show its caption window</source>
+        <translation>Tampilkan jendela subtitle-nya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - Ctrl+Alt+H</source>
+        <translation>Disembunyikan - Ctrl+Alt+H</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - turn off Hide all to show it</source>
+        <translation>Disembunyikan - matikan Sembunyikan semua untuk menampilkannya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>Berhenti memberi subtitle {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour of {app}&apos;s label</source>
+        <translation>Warna label {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename {app}</source>
+        <translation>Ganti nama {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New name for {app}</source>
+        <translation>Nama baru untuk {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app}&apos;s window: translate into</source>
+        <translation>Jendela {app}: terjemahkan ke</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in {app}&apos;s window</source>
+        <translation>Tampilkan suaraku di jendela {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show {app}&apos;s caption window</source>
+        <translation>Tampilkan jendela subtitle {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open {app}&apos;s session</source>
+        <translation type="unfinished">Buka sesi {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Suggested</source>
+        <translation>Disarankan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption {app}</source>
+        <translation>Beri subtitle {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption</source>
+        <translation>Beri subtitle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
+        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Data belajarmu di PC ini rusak, jadi disisihkan sebagai {name}. Kata yang kamu simpan sedang kembali dari akunmu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Data belajarmu di Mac ini rusak, jadi disisihkan sebagai {name}. Kata yang kamu simpan sedang kembali dari akunmu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Data belajarmu di PC ini rusak, jadi perubahan tidak disimpan di sini sampai kamu memulai ulang Polyglotic. Kata yang disimpan lalu kembali dari akunmu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Data belajarmu di Mac ini rusak, jadi perubahan tidak disimpan di sini sampai kamu memulai ulang Polyglotic. Kata yang disimpan lalu kembali dari akunmu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
+        <translation>Polyglotic tidak bisa memperbarui dirinya di folder ini. Pindahkan ke folder Applications kamu (~/Applications) dan jalankan dari sana.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic tidak bisa memperbarui dirinya di sini. Pindahkan ke Aplikasi dan buka dari sana.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open folder</source>
+        <translation>Buka folder</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Pindahkan ke Aplikasi dan perbarui</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit now</source>
+        <translation>Keluar sekarang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Server status</source>
+        <translation>Status server</translation>
+    </message>
+    <message>
+        <location/>
+        <source>sign in with your email to listen</source>
+        <translation>masuk dengan email untuk mendengarkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>you need a code from us: an invite, or the one in your Plus email</source>
+        <translation>kamu perlu kode dari kami: undangan, atau kode di email Plus-mu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
+        <translation>mengunduh pembaruan - Polyglotic memulai ulang sendiri saat siap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
+        <translation>pembaruan sudah diunduh - keluar dari baki sistem dan buka Polyglotic lagi untuk memasangnya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
+        <translation>pembaruan sudah diunduh - keluar dari bar menu dan buka Polyglotic lagi untuk memasangnya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
+        <translation>pembaruan sudah diunduh - keluar dari Polyglotic dan buka lagi untuk memasangnya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
+        <translation>belum ada pembaruan - Polyglotic memeriksa lagi tiap beberapa menit, atau minta installer terbaru ke kami</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
+        <translation>salinan ini tidak bisa memperbarui sendiri - pasang Polyglotic terbaru (minta ke kami)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
+        <translation>Microsoft Store memperbarui salinan ini - buka Store, ke Pustaka, lalu pilih Dapatkan pembaruan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>PC ini tampaknya luring. Periksa koneksi internetnya. Jika koneksi lancar, Polyglotic mungkin sedang bermasalah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>Mac ini tampaknya luring. Periksa koneksi internetnya. Jika koneksi lancar, Polyglotic mungkin sedang bermasalah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>check your internet connection. If it works, Polyglotic may be down</source>
+        <translation>periksa koneksi internetmu. Jika koneksi lancar, Polyglotic mungkin sedang bermasalah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the problem is with Polyglotic. Captions resume automatically</source>
+        <translation>Polyglotic sedang bermasalah. Subtitle akan berlanjut otomatis</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions resume automatically shortly</source>
+        <translation>subtitle akan segera berlanjut otomatis</translation>
+    </message>
+    <message>
+        <location/>
+        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
+        <translation>firewall atau proxy di jaringan ini tidak membiarkannya menjangkau server. Coba jaringan lain, atau tanya pengelola jaringan ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
+        <translation>ada yang menghalangi di jaringan ini - halaman masuk Wi-Fi, firewall, atau antivirus. Masuk ke Wi-Fi, atau coba jaringan lain</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
+        <translation>PC ini menunjukkan {date}, dan itu tidak mungkin benar. Aktifkan Atur waktu secara otomatis di Pengaturan Windows, Waktu &amp; bahasa, Tanggal &amp; waktu, lalu pilih Sinkronkan sekarang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
+        <translation>Mac ini menunjukkan {date}, dan itu tidak mungkin benar. Aktifkan Atur tanggal dan waktu secara otomatis di Pengaturan Sistem, Umum, Tanggal &amp; Waktu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
+        <translation>PC ini menunjukkan {date}, dan itu tidak mungkin benar. Aktifkan tanggal dan waktu otomatis di pengaturan desktop-mu, di bagian Tanggal &amp; Waktu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
+        <translation>ada yang menghalangi di jaringan ini dengan sertifikat yang kedaluwarsa - paling sering pemindaian HTTPS dari antivirus, atau VPN. Matikan untuk Polyglotic, atau coba jaringan lain</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
+        <translation>akunmu sudah terbuka di sebanyak mungkin PC. Keluar di salah satunya, dan subtitle mulai di sini dengan sendirinya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
+        <translation>terlalu banyak percobaan masuk yang gagal dari jaringan ini, jadi server menunggu sebelum mengizinkan PC ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
+        <translation>terlalu banyak percobaan masuk yang gagal dari jaringan ini, jadi server menunggu sebelum mengizinkan Mac ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the tray</source>
+        <translation>lanjutkan di sini atau dari baki sistem</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the menu bar</source>
+        <translation>lanjutkan di sini atau dari bar menu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here</source>
+        <translation>lanjutkan di sini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the tray</source>
+        <translation>lanjutkan dengan Ctrl+Alt+P, atau dari baki sistem</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
+        <translation>lanjutkan dengan Ctrl+Alt+P, atau dari bar menu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or here</source>
+        <translation>lanjutkan dengan Ctrl+Alt+P, atau di sini</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
+        <translation>
+            <numerusform>semua jendela subtitle disembunyikan lebih dari %n menit - tampilkan untuk melanjutkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>nothing is captioned yet</source>
+        <translation>belum ada yang diberi subtitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help can check what&apos;s wrong</source>
+        <translation>Bantuan bisa memeriksa apa yang salah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>keluar dari baki sistem dan buka Polyglotic lagi - kalau terus berhenti, Bantuan bisa memeriksa apa yang salah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>keluar dari bar menu dan buka Polyglotic lagi - kalau terus berhenti, Bantuan bisa memeriksa apa yang salah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>keluar dari Polyglotic dan buka lagi - kalau terus berhenti, Bantuan bisa memeriksa apa yang salah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>trying again in {seconds} s</source>
+        <translation>coba lagi dalam {seconds} dtk</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions in {languages}</source>
+        <translation>subtitle dalam bahasa {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions without translation</source>
+        <translation>subtitle tanpa terjemahan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
+        <translation type="unfinished">subtitle berhenti. Kata, pencarian, dan transkripmu tetap ada - dapatkan Plus untuk mendengarkan lagi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
+        <translation type="unfinished">subtitle berhenti. Kata dan pencarianmu tetap ada - dapatkan Plus untuk mendengarkan lagi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your speech not captioned</source>
+        <translation>suaramu tidak diberi subtitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review consent</source>
+        <translation>Tinjau persetujuan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes captioned this month: {used}</source>
+        <translation>Menit bersubtitle bulan ini: {used}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes this month: {used} of {total}</source>
+        <translation>Menit bulan ini: {used} dari {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{problem}. {fix}</source>
+        <translation>{problem}. {fix}</translation>
     </message>
 </context>
 <context>
@@ -4368,13 +5124,14 @@
     <message>
         <location/>
         <source>Translations into {name} - change any time in Settings</source>
+        <extracomment>{name}: the chosen language&apos;s own name, e.g. &quot;Deutsch&quot; or &quot;日本語&quot;</extracomment>
         <translation>Terjemahan ke {name} — ubah kapan saja di Pengaturan</translation>
     </message>
 </context>
 <context>
     <name>Languages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>English</source>
         <translation>Inggris</translation>
     </message>
@@ -4611,6 +5368,56 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Captions and translation work in every language without adding it.</source>
+        <translation type="unfinished">Teks layar dan terjemahan berfungsi dalam setiap bahasa tanpa menambahkannya.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add a language</source>
+        <translation type="unfinished">Tambah bahasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose a language</source>
+        <translation>Pilih bahasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this PC</source>
+        <translation>Kamus di PC ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this Mac</source>
+        <translation>Kamus di Mac ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} removed. Its words are kept. · Undo</source>
+        <translation type="unfinished">{language} dihapus. Kata-katanya tetap tersimpan. · Urungkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this PC ({size})</source>
+        <translation type="unfinished">Kamus bahasa {language} tersisa di PC ini ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this Mac ({size})</source>
+        <translation type="unfinished">Kamus bahasa {language} tersisa di Mac ini ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove</source>
+        <translation>Hapus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} - {tier}</source>
+        <translation>{language} - {tier}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Full dictionary</source>
         <translation>Kamus lengkap</translation>
     </message>
@@ -4702,9 +5509,39 @@
         </translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Main</source>
         <translation type="unfinished">Utama</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your primary learning language — shown first in Home and Library. Switch it from another language&apos;s menu.</source>
+        <translation type="unfinished">Bahasa belajar utama Anda — ditampilkan paling awal di Beranda dan Pustaka. Ganti dari menu bahasa lain.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Its commonest words are recorded ({size}).</source>
+        <translation>Kata-kata yang paling umum sudah direkam ({size}).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings for {language}</source>
+        <translation type="unfinished">Bacaan untuk bahasa {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop learning {language}</source>
+        <translation>Berhenti belajar {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Kata-katanya tetap tersimpan. Hapus lewat Akun</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More options for {language}</source>
+        <translation type="unfinished">Opsi lainnya untuk {language}</translation>
     </message>
     <message>
         <location/>
@@ -4738,33 +5575,8 @@
     </message>
     <message>
         <location/>
-        <source>Its commonest words are recorded ({size}).</source>
-        <translation>Kata-kata yang paling umum sudah direkam ({size}).</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings for {language}</source>
-        <translation type="unfinished">Bacaan untuk bahasa {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove</source>
-        <translation>Hapus</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop learning {language}</source>
-        <translation>Berhenti belajar {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Kata-katanya tetap tersimpan. Hapus lewat Akun</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More options for {language}</source>
-        <translation type="unfinished">Opsi lainnya untuk {language}</translation>
+        <source>Download dictionary first</source>
+        <translation type="unfinished">Unduh kamus terlebih dahulu</translation>
     </message>
     <message>
         <location/>
@@ -4857,51 +5669,6 @@
         <location/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Ditandai sekaligus. Atur ulang mengembalikan levelmu ke: {level}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions and translation work in every language without adding it.</source>
-        <translation type="unfinished">Teks layar dan terjemahan berfungsi dalam setiap bahasa tanpa menambahkannya.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add a language</source>
-        <translation type="unfinished">Tambah bahasa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Choose a language</source>
-        <translation>Pilih bahasa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this PC</source>
-        <translation>Kamus di PC ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this Mac</source>
-        <translation>Kamus di Mac ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} removed. Its words are kept. · Undo</source>
-        <translation type="unfinished">{language} dihapus. Kata-katanya tetap tersimpan. · Urungkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this PC ({size})</source>
-        <translation type="unfinished">Kamus bahasa {language} tersisa di PC ini ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this Mac ({size})</source>
-        <translation type="unfinished">Kamus bahasa {language} tersisa di Mac ini ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} - {tier}</source>
-        <translation>{language} - {tier}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
@@ -5094,7 +5861,7 @@
 <context>
     <name>LearningLanguage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>Chinese</source>
         <translation>Tionghoa</translation>
     </message>
@@ -5160,7 +5927,7 @@
         <translation type="unfinished">Dengarkan</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
         <source>{name} ({key})</source>
         <translation type="unfinished">{name} ({key})</translation>
     </message>
@@ -5239,6 +6006,11 @@
     <name>LookupCard</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Translated by a machine, not yet checked by a person</source>
+        <translation>Terjemahan mesin yang belum diperiksa manusia</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/copy.py"/>
         <source>Egyptian</source>
         <extracomment>Short Arabic dialect label on a dictionary sense</extracomment>
         <translation type="unfinished">Mesir</translation>
@@ -5401,9 +6173,104 @@
         <translation>diabaikan</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/interactions.py"/>
+        <source>No {language} voice on this PC</source>
+        <translation>Tidak ada suara {language} di PC ini</translation>
+    </message>
+    <message>
         <location/>
-        <source>Translated by a machine, not yet checked by a person</source>
-        <translation>Terjemahan mesin yang belum diperiksa manusia</translation>
+        <source>No {language} voice on this Mac</source>
+        <translation>Tidak ada suara {language} di Mac ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop (R)</source>
+        <translation>Berhenti (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Say it (R)</source>
+        <translation>Ucapkan (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">Tandai belum dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark known</source>
+        <translation type="unfinished">Tandai sudah dikenal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">Hapus dari kalimat yang disimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">Simpan kalimat ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Look up {word}</source>
+        <translation>Cari {word}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Simpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved words</source>
+        <translation>Hapus dari kata yang disimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose collections</source>
+        <translation type="unfinished">Pilih koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add it to the languages on your Learning page</source>
+        <translation>Tambahkan ke bahasa di halaman Belajar-mu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Don&apos;t ask about this language again</source>
+        <translation>Jangan tanya lagi tentang bahasa ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back (Backspace)</source>
+        <translation>Kembali (Backspace)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Close (Esc)</source>
+        <translation>Tutup (Esc)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens Windows&apos; Settings, where voices are added</source>
+        <translation>Membuka Pengaturan Windows, tempat suara ditambahkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens System Settings, where voices are added</source>
+        <translation>Membuka Pengaturan Sistem, tempat suara ditambahkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
+        <translation>Salin kata, cara baca, dan artinya (Ctrl+C)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/sections.py"/>
+        <source>basic dictionary</source>
+        <translation>kamus dasar</translation>
     </message>
     <message>
         <location/>
@@ -5467,11 +6334,6 @@
     </message>
     <message>
         <location/>
-        <source>basic dictionary</source>
-        <translation>kamus dasar</translation>
-    </message>
-    <message>
-        <location/>
         <source>Saved</source>
         <translation type="unfinished">Tersimpan</translation>
     </message>
@@ -5499,11 +6361,6 @@
         <location/>
         <source>Full phrase not found</source>
         <translation>Frasa utuh tidak ditemukan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save</source>
-        <translation type="unfinished">Simpan</translation>
     </message>
     <message>
         <location/>
@@ -5550,91 +6407,6 @@
         <source>Save sentence</source>
         <translation type="unfinished">Simpan kalimat</translation>
     </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this PC</source>
-        <translation>Tidak ada suara {language} di PC ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this Mac</source>
-        <translation>Tidak ada suara {language} di Mac ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop (R)</source>
-        <translation>Berhenti (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Say it (R)</source>
-        <translation>Ucapkan (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark unknown</source>
-        <translation type="unfinished">Tandai belum dikenal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Tandai sudah dikenal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved sentences</source>
-        <translation type="unfinished">Hapus dari kalimat yang disimpan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save this sentence</source>
-        <translation type="unfinished">Simpan kalimat ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Look up {word}</source>
-        <translation>Cari {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved words</source>
-        <translation>Hapus dari kata yang disimpan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add it to the languages on your Learning page</source>
-        <translation>Tambahkan ke bahasa di halaman Belajar-mu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Don&apos;t ask about this language again</source>
-        <translation>Jangan tanya lagi tentang bahasa ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back (Backspace)</source>
-        <translation>Kembali (Backspace)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Close (Esc)</source>
-        <translation>Tutup (Esc)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens Windows&apos; Settings, where voices are added</source>
-        <translation>Membuka Pengaturan Windows, tempat suara ditambahkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens System Settings, where voices are added</source>
-        <translation>Membuka Pengaturan Sistem, tempat suara ditambahkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
-        <translation>Salin kata, cara baca, dan artinya (Ctrl+C)</translation>
-    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -5647,6 +6419,11 @@
         <location/>
         <source>Library</source>
         <translation type="unfinished">Pustaka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Progress</source>
+        <translation type="unfinished">Kemajuan</translation>
     </message>
     <message>
         <location/>
@@ -5744,7 +6521,7 @@
 <context>
     <name>Maintenance</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/maintenance.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/maintenance.py"/>
         <source>{time} ({zone})</source>
         <extracomment>a time and the time zone of the learner&apos;s PC it&apos;s in, said once in a line about planned maintenance: &quot;07:30 (AEDT)&quot;, &quot;Sunday 07:30 (UTC+11)&quot;</extracomment>
         <translation>{time} ({zone})</translation>
@@ -6086,7 +6863,7 @@
 <context>
     <name>Panels</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Readings</source>
         <translation>Bacaan</translation>
     </message>
@@ -6550,26 +7327,6 @@
     </message>
     <message>
         <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Juga dikirim: {versions}, dan ID sesi mendengarkan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Juga dikirim: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Tidak ada tangkapan layar.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Jangan tempel subtitle berisi kata-kata orang lain. Kami mungkin membaca masukan dengan bantuan alat AI (Claude dari Anthropic) untuk memilah dan meringkasnya.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Look</source>
         <translation>Tampilan</translation>
     </message>
@@ -6643,6 +7400,11 @@
     <name>SaveStrip</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Seret pegangan · Shift+←/→ geser akhir · Alt+Shift+←/→ geser awal · Enter simpan</translation>
+    </message>
+    <message>
+        <location/>
         <source>Sentence</source>
         <translation type="unfinished">Kalimat</translation>
     </message>
@@ -6695,11 +7457,6 @@
         <location/>
         <source>Save</source>
         <translation type="unfinished">Simpan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
-        <translation type="unfinished">Seret pegangan · Shift+←/→ geser akhir · Alt+Shift+←/→ geser awal · Enter simpan</translation>
     </message>
     <message>
         <location/>
@@ -6768,6 +7525,60 @@
         <translation type="unfinished">{author} · Tatoeba no. {number} · {licence}</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_actions.py"/>
+        <source>Could not save audio clip</source>
+        <translation type="unfinished">Tidak dapat menyimpan klip audio</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip</source>
+        <translation type="unfinished">Simpan klip audio</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio clip copied</source>
+        <translation type="unfinished">Klip audio disalin</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
+        <source>{found} of %Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>{found} dari %Ln kalimat tersimpan</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln kalimat tersimpan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>All saved words</source>
+        <translation>Semua kata tersimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Bahasa tidak diketahui</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Semua bahasa lisan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No saved sentences with this word yet</source>
+        <translation type="unfinished">Belum ada kalimat tersimpan dengan kata ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save a caption to keep it here</source>
+        <translation>Simpan takarir agar tetap ada di sini</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Hapus</translation>
@@ -6779,6 +7590,21 @@
     </message>
     <message>
         <location/>
+        <source>Copy audio clip</source>
+        <translation type="unfinished">Salin klip audio</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip…</source>
+        <translation type="unfinished">Simpan klip audio…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection…</source>
+        <translation type="unfinished">Tambahkan ke koleksi…</translation>
+    </message>
+    <message>
+        <location/>
         <source>As heard: {sentence}</source>
         <translation type="unfinished">Seperti terdengar: {sentence}</translation>
     </message>
@@ -6786,6 +7612,16 @@
         <location/>
         <source>Text-to-speech</source>
         <translation type="unfinished">Teks ke ucapan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Tambahkan ke koleksi</translation>
     </message>
     <message>
         <location/>
@@ -6827,29 +7663,10 @@
         <source>Undo</source>
         <translation type="unfinished">Urungkan</translation>
     </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>{found} of %Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>{found} dari %Ln kalimat tersimpan</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln kalimat tersimpan</numerusform>
-        </translation>
-    </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Saved sentences</source>
         <translation>Kalimat tersimpan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save a caption to keep it here</source>
-        <translation>Simpan takarir agar tetap ada di sini</translation>
     </message>
     <message>
         <location/>
@@ -6868,11 +7685,6 @@
     </message>
     <message>
         <location/>
-        <source>All spoken languages</source>
-        <translation type="unfinished">Semua bahasa lisan</translation>
-    </message>
-    <message>
-        <location/>
         <source>Newest first</source>
         <translation type="unfinished">Terbaru dahulu</translation>
     </message>
@@ -6880,6 +7692,11 @@
         <location/>
         <source>Oldest first</source>
         <translation type="unfinished">Terlama dahulu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Kecepatan pemutaran</translation>
     </message>
     <message>
         <location/>
@@ -6893,23 +7710,8 @@
     </message>
     <message>
         <location/>
-        <source>All saved words</source>
-        <translation>Semua kata tersimpan</translation>
-    </message>
-    <message>
-        <location/>
         <source>Heard in: {word}</source>
         <translation type="unfinished">Terdengar di: {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unknown language</source>
-        <translation type="unfinished">Bahasa tidak diketahui</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No saved sentences with this word yet</source>
-        <translation type="unfinished">Belum ada kalimat tersimpan dengan kata ini</translation>
     </message>
 </context>
 <context>
@@ -6954,6 +7756,11 @@
     </message>
     <message>
         <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Sesi ini juga akan dihapus dari: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Live</source>
         <translation type="unfinished">Langsung</translation>
     </message>
@@ -6969,6 +7776,16 @@
     </message>
     <message>
         <location/>
+        <source>Pinned</source>
+        <translation type="unfinished">Disematkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Disematkan di {collections} — terlindung dari kedaluwarsa otomatis</translation>
+    </message>
+    <message>
+        <location/>
         <source>Pop out</source>
         <translation type="unfinished">Buka terpisah</translation>
     </message>
@@ -6976,6 +7793,16 @@
         <location/>
         <source>Open this session in its own window</source>
         <translation type="unfinished">Buka sesi ini di jendelanya sendiri</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Tambahkan ke koleksi</translation>
     </message>
     <message>
         <location/>
@@ -7058,22 +7885,7 @@
         <translation type="unfinished">Sesuaikan</translation>
     </message>
     <message>
-        <location/>
-        <source>Review ({count})</source>
-        <translation type="unfinished">Tinjau ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review</source>
-        <translation type="unfinished">Ulasan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Baris seperti terdengar: {line}</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
         <source> · edited copy</source>
         <translation type="unfinished"> · salinan diedit</translation>
     </message>
@@ -7081,11 +7893,6 @@
         <location/>
         <source>Show edited copy</source>
         <translation type="unfinished">Tampilkan salinan yang diedit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>This session wasn&apos;t kept</source>
-        <translation type="unfinished">Sesi ini tidak disimpan</translation>
     </message>
     <message>
         <location/>
@@ -7101,6 +7908,26 @@
         <location/>
         <source>The saved copy was edited; the transcript stays as heard.</source>
         <translation type="unfinished">Salinan yang disimpan sudah diedit; transkrip tetap seperti terdengar.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">Tinjau ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review</source>
+        <translation type="unfinished">Ulasan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session wasn&apos;t kept</source>
+        <translation type="unfinished">Sesi ini tidak disimpan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/navigation.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Baris seperti terdengar: {line}</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -7161,13 +7988,13 @@
     </message>
     <message>
         <location/>
-        <source>Switch sort order</source>
-        <translation type="unfinished">Ubah urutan</translation>
+        <source>Order heard</source>
+        <translation type="unfinished">Urutan didengar</translation>
     </message>
     <message>
         <location/>
-        <source>Order heard</source>
-        <translation type="unfinished">Urutan didengar</translation>
+        <source>Unknown words</source>
+        <translation type="unfinished">Kata yang belum dikenal</translation>
     </message>
     <message>
         <location/>
@@ -7188,6 +8015,21 @@
         <location/>
         <source>Add a note</source>
         <translation type="unfinished">Tambahkan catatan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">Ubah urutan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show fewer</source>
+        <translation type="unfinished">Tampilkan lebih sedikit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show all {count}</source>
+        <translation type="unfinished">Tampilkan semua ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7275,6 +8117,11 @@
     </message>
     <message>
         <location/>
+        <source>Recording volume</source>
+        <translation type="unfinished">Volume rekaman</translation>
+    </message>
+    <message>
+        <location/>
         <source>Space</source>
         <translation type="unfinished">Spasi</translation>
     </message>
@@ -7282,6 +8129,21 @@
         <location/>
         <source>Press Space to play or pause</source>
         <translation type="unfinished">Tekan Spasi untuk memutar atau menjeda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording volume {percent}%</source>
+        <translation type="unfinished">Volume rekaman {percent}%</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mute recording</source>
+        <translation type="unfinished">Bisukan rekaman</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unmute recording</source>
+        <translation type="unfinished">Aktifkan suara rekaman</translation>
     </message>
     <message>
         <location/>
@@ -7438,7 +8300,12 @@
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <source>On each caption window&apos;s settings menu</source>
+        <translation type="unfinished">Di menu pengaturan setiap jendela takarir</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
         <source>Open System Settings</source>
         <translation>Buka Pengaturan Sistem</translation>
     </message>
@@ -7695,11 +8562,6 @@
         <location/>
         <source>No setting matches “{query}”.</source>
         <translation type="unfinished">Tidak ada pengaturan yang cocok dengan “{query}”.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>On each caption window&apos;s settings menu</source>
-        <translation type="unfinished">Di menu pengaturan setiap jendela takarir</translation>
     </message>
     <message>
         <location/>
@@ -7994,26 +8856,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
-        <translation type="unfinished">Tidak ada yang kedaluwarsa: setiap sesi beserta audionya tetap ada di Riwayat sampai Anda menghapusnya. Baris ini menunjukkan ruang yang dipakai.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
-        <translation type="unfinished">Sesi beserta audionya disimpan selama Polyglotic berjalan. Saat keluar, Anda memilih apakah Riwayat menyimpannya.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
-        <translation type="unfinished">Sesi baru beserta audionya tidak disimpan kecuali Anda menekan Simpan pada salah satunya. Anda akan ditanya soal sesi yang sudah disimpan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Third-party notices</source>
-        <translation>Pemberitahuan pihak ketiga</translation>
-    </message>
-    <message>
-        <location/>
         <source>Languages</source>
         <translation type="unfinished">Bahasa</translation>
     </message>
@@ -8039,6 +8881,68 @@
     </message>
     <message>
         <location/>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Versi {version}, dari Microsoft Store, yang menjaganya tetap terbaru.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Version {version} ({channel}).</source>
+        <translation>Versi {version} ({channel}).</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n sesi disimpan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · {size} di basis data transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Tidak ada sesi yang disimpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Hapus semua transkrip dalam Riwayat beserta rekamannya? {sessions}. Kata dan kalimat yang disimpan beserta audionya tetap ada.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Menghapus riwayat…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Penghapusan riwayat tidak dapat diselesaikan. Coba lagi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: choose another.</source>
+        <translation>Program lain memakai {key}: pilih tombol lain.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>Program lain memakai {key}: tetap {kept}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">Di jendela Polyglotic, tahan {key} sambil berbicara. Lepaskan tombol untuk mengetik teks.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>Tahan {key} dan bicara; lepaskan, dan langsung diketik.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_nav.py"/>
         <source>Softer contrast</source>
         <translation type="unfinished">Kontras lebih lembut</translation>
     </message>
@@ -8148,14 +9052,24 @@
         <translation type="unfinished">Kata baru</translation>
     </message>
     <message>
-        <location/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Versi {version}, dari Microsoft Store, yang menjaganya tetap terbaru.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_rows.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
+        <translation type="unfinished">Tidak ada yang kedaluwarsa: setiap sesi beserta audionya tetap ada di Riwayat sampai Anda menghapusnya. Baris ini menunjukkan ruang yang dipakai.</translation>
     </message>
     <message>
         <location/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Versi {version} ({channel}).</translation>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">Sesi beserta audionya disimpan selama Polyglotic berjalan. Saat keluar, Anda memilih apakah Riwayat menyimpannya.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">Sesi baru beserta audionya tidak disimpan kecuali Anda menekan Simpan pada salah satunya. Anda akan ditanya soal sesi yang sudah disimpan.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Third-party notices</source>
+        <translation>Pemberitahuan pihak ketiga</translation>
     </message>
     <message>
         <location/>
@@ -8320,7 +9234,6 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
-        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic tidak diizinkan mengetik di app lain, jadi tidak ada ucapanmu yang diketik. Di Pengaturan Sistem, buka &quot;Privasi &amp; Keamanan&quot;, lalu &quot;Aksesibilitas&quot;, dan nyalakan Polyglotic.</translation>
     </message>
     <message>
@@ -8358,38 +9271,6 @@
         <source>Delete all</source>
         <translation type="unfinished">Hapus semua</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n kept session(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n sesi disimpan</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>{sessions} · {size} in the transcript database</source>
-        <translation type="unfinished">{sessions} · {size} di basis data transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing kept</source>
-        <translation type="unfinished">Tidak ada sesi yang disimpan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
-        <translation type="unfinished">Hapus semua transkrip dalam Riwayat beserta rekamannya? {sessions}. Kata dan kalimat yang disimpan beserta audionya tetap ada.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Deleting History…</source>
-        <translation type="unfinished">Menghapus riwayat…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not finish deleting History. Try again.</source>
-        <translation type="unfinished">Penghapusan riwayat tidak dapat diselesaikan. Coba lagi.</translation>
-    </message>
     <message>
         <location/>
         <source>The app&apos;s language</source>
@@ -8424,26 +9305,6 @@
         <location/>
         <source>Tell us what reads wrong</source>
         <translation>Beri tahu yang terasa janggal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>Program lain memakai {key}: pilih tombol lain.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>Program lain memakai {key}: tetap {kept}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">Di jendela Polyglotic, tahan {key} sambil berbicara. Lepaskan tombol untuk mengetik teks.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>Tahan {key} dan bicara; lepaskan, dan langsung diketik.</translation>
     </message>
 </context>
 <context>
@@ -8484,48 +9345,7 @@
         <translation>Buat juga subtitle untuk nyanyian: audio musik dikirim selama diputar</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lines already in {language}</source>
-        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
-        <translation>Baris berbahasa {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
-        <translation>Baris yang sudah berbahasa {language} tampil apa adanya. Pilih bahasa kedua jika ingin menerjemahkannya.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Leave as they are</source>
-        <translation>Biarkan apa adanya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also translate into {language}</source>
-        <translation>Terjemahkan juga ke bahasa {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - playing</source>
-        <translation>{app} - memutar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - starts when it plays</source>
-        <translation>{app} - mulai saat memutar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
-        <translation>Subtitle dimulai saat {app} memutar suara - detik-detik pertamanya bisa terlewat</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_rows.py"/>
         <source>The language this window&apos;s captions are translated into</source>
         <translation>Bahasa terjemahan subtitle jendela ini</translation>
     </message>
@@ -8610,7 +9430,48 @@
         <translation type="unfinished">Ikuti aplikasi</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_style.py"/>
+        <source>{percent}%</source>
+        <translation>{percent}%</translation>
+    </message>
+    <message>
         <location/>
+        <source>Lines already in {language}</source>
+        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
+        <translation>Baris berbahasa {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
+        <translation>Baris yang sudah berbahasa {language} tampil apa adanya. Pilih bahasa kedua jika ingin menerjemahkannya.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Leave as they are</source>
+        <translation>Biarkan apa adanya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also translate into {language}</source>
+        <translation>Terjemahkan juga ke bahasa {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - playing</source>
+        <translation>{app} - memutar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - starts when it plays</source>
+        <translation>{app} - mulai saat memutar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
+        <translation>Subtitle dimulai saat {app} memutar suara - detik-detik pertamanya bisa terlewat</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>Hanya asli</translation>
     </message>
@@ -8699,6 +9560,16 @@
     </message>
     <message>
         <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Tambahkan ke koleksi</translation>
+    </message>
+    <message>
+        <location/>
         <source>Saved words</source>
         <translation type="unfinished">Kata yang disimpan</translation>
     </message>
@@ -8706,11 +9577,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
         <source>Side panel</source>
         <translation type="unfinished">Panel samping</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation type="unfinished">Kembali ke langsung</translation>
     </message>
     <message>
         <location/>
@@ -8741,6 +9607,11 @@
         <location/>
         <source>Back</source>
         <translation type="unfinished">Kembali</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/controls.py"/>
+        <source>Back to live</source>
+        <translation type="unfinished">Kembali ke langsung</translation>
     </message>
     <message>
         <location/>
@@ -8774,13 +9645,13 @@
     </message>
     <message>
         <location/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Baris tersimpan sebelumnya</translation>
+        <source>Next occurrence</source>
+        <translation type="unfinished">Kemunculan berikutnya</translation>
     </message>
     <message>
         <location/>
-        <source>Next occurrence</source>
-        <translation type="unfinished">Kemunculan berikutnya</translation>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Baris tersimpan sebelumnya</translation>
     </message>
     <message>
         <location/>
@@ -8800,7 +9671,7 @@
         <translation type="unfinished">Kembali ke langsung · {n} baru</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/saved.py"/>
         <source>Nothing saved yet - press {key} on a caption to save it.</source>
         <translation type="unfinished">Belum ada yang disimpan - tekan {key} pada subtitle untuk menyimpannya.</translation>
     </message>
@@ -9247,6 +10118,25 @@
 </context>
 <context>
     <name>TranscriptWindow</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/caption/word_actions.py"/>
+        <source>Mark %n word(s) as known</source>
+        <translation type="unfinished">
+            <numerusform>Tandai %n kata sebagai dikenal</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Mark %n word(s) as unknown</source>
+        <translation type="unfinished">
+            <numerusform>Tandai %n kata sebagai belum dikenal</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words changed. Check the selection and try again.</source>
+        <translation type="unfinished">Tidak ada kata yang diubah. Periksa pilihan lalu coba lagi.</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Back</source>
@@ -9263,7 +10153,17 @@
         <translation>{app} - Transkrip</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>
+        <source>Copy what was said</source>
+        <translation>Salin yang diucapkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the translation</source>
+        <translation>Salin terjemahan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_paint.py"/>
         <source>re-spoken</source>
         <translation>diulang</translation>
     </message>
@@ -9288,32 +10188,7 @@
         <translation>Belum ada - subtitle final terkumpul di sini.</translation>
     </message>
     <message>
-        <location/>
-        <source>Copy what was said</source>
-        <translation>Salin yang diucapkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the translation</source>
-        <translation>Salin terjemahan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Hanya asli (tanpa terjemahan)</translation>
-    </message>
-    <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Tidak bisa menyimpan {name}. Mungkin sedang terbuka di program lain, atau foldernya hanya-baca - tutup atau pilih folder lain, lalu coba lagi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - menampilkan suaraku</translation>
-    </message>
-    <message>
-        <location/>
         <source>Transcript</source>
         <translation type="unfinished">Transkrip</translation>
     </message>
@@ -9329,6 +10204,21 @@
     </message>
     <message>
         <location/>
+        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
+        <translation>Teks (*.txt);;Subtitle (*.srt);;Lembar kerja (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Tidak bisa menyimpan {name}. Mungkin sedang terbuka di program lain, atau foldernya hanya-baca - tutup atau pilih folder lain, lalu coba lagi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - shows my speech</source>
+        <translation>{app} - menampilkan suaraku</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
         <source>Previous saved line</source>
         <translation type="unfinished">Baris tersimpan sebelumnya</translation>
     </message>
@@ -9352,8 +10242,64 @@
         <source>{position} of {total} saved</source>
         <translation type="unfinished">{position} dari {total} yang disimpan</translation>
     </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln match(es)</source>
+        <translation>
+            <numerusform>%Ln cocok</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>in the newest %Ln line(s)</source>
+        <translation>
+            <numerusform>di %Ln baris terbaru</numerusform>
+        </translation>
+    </message>
     <message>
         <location/>
+        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
+        <translation>{n} terbaru dari {total} baris · semua ada di Salin semua dan Simpan</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln line(s)</source>
+        <translation>
+            <numerusform>%Ln baris</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>following</source>
+        <translation>mengikuti</translation>
+    </message>
+    <message>
+        <location/>
+        <source>scrolled back</source>
+        <translation>digulir mundur</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not kept after you quit</source>
+        <translation type="unfinished">tidak disimpan setelah kamu keluar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Kembali ke langsung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live · {n} new</source>
+        <translation>Kembali ke langsung · {n} baru</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
+        <source>Copy all</source>
+        <translation>Salin semua</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
         <source>Pop out</source>
         <translation type="unfinished">Lepaskan</translation>
     </message>
@@ -9374,6 +10320,11 @@
     </message>
     <message>
         <location/>
+        <source>Original only (no translation)</source>
+        <translation>Hanya asli (tanpa terjemahan)</translation>
+    </message>
+    <message>
+        <location/>
         <source>Search the transcript</source>
         <translation>Cari di transkrip</translation>
     </message>
@@ -9381,11 +10332,6 @@
         <location/>
         <source>Clear the search</source>
         <translation>Hapus pencarian</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all</source>
-        <translation>Salin semua</translation>
     </message>
     <message>
         <location/>
@@ -9432,62 +10378,6 @@
         <source>Original only - no translation</source>
         <translation>Hanya asli - tanpa terjemahan</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln cocok</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>di %Ln baris terbaru</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>{n} terbaru dari {total} baris · semua ada di Salin semua dan Simpan</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln baris</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>mengikuti</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>digulir mundur</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">tidak disimpan setelah kamu keluar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Kembali ke langsung · {n} baru</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Kembali ke langsung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Teks (*.txt);;Subtitle (*.srt);;Lembar kerja (*.csv)</translation>
-    </message>
 </context>
 <context>
     <name>Transcripts</name>
@@ -9524,6 +10414,238 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Upgrade</source>
+        <translation>Tingkatkan paket</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Manage subscription</source>
+        <translation>Kelola langganan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Resume auto-renew</source>
+        <translation>Aktifkan kembali perpanjangan otomatis</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Terms</source>
+        <translation>Ketentuan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Auto-renewal terms</source>
+        <translation>Ketentuan perpanjangan otomatis</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Check connection</source>
+        <translation type="unfinished">Periksa koneksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Use a code</source>
+        <translation>Gunakan kode</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Code</source>
+        <translation>Kode</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation>Terapkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove code</source>
+        <translation>Hapus kode</translation>
+    </message>
+    <message>
+        <location/>
+        <source>terms</source>
+        <translation type="unfinished">ketentuan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">kebijakan pengembalian dana</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus diperpanjang otomatis hingga kamu membatalkannya. Lihat {terms} dan {refund_policy} kami.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review change</source>
+        <translation>Tinjau perubahan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Confirm change</source>
+        <translation>Konfirmasi perubahan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this PC</source>
+        <translation>Bayar di PC ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this Mac</source>
+        <translation>Bayar di Mac ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show payment QR code</source>
+        <translation>Tampilkan kode QR pembayaran</translation>
+    </message>
+    <message>
+        <location/>
+        <source>QR code for payment</source>
+        <translation>Kode QR pembayaran</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checkout</source>
+        <translation>Pembayaran</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan</source>
+        <translation>Paket kamu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to Account</source>
+        <translation>Kembali ke Akun</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Restore purchase</source>
+        <translation>Pulihkan pembelian</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch to {period}</source>
+        <translation>Beralih ke {period}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking your plan…</source>
+        <translation>Memeriksa paket kamu…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plan unavailable</source>
+        <translation>Paket tidak tersedia</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sign in to see your plan.</source>
+        <translation>Masuk untuk melihat paket kamu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>A daily free allowance: about 20 minutes of listening.*
+*Available while capacity allows. The amount can vary and may be less at busy times.</source>
+        <translation type="unfinished">Jatah gratis harian: sekitar 20 menit mendengarkan.*
+*Tersedia selama kapasitas memungkinkan. Jumlahnya dapat berubah dan mungkin lebih sedikit pada waktu sibuk.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. Your plan is updating.</source>
+        <translation>Selesai. Paket kamu sedang diperbarui.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Select plan</source>
+        <translation>Pilih paket</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recommended</source>
+        <translation>Disarankan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>= {price} a month</source>
+        <translation>= {price} per bulan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>◷ Listening allowance    ◈ Learning tools</source>
+        <translation>◷ Kuota mendengarkan    ◈ Alat belajar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
+        <translation>∞ Mendengarkan tanpa batas    ◈ Alat belajar    ⚡ Prioritas</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/billing_flow.py"/>
+        <source>Checking the caption connection…</source>
+        <translation type="unfinished">Memeriksa koneksi subtitle…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can reach our server from here.</source>
+        <translation type="unfinished">Subtitle bisa mencapai server kami dari sini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can’t reach our server from here.</source>
+        <translation type="unfinished">Subtitle tidak bisa mencapai server kami dari sini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking the code…</source>
+        <translation>Memeriksa kode…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changing your plan…</source>
+        <translation>Mengubah paket kamu…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>That change isn’t available for your plan.</source>
+        <translation>Perubahan itu tidak tersedia untuk paket kamu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Working out the change…</source>
+        <translation>Menghitung perubahan…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan change is still being confirmed.</source>
+        <translation>Perubahan paketmu masih dikonfirmasi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. {plan} starts from {date}.</source>
+        <translation>Selesai. {plan} mulai {date}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Preparing checkout…</source>
+        <translation>Menyiapkan pembayaran…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan updates when payment is confirmed.</source>
+        <translation>Paket diperbarui setelah pembayaran dikonfirmasi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Scan the QR code to pay on your phone.</source>
+        <translation>Pindai kode QR untuk membayar lewat ponsel.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/copy.py"/>
         <source>Alpha</source>
         <translation>Alfa</translation>
     </message>
@@ -9551,11 +10673,6 @@
         <location/>
         <source>Premium</source>
         <translation>Premium</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plan unavailable</source>
-        <translation>Paket tidak tersedia</translation>
     </message>
     <message>
         <location/>
@@ -9711,233 +10828,6 @@
         <location/>
         <source>This pass starts when your current pass ends.</source>
         <translation>Pas ini mulai saat pas kamu yang sekarang berakhir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Upgrade</source>
-        <translation>Tingkatkan paket</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan</source>
-        <translation>Paket kamu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Manage subscription</source>
-        <translation>Kelola langganan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Resume auto-renew</source>
-        <translation>Aktifkan kembali perpanjangan otomatis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Terms</source>
-        <translation>Ketentuan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Auto-renewal terms</source>
-        <translation>Ketentuan perpanjangan otomatis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check connection</source>
-        <translation type="unfinished">Periksa koneksi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Use a code</source>
-        <translation>Gunakan kode</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Code</source>
-        <translation>Kode</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Apply</source>
-        <translation>Terapkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove code</source>
-        <translation>Hapus kode</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checkout</source>
-        <translation>Pembayaran</translation>
-    </message>
-    <message>
-        <location/>
-        <source>terms</source>
-        <translation type="unfinished">ketentuan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>refund policy</source>
-        <translation type="unfinished">kebijakan pengembalian dana</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
-        <translation type="unfinished">Plus diperpanjang otomatis hingga kamu membatalkannya. Lihat {terms} dan {refund_policy} kami.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review change</source>
-        <translation>Tinjau perubahan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Confirm change</source>
-        <translation>Konfirmasi perubahan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this PC</source>
-        <translation>Bayar di PC ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this Mac</source>
-        <translation>Bayar di Mac ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show payment QR code</source>
-        <translation>Tampilkan kode QR pembayaran</translation>
-    </message>
-    <message>
-        <location/>
-        <source>QR code for payment</source>
-        <translation>Kode QR pembayaran</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Account</source>
-        <translation>Kembali ke Akun</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Restore purchase</source>
-        <translation>Pulihkan pembelian</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the caption connection…</source>
-        <translation type="unfinished">Memeriksa koneksi subtitle…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can reach our server from here.</source>
-        <translation type="unfinished">Subtitle bisa mencapai server kami dari sini.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can’t reach our server from here.</source>
-        <translation type="unfinished">Subtitle tidak bisa mencapai server kami dari sini.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking your plan…</source>
-        <translation>Memeriksa paket kamu…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sign in to see your plan.</source>
-        <translation>Masuk untuk melihat paket kamu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>A daily free allowance: about 20 minutes of listening.*
-*Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Jatah gratis harian: sekitar 20 menit mendengarkan.*
-*Tersedia selama kapasitas memungkinkan. Jumlahnya dapat berubah dan mungkin lebih sedikit pada waktu sibuk.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. Your plan is updating.</source>
-        <translation>Selesai. Paket kamu sedang diperbarui.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Select plan</source>
-        <translation>Pilih paket</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recommended</source>
-        <translation>Disarankan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>= {price} a month</source>
-        <translation>= {price} per bulan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>◷ Listening allowance    ◈ Learning tools</source>
-        <translation>◷ Kuota mendengarkan    ◈ Alat belajar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
-        <translation>∞ Mendengarkan tanpa batas    ◈ Alat belajar    ⚡ Prioritas</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the code…</source>
-        <translation>Memeriksa kode…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Switch to {period}</source>
-        <translation>Beralih ke {period}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Changing your plan…</source>
-        <translation>Mengubah paket kamu…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>That change isn’t available for your plan.</source>
-        <translation>Perubahan itu tidak tersedia untuk paket kamu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Working out the change…</source>
-        <translation>Menghitung perubahan…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan change is still being confirmed.</source>
-        <translation>Perubahan paketmu masih dikonfirmasi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. {plan} starts from {date}.</source>
-        <translation>Selesai. {plan} mulai {date}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Preparing checkout…</source>
-        <translation>Menyiapkan pembayaran…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan updates when payment is confirmed.</source>
-        <translation>Paket diperbarui setelah pembayaran dikonfirmasi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Scan the QR code to pay on your phone.</source>
-        <translation>Pindai kode QR untuk membayar lewat ponsel.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade_terms.py"/>
@@ -10124,7 +11014,7 @@
 <context>
     <name>WordClasses</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/word_classes.py"/>
         <source>Noun</source>
         <translation>Kata benda</translation>
     </message>
@@ -10166,153 +11056,6 @@
 </context>
 <context>
     <name>Words</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Not enough heard yet</source>
-        <translation>Belum cukup terdengar</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Shows once you&apos;ve heard %Ln word(s) {period}, so one short session doesn&apos;t swing it.</source>
-        <translation>
-            <numerusform>Muncul setelah kamu mendengar %Ln kata {period}, agar satu sesi pendek tidak membuatnya melenceng.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in %Ln day(s)</source>
-        <translation>
-            <numerusform>dalam %Ln hari</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every word you heard, you knew.</source>
-        <translation>Semua kata yang kamu dengar sudah kamu kenal.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know any of the words you heard.</source>
-        <translation type="unfinished">Kamu belum mengenal satu pun dari kata yang kamu dengar.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know most of the words you heard.</source>
-        <translation type="unfinished">Kamu belum mengenal sebagian besar kata yang kamu dengar.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know {one} word in {total}.</source>
-        <translation type="unfinished">Kamu belum mengenal {one} dari setiap {total} kata.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{follow} is &quot;can follow, with effort&quot;; {comfortable} &quot;comfortable, guess the rest&quot;.</source>
-        <translation>{follow} artinya &quot;bisa mengikuti, dengan usaha&quot;; {comfortable} &quot;nyaman, sisanya bisa ditebak&quot;.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>of the words you heard, you knew</source>
-        <translation>dari kata yang kamu dengar, yang kamu kenal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} mnt</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} jam</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h {minutes} min</source>
-        <translation>{hours} jam {minutes} mnt</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>{time} in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>{time} dalam %Ln hari terakhir</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this PC.</source>
-        <translation>Waktu subtitle menyala, dihitung di PC ini.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this Mac.</source>
-        <translation>Waktu subtitle menyala, dihitung di Mac ini.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>+%Ln new {period}</source>
-        <translation>
-            <numerusform>+%Ln baru {period}</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>dalam %Ln hari terakhir</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Heard in a finished caption at least once; names and your own speech don&apos;t count.</source>
-        <translation>Terdengar setidaknya sekali di subtitle final; nama dan suaramu sendiri tidak dihitung.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{met} met</source>
-        <translation>{met} dijumpai</translation>
-    </message>
-    <message>
-        <location/>
-        <source>coverage {percent}</source>
-        <translation>cakupan {percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What you&apos;ve heard</source>
-        <translation>Yang sudah kamu dengar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this PC from finished captions, and kept here.</source>
-        <translation>Dihitung di PC ini dari subtitle final, dan disimpan di sini.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this Mac from finished captions, and kept here.</source>
-        <translation>Dihitung di Mac ini dari subtitle final, dan disimpan di sini.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words met</source>
-        <translation>Kata dijumpai</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Coverage, last %Ln day(s)</source>
-        <translation>
-            <numerusform>Cakupan, %Ln hari terakhir</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Listening</source>
-        <translation>Mendengarkan</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Saved</source>
@@ -10365,7 +11108,22 @@
         <translation type="unfinished">Tambahkan catatan Anda</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
+        <source>{minutes} min</source>
+        <translation>{minutes} mnt</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h</source>
+        <translation>{hours} jam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h {minutes} min</source>
+        <translation>{hours} jam {minutes} mnt</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Not set yet - words count as known up to a middle level.</source>
         <translation>Belum diatur - kata dianggap dikenal hingga level menengah.</translation>
     </message>
@@ -10388,6 +11146,41 @@
         <location/>
         <source>{scheme}: {level}</source>
         <translation>{scheme}: {level}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/progress/page.py"/>
+        <source>Progress</source>
+        <translation type="unfinished">Kemajuan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Filter by language</source>
+        <translation type="unfinished">Filter menurut bahasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Loading your words…</source>
+        <translation>Memuat kata-katamu…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Ubah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change your level</source>
+        <translation>Ubah levelmu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All languages</source>
+        <translation type="unfinished">Semua bahasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level: {level}</source>
+        <translation type="unfinished">Levelmu: {level}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
@@ -10413,81 +11206,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Clear search</source>
         <translation>Hapus pencarian</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>HSK {level}</source>
-        <translation>HSK {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top {last}</source>
-        <translation>Top {last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{first}-{last}</source>
-        <translation>{first}-{last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown</source>
-        <translation type="unfinished">{known} dikenal · {new} belum dikenal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown · {unheard} not heard</source>
-        <translation type="unfinished">{known} dikenal · {new} belum dikenal · {unheard} belum terdengar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{band}: {counts}</source>
-        <translation>{band}: {counts}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>known</source>
-        <translation>dikenal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>unknown</source>
-        <translation type="unfinished">belum dikenal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not heard</source>
-        <translation>belum terdengar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Frequency</source>
-        <translation>Frekuensi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>HSK level</source>
-        <translation>Level HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Group words by frequency or HSK level</source>
-        <translation>Kelompokkan kata menurut frekuensi atau level HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by HSK level</source>
-        <translation>Kata menurut level HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rarer</source>
-        <translation>Lebih jarang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by frequency</source>
-        <translation>Kata menurut frekuensi</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -10519,6 +11237,85 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Library</source>
+        <translation type="unfinished">Pustaka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Ekspor ke Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library sections</source>
+        <translation type="unfinished">Bagian pustaka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Kalimat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Kata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Transkrip</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/detail_ops.py"/>
+        <source>%Ln word(s) removed — Undo</source>
+        <translation type="unfinished">
+            <numerusform>%Ln kata dihapus — Urungkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove saved words</source>
+        <translation>Hapus kata yang disimpan</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
+        <translation>
+            <numerusform>Hapus %Ln kata yang disimpan? Kalimat asal kata itu ikut terhapus.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/export_ops.py"/>
+        <source>Anki deck (.apkg)</source>
+        <translation>Dek Anki (.apkg)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Only words not yet exported in this format</source>
+        <translation>Hanya kata yang belum diekspor dengan format ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Anki import help</source>
+        <translation>Bantuan impor ke Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export words to Anki</source>
+        <translation>Ekspor kata ke Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSVs (*.csv)</source>
+        <translation>File CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/helpers.py"/>
         <source>Your note</source>
         <translation>Catatan Anda</translation>
     </message>
@@ -10617,11 +11414,6 @@
     </message>
     <message>
         <location/>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <location/>
         <source>No known words yet</source>
         <translation>Belum ada kata yang dikenal</translation>
     </message>
@@ -10636,67 +11428,12 @@
         <translation>Inggris</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Ubah</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/page_ops.py"/>
+        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
+        <translation>Ini kata-kata {running} kamu. {chosen} dipakai mulai Polyglotic dibuka berikutnya, dan menyimpan kata-katanya sendiri.</translation>
     </message>
     <message>
-        <location/>
-        <source>Change your level</source>
-        <translation>Ubah levelmu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Loading your words…</source>
-        <translation>Memuat kata-katamu…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level: {level}</source>
-        <translation type="unfinished">Levelmu: {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library</source>
-        <translation type="unfinished">Pustaka</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library sections</source>
-        <translation type="unfinished">Bagian pustaka</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sentences</source>
-        <translation type="unfinished">Kalimat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words</source>
-        <translation>Kata</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Progress</source>
-        <translation type="unfinished">Kemajuan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Filter by language</source>
-        <translation type="unfinished">Filter menurut bahasa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export to Anki…</source>
-        <translation type="unfinished">Ekspor ke Anki…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All languages</source>
-        <translation type="unfinished">Semua bahasa</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/table_ops.py"/>
         <source>Practise saved lines</source>
         <translation type="unfinished">Latih kalimat tersimpan</translation>
     </message>
@@ -10789,55 +11526,6 @@
         <location/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Belum ada kata. Kata akan muncul di sini setelah kamu mendengarnya.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln word(s) removed — Undo</source>
-        <translation type="unfinished">
-            <numerusform>%Ln kata dihapus — Urungkan</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove saved words</source>
-        <translation>Hapus kata yang disimpan</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
-        <translation>
-            <numerusform>Hapus %Ln kata yang disimpan? Kalimat asal kata itu ikut terhapus.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki deck (.apkg)</source>
-        <translation>Dek Anki (.apkg)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Only words not yet exported in this format</source>
-        <translation>Hanya kata yang belum diekspor dengan format ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki import help</source>
-        <translation>Bantuan impor ke Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export words to Anki</source>
-        <translation>Ekspor kata ke Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>CSVs (*.csv)</source>
-        <translation>File CSV (*.csv)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
-        <translation>Ini kata-kata {running} kamu. {chosen} dipakai mulai Polyglotic dibuka berikutnya, dan menyimpan kata-katanya sendiri.</translation>
     </message>
 </context>
 <context>

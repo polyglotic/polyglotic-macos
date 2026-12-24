@@ -1,8 +1,0 @@
-{
-  "by": 40,
-  "date": "2026-12-05",
-  "dimension": "physical_lines",
-  "new_ceiling": 146792,
-  "prior_ceiling": 146752,
-  "reason": "extract the startup update composition factory"
-}

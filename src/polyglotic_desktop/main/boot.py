@@ -83,8 +83,8 @@ from polyglotic_desktop.ports.one_copy import CopyLock
 from polyglotic_desktop.ui import icons, interface_language, one_copy, theme
 from polyglotic_desktop.ui.open_beta import CredentialAccess
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next import caption_faces, style
-from polyglotic_desktop.ui_next.fonts_ahead import FontsAhead
+from polyglotic_desktop.ui_next.kit import caption_faces, style
+from polyglotic_desktop.ui_next.kit.fonts_ahead import FontsAhead
 
 if TYPE_CHECKING:
     import argparse
@@ -107,19 +107,15 @@ def import_the_rest() -> None:
 
 
 def store_copy_here() -> str | None:
-    """The Microsoft Store's package this copy runs from, if it does
-    (decision 0056) - asked before anything else, Velopack's start-up
-    included. None too where this OS has no adapters yet, so that
-    `--check-install` still runs and reports what's missing."""
+    """The Microsoft Store package this copy runs from, if any (decision 0056)."""
     try:
-        return os_adapters().store_package()  # imports only
+        return os_adapters().store_package()
     except NoOsAdapters:
         return None
 
 
 VELOPACK_HOOK = "--veloapp-"
-"""How the installer's hooks start the app (`--veloapp-install 1.2.3`):
-each exits in `run_installer_hooks`, and none waits for one copy."""
+"""How installer hooks start the app; each exits without waiting for one copy."""
 
 
 @dataclass(frozen=True)
@@ -180,15 +176,16 @@ def this_copy(
 
 
 def tell_the_copy(name: str, command: str) -> int:
-    """Asks the copy that runs under `name` to do `command`, as its hotkey
-    does, saying on the terminal what came of it: the process's exit code."""
+    """Ask the running copy under `name` to run `command`; return exit code."""
     told = one_copy.tell(name, command)
     if told is one_copy.Told.DONE:
         return 0
-    if told is one_copy.Told.NOT_YET:
-        print("Polyglotic is still starting: nothing done", file=sys.stderr)
-    else:
-        print("Polyglotic isn't running: nothing done", file=sys.stderr)
+    msg = (
+        "Polyglotic is still starting: nothing done"
+        if told is one_copy.Told.NOT_YET
+        else "Polyglotic isn't running: nothing done"
+    )
+    print(msg, file=sys.stderr)
     return 1
 
 
@@ -415,9 +412,7 @@ def prepare_start(
     archive_path = release_archive_path(
         data, private_profile=bool(args.data or _BUILD_IDENTITY.stamp != "release")
     )
-    history_start = prepare_history(
-        store, settings_read, data, archive_path, _BUILD_IDENTITY.history_notice
-    )
+    history_start = prepare_history(store, settings_read, data, archive_path)
     tunable_config.load(data, args.tunables, settings_read.values or {})
     caption_faces.downloaded = fonts_folder(data)
     startup_settings = Settings(store)
@@ -428,12 +423,9 @@ def prepare_start(
         windows_languages,
         fonts_listed=False,
     )
-    meanings = args.basic_dictionaries or pack_meanings(interface_language.in_use(app))
-    explained_in = (
-        None
-        if args.basic_dictionaries
-        else meanings_wanted(interface_language.in_use(app))
-    )
+    in_use = interface_language.in_use(app)
+    meanings = args.basic_dictionaries or pack_meanings(in_use)
+    explained_in = None if args.basic_dictionaries else meanings_wanted(in_use)
     explained = MeaningsShelf()
     style.use_app_text_size(startup_settings.value.interface_text_size)
     place = system.translocation() if system.translocation else None
@@ -442,8 +434,6 @@ def prepare_start(
         watchdog.stop()
         run_note.finish()
         return None
-    # Packs populate this shared dictionary after the first paint.
-    basic: dict[str, BasicDictionary] = {}
     outbox = BackgroundOutbox(lambda: open_outbox(data / "outbox.sqlite"))
     credentials = CredentialAccess(
         system.credentials(credentials_entry(args.server, args.credentials))
@@ -451,42 +441,39 @@ def prepare_start(
     app_info = AppInfo.this_app(
         system.os_name(), system.os_version(), platform_kind=system.platform_kind
     )
-
     account_sign_in = _SignInFlow(args.server, credentials, app_info)
-
     start_parts.done("settings")
-
     return Boot(
-        given_argv=given_argv,
-        args=args,
-        store_copy=store_copy,
-        copy=copy,
-        system=system,
-        release=release,
-        data=data,
-        run_note=run_note,
-        previous_run=previous_run,
-        previous_crash_report=previous_crash_report,
-        crash_trace=crash_trace,
-        crashes=crashes,
-        crashed=crashed,
-        updates=updates,
-        app=app,
-        freeze_watch=freeze_watch,
-        freeze_heartbeat=freeze_heartbeat,
-        fonts=fonts,
-        second_starts=second_starts,
-        watchdog=watchdog,
-        store=store,
-        archive_path=archive_path,
-        history_start=history_start,
-        windows_languages=windows_languages,
-        meanings=meanings,
-        explained_in=explained_in,
-        explained=explained,
-        basic=basic,
-        outbox=outbox,
-        credentials=credentials,
-        app_info=app_info,
-        account_sign_in=account_sign_in,
+        given_argv,
+        args,
+        store_copy,
+        copy,
+        system,
+        release,
+        data,
+        run_note,
+        previous_run,
+        previous_crash_report,
+        crash_trace,
+        crashes,
+        crashed,
+        updates,
+        app,
+        freeze_watch,
+        freeze_heartbeat,
+        fonts,
+        second_starts,
+        watchdog,
+        store,
+        archive_path,
+        history_start,
+        windows_languages,
+        meanings,
+        explained_in,
+        explained,
+        {},
+        outbox,
+        credentials,
+        app_info,
+        account_sign_in,
     )

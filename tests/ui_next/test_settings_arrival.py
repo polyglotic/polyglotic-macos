@@ -12,7 +12,8 @@ from tests.budget_judge import Sampled, sampled, within
 from tests.window_sweep import kept_widgets
 
 from polyglotic_desktop.perf.budgets import Budget
-from polyglotic_desktop.ui_next import settings_page, style
+from polyglotic_desktop.ui_next import settings_page
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook

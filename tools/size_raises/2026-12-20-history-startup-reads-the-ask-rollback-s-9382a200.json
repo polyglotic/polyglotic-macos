@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-20",
-  "dimension": "physical_lines",
-  "new_ceiling": 181057,
-  "prior_ceiling": 181054,
-  "reason": "History startup reads the Ask rollback shadow, so Ask profiles keep History after a restart."
-}

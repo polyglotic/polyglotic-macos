@@ -25,6 +25,18 @@ MADE_UP = Debt(
     source="tests/test_budget_debts.py",
 )
 
+START_DEBT = "tests/ui/test_start_with_a_big_learner.py::test_made_up_start"
+"""A made-up startup debt (single sample, budget longer than SLOT)."""
+
+MADE_UP_START = Debt(
+    test=START_DEBT,
+    budget=budgets.START_FROM_SOURCE,
+    ceiling_ms=700.0,
+    measured="made up for these tests",
+    milestone="M0.2.3",
+    source="tests/test_budget_debts.py",
+)
+
 
 @pytest.fixture(autouse=True)
 def judged_alone(monkeypatch: pytest.MonkeyPatch, test_profile: Path) -> None:
@@ -100,6 +112,45 @@ def test_a_listed_debt_within_its_budget_says_its_entry_can_go(
     assert judged.passed and judged.verdict() == "ok"
     (note,) = budget_judge.NOTES
     assert "known debt within its budget here" in note and FRAME_DEBT in note
+
+
+def test_a_single_sample_start_debt_passes_within_its_ceiling_and_fails_past_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(budget_debts, "DEBTS", (MADE_UP_START,))
+    as_test(monkeypatch, START_DEBT)
+    within(budgets.START_FROM_SOURCE, lambda: Sampled((666.1,), busy=0.1))
+    (judged,) = budget_judge.JUDGED
+    assert judged.passed and "known debt: over by" in judged.verdict()
+    assert "ceiling 700" in judged.verdict() and "M0.2.3" in judged.verdict()
+    budget_judge.JUDGED.clear()
+    with pytest.raises(AssertionError, match="worse than its known debt's ceiling"):
+        within(budgets.START_FROM_SOURCE, lambda: Sampled((700.1,), busy=0.1))
+    (failed,) = budget_judge.JUDGED
+    assert not failed.passed and not failed.debt
+
+
+def test_a_slow_budget_debt_does_not_loosen_a_fast_budgets_slot_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(budget_debts, "DEBTS", (MADE_UP, MADE_UP_START))
+    as_test(monkeypatch, FRAME_DEBT)
+    with pytest.raises(AssertionError, match="any one run 50 ms"):
+        within(budgets.FRAME, lambda: Sampled((8.4, 8.6, 51.0), busy=0.1))
+
+
+def test_listed_start_debt_matches_pytest_current_test(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    node = (
+        "tests/ui/test_start_with_a_big_learner.py::"
+        "test_the_window_is_shown_within_its_budget_with_30000_words_met"
+    )
+    monkeypatch.setattr(budget_debts, "DEBTS", LISTED)
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", f"{node} (call)")
+    current = budget_judge.os.environ["PYTEST_CURRENT_TEST"].split(" (")[0]
+    debt = budget_debts.debt_of(current, budgets.START_FROM_SOURCE)
+    assert debt is not None and debt.ceiling_ms == 700.0
 
 
 def test_every_debt_is_named_with_its_figures_milestone_and_a_ceiling() -> None:

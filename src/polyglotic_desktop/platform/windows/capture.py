@@ -46,7 +46,7 @@ from ctypes import POINTER, byref, c_uint32, c_uint64, c_void_p, wintypes
 from typing import NamedTuple
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.capture_restarts import Backoff, CaptureThread, why
+from polyglotic_desktop.platform.capture_restarts import CaptureThread
 from polyglotic_desktop.platform.timeline import (
     BYTES_PER_SAMPLE,
     Timeline,
@@ -68,7 +68,6 @@ from polyglotic_desktop.platform.windows.devices import (
     default_device,
 )
 from polyglotic_desktop.ports.capture import (
-    APP_CLOSED,
     AppCaptureSupport,
     AppCaptureTrial,
     AudioCallback,
@@ -366,8 +365,13 @@ class _Capture(CaptureThread):
     after a failure, when `Backoff` says (decision 0266)."""
 
     KIND = "a"
+    LOG_EXC_INFO = True
+    BACKOFF_ON_LOSS = True
     """What kind of capture it is, for the log: never an app's or a
     device's name."""
+
+    def _poll_sec(self) -> float:
+        return DEVICE_POLL_SEC
 
     # What each kind of capture decides:
     def _target(self) -> _CaptureTarget | None:
@@ -389,90 +393,23 @@ class _Capture(CaptureThread):
         """Another check while streaming, `seconds` after the last."""
 
     def _run(self, on_audio: AudioCallback) -> None:
-        stops = Backoff()
-        try:
-            while not self._stop.is_set():
-                began = time.monotonic()
-                try:
-                    self._deliver(on_audio)
-                    return  # stopped, or the app closed
-                except Exception as e:  # the thread must not die (decision 0266)
-                    # Something other than the device failed - the callback,
-                    # say. Said by the exception's type, never its text (it
-                    # could hold anything), so `capturing` doesn't go on
-                    # claiming audio flows; then it starts again.
-                    self._capturing = None
-                    self._error = f"Capture stopped: {type(e).__name__}"
-                    wait = stops.failed(time.monotonic() - began)
-                    self._restarts += 1
-                    log.warning(
-                        "%s capture stopped (%s); starting again in %.0fs",
-                        self.KIND,
-                        why(e),
-                        wait,
-                        exc_info=True,
-                    )
-                    self._stop.wait(wait)
-        finally:
-            self._capturing = None
+        self._run_loop(on_audio, log, self._deliver)
 
     def _deliver(self, on_audio: AudioCallback) -> None:
         ensure_com()
         timeline = Timeline()
-        opens, losses = Backoff(), Backoff()
-        failed: str | None = None
-        again_at = 0.0  # when `failed` is tried again
-        while not self._stop.is_set():
-            target = self._target()
-            if target is None or (target.id == failed and time.monotonic() < again_at):
-                self._capturing = None
-                self._stop.wait(DEVICE_POLL_SEC)
-                continue
-            try:
-                stream = self._open(target.id)
-            except OSError as e:
-                wait = opens.failed()
-                self._restarts += 1
-                failed, again_at = target.id, time.monotonic() + wait
-                self._capturing, self._error = None, str(e)
-                log.warning(
-                    "%s capture couldn't open (%s); trying again in %.0fs",
-                    self.KIND,
-                    why(e),
-                    wait,
-                )
-                continue
-            log.info(
-                "%s capture open%s",
-                self.KIND,
-                f" after {opens.failures} failed tries" if opens.failures else "",
-            )
-            opens = Backoff()
-            failed, self._capturing, self._error = None, target.name, None
-            opened = time.monotonic()
-            try:
-                self._pump(stream, target.id, timeline, on_audio)
-            except OSError as e:  # the device went away mid-stream: reopen
-                # not at once every time: a stream that fails as it opens
-                # would spin, and fill the log (a run of a minute resets it)
-                self._error = str(e)
-                wait = losses.failed(time.monotonic() - opened)
-                self._restarts += 1
-                log.info(
-                    "%s capture lost its stream (%s); reopening in %.0fs",
-                    self.KIND,
-                    why(e),
-                    wait,
-                )
-                self._stop.wait(wait)
-            finally:
-                stream.close()
-            if self._gone():
-                for piece in timeline.ending():
-                    on_audio(*piece)
-                self._error = APP_CLOSED
-                log.info("%s capture over: its app closed", self.KIND)
-                return
+        self._deliver_loop(
+            on_audio,
+            log,
+            timeline,
+            get_target=self._target,
+            key_of=lambda target: target.id,
+            open_stream=lambda target: (self._open(target.id), target.name),
+            pump=lambda stream, target: self._pump(
+                stream, target.id, timeline, on_audio
+            ),
+            gone=self._gone,
+        )
 
     def _pump(
         self,
@@ -639,13 +576,10 @@ class _DeviceCapture(_Capture):
     _flow: Flow
     _loopback: bool
 
-    def __init__(
-        self, device_id: str | None = None, *, strict_device: bool = False
-    ) -> None:
+    def __init__(self, device_id: str | None = None) -> None:
         super().__init__()
         self.device_id = device_id
         """The device the user chose, or None for Windows' default."""
-        self._strict_device = strict_device
 
     def _target(self) -> _CaptureTarget | None:
         names: dict[str, str] = {}
@@ -655,8 +589,6 @@ class _DeviceCapture(_Capture):
             return list(names)
 
         def default() -> str | None:
-            if self._strict_device and self.device_id is not None:
-                return None
             device = default_device(self._flow)
             if device is None:
                 return None

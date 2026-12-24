@@ -26,6 +26,7 @@ from polyglotic_desktop.core.listening.clip_limits import (
     RECENT_SECONDS,
 )
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
+from polyglotic_desktop.platform.opus import opus_compression_level
 from polyglotic_desktop.ports.clips import InterruptedRecording, RecoveryChoice
 
 
@@ -191,9 +192,13 @@ class SessionAudio:
         start_frame: int,
         end_frame: int,
         *,
+        required_frames: tuple[int, ...] = (),
         allow_pending_deletion: bool = False,
     ) -> np.ndarray | None:
-        """Extract one unambiguous, bounded int16 span for `source_id`."""
+        """Extract one unambiguous, bounded int16 span for `source_id`.
+
+        Each required History frame must come from a decoded stretch.
+        """
         span = end_frame - start_frame
         folder = self._folder(session)
         if (
@@ -210,14 +215,7 @@ class SessionAudio:
             if meta is None or meta.get("source") != source_id:
                 continue
             s0, s1 = meta.get("start_ms"), meta.get("end_ms")
-            if (
-                isinstance(s0, bool)
-                or isinstance(s1, bool)
-                or not isinstance(s0, int)
-                or not isinstance(s1, int)
-                or s0 < 0
-                or s1 < s0
-            ):
+            if type(s0) is not int or type(s1) is not int or not 0 <= s0 <= s1:
                 continue
             name = sidecar.with_suffix(".opus").name
             try:
@@ -234,54 +232,46 @@ class SessionAudio:
             if max(st0, start_frame) < min(st1, end_frame):
                 matched.append((st0, st1, name, info.samplerate, info.frames))
         matched.sort()
-        if not matched or any(
-            min(a[1], end_frame) > max(b[0], start_frame) for a, b in pairwise(matched)
-        ):
+        if not matched or any(a[1] > b[0] for a, b in pairwise(matched)):
             return None
         eff0 = max(start_frame, matched[0][0])
-        eff1 = min(end_frame, max(x[1] for x in matched))
-        if eff1 <= eff0:
-            return None
+        eff1 = min(end_frame, matched[-1][1])
         out = np.zeros(eff1 - eff0, dtype=np.float32)
+        missing = set(required_frames)
         for st0, st1, name, rate, raw_frames in matched:
             s0, s1 = max(eff0, st0), min(eff1, st1)
-            if s1 <= s0:
-                continue
             want = s1 - s0
+            off, cnt = s0 - st0, want
+            if rate != VAD_SAMPLE_RATE:
+                off = round(off * rate / VAD_SAMPLE_RATE)
+                cnt = min(
+                    raw_frames - off, max(1, round(want * rate / VAD_SAMPLE_RATE))
+                )
+                if off < 0 or off >= raw_frames or cnt <= 0:
+                    continue
             try:
-                if rate == VAD_SAMPLE_RATE:
-                    chunk = self._read_frames(
-                        session,
-                        name,
-                        s0 - st0,
-                        want,
-                        allow_pending_deletion=allow_pending_deletion,
-                    )
-                else:
-                    off = round((s0 - st0) * rate / VAD_SAMPLE_RATE)
-                    cnt = min(
-                        raw_frames - off, max(1, round(want * rate / VAD_SAMPLE_RATE))
-                    )
-                    if off < 0 or off >= raw_frames or cnt <= 0:
-                        continue
-                    raw = self._read_frames(
-                        session,
-                        name,
-                        off,
-                        cnt,
-                        allow_pending_deletion=allow_pending_deletion,
-                    )
-                    if not len(raw):
-                        continue
-                    chunk = np.interp(
-                        np.linspace(0.0, 1.0, want, endpoint=False),
-                        np.linspace(0.0, 1.0, len(raw), endpoint=False),
-                        raw,
-                    ).astype(np.float32)
+                chunk = self._read_frames(
+                    session,
+                    name,
+                    off,
+                    cnt,
+                    allow_pending_deletion=allow_pending_deletion,
+                )
             except (OSError, sf.LibsndfileError):
                 return None
+            if required_frames and len(chunk) != cnt:
+                return None
+            if rate != VAD_SAMPLE_RATE and len(chunk):
+                chunk = np.interp(
+                    np.linspace(0.0, 1.0, want, endpoint=False),
+                    np.linspace(0.0, 1.0, len(chunk), endpoint=False),
+                    chunk,
+                ).astype(np.float32)
             take = min(want, len(chunk))
             out[s0 - eff0 : s0 - eff0 + take] = chunk[:take]
+            missing = {f for f in missing if not s0 <= f < s0 + take}
+        if missing:
+            return None
         return np.rint(np.clip(out, -1, 32767 / 32768) * 32768).astype(np.int16)
 
     def _read_frames(
@@ -422,6 +412,10 @@ def _headers_only(audio: Path) -> bool:
         return False
 
 
+FLUSH_EVERY_FRAMES = VAD_SAMPLE_RATE // 2
+"""Batch Ogg/Opus flushes to ~0.5 s of audio instead of every tiny packet."""
+
+
 class SessionAudioWriter:
     owner: SessionAudio | None = None
     """The `SessionAudio` that opened it, whose lock an empty close takes."""
@@ -439,7 +433,7 @@ class SessionAudioWriter:
             "bitrate_kbps": OPUS_BITRATE_KBPS.value,
         }
         SessionAudio._write_sidecar(self.sidecar, self.metadata)
-        # libsndfile maps Opus's 0..256 kbit/s range onto compression 1..0.
+        # Match libsndfile's documented Opus mapping (platform.opus).
         # Opus remains variable-rate, so the resulting file varies with speech.
         self.file = sf.SoundFile(
             self.path,
@@ -448,18 +442,24 @@ class SessionAudioWriter:
             channels=1,
             format="OGG",
             subtype="OPUS",
-            compression_level=1 - OPUS_BITRATE_KBPS.value / 256,
+            compression_level=opus_compression_level(OPUS_BITRATE_KBPS.value * 1000),
         )
         self.frames = 0
+        self._unflushed_frames = 0
 
     def write(self, samples: np.ndarray) -> None:
         self.file.write(samples)
-        self.file.flush()
-        self.frames += len(samples)
+        count = len(samples)
+        self.frames += count
+        self._unflushed_frames += count
+        if self._unflushed_frames >= FLUSH_EVERY_FRAMES:
+            self.file.flush()
+            self._unflushed_frames = 0
 
     def seal(self) -> None:
         """Finish the Opus stream and leave its sidecar open for crash recovery."""
         if not self.file.closed:
+            self._unflushed_frames = 0
             self.file.close()
 
     def close(self) -> None:

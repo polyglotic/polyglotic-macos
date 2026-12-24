@@ -41,14 +41,14 @@ from polyglotic_desktop.core.shared.papers import (
     TESTER_AGREEMENT,
     WITHDRAW_PURCHASE,
 )
+from polyglotic_desktop.os_words import hotkeys_here as keys
+from polyglotic_desktop.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import account_page, help_page
 from polyglotic_desktop.ui_next.account_page import AccountPage
-from polyglotic_desktop.ui_next.dictation_key import key_words
 from polyglotic_desktop.ui_next.help_page import HelpPage, Topic
+from polyglotic_desktop.ui_next.kit.dictation_key import key_words
 from polyglotic_desktop.ui_next.learning_page import LearningPage
-from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER, SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.learning import LanguageCard

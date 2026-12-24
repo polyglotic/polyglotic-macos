@@ -22,7 +22,7 @@ from polyglotic_desktop.platform.speech_detection import (
     SpeechDetector,
     load_model,
 )
-from polyglotic_desktop.ui_next.languages import show_mandarin_in_traditional
+from polyglotic_desktop.ui_next.kit.languages import show_mandarin_in_traditional
 from polyglotic_desktop.ui_next.views.home import JustEndedSession
 
 if TYPE_CHECKING:

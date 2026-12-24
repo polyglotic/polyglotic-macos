@@ -27,13 +27,14 @@ from tests.ui_next.test_transcript_window import DISCORD, Views
 from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.sources import MIC, SourceLabel
-from polyglotic_desktop.ui_next import wheel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.home import Page
+from polyglotic_desktop.ui_next.kit import wheel
+from polyglotic_desktop.ui_next.progress import ProgressPage
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER, SettingsPage
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.words_page import TAB_PROGRESS, WordsPage
+from polyglotic_desktop.ui_next.words_page import WordsPage
 
 A_LISTS_KEYS = (
     Qt.FocusPolicy.TabFocus if sys.platform == "darwin" else Qt.FocusPolicy.StrongFocus
@@ -146,9 +147,11 @@ def _wait_until(
     return condition()
 
 
-def _progress_revealed(page: WordsPage) -> bool:
-    return bool(page._progress_sections) and all(
-        not section._detail_pending for section in page._progress_sections
+def _progress_revealed(page: ProgressPage) -> bool:
+    return (
+        page.exposure_body is not None
+        and page.exposure_body.isVisible()
+        and page.level_card.isVisible()
     )
 
 
@@ -165,18 +168,19 @@ def test_the_wheel_changes_nothing_on_any_page(
                 page.show_section(section)
                 qapp.processEvents()
                 changed += changed_by_the_wheel(page, f"settings.{section}")
+        elif isinstance(page, ProgressPage):
+            assert _wait_until(partial(_progress_revealed, page)), (
+                "Progress page below-fold cards did not reveal"
+            )
+            qapp.processEvents()
+            changed += changed_by_the_wheel(page, "progress")
         elif isinstance(page, WordsPage):
             # Sentences can legitimately contain no controls. Exercise every
-            # Words surface, including Progress's deferred below-fold cards.
+            # Library surface.
             exercised = False
             for tab in range(page.tabs.count()):
                 page.tabs.setCurrentIndex(tab)
                 qapp.processEvents()
-                if tab == TAB_PROGRESS:
-                    assert _wait_until(partial(_progress_revealed, page)), (
-                        "Progress tab below-fold cards did not reveal"
-                    )
-                    qapp.processEvents()
                 shown = controls(page)
                 if shown:
                     exercised = True

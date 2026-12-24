@@ -1,8 +1,0 @@
-{
-  "by": 9,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 156360,
-  "prior_ceiling": 156351,
-  "reason": "preserve caller labels in wire_caption_windows, register session_words tunable at startup, and speed up History finished_caption snapshot"
-}

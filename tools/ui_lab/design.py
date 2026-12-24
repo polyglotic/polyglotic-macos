@@ -88,11 +88,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.ui_next import fonts, style
 from polyglotic_desktop.ui_next.archive_canvas import ArchiveList
-from polyglotic_desktop.ui_next.caption_layout import CJK_FAMILIES, LATIN_FAMILIES
 from polyglotic_desktop.ui_next.caption_window import Canvas
-from polyglotic_desktop.ui_next.dictation_key import KeyBox
+from polyglotic_desktop.ui_next.kit import fonts, style
+from polyglotic_desktop.ui_next.kit.dictation_key import KeyBox
+from polyglotic_desktop.ui_next.render.caption_layout import (
+    CJK_FAMILIES,
+    LATIN_FAMILIES,
+)
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from tools.ui_lab import checks, machines
 from tools.ui_lab.checks import Finding, TextPiece

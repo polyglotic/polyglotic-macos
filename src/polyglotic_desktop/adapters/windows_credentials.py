@@ -21,7 +21,7 @@ import ctypes
 from ctypes import wintypes
 
 from polyglotic_desktop.core.releases.identity import current
-from polyglotic_desktop.ports.credentials import DeviceCredentials
+from polyglotic_desktop.ports.credentials import DeviceCredentials, decode_credentials
 
 TARGET = current().credential
 
@@ -81,13 +81,7 @@ class WindowsCredentialStore:
         self._target = target
 
     def load(self) -> DeviceCredentials | None:
-        found = self._read()
-        if found is None:
-            return None
-        install_id, secret = found
-        if not install_id or not secret:
-            return None
-        return DeviceCredentials(install_id, secret.decode("utf-8"))
+        return decode_credentials(self._read())
 
     def install_id(self) -> str | None:
         found = self._read()

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from PySide6.QtCore import QEvent
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QLabel
 from tools.pytest_budgets_not_judged import budgets_not_judged
@@ -34,12 +35,12 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
 from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionLine
 from polyglotic_desktop.ports.speaker import Ended, LocalPlayback, Sounding, Voice
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_LINE_ROLE,
     PLAYING_WORD_ROLE,
 )
 from polyglotic_desktop.ui_next.history_groups import GroupTranscript
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.session_page import SessionPage
@@ -248,8 +249,8 @@ def _archive_karaoke_repaint_ms(qapp: QApplication) -> float:
 
         # Speaker colour drives distinct karaoke hues and adapts to dark/light themes.
         page.transcript.colors = TranscriptColors.of(style.Theme())
-        dark_c1 = page.transcript._karaoke_color(line_s1)
-        dark_c2 = page.transcript._karaoke_color(line_s2)
+        dark_c1 = page.transcript._paint.karaoke_color(line_s1)
+        dark_c2 = page.transcript._paint.karaoke_color(line_s2)
         assert (dark_c1.red(), dark_c1.green(), dark_c1.blue()) != (
             dark_c2.red(),
             dark_c2.green(),
@@ -260,7 +261,7 @@ def _archive_karaoke_repaint_ms(qapp: QApplication) -> float:
             dark=False,
         )
         page.transcript.colors = TranscriptColors.of(light_theme)
-        light_c1 = page.transcript._karaoke_color(line_s1)
+        light_c1 = page.transcript._paint.karaoke_color(line_s1)
         assert isinstance(light_c1, QColor)
         assert (
             light_c1.alpha() != dark_c1.alpha() or light_c1.getRgb() != dark_c1.getRgb()
@@ -274,7 +275,7 @@ def _archive_karaoke_repaint_ms(qapp: QApplication) -> float:
         assert untimed_item.data(PLAYING_WORD_ROLE) is None
 
         painted: list[list[Words]] = []
-        original_paint = page.transcript._paint_said_now
+        original_paint = page.transcript._paint.paint_said_now
 
         def capture_paint(painter, line: Line, laid, at) -> None:
             row = page.transcript._rows_by_key.get(line.key)
@@ -283,7 +284,7 @@ def _archive_karaoke_repaint_ms(qapp: QApplication) -> float:
                 painted.append([Words(RowKind.ORIGINAL, 0, 0, len(line.rows[0].text))])
             original_paint(painter, line, laid, at)
 
-        page.transcript._paint_said_now = capture_paint  # type: ignore[method-assign]
+        page.transcript._paint.paint_said_now = capture_paint  # type: ignore[method-assign,assignment]
         t0 = time.perf_counter()
         page.transcript.repaint()
         elapsed_ms = (time.perf_counter() - t0) * 1000
@@ -430,7 +431,7 @@ def test_live_transcript_karaoke_follows_words_pauses_seeks_and_clears_on_go_liv
         window.recording_position = follow
         window.show()
         qapp.processEvents()
-        window._show_recording("live-1", _silent_session(1000))
+        window._strip.show_recording("live-1", _silent_session(1000))
         assert window.live_player is not None
 
         # Seeking highlights word 1, then word 2, then untimed whole line.
@@ -604,3 +605,28 @@ def test_saved_sentence_plays_clip_with_karaoke_and_labels_tts_only_when_no_clip
         card.close()
         archive.close()
         learning_store.close()
+
+
+def test_session_playback_ignores_layout_requests_before_init_completes(
+    qapp: QApplication,
+) -> None:
+    class Probe(SessionPlayback):
+        def __setattr__(self, name: str, value: object) -> None:
+            if name == "previous_caption":
+                QApplication.sendPostedEvents(self, QEvent.Type.LayoutRequest)
+                QApplication.sendEvent(self, QEvent(QEvent.Type.LayoutRequest))
+            super().__setattr__(name, value)
+
+    player = Probe(_silent_session(1000), _SpySpeaker(), lambda *_: None)
+    try:
+        assert player.layout() is player._bar
+        assert player._bar.count() == 2
+        assert player._panel_mode is False
+        player.resize(1200, 120)
+        qapp.processEvents()
+        assert player.space_hint is not None
+        player.use_panel_transport()
+        assert player._panel_mode is True
+        assert player._bar.count() == 3
+    finally:
+        player.close()

@@ -6,6 +6,7 @@ import threading
 from functools import partial
 
 import numpy as np
+import pytest
 
 from polyglotic_desktop.platform.dictation_mic import DictationMic
 from polyglotic_desktop.ports.capture import AudioCallback, MicPiece
@@ -140,3 +141,83 @@ def test_a_new_hold_drops_the_last_one() -> None:
     mic.stop()
     [piece] = pieces.got
     assert (piece.hold, piece.start, piece.speech) == (2, 5.0, b"1.0")
+
+
+@pytest.mark.parametrize("error_type", [OSError, ValueError])
+def test_encode_failure_on_earlier_piece_is_reported_and_hold_continues(
+    error_type: type[Exception],
+) -> None:
+    calls = 0
+
+    def fail_first(audio: np.ndarray) -> bytes:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise error_type("encode failed")
+        return seconds_encoded(audio)
+
+    capture = StandInCapture()
+    mic = DictationMic(lambda: capture, piece_max_sec=3.0, encode=fail_first)
+    pieces = Pieces()
+    mic.open(7, pieces)
+    capture.feed(0.0, 2.5)
+    capture.feed(2.5, 0.2, loudness=0.0)
+    capture.feed(2.7, 0.5)
+    capture.feed(3.2, 1.0)
+    mic.close(0.0)
+    assert pieces.last.wait(5)
+    mic.stop()
+
+    assert len(pieces.got) == 2
+    first, last = pieces.got
+    assert (first.hold, first.last, first.speech, first.mic_failed) == (
+        7,
+        False,
+        None,
+        True,
+    )
+    assert first.start == 0.0
+    assert 2.5 <= first.end <= 2.7
+    assert (last.hold, last.last, last.mic_failed) == (7, True, False)
+    assert last.start == first.end
+    assert abs(last.end - 4.2) < 1e-6
+    assert last.speech is not None
+
+
+@pytest.mark.parametrize("error_type", [OSError, ValueError])
+def test_encode_failure_on_last_piece_is_reported_after_earlier_piece(
+    error_type: type[Exception],
+) -> None:
+    calls = 0
+
+    def fail_second(audio: np.ndarray) -> bytes:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise error_type("encode failed")
+        return seconds_encoded(audio)
+
+    capture = StandInCapture()
+    mic = DictationMic(lambda: capture, piece_max_sec=3.0, encode=fail_second)
+    pieces = Pieces()
+    mic.open(7, pieces)
+    capture.feed(0.0, 2.5)
+    capture.feed(2.5, 0.2, loudness=0.0)
+    capture.feed(2.7, 0.5)
+    capture.feed(3.2, 1.0)
+    mic.close(0.0)
+    assert pieces.last.wait(5)
+    mic.stop()
+
+    assert len(pieces.got) == 2
+    first, last = pieces.got
+    assert (first.hold, first.last, first.mic_failed) == (7, False, False)
+    assert first.speech is not None
+    assert (last.hold, last.last, last.speech, last.mic_failed) == (
+        7,
+        True,
+        None,
+        True,
+    )
+    assert last.start == first.end
+    assert abs(last.end - 4.2) < 1e-6

@@ -36,24 +36,6 @@ from polyglotic_desktop.ports.capture import (
 PACKET = b"\x01\x00\x00\x00" * 160  # 10 ms at 16 kHz
 
 
-def test_speaker_hold_uses_the_configured_loopback_or_an_unset_default(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    default = AudioDevice("default", "Default speakers")
-    other = AudioDevice("headphones", "Headphones")
-    active = [default, other]
-    monkeypatch.setattr(capture, "active_devices", lambda _flow: active)
-    monkeypatch.setattr(capture, "default_device", lambda _flow: default)
-    selected = capture.SystemCapture(other.id, strict_device=True)
-    assert selected._target() == (other.id, other.name)
-    active.remove(other)
-    assert selected._target() is None
-    assert capture.SystemCapture(strict_device=True)._target() == (
-        default.id,
-        default.name,
-    )
-
-
 @pytest.mark.parametrize(
     ("exe", "path", "category"),
     [
@@ -283,7 +265,7 @@ def test_capture_opens_selected_endpoint_from_one_inventory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     chosen = AudioDevice("selected", "Selected endpoint")
-    source = source_type(chosen.id, strict_device=True)
+    source = source_type(chosen.id)
     activated: list[str] = []
     scans: list[capture.Flow] = []
     heard = Event()

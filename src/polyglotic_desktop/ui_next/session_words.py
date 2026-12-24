@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -24,9 +24,9 @@ from polyglotic_desktop.core.learning.saved_words import SavedWord
 from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionLines
-from polyglotic_desktop.ui_next.controls import GlyphButton
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import attach_icon_tooltip
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.history_tiles import (
     SESSION_NEW_WORDS_LIMIT,
@@ -73,9 +73,11 @@ def toggle_saved_word(
         return False
     vocab = learner.of(language).vocabulary
     if vocab.saved_word(entry_id) is not None:
-        vocab.unsave(entry_id)
+        vocab.run_admitted(lambda: vocab.unsave(entry_id))
         return False
-    vocab.save(entry_id, headword, traditional, reading, meaning, context)
+    vocab.run_admitted(
+        lambda: vocab.save(entry_id, headword, traditional, reading, meaning, context)
+    )
     return True
 
 
@@ -482,7 +484,9 @@ class SessionWordRow(QWidget):
             knowledge.known(self.word.facts).known if knowledge is not None else False
         )
         next_status = WordStatus.NEW if known else WordStatus.KNOWN
-        vocabulary.set_status(self.word.entry_id, next_status)
+        vocabulary.run_admitted(
+            lambda: vocabulary.set_status(self.word.entry_id, next_status)
+        )
         self.sync()
         self.changed.emit()
 
@@ -501,8 +505,52 @@ def saved_word_for_mark(
     return None
 
 
-def fill_session_words(
-    listing: QListWidget,
+def _session_utc_date(started_at: str) -> date | None:
+    if not started_at:
+        return None
+    try:
+        parsed = datetime.fromisoformat(started_at)
+    except ValueError:
+        return None
+    return parsed.date() if parsed.tzinfo is None else parsed.astimezone(UTC).date()
+
+
+def partition_session_words(
+    words: Sequence[SessionWord],
+    learner: Learner | None,
+    session_date: date | None,
+) -> tuple[list[SessionWord], list[SessionWord]]:
+    """Split unfamiliar words into (first-heard on session_date, other unknown)."""
+    new_words: list[SessionWord] = []
+    unknown_words: list[SessionWord] = []
+    for word in words:
+        first_heard: date | None = None
+        if learner is not None and session_date is not None:
+            vocab = learner.of(word.language).vocabulary
+            exposure = vocab.exposures(word.entry_id)
+            first_heard = exposure.first_heard if exposure is not None else None
+        if session_date is not None and first_heard == session_date:
+            new_words.append(word)
+        else:
+            unknown_words.append(word)
+    return new_words, unknown_words
+
+
+def _wire_word_open(listing: QListWidget, on_open: Callable[[int], object]) -> None:
+    if not listing.property("_open_wired"):
+        listing.setProperty("_open_wired", True)
+        listing.itemActivated.connect(
+            lambda item: (
+                on_open(word.line_number)
+                if isinstance(word := item.data(Qt.ItemDataRole.UserRole), SessionWord)
+                else None
+            )
+        )
+
+
+def fill_partitioned_session_words(
+    new_listing: QListWidget,
+    unknown_listing: QListWidget,
     reader: SessionLines,
     header: SessionHeader,
     loaded: Sequence[SessionLine],
@@ -515,13 +563,13 @@ def fill_session_words(
     on_open: Callable[[int], object],
     sort_by: str = "count",
     on_changed: Callable[[], None] | None = None,
-) -> list[SessionWordRow]:
-    """Populate `listing` lazily with unfamiliar session words or fallback words."""
-    rows: list[SessionWordRow] = []
+) -> tuple[list[SessionWordRow], list[SessionWordRow]]:
+    """Populate New words (first heard this session's day) and Unknown words."""
     if learner is None:
-        listing.clear()
-        listing.addItems([word.headword for word in fallback])
-        return rows
+        new_listing.clear()
+        unknown_listing.clear()
+        new_listing.addItems([word.headword for word in fallback])
+        return [], []
     lines = (
         loaded if complete else reader.lines_after(header.id, None, limit=window_limit)
     )
@@ -533,17 +581,18 @@ def fill_session_words(
         line_ref=line_ref,
         sort_by=sort_by,
     )
-    rows = populate_session_words(listing, unfamiliar, learner, on_changed=on_changed)
-    if not listing.property("_open_wired"):
-        listing.setProperty("_open_wired", True)
-        listing.itemActivated.connect(
-            lambda item: (
-                on_open(word.line_number)
-                if isinstance(word := item.data(Qt.ItemDataRole.UserRole), SessionWord)
-                else None
-            )
-        )
-    return rows
+    new_words, unknown_words = partition_session_words(
+        unfamiliar, learner, _session_utc_date(header.started_at)
+    )
+    new_rows = populate_session_words(
+        new_listing, new_words, learner, on_changed=on_changed
+    )
+    unknown_rows = populate_session_words(
+        unknown_listing, unknown_words, learner, on_changed=on_changed
+    )
+    _wire_word_open(new_listing, on_open)
+    _wire_word_open(unknown_listing, on_open)
+    return new_rows, unknown_rows
 
 
 def populate_session_words(

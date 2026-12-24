@@ -1,8 +1,0 @@
-{
-  "by": 468,
-  "date": "2026-12-18",
-  "dimension": "physical_lines",
-  "new_ceiling": 179008,
-  "prior_ceiling": 178540,
-  "reason": "Windowed lazy caption loading, WordStripBar font-metric cache, and fast-path drag layout for Save Strip"
-}

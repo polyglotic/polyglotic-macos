@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main.settings_projection import captioned_apps
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.capture import PlayingApp, SoundDevices
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import (
@@ -24,7 +25,6 @@ from polyglotic_desktop.ui.settings import (
     AppSettings,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.views.caption_window import LIMIT, WindowChoices
 from polyglotic_desktop.ui_next.views.home import (
     AppRow,

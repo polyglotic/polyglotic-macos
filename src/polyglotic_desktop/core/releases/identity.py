@@ -69,9 +69,6 @@ class BuildFlavour:
     global_hotkeys: bool
     """Whether the Everywhere hotkeys act everywhere; else only in the app,
     leaving them to the installed copy."""
-    history_notice: str | None = HISTORY_NOTICE_REVISION
-    """The History notice every build carries, so a release keeps History and
-    recording exactly as a preview does."""
 
     def update_feed(self, program_folder: Path) -> str:
         """Where this copy looks for updates: the release's feed; any other

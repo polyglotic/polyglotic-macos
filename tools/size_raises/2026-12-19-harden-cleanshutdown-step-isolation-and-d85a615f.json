@@ -1,8 +1,0 @@
-{
-  "by": 62,
-  "date": "2026-12-19",
-  "dimension": "physical_lines",
-  "new_ceiling": 180872,
-  "prior_ceiling": 180810,
-  "reason": "Harden CleanShutdown step isolation and ordering, bound connection.close timeout, add macOS ps process check, and avoid redundant SQLite History DDL writes on reopen"
-}

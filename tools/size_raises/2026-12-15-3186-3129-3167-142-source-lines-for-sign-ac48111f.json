@@ -1,8 +1,0 @@
-{
-  "by": 142,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 169191,
-  "prior_ceiling": 169049,
-  "reason": "+142 source lines for signed Plus quote validation, per-offer tax disclosure, and fresh payment confirmation after 409 replacement (paid checkout stays off)."
-}

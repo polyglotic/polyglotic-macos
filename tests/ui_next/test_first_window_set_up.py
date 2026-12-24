@@ -11,10 +11,10 @@ from tests.ui_next.made_up import SEPARATE, finished_updates
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_set_up import MARGIN, beside_if_short, placed_in
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, chip_text
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.settings_popover import (
     DARK_PALETTE,
     LANGUAGE_ROWS,

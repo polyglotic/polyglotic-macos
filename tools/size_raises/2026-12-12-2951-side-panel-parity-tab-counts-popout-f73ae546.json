@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-12",
-  "file": "src/polyglotic_desktop/ui_next/side_panel.py",
-  "new_ceiling": 929,
-  "reason": "side panel parity (tab counts, popout, source chips, scrollbar marks, live pill new count, T/Alt+Left, width persistence)"
-}

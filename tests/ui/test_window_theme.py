@@ -12,7 +12,7 @@ from tests.ui.window_themes import RETIRED_NAMES, THEMES
 from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
 
 
@@ -101,8 +101,8 @@ def test_sidebar_section_hues_and_footer_icons_clear_contrast_in_both_themes(
         section: getattr(p, token)
         for section, token in style.SIDEBAR_SECTION_TOKENS.items()
     }
-    assert len(set(hues.values())) == 5  # Home, Words, Learning, History, Account
-    assert hues["history"] == p.NAV_HISTORY
+    assert len(set(hues.values())) == 5  # Home, Library, Progress, Languages, Account
+    assert hues["progress"] == p.NAV_HISTORY
     for section, hue in hues.items():
         rest = _over(hue, style.SIDEBAR_ICON_REST_ALPHA, p.SIDEBAR)
         hovered = _over(hue, style.SIDEBAR_ICON_HOVER_ALPHA, p.SURFACE_2)

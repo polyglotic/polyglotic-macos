@@ -20,6 +20,15 @@ cs	DictationKey	Scroll Lock	key name, as on this language's keyboards
 cs	DictationKey	Shift	key name, as on this language's keyboards
 cs	DictationKey	Tab	key name, as on this language's keyboards
 cs	DictationKey	Win	key name, as on this language's keyboards
+cs	Exposure	Audio	standard cognate or format string in this language
+cs	Exposure	Podcast	standard cognate or unit abbreviation in this language
+cs	Exposure	Stream	standard cognate or unit abbreviation in this language
+cs	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+cs	Exposure	Trend: {trend}	standard cognate or unit abbreviation in this language
+cs	Exposure	Video	standard cognate or unit abbreviation in this language
+cs	Exposure	{days}d	standard cognate or unit abbreviation in this language
+cs	Exposure	{day}: {duration}	standard cognate or format string in this language
+cs	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 cs	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 cs	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 cs	Learning	{size} MB	unit, as written in this language
@@ -51,6 +60,16 @@ de	DictationKey	Esc	key name, as on this language's keyboards
 de	DictationKey	Pause	key name, as on this language's keyboards
 de	DictationKey	Tab	key name, as on this language's keyboards
 de	DictationKey	Win	key name, as on this language's keyboards
+de	Exposure	Audio	standard cognate or format string in this language
+de	Exposure	Browser	standard cognate or unit abbreviation in this language
+de	Exposure	Podcast	standard cognate or unit abbreviation in this language
+de	Exposure	Stream	standard cognate or unit abbreviation in this language
+de	Exposure	Streams	standard cognate or format string in this language
+de	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+de	Exposure	Trend: {trend}	standard cognate or unit abbreviation in this language
+de	Exposure	Video	standard cognate or unit abbreviation in this language
+de	Exposure	{day}: {duration}	standard cognate or format string in this language
+de	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 de	Help	Version {version}	version or rate notation, as written in this language
 de	Languages	Hindi	language name, as written in this language
 de	Languages	Mandarin	language name, as written in this language
@@ -88,6 +107,12 @@ es	DictationKey	Esc	key name, as on this language's keyboards
 es	DictationKey	Insert	key name, as on this language's keyboards
 es	DictationKey	Tab	key name, as on this language's keyboards
 es	DictationKey	Win	key name, as on this language's keyboards
+es	Exposure	Audio	standard cognate or format string in this language
+es	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+es	Exposure	Video	standard cognate or unit abbreviation in this language
+es	Exposure	{days}d	standard cognate or unit abbreviation in this language
+es	Exposure	{day}: {duration}	standard cognate or format string in this language
+es	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 es	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 es	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 es	Languages	Filipino	language name, as written in this language
@@ -136,6 +161,19 @@ fil	DictationKey	Shift	key name, as on this language's keyboards
 fil	DictationKey	Space	key name, as on this language's keyboards
 fil	DictationKey	Tab	key name, as on this language's keyboards
 fil	DictationKey	Win	key name, as on this language's keyboards
+fil	Exposure	Audio	standard cognate or format string in this language
+fil	Exposure	Browser	standard cognate or unit abbreviation in this language
+fil	Exposure	Exposure	standard cognate or unit abbreviation in this language
+fil	Exposure	Media {top}K	standard cognate or format string in this language
+fil	Exposure	Milestone: {hours}h	standard cognate or unit abbreviation in this language
+fil	Exposure	Podcast	standard cognate or unit abbreviation in this language
+fil	Exposure	Streak: {count}	standard cognate or unit abbreviation in this language
+fil	Exposure	Stream	standard cognate or unit abbreviation in this language
+fil	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+fil	Exposure	Trend: {trend}	standard cognate or unit abbreviation in this language
+fil	Exposure	Video	standard cognate or unit abbreviation in this language
+fil	Exposure	{day}: {duration}	standard cognate or format string in this language
+fil	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 fil	HistoryPage	History	established loanword or interface term
 fil	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 fil	Home	Ctrl+Alt+L	key name, as on this language's keyboards
@@ -198,6 +236,7 @@ fil	Words	HSK {level}	the term used in this language
 fil	Words	{minutes} min	unit, as written in this language
 fr	Account	Plus	plan name
 fr	CaptionWindow	OK	international interface term
+fr	Collections	Collections	French cognate
 fr	DesktopApp	Polyglotic {version}, {os} ({os_version})	brand name
 fr	DictationKey	Alt	key name, as on this language's keyboards
 fr	DictationKey	Ctrl	key name, as on this language's keyboards
@@ -205,6 +244,15 @@ fr	DictationKey	Menu	key name, as on this language's keyboards
 fr	DictationKey	Pause	key name, as on this language's keyboards
 fr	DictationKey	Tab	key name, as on this language's keyboards
 fr	DictationKey	Win	key name, as on this language's keyboards
+fr	Exposure	Audio	standard cognate or format string in this language
+fr	Exposure	Conversation	standard cognate or unit abbreviation in this language
+fr	Exposure	Microphone	standard cognate or unit abbreviation in this language
+fr	Exposure	Podcast	standard cognate or unit abbreviation in this language
+fr	Exposure	Stream	standard cognate or unit abbreviation in this language
+fr	Exposure	Streams	standard cognate or format string in this language
+fr	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+fr	Exposure	{day}: {duration}	standard cognate or format string in this language
+fr	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 fr	Help	Version {version}	version or rate notation, as written in this language
 fr	HistoryPage	Sessions	same spelling in this language
 fr	Home	Ctrl+Alt+H	key name, as on this language's keyboards
@@ -222,9 +270,12 @@ fr	Panels	{minutes} min	unit, as written in this language
 fr	Plan	Plus	plan name
 fr	ProblemReport	{minutes} min {seconds} s	unit, as written in this language
 fr	ProblemReport	{seconds} s	unit, as written in this language
+fr	SavedSentences	Collection	same spelling in this language
+fr	SessionPage	Collection	same spelling in this language
 fr	Settings	Normal	established loanword or interface term
 fr	Settings	Version {version} ({channel}).	version or rate notation, as written in this language
 fr	SettingsPopover	Source	established loanword or interface term
+fr	SidePanel	Collection	same spelling in this language
 fr	Upgrade	Alpha	established loanword or interface term
 fr	Upgrade	Code	established loanword or interface term
 fr	Upgrade	Lite	plan name
@@ -262,6 +313,8 @@ hi	DictationKey	Shift	key name, as on this language's keyboards
 hi	DictationKey	Space	key name, as on this language's keyboards
 hi	DictationKey	Tab	key name, as on this language's keyboards
 hi	DictationKey	Win	key name, as on this language's keyboards
+hi	Exposure	{day}: {duration}	standard cognate or format string in this language
+hi	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 hi	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 hi	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 hi	Learning	{size} MB	unit, as written in this language
@@ -294,6 +347,15 @@ id	DictationKey	Scroll Lock	key name, as on this language's keyboards
 id	DictationKey	Shift	key name, as on this language's keyboards
 id	DictationKey	Tab	key name, as on this language's keyboards
 id	DictationKey	Win	key name, as on this language's keyboards
+id	Exposure	Audio	standard cognate or format string in this language
+id	Exposure	Browser	standard cognate or unit abbreviation in this language
+id	Exposure	Game	standard cognate or unit abbreviation in this language
+id	Exposure	Media {top}K	standard cognate or format string in this language
+id	Exposure	Podcast	standard cognate or unit abbreviation in this language
+id	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+id	Exposure	Video	standard cognate or unit abbreviation in this language
+id	Exposure	{day}: {duration}	standard cognate or format string in this language
+id	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 id	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 id	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 id	Languages	Filipino	language name, as written in this language
@@ -332,6 +394,15 @@ it	DictationKey	Esc	key name, as on this language's keyboards
 it	DictationKey	Menu	key name, as on this language's keyboards
 it	DictationKey	Tab	key name, as on this language's keyboards
 it	DictationKey	Win	key name, as on this language's keyboards
+it	Exposure	Audio	standard cognate or format string in this language
+it	Exposure	Browser	standard cognate or unit abbreviation in this language
+it	Exposure	Media {top}K	standard cognate or format string in this language
+it	Exposure	Podcast	standard cognate or unit abbreviation in this language
+it	Exposure	Stream	standard cognate or unit abbreviation in this language
+it	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+it	Exposure	Video	standard cognate or unit abbreviation in this language
+it	Exposure	{day}: {duration}	standard cognate or format string in this language
+it	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 it	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 it	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 it	Languages	Cantonese	language name, as written in this language
@@ -380,6 +451,8 @@ ja	DictationKey	Scroll Lock	key name, as on this language's keyboards
 ja	DictationKey	Shift	key name, as on this language's keyboards
 ja	DictationKey	Tab	key name, as on this language's keyboards
 ja	DictationKey	Win	key name, as on this language's keyboards
+ja	Exposure	{day}: {duration}	standard cognate or format string in this language
+ja	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 ja	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 ja	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 ja	Learning	{size} MB	unit, as written in this language
@@ -408,6 +481,8 @@ ko	DictationKey	Scroll Lock	key name, as on this language's keyboards
 ko	DictationKey	Shift	key name, as on this language's keyboards
 ko	DictationKey	Tab	key name, as on this language's keyboards
 ko	DictationKey	Win	key name, as on this language's keyboards
+ko	Exposure	{day}: {duration}	standard cognate or format string in this language
+ko	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 ko	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 ko	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 ko	Learning	{size} MB	unit, as written in this language
@@ -438,6 +513,14 @@ ms	DictationKey	Shift	key name, as on this language's keyboards
 ms	DictationKey	Space	key name, as on this language's keyboards
 ms	DictationKey	Tab	key name, as on this language's keyboards
 ms	DictationKey	Win	key name, as on this language's keyboards
+ms	Exposure	Audio	standard cognate or format string in this language
+ms	Exposure	Media {top}K	standard cognate or format string in this language
+ms	Exposure	Podcast	standard cognate or unit abbreviation in this language
+ms	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+ms	Exposure	Trend: {trend}	standard cognate or unit abbreviation in this language
+ms	Exposure	Video	standard cognate or unit abbreviation in this language
+ms	Exposure	{day}: {duration}	standard cognate or format string in this language
+ms	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 ms	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 ms	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 ms	Languages	Czech	language name, as written in this language
@@ -492,6 +575,20 @@ nl	DictationKey	Scroll Lock	key name, as on this language's keyboards
 nl	DictationKey	Shift	key name, as on this language's keyboards
 nl	DictationKey	Tab	key name, as on this language's keyboards
 nl	DictationKey	Win	key name, as on this language's keyboards
+nl	Exposure	Audio	standard cognate or format string in this language
+nl	Exposure	Browser	standard cognate or unit abbreviation in this language
+nl	Exposure	Game	standard cognate or unit abbreviation in this language
+nl	Exposure	Media {top}K	standard cognate or format string in this language
+nl	Exposure	Podcast	standard cognate or unit abbreviation in this language
+nl	Exposure	Stream	standard cognate or unit abbreviation in this language
+nl	Exposure	Streams	standard cognate or format string in this language
+nl	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+nl	Exposure	Trend: {trend}	standard cognate or unit abbreviation in this language
+nl	Exposure	Video	standard cognate or unit abbreviation in this language
+nl	Exposure	{days}d	standard cognate or unit abbreviation in this language
+nl	Exposure	{day}: {duration}	standard cognate or format string in this language
+nl	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
+nl	Exposure	{delta}% vs {days}d	standard cognate or format string in this language
 nl	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 nl	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 nl	Home	Later	established loanword or interface term
@@ -545,6 +642,15 @@ pl	DictationKey	Scroll Lock	key name, as on this language's keyboards
 pl	DictationKey	Shift	key name, as on this language's keyboards
 pl	DictationKey	Tab	key name, as on this language's keyboards
 pl	DictationKey	Win	key name, as on this language's keyboards
+pl	Exposure	Audio	standard cognate or format string in this language
+pl	Exposure	Media {top}K	standard cognate or format string in this language
+pl	Exposure	Podcast	standard cognate or unit abbreviation in this language
+pl	Exposure	Stream	standard cognate or unit abbreviation in this language
+pl	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+pl	Exposure	Trend: {trend}	standard cognate or unit abbreviation in this language
+pl	Exposure	{days}d	standard cognate or unit abbreviation in this language
+pl	Exposure	{day}: {duration}	standard cognate or format string in this language
+pl	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 pl	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 pl	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 pl	Learning	{size} MB	unit, as written in this language
@@ -587,6 +693,12 @@ pt_BR	DictationKey	Scroll Lock	key name, as on this language's keyboards
 pt_BR	DictationKey	Shift	key name, as on this language's keyboards
 pt_BR	DictationKey	Tab	key name, as on this language's keyboards
 pt_BR	DictationKey	Win	key name, as on this language's keyboards
+pt_BR	Exposure	Podcast	standard cognate or unit abbreviation in this language
+pt_BR	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+pt_BR	Exposure	{days}d	standard cognate or unit abbreviation in this language
+pt_BR	Exposure	{day}: {duration}	standard cognate or format string in this language
+pt_BR	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
+pt_BR	Exposure	{delta}% vs {days}d	standard cognate or format string in this language
 pt_BR	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 pt_BR	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 pt_BR	Languages	Filipino	language name, as written in this language
@@ -631,6 +743,8 @@ ru	DictationKey	Scroll Lock	key name, as on this language's keyboards
 ru	DictationKey	Shift	key name, as on this language's keyboards
 ru	DictationKey	Tab	key name, as on this language's keyboards
 ru	DictationKey	Win	key name, as on this language's keyboards
+ru	Exposure	{day}: {duration}	standard cognate or format string in this language
+ru	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 ru	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 ru	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 ru	LookupCard	Backspace	key name, as on this language's keyboards
@@ -660,6 +774,8 @@ th	DictationKey	Shift	key name, as on this language's keyboards
 th	DictationKey	Space	key name, as on this language's keyboards
 th	DictationKey	Tab	key name, as on this language's keyboards
 th	DictationKey	Win	key name, as on this language's keyboards
+th	Exposure	{day}: {duration}	standard cognate or format string in this language
+th	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 th	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 th	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 th	Learning	{size} MB	unit, as written in this language
@@ -690,6 +806,10 @@ tr	DictationKey	Scroll Lock	key name, as on this language's keyboards
 tr	DictationKey	Shift	key name, as on this language's keyboards
 tr	DictationKey	Tab	key name, as on this language's keyboards
 tr	DictationKey	Win	key name, as on this language's keyboards
+tr	Exposure	Podcast	standard cognate or unit abbreviation in this language
+tr	Exposure	Video	standard cognate or unit abbreviation in this language
+tr	Exposure	{day}: {duration}	standard cognate or format string in this language
+tr	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 tr	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 tr	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 tr	Languages	Mandarin	language name, as written in this language
@@ -726,6 +846,8 @@ uk	DictationKey	Scroll Lock	key name, as on this language's keyboards
 uk	DictationKey	Shift	key name, as on this language's keyboards
 uk	DictationKey	Tab	key name, as on this language's keyboards
 uk	DictationKey	Win	key name, as on this language's keyboards
+uk	Exposure	{day}: {duration}	standard cognate or format string in this language
+uk	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 uk	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 uk	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 uk	LookupCard	Backspace	key name, as on this language's keyboards
@@ -756,6 +878,11 @@ vi	DictationKey	Scroll Lock	key name, as on this language's keyboards
 vi	DictationKey	Shift	key name, as on this language's keyboards
 vi	DictationKey	Tab	key name, as on this language's keyboards
 vi	DictationKey	Win	key name, as on this language's keyboards
+vi	Exposure	Podcast	standard cognate or unit abbreviation in this language
+vi	Exposure	Top {top}	standard cognate or unit abbreviation in this language
+vi	Exposure	Video	standard cognate or unit abbreviation in this language
+vi	Exposure	{day}: {duration}	standard cognate or format string in this language
+vi	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 vi	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 vi	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 vi	Learning	{size} MB	unit, as written in this language
@@ -787,6 +914,8 @@ zh_CN	DictationKey	Scroll Lock	key name, as on this language's keyboards
 zh_CN	DictationKey	Shift	key name, as on this language's keyboards
 zh_CN	DictationKey	Tab	key name, as on this language's keyboards
 zh_CN	DictationKey	Win	key name, as on this language's keyboards
+zh_CN	Exposure	{day}: {duration}	standard cognate or format string in this language
+zh_CN	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 zh_CN	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 zh_CN	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 zh_CN	Learning	{size} MB	unit, as written in this language
@@ -815,6 +944,8 @@ zh_TW	DictationKey	Scroll Lock	key name, as on this language's keyboards
 zh_TW	DictationKey	Shift	key name, as on this language's keyboards
 zh_TW	DictationKey	Tab	key name, as on this language's keyboards
 zh_TW	DictationKey	Win	key name, as on this language's keyboards
+zh_TW	Exposure	{day}: {duration}	standard cognate or format string in this language
+zh_TW	Exposure	{day}: {duration} · {percent}%	standard cognate or format string in this language
 zh_TW	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 zh_TW	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 zh_TW	Learning	{size} MB	unit, as written in this language

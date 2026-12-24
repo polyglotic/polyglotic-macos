@@ -100,11 +100,6 @@
     </message>
     <message>
         <location/>
-        <source>Read what we keep and the terms you accepted as a tester.</source>
-        <translation>Xem dữ liệu chúng tôi lưu và điều khoản bạn đã đồng ý khi tham gia dùng thử.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Privacy notice</source>
         <translation>Thông báo quyền riêng tư</translation>
     </message>
@@ -112,6 +107,11 @@
         <location/>
         <source>Tester agreement</source>
         <translation>Thỏa thuận người thử nghiệm</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Read what we keep and the terms you accepted as a tester.</source>
+        <translation>Xem dữ liệu chúng tôi lưu và điều khoản bạn đã đồng ý khi tham gia dùng thử.</translation>
     </message>
     <message>
         <location/>
@@ -493,6 +493,36 @@
         <translation>Kéo cạnh trên để có thêm dòng</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_feedback.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">Hoàn tác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; known</source>
+        <translation type="unfinished">Đã đánh dấu “{word}” là đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; unknown</source>
+        <translation type="unfinished">Đã đánh dấu “{word}” là chưa biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>✓ Known</source>
+        <translation type="unfinished">✓ Đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>• Unknown</source>
+        <translation type="unfinished">• Chưa biết</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_menu.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Sao chép</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
         <source>Sessions and their audio are kept on this PC until you delete them.</source>
         <translation type="unfinished">Các phiên và âm thanh của chúng được giữ trên máy tính này đến khi bạn xóa.</translation>
@@ -541,6 +571,227 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
         <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
         <translation>Liên kết từ cần lời gốc: bật &quot;Hiện bản gốc phía trên bản dịch&quot; trong Cài đặt</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/view_menu.py"/>
+        <source>Word links need the original text</source>
+        <translation type="unfinished">Liên kết từ cần có văn bản gốc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word link coverage is off in Settings</source>
+        <translation type="unfinished">Phạm vi liên kết từ đang tắt trong Cài đặt</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Off</source>
+        <translation type="unfinished">Cài đặt · Tắt</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · On hover</source>
+        <translation type="unfinished">Cài đặt · Khi trỏ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Underline</source>
+        <translation type="unfinished">Cài đặt · Gạch chân</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Arrows</source>
+        <translation type="unfinished">Cài đặt · Mũi tên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Follow Settings</source>
+        <translation type="unfinished">Theo Cài đặt</translation>
+    </message>
+    <message>
+        <location/>
+        <source>BASIC</source>
+        <translation type="unfinished">CƠ BẢN</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ignores known words · no dimming</source>
+        <translation type="unfinished">Bỏ qua từ đã biết · không làm mờ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plain</source>
+        <translation type="unfinished">Đơn giản</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clean captions with no links or colour coding.</source>
+        <translation type="unfinished">Phụ đề gọn gàng, không liên kết hay mã màu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All word links</source>
+        <translation type="unfinished">Tất cả liên kết từ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every word linked in colour.</source>
+        <translation type="unfinished">Mọi từ đều được liên kết bằng màu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>LEARNING</source>
+        <translation type="unfinished">HỌC TẬP</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links vanish as you mark words known</source>
+        <translation type="unfinished">Liên kết sẽ ẩn khi bạn đánh dấu từ đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links on unknown words · unlinked words marked.</source>
+        <translation type="unfinished">Liên kết từ chưa biết · đánh dấu từ chưa liên kết.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown words</source>
+        <translation type="unfinished">Từ chưa biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Two-colour view (unknown highlighted).</source>
+        <translation type="unfinished">Chế độ hai màu (làm nổi bật từ chưa biết).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Subtle</source>
+        <translation type="unfinished">Nhẹ nhàng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No colour — gently dims known words only.</source>
+        <translation type="unfinished">Không màu — chỉ làm mờ nhẹ các từ đã biết.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dim known words</source>
+        <translation type="unfinished">Làm mờ từ đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show link arrows</source>
+        <translation type="unfinished">Hiện mũi tên liên kết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown</source>
+        <translation type="unfinished">Chưa biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unlinked</source>
+        <translation type="unfinished">Chưa liên kết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Right-click · Ctrl+Z</source>
+        <translation type="unfinished">Chuột phải · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Subtle mode</source>
+        <translation type="unfinished">Luôn bật ở chế độ Nhẹ nhàng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Gently softens words you already know</source>
+        <translation type="unfinished">Làm dịu nhẹ những từ bạn đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Basic modes</source>
+        <translation type="unfinished">Tắt ở các chế độ Cơ bản</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Word links modes</source>
+        <translation type="unfinished">Luôn bật ở các chế độ Liên kết từ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stacks arrows under Unknown words mode</source>
+        <translation type="unfinished">Hiện thêm mũi tên dưới chế độ Từ chưa biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Plain and Subtle modes</source>
+        <translation type="unfinished">Tắt ở chế độ Thuần và Nhẹ nhàng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption view · {choice}</source>
+        <translation type="unfinished">Chế độ xem phụ đề · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript view · {choice}</source>
+        <translation type="unfinished">Chế độ xem bản ghi · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changes word links in Settings for all windows.</source>
+        <translation type="unfinished">Thay đổi liên kết từ trong Cài đặt cho mọi cửa sổ.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{view}
+{settings}
+Right-click any word to mark known · Ctrl+Z</source>
+        <translation type="unfinished">{view}
+{settings}
+Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_init.py"/>
+        <source>{app} captions</source>
+        <translation>Phụ đề {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption actions</source>
+        <translation>Thao tác với phụ đề</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_keys.py"/>
+        <source>Nothing to copy yet</source>
+        <translation>Chưa có gì để sao chép</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Copied %Ln caption(s)</source>
+        <translation>
+            <numerusform>Đã sao chép %Ln phụ đề</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_layout.py"/>
+        <source>Back to live · {n} new</source>
+        <translation>Về trực tiếp · {n} mới</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Về trực tiếp</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -654,7 +905,38 @@
         <translation>Tự nhận</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>re-spoken</source>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
+        <translation>nói thay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Ẩn bảng bên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with translation</source>
+        <translation type="unfinished">Sao chép kèm bản dịch</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with time and language</source>
+        <translation type="unfinished">Sao chép kèm thời gian và ngôn ngữ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
+        <source>Hover a caption and click the bookmark to save it</source>
+        <translation type="unfinished">Di chuột lên phụ đề rồi bấm dấu trang để lưu.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Đã bỏ lưu phụ đề — Hoàn tác</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/render/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Đang kết nối lại - thử lại sau {n} giây</translation>
     </message>
@@ -819,75 +1101,7 @@
         <translation>Quá nhiều lần thử đăng nhập - thử lại sau {n} giây</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app} captions</source>
-        <translation>Phụ đề {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person</extracomment>
-        <translation>nói thay</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption actions</source>
-        <translation>Thao tác với phụ đề</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hide side panel</source>
-        <translation type="unfinished">Ẩn bảng bên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Về trực tiếp · {n} mới</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Về trực tiếp</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy</source>
-        <translation type="unfinished">Sao chép</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with translation</source>
-        <translation type="unfinished">Sao chép kèm bản dịch</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with time and language</source>
-        <translation type="unfinished">Sao chép kèm thời gian và ngôn ngữ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing to copy yet</source>
-        <translation>Chưa có gì để sao chép</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Copied %Ln caption(s)</source>
-        <translation>
-            <numerusform>Đã sao chép %Ln phụ đề</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Hover a caption and click the bookmark to save it</source>
-        <translation type="unfinished">Di chuột lên phụ đề rồi bấm dấu trang để lưu.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Đã bỏ lưu phụ đề — Hoàn tác</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/render/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>Về phụ đề mới nhất</translation>
     </message>
@@ -966,6 +1180,197 @@
         <location/>
         <source>Recording failed. Check the selected device in your Linux sound settings.</source>
         <translation type="unfinished">Không ghi âm được. Hãy kiểm tra thiết bị đã chọn trong phần cài đặt âm thanh của Linux.</translation>
+    </message>
+</context>
+<context>
+    <name>CollectionPicker</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/picker.py"/>
+        <source>New collection</source>
+        <translation type="unfinished">Bộ sưu tập mới</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name:</source>
+        <translation type="unfinished">Tên bộ sưu tập:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All Saved</source>
+        <translation type="unfinished">Tất cả mục đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection…</source>
+        <translation type="unfinished">+ Bộ sưu tập mới…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Reset default to All Saved</source>
+        <translation type="unfinished">Đặt lại mặc định thành Tất cả mục đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection:</source>
+        <translation type="unfinished">Bộ sưu tập:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep as quick-save default</source>
+        <translation type="unfinished">Giữ làm mặc định lưu nhanh</translation>
+    </message>
+</context>
+<context>
+    <name>Collections</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/controller.py"/>
+        <source>All Saved</source>
+        <translation type="unfinished">Tất cả đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name</source>
+        <translation type="unfinished">Tên bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New collection</source>
+        <translation type="unfinished">Bộ sưu tập mới</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Đổi tên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete collection</source>
+        <translation type="unfinished">Xóa bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete “{name}”? Your saved words, sentences and transcripts will be kept.</source>
+        <translation type="unfinished">Xóa “{name}”? Từ, câu và bản ghi đã lưu của bạn vẫn được giữ nguyên.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/detail.py"/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Bản ghi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>← Library</source>
+        <translation type="unfinished">← Thư viện</translation>
+    </message>
+    <message>
+        <location/>
+        <source>★ Quick-save default</source>
+        <translation type="unfinished">★ Mặc định lưu nhanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set as quick-save default</source>
+        <translation type="unfinished">Đặt làm mặc định lưu nhanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete</source>
+        <translation type="unfinished">Xóa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Câu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation type="unfinished">Từ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No transcripts in this collection yet.</source>
+        <translation type="unfinished">Chưa có bản ghi nào trong bộ sưu tập này.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear quick-save default</source>
+        <translation type="unfinished">Bỏ mặc định lưu nhanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Tất cả</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No sentences in this collection yet.</source>
+        <translation type="unfinished">Chưa có câu nào trong bộ sưu tập này.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words in this collection yet.</source>
+        <translation type="unfinished">Chưa có từ nào trong bộ sưu tập này.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from collection</source>
+        <translation type="unfinished">Gỡ khỏi bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Mở</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/page.py"/>
+        <source>Search collections</source>
+        <translation type="unfinished">Tìm bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear search</source>
+        <translation type="unfinished">Xóa tìm kiếm</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Xuất sang Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection</source>
+        <translation type="unfinished">+ Bộ sưu tập mới</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No collections match.</source>
+        <translation type="unfinished">Không có bộ sưu tập phù hợp.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your collections</source>
+        <translation type="unfinished">Bộ sưu tập của bạn</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Group words, sentences and transcripts together</source>
+        <translation type="unfinished">Nhóm từ, câu và bản ghi lại với nhau</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library</source>
+        <translation type="unfinished">Thư viện</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/tiles.py"/>
+        <source>{words} words · {sentences} sentences · {transcripts} transcripts</source>
+        <translation type="unfinished">{words} từ · {sentences} câu · {transcripts} bản ghi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More actions</source>
+        <translation type="unfinished">Thao tác khác</translation>
     </message>
 </context>
 <context>
@@ -1124,7 +1529,7 @@
 <context>
     <name>Copying</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/copying.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/copying.py"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
@@ -1568,7 +1973,7 @@
 <context>
     <name>DictationKey</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_key.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/dictation_key.py"/>
         <source>Right {key}</source>
         <extracomment>a modifier key on the right of a Mac&apos;s keyboard: {key} is its symbol (⌘)</extracomment>
         <translation>{key} phải</translation>
@@ -2006,11 +2411,319 @@
     </message>
 </context>
 <context>
+    <name>Exposure</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Video</source>
+        <translation type="unfinished">Video</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streams</source>
+        <translation type="unfinished">Phát trực tiếp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio</source>
+        <translation type="unfinished">Âm thanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Other</source>
+        <translation type="unfinished">Khác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Core {top}</source>
+        <translation type="unfinished">Cốt lõi {top}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everyday {top}K</source>
+        <translation type="unfinished">Hằng ngày {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Media {top}K</source>
+        <translation type="unfinished">Truyền thông {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Beyond {top}K</source>
+        <translation type="unfinished">Trên {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your exposure starts with your next session</source>
+        <translation type="unfinished">Tiếp xúc ngôn ngữ bắt đầu từ phiên kế tiếp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input hours, words heard, your {weeks}-week activity map, and new words appear here automatically as you listen.</source>
+        <translation type="unfinished">Giờ nghe, số từ đã nghe, bản đồ {weeks} tuần và từ mới sẽ tự động hiện ở đây khi bạn nghe.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ready to graduate?</source>
+        <translation type="unfinished">Sẵn sàng đánh dấu đã biết?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fresh encounters today</source>
+        <translation type="unfinished">Từ mới gặp hôm nay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Vocabulary depth</source>
+        <translation type="unfinished">Độ sâu từ vựng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Immersion diet</source>
+        <translation type="unfinished">Cơ cấu nghe</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deeper details</source>
+        <translation type="unfinished">Chi tiết hơn</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Comprehension &amp; input trend</source>
+        <translation type="unfinished">Xu hướng hiểu &amp; đầu vào</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Exposure</source>
+        <translation type="unfinished">Tiếp xúc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language</source>
+        <translation type="unfinished">Ngôn ngữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{days}d</source>
+        <translation type="unfinished">{days} ngày</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Tất cả</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input time</source>
+        <translation type="unfinished">Thời gian nghe</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words heard</source>
+        <translation type="unfinished">Từ đã nghe</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unique words met</source>
+        <translation type="unfinished">Từ khác nhau đã gặp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Activity (last {weeks} weeks)</source>
+        <translation type="unfinished">Hoạt động ({weeks} tuần qua)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Less</source>
+        <translation type="unfinished">Ít</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More</source>
+        <translation type="unfinished">Nhiều</translation>
+    </message>
+    <message>
+        <location/>
+        <source>heard {count}×</source>
+        <translation type="unfinished">đã nghe {count}×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known?</source>
+        <translation type="unfinished">Đã biết?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening to unlock familiarity</source>
+        <translation type="unfinished">Tiếp tục nghe để mở độ quen thuộc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Seen {count}+×</source>
+        <translation type="unfinished">Nghe {count}+×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New / rare</source>
+        <translation type="unfinished">Mới / hiếm</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{percent}% familiar speech</source>
+        <translation type="unfinished">{percent}% lời nói quen thuộc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{delta}% vs {days}d</source>
+        <translation type="unfinished">{delta}% so với {days} ngày</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All milestones reached</source>
+        <translation type="unfinished">Đã đạt mọi cột mốc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{remaining} to {target}h</source>
+        <translation type="unfinished">Còn {remaining} đến {target}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening for pace</source>
+        <translation type="unfinished">Tiếp tục nghe để xem tốc độ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>~{wpm} words / min</source>
+        <translation type="unfinished">~{wpm} từ / phút</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+{count} new today</source>
+        <translation type="unfinished">+{count} từ mới hôm nay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active {active} of {days} days · Longest run {longest} · Best day {best}</source>
+        <translation type="unfinished">Hoạt động {active}/{days} ngày · Chuỗi dài nhất {longest} · Ngày tốt nhất {best}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No {first}× or {second}× crossings yet today.</source>
+        <translation type="unfinished">Hôm nay chưa có từ đạt {first}× hoặc {second}×.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No new words met yet today.</source>
+        <translation type="unfinished">Hôm nay chưa gặp từ mới nào.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No listening breakdown yet.</source>
+        <translation type="unfinished">Chưa có phân loại nguồn nghe.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent topics: {topics}</source>
+        <translation type="unfinished">Chủ đề gần đây: {topics}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/home_exposure_card.py"/>
+        <source>Language Exposure</source>
+        <translation type="unfinished">Tiếp xúc ngôn ngữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>See full exposure</source>
+        <translation type="unfinished">Xem toàn bộ thống kê</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this week</source>
+        <translation type="unfinished">tuần này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>words heard</source>
+        <translation type="unfinished">từ đã nghe</translation>
+    </message>
+    <message>
+        <location/>
+        <source>new words met</source>
+        <translation type="unfinished">từ mới gặp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streak: {count}</source>
+        <translation type="unfinished">Chuỗi: {count}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Milestone: {hours}h</source>
+        <translation type="unfinished">Cột mốc: {hours}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Next: {elapsed}h / {target}h</source>
+        <translation type="unfinished">Tiếp theo: {elapsed}h / {target}h</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
+        <source>{day}: {duration}</source>
+        <translation type="unfinished">{day}: {duration}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{day}: {duration} · {percent}%</source>
+        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
+        <source>{day}: {duration}, {words} words</source>
+        <translation type="unfinished">{day}: {duration}, {words} từ</translation>
+    </message>
+</context>
+<context>
     <name>FeedbackDialog</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui/feedback.py"/>
         <source>How can we reply? (optional)</source>
         <translation>Trả lời bạn bằng cách nào? (không bắt buộc)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
+        <translation>Gửi kèm: {versions}, và ID phiên nghe.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}.</source>
+        <translation>Gửi kèm: {versions}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No screenshot is taken.</source>
+        <translation>Không chụp ảnh màn hình.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
+        <translation>Vui lòng không dán phụ đề lời nói của người khác. Chúng tôi có thể đọc góp ý với sự hỗ trợ của công cụ AI (Claude của Anthropic) để phân loại và tóm tắt.</translation>
     </message>
     <message>
         <location/>
@@ -2056,26 +2769,6 @@
         <location/>
         <source>Help&apos;s &quot;no captions?&quot; check is added to your report: ticks and crosses only. This is exactly what&apos;s added:</source>
         <translation>Kết quả kiểm tra &quot;Không có phụ đề?&quot; trong Trợ giúp được đính kèm báo cáo: chỉ đạt hoặc không đạt. Đây chính xác là nội dung đính kèm:</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Gửi kèm: {versions}, và ID phiên nghe.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Gửi kèm: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Không chụp ảnh màn hình.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Vui lòng không dán phụ đề lời nói của người khác. Chúng tôi có thể đọc góp ý với sự hỗ trợ của công cụ AI (Claude của Anthropic) để phân loại và tóm tắt.</translation>
     </message>
     <message>
         <location/>
@@ -2142,6 +2835,54 @@
     </message>
 </context>
 <context>
+    <name>GenderBadges</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/gender_badges.py"/>
+        <source>Plural only</source>
+        <translation type="unfinished">Chỉ số nhiều</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine plural</source>
+        <translation type="unfinished">Giống đực số nhiều</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine plural</source>
+        <translation type="unfinished">Giống cái số nhiều</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter plural</source>
+        <translation type="unfinished">Giống trung số nhiều</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender plural</source>
+        <translation type="unfinished">Giống chung số nhiều</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine</source>
+        <translation type="unfinished">Giống đực</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine</source>
+        <translation type="unfinished">Giống cái</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter</source>
+        <translation type="unfinished">Giống trung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender</source>
+        <translation type="unfinished">Giống chung</translation>
+    </message>
+</context>
+<context>
     <name>Help</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
@@ -2155,6 +2896,11 @@
     </message>
     <message>
         <location/>
+        <source>Check again</source>
+        <translation>Kiểm tra lại</translation>
+    </message>
+    <message>
+        <location/>
         <source>No captions?</source>
         <translation>Không có phụ đề?</translation>
     </message>
@@ -2162,16 +2908,6 @@
         <location/>
         <source>Checks each step now and stops at the first problem.</source>
         <translation>Kiểm tra lần lượt và dừng ở lỗi đầu tiên.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check again</source>
-        <translation>Kiểm tra lại</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help and support</source>
-        <translation type="unfinished">Trợ giúp và hỗ trợ</translation>
     </message>
     <message>
         <location/>
@@ -2190,23 +2926,13 @@
     </message>
     <message>
         <location/>
-        <source>What&apos;s new</source>
-        <translation>Có gì mới</translation>
-    </message>
-    <message>
-        <location/>
         <source>The release notes are in English.</source>
         <translation>Ghi chú phát hành bằng tiếng Anh.</translation>
     </message>
     <message>
         <location/>
-        <source>Still stuck?</source>
-        <translation>Vẫn chưa được?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your report includes these results, but nothing you heard or read.</source>
-        <translation>Báo cáo có kết quả kiểm tra. Nội dung bạn đã nghe hay đọc sẽ không được gửi.</translation>
+        <source>What&apos;s new</source>
+        <translation>Có gì mới</translation>
     </message>
     <message>
         <location/>
@@ -2217,6 +2943,21 @@
         <location/>
         <source>Suggest a feature</source>
         <translation>Đề xuất tính năng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your report includes these results, but nothing you heard or read.</source>
+        <translation>Báo cáo có kết quả kiểm tra. Nội dung bạn đã nghe hay đọc sẽ không được gửi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help and support</source>
+        <translation type="unfinished">Trợ giúp và hỗ trợ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Still stuck?</source>
+        <translation>Vẫn chưa được?</translation>
     </message>
     <message>
         <location/>
@@ -2309,6 +3050,21 @@
     </message>
     <message>
         <location/>
+        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Thoát từ khay hệ thống và mở lại Polyglotic. Nếu vẫn lặp lại, hãy báo lỗi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Thoát từ thanh menu và mở lại Polyglotic. Nếu vẫn lặp lại, hãy báo lỗi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
+        <translation>Thoát Polyglotic và mở lại. Nếu vẫn lặp lại, hãy báo lỗi.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Not signed in</source>
         <translation>Chưa đăng nhập</translation>
     </message>
@@ -2366,21 +3122,6 @@
         <location/>
         <source>Not connected to the server</source>
         <translation>Chưa kết nối máy chủ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Thoát từ khay hệ thống và mở lại Polyglotic. Nếu vẫn lặp lại, hãy báo lỗi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Thoát từ thanh menu và mở lại Polyglotic. Nếu vẫn lặp lại, hãy báo lỗi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
-        <translation>Thoát Polyglotic và mở lại. Nếu vẫn lặp lại, hãy báo lỗi.</translation>
     </message>
     <message>
         <location/>
@@ -2484,6 +3225,7 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to use the microphone</source>
+        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic không được phép dùng micrô</translation>
     </message>
     <message>
@@ -2601,32 +3343,17 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History could not finish saving this session.</source>
-        <translation type="unfinished">Không thể lưu trọn phiên này vào Lịch sử.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not delete the session. Try again.</source>
-        <translation type="unfinished">Không thể xóa phiên. Vui lòng thử lại.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/delegate.py"/>
         <source>Kept</source>
         <translation type="unfinished">Đã lưu</translation>
     </message>
     <message>
         <location/>
-        <source>History</source>
-        <translation type="unfinished">Lịch sử</translation>
+        <source>Pinned</source>
+        <translation type="unfinished">Đã ghim</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Đổi</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/retention.py"/>
         <source>Until you delete them</source>
         <translation type="unfinished">Cho đến khi bạn xóa</translation>
     </message>
@@ -2654,66 +3381,6 @@
         <location/>
         <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
         <translation type="unfinished">Phiên mới và âm thanh của chúng không được giữ trừ khi bạn nhấn Giữ ở một phiên. Bạn sẽ được hỏi về các phiên đã giữ.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete the sessions already kept?</source>
-        <translation type="unfinished">Xóa các phiên đã lưu?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete them</source>
-        <translation type="unfinished">Xóa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep them</source>
-        <translation type="unfinished">Giữ lại</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search history</source>
-        <translation type="unfinished">Tìm trong lịch sử</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search names, notes, key words and transcript</source>
-        <translation type="unfinished">Tìm tên, ghi chú, từ chính và bản ghi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Has saved</source>
-        <translation type="unfinished">Có mục đã lưu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Phiên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No matching sessions.</source>
-        <translation type="unfinished">Không có phiên phù hợp.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your captioned sessions will appear here.</source>
-        <translation type="unfinished">Các phiên có phụ đề của bạn sẽ xuất hiện tại đây.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start captioning</source>
-        <translation type="unfinished">Bắt đầu phụ đề</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recording</source>
-        <translation type="unfinished">Đang ghi âm</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recorded audio</source>
-        <translation type="unfinished">Âm thanh đã ghi</translation>
     </message>
     <message>
         <location/>
@@ -2759,6 +3426,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep them</source>
+        <translation type="unfinished">Giữ lại</translation>
+    </message>
+    <message>
+        <location/>
+        <source>History</source>
+        <translation type="unfinished">Lịch sử</translation>
+    </message>
+    <message>
+        <location/>
         <source>The session could not be deleted and may still be in History after you quit.</source>
         <translation type="unfinished">Không thể xóa phiên. Phiên có thể vẫn còn trong Lịch sử sau khi thoát.</translation>
     </message>
@@ -2771,11 +3448,6 @@
         <location/>
         <source>Quit anyway</source>
         <translation type="unfinished">Vẫn thoát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Session name</source>
-        <translation type="unfinished">Tên phiên</translation>
     </message>
     <message>
         <location/>
@@ -2793,6 +3465,16 @@
         <location/>
         <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
         <translation type="unfinished">Bản chép lời và bản ghi âm sẽ bị xóa. Các câu đã lưu và âm thanh của chúng vẫn được giữ lại.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Phiên này cũng sẽ bị xóa khỏi: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>These sessions will also be removed from: {collections}.</source>
+        <translation type="unfinished">Các phiên này cũng sẽ bị xóa khỏi: {collections}.</translation>
     </message>
     <message>
         <location/>
@@ -2816,6 +3498,11 @@
     </message>
     <message>
         <location/>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Không thể xóa phiên. Vui lòng thử lại.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session deleted — Undo</source>
         <translation type="unfinished">Đã xóa phiên — Hoàn tác</translation>
     </message>
@@ -2825,6 +3512,131 @@
         <translation type="unfinished">
             <numerusform>Đã xóa %n phiên — Hoàn tác</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history/row_builder.py"/>
+        <source>Today · {date}</source>
+        <translation type="unfinished">Hôm nay · {date}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Yesterday · {date}</source>
+        <translation type="unfinished">Hôm qua · {date}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recorded audio</source>
+        <translation type="unfinished">Âm thanh đã ghi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording</source>
+        <translation type="unfinished">Đang ghi âm</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Live now</source>
+        <translation type="unfinished">Đang phát trực tiếp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Untitled</source>
+        <translation type="unfinished">Chưa đặt tên</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>Đã lưu %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved word(s)</source>
+        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n từ đã lưu</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history/ui.py"/>
+        <source>Change</source>
+        <translation type="unfinished">Đổi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete them</source>
+        <translation type="unfinished">Xóa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete the sessions already kept?</source>
+        <translation type="unfinished">Xóa các phiên đã lưu?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search history</source>
+        <translation type="unfinished">Tìm trong lịch sử</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search names, notes, key words and transcript</source>
+        <translation type="unfinished">Tìm tên, ghi chú, từ chính và bản ghi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Has saved</source>
+        <translation type="unfinished">Có mục đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions</source>
+        <translation type="unfinished">Phiên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No matching sessions.</source>
+        <translation type="unfinished">Không có phiên phù hợp.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captioning</source>
+        <translation type="unfinished">Bắt đầu phụ đề</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your captioned sessions will appear here.</source>
+        <translation type="unfinished">Các phiên có phụ đề của bạn sẽ xuất hiện tại đây.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Mở</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Đổi tên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unpin</source>
+        <translation type="unfinished">Bỏ ghim</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep</source>
+        <translation type="unfinished">Giữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Session name</source>
+        <translation type="unfinished">Tên phiên</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Không thể lưu trọn phiên này vào Lịch sử.</translation>
     </message>
     <message>
         <location/>
@@ -2853,63 +3665,18 @@
     </message>
     <message>
         <location/>
-        <source>Live now</source>
-        <translation type="unfinished">Đang phát trực tiếp</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Untitled</source>
-        <translation type="unfinished">Chưa đặt tên</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>Đã lưu %n</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved word(s)</source>
-        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
-        <translation type="unfinished">
-            <numerusform>%n từ đã lưu</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Today · {date}</source>
-        <translation type="unfinished">Hôm nay · {date}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Yesterday · {date}</source>
-        <translation type="unfinished">Hôm qua · {date}</translation>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Đã ghim trong {collections} — được bảo vệ khỏi tự động hết hạn</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">Đổi tên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open</source>
-        <translation type="unfinished">Mở</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep</source>
-        <translation type="unfinished">Giữ</translation>
+        <source>Add to collection</source>
+        <translation type="unfinished">Thêm vào bộ sưu tập</translation>
     </message>
     <message>
         <location/>
         <source>Kept — click to unpin</source>
         <translation type="unfinished">Đã lưu — nhấp để bỏ ghim</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unpin</source>
-        <translation type="unfinished">Bỏ ghim</translation>
     </message>
 </context>
 <context>
@@ -2951,77 +3718,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
-        <translation>Polyglotic không thể tự cập nhật trong thư mục này. Hãy chuyển nó vào thư mục Applications của bạn (~/Applications) rồi khởi động từ đó.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
-        <translation type="unfinished">Polyglotic không thể tự cập nhật ở đây. Hãy chuyển nó vào Ứng dụng rồi mở từ đó.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open folder</source>
-        <translation>Mở thư mục</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Move to Applications and update</source>
-        <translation type="unfinished">Chuyển vào Ứng dụng và cập nhật</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
-        <translation>Phiên bản {version} đã sẵn sàng. Hãy thoát và khởi động lại Polyglotic để hoàn tất cập nhật.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit now</source>
-        <translation>Thoát ngay</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Dữ liệu học trên máy này bị hỏng nên đã được để riêng với tên {name}. Từ đã lưu đang trở về từ tài khoản.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Dữ liệu học trên máy này bị hỏng nên đã được để riêng với tên {name}. Từ đã lưu đang trở về từ tài khoản.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Dữ liệu học trên máy này bị hỏng nên thay đổi chưa được lưu ở đây cho đến khi bạn khởi động lại Polyglotic. Khi đó từ đã lưu sẽ trở về từ tài khoản.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Dữ liệu học trên máy này bị hỏng nên thay đổi chưa được lưu ở đây cho đến khi bạn khởi động lại Polyglotic. Khi đó từ đã lưu sẽ trở về từ tài khoản.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review consent</source>
-        <translation>Xem lại sự đồng ý</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes captioned this month: {used}</source>
-        <translation>Số phút có phụ đề tháng này: {used}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes this month: {used} of {total}</source>
-        <translation>Số phút tháng này: {used}/{total}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{problem}. {fix}</source>
-        <extracomment>a problem, then how to fix it: two sentences of their own</extracomment>
-        <translation>{problem}. {fix}</translation>
-    </message>
-    <message>
-        <location/>
         <source>Paused</source>
         <translation>Đã tạm dừng</translation>
     </message>
@@ -3142,430 +3838,33 @@
     </message>
     <message>
         <location/>
-        <source>Server status</source>
-        <translation>Trạng thái máy chủ</translation>
-    </message>
-    <message>
-        <location/>
         <source>{line}.</source>
-        <extracomment>Home&apos;s line on why the server can&apos;t be reached, as a sentence in Help</extracomment>
         <translation>{line}.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format</extracomment>
         <translation>Ngày hoặc giờ của máy này có vẻ sai: máy đang báo {date}, {time}. Phụ đề vẫn hoạt động; để chỉnh lại, bật Đặt giờ tự động trong Cài đặt của Windows, Thời gian và ngôn ngữ, Ngày và giờ, rồi chọn Đồng bộ ngay.</translation>
     </message>
     <message>
         <location/>
         <source>This Mac&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time and date automatically in System Settings, General, Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this Mac&apos;s clock says, in its regional format</extracomment>
         <translation>Ngày hoặc giờ của máy này có vẻ sai: máy đang báo {date}, {time}. Phụ đề vẫn hoạt động; để chỉnh lại, bật Đặt ngày và giờ tự động trong Cài đặt hệ thống, Cài đặt chung, Ngày &amp; Giờ.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format. Linux: GNOME&apos;s, KDE&apos;s and Xfce&apos;s settings each have a Date &amp; Time page</extracomment>
         <translation>Ngày hoặc giờ của máy này có vẻ sai: máy đang báo {date}, {time}. Phụ đề vẫn hoạt động; để chỉnh lại, bật ngày và giờ tự động trong phần cài đặt của môi trường máy tính, mục Ngày và giờ.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>sign in with your email to listen</source>
-        <translation>hãy đăng nhập bằng email để nghe</translation>
-    </message>
-    <message>
-        <location/>
-        <source>you need a code from us: an invite, or the one in your Plus email</source>
-        <translation>bạn cần mã của chúng tôi: mã mời, hoặc mã trong email Plus</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the tray</source>
-        <translation>tiếp tục ở đây hoặc từ khay hệ thống</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the menu bar</source>
-        <translation>tiếp tục ở đây hoặc từ thanh menu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here</source>
-        <translation>tiếp tục ở đây</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the tray</source>
-        <translation>tiếp tục bằng Ctrl+Alt+P, hoặc từ khay hệ thống</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
-        <translation>tiếp tục bằng Ctrl+Alt+P, hoặc từ thanh menu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or here</source>
-        <translation>tiếp tục bằng Ctrl+Alt+P, hoặc ở đây</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
-        <translation>
-            <numerusform>mọi cửa sổ phụ đề đã bị ẩn hơn %n phút - hiện chúng để tiếp tục</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>nothing is captioned yet</source>
-        <translation>chưa tạo phụ đề cho gì</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help can check what&apos;s wrong</source>
-        <translation>Trợ giúp có thể kiểm tra lỗi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>thoát từ khay hệ thống và mở lại Polyglotic - nếu vẫn dừng, Trợ giúp có thể kiểm tra lỗi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>thoát từ thanh menu và mở lại Polyglotic - nếu vẫn dừng, Trợ giúp có thể kiểm tra lỗi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>thoát Polyglotic và mở lại - nếu vẫn dừng, Trợ giúp có thể kiểm tra lỗi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>trying again in {seconds} s</source>
-        <translation>thử lại sau {seconds} giây</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions in {languages}</source>
-        <translation>phụ đề bằng {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions without translation</source>
-        <translation>phụ đề không có bản dịch</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
-        <translation type="unfinished">phụ đề đã dừng. Từ, lịch sử tra và bản ghi vẫn còn - mua Plus để nghe tiếp</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
-        <translation type="unfinished">phụ đề đã dừng. Từ và lịch sử tra vẫn còn - mua Plus để nghe tiếp</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your speech not captioned</source>
-        <translation>giọng của bạn không có phụ đề</translation>
-    </message>
-    <message>
-        <location/>
-        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
-        <translation>đang tải bản cập nhật - Polyglotic sẽ tự khởi động lại khi xong</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
-        <translation>đã tải xong bản cập nhật - thoát từ khay hệ thống và mở lại Polyglotic để cài</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
-        <translation>đã tải xong bản cập nhật - thoát từ thanh menu và mở lại Polyglotic để cài</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
-        <translation>đã tải xong bản cập nhật - thoát Polyglotic và mở lại để cài</translation>
-    </message>
-    <message>
-        <location/>
-        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
-        <translation>chưa có bản cập nhật - Polyglotic kiểm tra lại vài phút một lần, hoặc hỏi chúng tôi bộ cài mới nhất</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
-        <translation>bản này không tự cập nhật được - hãy cài Polyglotic mới nhất (hỏi chúng tôi)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
-        <extracomment>&quot;Library&quot; and &quot;Get updates&quot; are the Microsoft Store app&apos;s own words</extracomment>
-        <translation>Microsoft Store cập nhật bản này - mở Store, vào Thư viện và chọn Nhận bản cập nhật</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>máy này có vẻ đang ngoại tuyến. Hãy kiểm tra kết nối Internet. Nếu kết nối vẫn tốt, có thể Polyglotic đang gặp sự cố</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>máy Mac này có vẻ đang ngoại tuyến. Hãy kiểm tra kết nối Internet. Nếu kết nối vẫn tốt, có thể Polyglotic đang gặp sự cố</translation>
-    </message>
-    <message>
-        <location/>
-        <source>check your internet connection. If it works, Polyglotic may be down</source>
-        <translation>hãy kiểm tra kết nối Internet. Nếu kết nối vẫn tốt, có thể Polyglotic đang gặp sự cố</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the problem is with Polyglotic. Captions resume automatically</source>
-        <translation>Polyglotic đang gặp sự cố. Phụ đề sẽ tự tiếp tục</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions resume automatically shortly</source>
-        <translation>phụ đề sẽ tự tiếp tục sau giây lát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
-        <translation>tường lửa hoặc proxy trên mạng này không cho kết nối tới máy chủ. Thử mạng khác, hoặc hỏi người quản lý mạng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
-        <translation>có gì đó trên mạng này đang cản trở - trang đăng nhập Wi-Fi, tường lửa hoặc phần mềm diệt virus. Đăng nhập Wi-Fi, hoặc thử mạng khác</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>máy này đang báo ngày {date}, không thể đúng được. Bật Đặt giờ tự động trong Cài đặt của Windows, Thời gian và ngôn ngữ, Ngày và giờ, rồi chọn Đồng bộ ngay</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
-        <extracomment>{date}: the date this Mac&apos;s clock says, in its regional format</extracomment>
-        <translation>máy này đang báo ngày {date}, không thể đúng được. Bật Đặt ngày và giờ tự động trong Cài đặt hệ thống, Cài đặt chung, Ngày &amp; Giờ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>máy này đang báo ngày {date}, không thể đúng được. Bật ngày và giờ tự động trong phần cài đặt của môi trường máy tính, mục Ngày và giờ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
-        <extracomment>a certificate out of date, and this PC&apos;s clock looks right (313)</extracomment>
-        <translation>có gì đó trên mạng này đang cản trở bằng một chứng chỉ đã hết hạn - thường là tính năng quét HTTPS của phần mềm diệt virus, hoặc VPN. Tắt nó cho Polyglotic, hoặc thử mạng khác</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
-        <translation>tài khoản của bạn đã mở tối đa số máy cho phép. Thoát ở một máy, phụ đề sẽ tự bắt đầu ở đây</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
-        <translation>có quá nhiều lần đăng nhập thất bại từ mạng này, nên máy chủ chờ trước khi cho máy này vào</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
-        <translation>có quá nhiều lần đăng nhập thất bại từ mạng này, nên máy chủ chờ trước khi cho máy này vào</translation>
-    </message>
-    <message>
-        <location/>
-        <source>playing</source>
-        <translation>đang phát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not playing</source>
-        <translation>không phát âm thanh</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not open - captioned when it opens</source>
-        <translation>chưa mở - có phụ đề khi mở</translation>
-    </message>
-    <message>
-        <location/>
-        <source>every app&apos;s sound</source>
-        <translation>âm thanh của mọi ứng dụng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the PC plays</source>
-        <translation>mọi âm thanh khác máy phát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the Mac plays</source>
-        <translation>mọi âm thanh khác máy phát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captioning while hidden</source>
-        <translation>đang tạo phụ đề khi bị ẩn</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>paused after %n minute(s) hidden - show it to carry on</source>
-        <translation>
-            <numerusform>đã tạm dừng sau %n phút bị ẩn - hiện cửa sổ để tiếp tục</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>Đã lưu %n</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n từ mới</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Chỉ bản gốc</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour</source>
-        <translation>Màu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename</source>
-        <translation>Đổi tên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into</source>
-        <translation>Dịch sang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Chỉ bản gốc (không dịch)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions</source>
-        <translation>Phụ đề</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open session</source>
-        <translation type="unfinished">Mở phiên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop</source>
-        <translation>Dừng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your speech shows in this window - click to stop</source>
-        <translation>Giọng của bạn hiện trong cửa sổ này - nhấp để dừng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in this window</source>
-        <translation>Hiện giọng nói của tôi trong cửa sổ này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show its caption window</source>
-        <translation>Hiện cửa sổ phụ đề của nó</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - Ctrl+Alt+H</source>
-        <translation>Đã ẩn - Ctrl+Alt+H</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - turn off Hide all to show it</source>
-        <translation>Đã ẩn - tắt Ẩn tất cả để hiện lại</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>Dừng phụ đề cho {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour of {app}&apos;s label</source>
-        <translation>Màu nhãn của {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename {app}</source>
-        <translation>Đổi tên {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New name for {app}</source>
-        <translation>Tên mới cho {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app}&apos;s window: translate into</source>
-        <translation>Ngôn ngữ dịch trong cửa sổ {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in {app}&apos;s window</source>
-        <translation>Hiện giọng nói của tôi trong cửa sổ của {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show {app}&apos;s caption window</source>
-        <translation>Hiện cửa sổ phụ đề của {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open {app}&apos;s session</source>
-        <translation type="unfinished">Mở phiên của {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Suggested</source>
-        <translation>Đề xuất</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption {app}</source>
-        <translation>Tạo phụ đề cho {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption</source>
-        <translation>Tạo phụ đề</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What to caption</source>
-        <translation>Nguồn phụ đề</translation>
     </message>
     <message>
         <location/>
         <source>Not captioning yet</source>
         <translation>Chưa bắt đầu tạo phụ đề</translation>
+    </message>
+    <message>
+        <location/>
+        <source>What to caption</source>
+        <translation>Nguồn phụ đề</translation>
     </message>
     <message>
         <location/>
@@ -3576,6 +3875,11 @@
         <location/>
         <source>With one app only</source>
         <translation>Chỉ với một ứng dụng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Try apps one by one again</source>
+        <translation>Thử lại từng ứng dụng</translation>
     </message>
     <message>
         <location/>
@@ -3611,11 +3915,6 @@
         <location/>
         <source>Now pick one of your apps to caption</source>
         <translation>Giờ hãy chọn một ứng dụng để tạo phụ đề</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Try apps one by one again</source>
-        <translation>Thử lại từng ứng dụng</translation>
     </message>
     <message>
         <location/>
@@ -3758,6 +4057,11 @@
         <translation>Dừng bản mẫu</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
+        <translation>Phiên bản {version} đã sẵn sàng. Hãy thoát và khởi động lại Polyglotic để hoàn tất cập nhật.</translation>
+    </message>
+    <message>
         <location/>
         <source>Home</source>
         <translation>Trang chủ</translation>
@@ -3814,13 +4118,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening moved to another device.</source>
-        <translation>Việc nghe đã chuyển sang thiết bị khác.</translation>
+        <source>Listen here</source>
+        <translation>Nghe ở đây</translation>
     </message>
     <message>
         <location/>
-        <source>Listen here</source>
-        <translation>Nghe ở đây</translation>
+        <source>Listening moved to another device.</source>
+        <translation>Việc nghe đã chuyển sang thiết bị khác.</translation>
     </message>
     <message>
         <location/>
@@ -3919,16 +4223,6 @@
     </message>
     <message>
         <location/>
-        <source>Polyglotic couldn&apos;t start last time.</source>
-        <translation>Lần trước Polyglotic không khởi động được.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic ran into an error last time.</source>
-        <translation>Lần trước Polyglotic gặp lỗi.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Send a report…</source>
         <translation>Gửi báo cáo…</translation>
     </message>
@@ -3939,14 +4233,37 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic couldn&apos;t start last time.</source>
+        <translation>Lần trước Polyglotic không khởi động được.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic ran into an error last time.</source>
+        <translation>Lần trước Polyglotic gặp lỗi.</translation>
+    </message>
+    <message>
+        <location/>
         <source>The report can include the app&apos;s log, which records what went wrong - never what you heard or said. You see it before it&apos;s sent.</source>
         <translation>Báo cáo có thể kèm nhật ký ứng dụng, ghi lại điều gì đã hỏng - không bao giờ có những gì bạn nghe hay nói. Bạn xem trước khi gửi.</translation>
     </message>
     <message>
         <location/>
         <source>Just ended · {saved} · {new_words}</source>
-        <extracomment>Summary at the top of Home&apos;s Recent after a session ends on window close or Stop.</extracomment>
         <translation type="unfinished">Vừa kết thúc · {saved} · {new_words}</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>Đã lưu %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n từ mới</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -3978,21 +4295,6 @@
     </message>
     <message>
         <location/>
-        <source>Start Polyglotic with Windows?</source>
-        <translation>Khởi động Polyglotic cùng Windows?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open Polyglotic when you log in?</source>
-        <translation>Mở Polyglotic khi đăng nhập?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start Polyglotic when you sign in?</source>
-        <translation>Khởi động Polyglotic khi bạn đăng nhập?</translation>
-    </message>
-    <message>
-        <location/>
         <source>Start with Windows</source>
         <translation>Khởi động cùng Windows</translation>
     </message>
@@ -4005,6 +4307,21 @@
         <location/>
         <source>Start at sign-in</source>
         <translation>Khởi động khi đăng nhập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic with Windows?</source>
+        <translation>Khởi động Polyglotic cùng Windows?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Polyglotic when you log in?</source>
+        <translation>Mở Polyglotic khi đăng nhập?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic when you sign in?</source>
+        <translation>Khởi động Polyglotic khi bạn đăng nhập?</translation>
     </message>
     <message>
         <location/>
@@ -4025,6 +4342,445 @@
         <location/>
         <source>Something wrong, or an idea?</source>
         <translation>Có lỗi, hay có ý tưởng?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/picker_rows.py"/>
+        <source>playing</source>
+        <translation>đang phát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not playing</source>
+        <translation>không phát âm thanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not open - captioned when it opens</source>
+        <translation>chưa mở - có phụ đề khi mở</translation>
+    </message>
+    <message>
+        <location/>
+        <source>every app&apos;s sound</source>
+        <translation>âm thanh của mọi ứng dụng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the PC plays</source>
+        <translation>mọi âm thanh khác máy phát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the Mac plays</source>
+        <translation>mọi âm thanh khác máy phát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captioning while hidden</source>
+        <translation>đang tạo phụ đề khi bị ẩn</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>paused after %n minute(s) hidden - show it to carry on</source>
+        <translation>
+            <numerusform>đã tạm dừng sau %n phút bị ẩn - hiện cửa sổ để tiếp tục</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Chỉ bản gốc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour</source>
+        <translation>Màu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation>Đổi tên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into</source>
+        <translation>Dịch sang</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>Chỉ bản gốc (không dịch)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions</source>
+        <translation>Phụ đề</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open session</source>
+        <translation type="unfinished">Mở phiên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation>Dừng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your speech shows in this window - click to stop</source>
+        <translation>Giọng của bạn hiện trong cửa sổ này - nhấp để dừng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in this window</source>
+        <translation>Hiện giọng nói của tôi trong cửa sổ này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show its caption window</source>
+        <translation>Hiện cửa sổ phụ đề của nó</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - Ctrl+Alt+H</source>
+        <translation>Đã ẩn - Ctrl+Alt+H</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - turn off Hide all to show it</source>
+        <translation>Đã ẩn - tắt Ẩn tất cả để hiện lại</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>Dừng phụ đề cho {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour of {app}&apos;s label</source>
+        <translation>Màu nhãn của {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename {app}</source>
+        <translation>Đổi tên {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New name for {app}</source>
+        <translation>Tên mới cho {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app}&apos;s window: translate into</source>
+        <translation>Ngôn ngữ dịch trong cửa sổ {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in {app}&apos;s window</source>
+        <translation>Hiện giọng nói của tôi trong cửa sổ của {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show {app}&apos;s caption window</source>
+        <translation>Hiện cửa sổ phụ đề của {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open {app}&apos;s session</source>
+        <translation type="unfinished">Mở phiên của {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Suggested</source>
+        <translation>Đề xuất</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption {app}</source>
+        <translation>Tạo phụ đề cho {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption</source>
+        <translation>Tạo phụ đề</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
+        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Dữ liệu học trên máy này bị hỏng nên đã được để riêng với tên {name}. Từ đã lưu đang trở về từ tài khoản.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Dữ liệu học trên máy này bị hỏng nên đã được để riêng với tên {name}. Từ đã lưu đang trở về từ tài khoản.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Dữ liệu học trên máy này bị hỏng nên thay đổi chưa được lưu ở đây cho đến khi bạn khởi động lại Polyglotic. Khi đó từ đã lưu sẽ trở về từ tài khoản.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Dữ liệu học trên máy này bị hỏng nên thay đổi chưa được lưu ở đây cho đến khi bạn khởi động lại Polyglotic. Khi đó từ đã lưu sẽ trở về từ tài khoản.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
+        <translation>Polyglotic không thể tự cập nhật trong thư mục này. Hãy chuyển nó vào thư mục Applications của bạn (~/Applications) rồi khởi động từ đó.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic không thể tự cập nhật ở đây. Hãy chuyển nó vào Ứng dụng rồi mở từ đó.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open folder</source>
+        <translation>Mở thư mục</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Chuyển vào Ứng dụng và cập nhật</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit now</source>
+        <translation>Thoát ngay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Server status</source>
+        <translation>Trạng thái máy chủ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>sign in with your email to listen</source>
+        <translation>hãy đăng nhập bằng email để nghe</translation>
+    </message>
+    <message>
+        <location/>
+        <source>you need a code from us: an invite, or the one in your Plus email</source>
+        <translation>bạn cần mã của chúng tôi: mã mời, hoặc mã trong email Plus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
+        <translation>đang tải bản cập nhật - Polyglotic sẽ tự khởi động lại khi xong</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
+        <translation>đã tải xong bản cập nhật - thoát từ khay hệ thống và mở lại Polyglotic để cài</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
+        <translation>đã tải xong bản cập nhật - thoát từ thanh menu và mở lại Polyglotic để cài</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
+        <translation>đã tải xong bản cập nhật - thoát Polyglotic và mở lại để cài</translation>
+    </message>
+    <message>
+        <location/>
+        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
+        <translation>chưa có bản cập nhật - Polyglotic kiểm tra lại vài phút một lần, hoặc hỏi chúng tôi bộ cài mới nhất</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
+        <translation>bản này không tự cập nhật được - hãy cài Polyglotic mới nhất (hỏi chúng tôi)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
+        <translation>Microsoft Store cập nhật bản này - mở Store, vào Thư viện và chọn Nhận bản cập nhật</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>máy này có vẻ đang ngoại tuyến. Hãy kiểm tra kết nối Internet. Nếu kết nối vẫn tốt, có thể Polyglotic đang gặp sự cố</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>máy Mac này có vẻ đang ngoại tuyến. Hãy kiểm tra kết nối Internet. Nếu kết nối vẫn tốt, có thể Polyglotic đang gặp sự cố</translation>
+    </message>
+    <message>
+        <location/>
+        <source>check your internet connection. If it works, Polyglotic may be down</source>
+        <translation>hãy kiểm tra kết nối Internet. Nếu kết nối vẫn tốt, có thể Polyglotic đang gặp sự cố</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the problem is with Polyglotic. Captions resume automatically</source>
+        <translation>Polyglotic đang gặp sự cố. Phụ đề sẽ tự tiếp tục</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions resume automatically shortly</source>
+        <translation>phụ đề sẽ tự tiếp tục sau giây lát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
+        <translation>tường lửa hoặc proxy trên mạng này không cho kết nối tới máy chủ. Thử mạng khác, hoặc hỏi người quản lý mạng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
+        <translation>có gì đó trên mạng này đang cản trở - trang đăng nhập Wi-Fi, tường lửa hoặc phần mềm diệt virus. Đăng nhập Wi-Fi, hoặc thử mạng khác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
+        <translation>máy này đang báo ngày {date}, không thể đúng được. Bật Đặt giờ tự động trong Cài đặt của Windows, Thời gian và ngôn ngữ, Ngày và giờ, rồi chọn Đồng bộ ngay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
+        <translation>máy này đang báo ngày {date}, không thể đúng được. Bật Đặt ngày và giờ tự động trong Cài đặt hệ thống, Cài đặt chung, Ngày &amp; Giờ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
+        <translation>máy này đang báo ngày {date}, không thể đúng được. Bật ngày và giờ tự động trong phần cài đặt của môi trường máy tính, mục Ngày và giờ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
+        <translation>có gì đó trên mạng này đang cản trở bằng một chứng chỉ đã hết hạn - thường là tính năng quét HTTPS của phần mềm diệt virus, hoặc VPN. Tắt nó cho Polyglotic, hoặc thử mạng khác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
+        <translation>tài khoản của bạn đã mở tối đa số máy cho phép. Thoát ở một máy, phụ đề sẽ tự bắt đầu ở đây</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
+        <translation>có quá nhiều lần đăng nhập thất bại từ mạng này, nên máy chủ chờ trước khi cho máy này vào</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
+        <translation>có quá nhiều lần đăng nhập thất bại từ mạng này, nên máy chủ chờ trước khi cho máy này vào</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the tray</source>
+        <translation>tiếp tục ở đây hoặc từ khay hệ thống</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the menu bar</source>
+        <translation>tiếp tục ở đây hoặc từ thanh menu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here</source>
+        <translation>tiếp tục ở đây</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the tray</source>
+        <translation>tiếp tục bằng Ctrl+Alt+P, hoặc từ khay hệ thống</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
+        <translation>tiếp tục bằng Ctrl+Alt+P, hoặc từ thanh menu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or here</source>
+        <translation>tiếp tục bằng Ctrl+Alt+P, hoặc ở đây</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
+        <translation>
+            <numerusform>mọi cửa sổ phụ đề đã bị ẩn hơn %n phút - hiện chúng để tiếp tục</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>nothing is captioned yet</source>
+        <translation>chưa tạo phụ đề cho gì</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help can check what&apos;s wrong</source>
+        <translation>Trợ giúp có thể kiểm tra lỗi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>thoát từ khay hệ thống và mở lại Polyglotic - nếu vẫn dừng, Trợ giúp có thể kiểm tra lỗi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>thoát từ thanh menu và mở lại Polyglotic - nếu vẫn dừng, Trợ giúp có thể kiểm tra lỗi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>thoát Polyglotic và mở lại - nếu vẫn dừng, Trợ giúp có thể kiểm tra lỗi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>trying again in {seconds} s</source>
+        <translation>thử lại sau {seconds} giây</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions in {languages}</source>
+        <translation>phụ đề bằng {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions without translation</source>
+        <translation>phụ đề không có bản dịch</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
+        <translation type="unfinished">phụ đề đã dừng. Từ, lịch sử tra và bản ghi vẫn còn - mua Plus để nghe tiếp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
+        <translation type="unfinished">phụ đề đã dừng. Từ và lịch sử tra vẫn còn - mua Plus để nghe tiếp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your speech not captioned</source>
+        <translation>giọng của bạn không có phụ đề</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review consent</source>
+        <translation>Xem lại sự đồng ý</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes captioned this month: {used}</source>
+        <translation>Số phút có phụ đề tháng này: {used}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes this month: {used} of {total}</source>
+        <translation>Số phút tháng này: {used}/{total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{problem}. {fix}</source>
+        <translation>{problem}. {fix}</translation>
     </message>
 </context>
 <context>
@@ -4368,13 +5124,14 @@
     <message>
         <location/>
         <source>Translations into {name} - change any time in Settings</source>
+        <extracomment>{name}: the chosen language&apos;s own name, e.g. &quot;Deutsch&quot; or &quot;日本語&quot;</extracomment>
         <translation>Bản dịch sang {name} — thay đổi bất cứ lúc nào trong Cài đặt</translation>
     </message>
 </context>
 <context>
     <name>Languages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>English</source>
         <translation>Tiếng Anh</translation>
     </message>
@@ -4611,6 +5368,56 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Captions and translation work in every language without adding it.</source>
+        <translation type="unfinished">Phụ đề và bản dịch hoạt động ở mọi ngôn ngữ mà không cần thêm vào.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add a language</source>
+        <translation type="unfinished">Thêm ngôn ngữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose a language</source>
+        <translation>Chọn ngôn ngữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this PC</source>
+        <translation>Từ điển trên máy này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this Mac</source>
+        <translation>Từ điển trên máy này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} removed. Its words are kept. · Undo</source>
+        <translation type="unfinished">Đã bỏ {language} khỏi danh sách. Các từ đã lưu vẫn được giữ. · Hoàn tác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this PC ({size})</source>
+        <translation type="unfinished">Từ điển {language} còn trên máy này ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this Mac ({size})</source>
+        <translation type="unfinished">Từ điển {language} còn trên máy Mac này ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove</source>
+        <translation>Gỡ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} - {tier}</source>
+        <translation>{language} - {tier}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Full dictionary</source>
         <translation>Từ điển đầy đủ</translation>
     </message>
@@ -4702,9 +5509,39 @@
         </translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Main</source>
         <translation type="unfinished">Chính</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your primary learning language — shown first in Home and Library. Switch it from another language&apos;s menu.</source>
+        <translation type="unfinished">Ngôn ngữ học chính của bạn — hiển thị đầu tiên ở Trang chủ và Thư viện. Đổi từ menu của ngôn ngữ khác.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Its commonest words are recorded ({size}).</source>
+        <translation>Những từ thông dụng nhất đã được thu âm ({size}).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings for {language}</source>
+        <translation type="unfinished">Cách đọc cho {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop learning {language}</source>
+        <translation>Thôi học {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Từ vựng vẫn được giữ. Bạn có thể xóa trong Tài khoản</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More options for {language}</source>
+        <translation type="unfinished">Thêm tuỳ chọn cho {language}</translation>
     </message>
     <message>
         <location/>
@@ -4738,33 +5575,8 @@
     </message>
     <message>
         <location/>
-        <source>Its commonest words are recorded ({size}).</source>
-        <translation>Những từ thông dụng nhất đã được thu âm ({size}).</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings for {language}</source>
-        <translation type="unfinished">Cách đọc cho {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove</source>
-        <translation>Gỡ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop learning {language}</source>
-        <translation>Thôi học {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Từ vựng vẫn được giữ. Bạn có thể xóa trong Tài khoản</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More options for {language}</source>
-        <translation type="unfinished">Thêm tuỳ chọn cho {language}</translation>
+        <source>Download dictionary first</source>
+        <translation type="unfinished">Hãy tải từ điển trước</translation>
     </message>
     <message>
         <location/>
@@ -4857,51 +5669,6 @@
         <location/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Đã đánh dấu hàng loạt. Đặt lại sẽ đưa trình độ của bạn về: {level}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions and translation work in every language without adding it.</source>
-        <translation type="unfinished">Phụ đề và bản dịch hoạt động ở mọi ngôn ngữ mà không cần thêm vào.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add a language</source>
-        <translation type="unfinished">Thêm ngôn ngữ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Choose a language</source>
-        <translation>Chọn ngôn ngữ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this PC</source>
-        <translation>Từ điển trên máy này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this Mac</source>
-        <translation>Từ điển trên máy này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} removed. Its words are kept. · Undo</source>
-        <translation type="unfinished">Đã bỏ {language} khỏi danh sách. Các từ đã lưu vẫn được giữ. · Hoàn tác</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this PC ({size})</source>
-        <translation type="unfinished">Từ điển {language} còn trên máy này ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this Mac ({size})</source>
-        <translation type="unfinished">Từ điển {language} còn trên máy Mac này ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} - {tier}</source>
-        <translation>{language} - {tier}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
@@ -5094,7 +5861,7 @@
 <context>
     <name>LearningLanguage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>Chinese</source>
         <translation>Tiếng Trung</translation>
     </message>
@@ -5160,7 +5927,7 @@
         <translation type="unfinished">Nghe</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
         <source>{name} ({key})</source>
         <translation type="unfinished">{name} ({key})</translation>
     </message>
@@ -5239,6 +6006,11 @@
     <name>LookupCard</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Translated by a machine, not yet checked by a person</source>
+        <translation>Bản dịch tự động, chưa được người kiểm tra</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/copy.py"/>
         <source>Egyptian</source>
         <extracomment>Short Arabic dialect label on a dictionary sense</extracomment>
         <translation type="unfinished">Ai Cập</translation>
@@ -5401,9 +6173,104 @@
         <translation>bỏ qua</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/interactions.py"/>
+        <source>No {language} voice on this PC</source>
+        <translation>Máy này không có giọng đọc {language}</translation>
+    </message>
+    <message>
         <location/>
-        <source>Translated by a machine, not yet checked by a person</source>
-        <translation>Bản dịch tự động, chưa được người kiểm tra</translation>
+        <source>No {language} voice on this Mac</source>
+        <translation>Máy Mac này không có giọng {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop (R)</source>
+        <translation>Dừng (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Say it (R)</source>
+        <translation>Đọc (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">Đánh dấu chưa biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark known</source>
+        <translation type="unfinished">Đánh dấu đã biết</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">Bỏ khỏi câu đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">Lưu câu này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Look up {word}</source>
+        <translation>Tra {word}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved words</source>
+        <translation>Bỏ khỏi từ đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose collections</source>
+        <translation type="unfinished">Chọn bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add it to the languages on your Learning page</source>
+        <translation>Thêm vào ngôn ngữ ở trang Học</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Don&apos;t ask about this language again</source>
+        <translation>Đừng hỏi lại về ngôn ngữ này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back (Backspace)</source>
+        <translation>Quay lại (Backspace)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Close (Esc)</source>
+        <translation>Đóng (Esc)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens Windows&apos; Settings, where voices are added</source>
+        <translation>Mở Cài đặt của Windows, nơi thêm giọng đọc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens System Settings, where voices are added</source>
+        <translation>Mở Cài đặt hệ thống, nơi thêm giọng nói</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
+        <translation>Sao chép từ, cách đọc và nghĩa (Ctrl+C)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/sections.py"/>
+        <source>basic dictionary</source>
+        <translation>từ điển cơ bản</translation>
     </message>
     <message>
         <location/>
@@ -5467,11 +6334,6 @@
     </message>
     <message>
         <location/>
-        <source>basic dictionary</source>
-        <translation>từ điển cơ bản</translation>
-    </message>
-    <message>
-        <location/>
         <source>Saved</source>
         <translation type="unfinished">Đã lưu</translation>
     </message>
@@ -5499,11 +6361,6 @@
         <location/>
         <source>Full phrase not found</source>
         <translation>Không tìm thấy cả cụm từ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save</source>
-        <translation type="unfinished">Lưu</translation>
     </message>
     <message>
         <location/>
@@ -5550,91 +6407,6 @@
         <source>Save sentence</source>
         <translation type="unfinished">Lưu câu</translation>
     </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this PC</source>
-        <translation>Máy này không có giọng đọc {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this Mac</source>
-        <translation>Máy Mac này không có giọng {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop (R)</source>
-        <translation>Dừng (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Say it (R)</source>
-        <translation>Đọc (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark unknown</source>
-        <translation type="unfinished">Đánh dấu chưa biết</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Đánh dấu đã biết</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved sentences</source>
-        <translation type="unfinished">Bỏ khỏi câu đã lưu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save this sentence</source>
-        <translation type="unfinished">Lưu câu này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Look up {word}</source>
-        <translation>Tra {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved words</source>
-        <translation>Bỏ khỏi từ đã lưu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add it to the languages on your Learning page</source>
-        <translation>Thêm vào ngôn ngữ ở trang Học</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Don&apos;t ask about this language again</source>
-        <translation>Đừng hỏi lại về ngôn ngữ này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back (Backspace)</source>
-        <translation>Quay lại (Backspace)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Close (Esc)</source>
-        <translation>Đóng (Esc)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens Windows&apos; Settings, where voices are added</source>
-        <translation>Mở Cài đặt của Windows, nơi thêm giọng đọc</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens System Settings, where voices are added</source>
-        <translation>Mở Cài đặt hệ thống, nơi thêm giọng nói</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
-        <translation>Sao chép từ, cách đọc và nghĩa (Ctrl+C)</translation>
-    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -5647,6 +6419,11 @@
         <location/>
         <source>Library</source>
         <translation type="unfinished">Thư viện</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Progress</source>
+        <translation type="unfinished">Tiến độ</translation>
     </message>
     <message>
         <location/>
@@ -5744,7 +6521,7 @@
 <context>
     <name>Maintenance</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/maintenance.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/maintenance.py"/>
         <source>{time} ({zone})</source>
         <extracomment>a time and the time zone of the learner&apos;s PC it&apos;s in, said once in a line about planned maintenance: &quot;07:30 (AEDT)&quot;, &quot;Sunday 07:30 (UTC+11)&quot;</extracomment>
         <translation>{time} ({zone})</translation>
@@ -6086,7 +6863,7 @@
 <context>
     <name>Panels</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Readings</source>
         <translation>Cách đọc</translation>
     </message>
@@ -6550,26 +7327,6 @@
     </message>
     <message>
         <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Gửi kèm: {versions}, và ID phiên nghe.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Gửi kèm: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Không chụp ảnh màn hình.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Vui lòng không dán phụ đề lời nói của người khác. Chúng tôi có thể đọc góp ý với sự hỗ trợ của công cụ AI (Claude của Anthropic) để phân loại và tóm tắt.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Look</source>
         <translation>Giao diện</translation>
     </message>
@@ -6643,6 +7400,11 @@
     <name>SaveStrip</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Kéo tay nắm · Shift+←/→ dời điểm cuối · Alt+Shift+←/→ dời điểm đầu · Enter để lưu</translation>
+    </message>
+    <message>
+        <location/>
         <source>Sentence</source>
         <translation type="unfinished">Câu</translation>
     </message>
@@ -6695,11 +7457,6 @@
         <location/>
         <source>Save</source>
         <translation type="unfinished">Lưu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
-        <translation type="unfinished">Kéo tay nắm · Shift+←/→ dời điểm cuối · Alt+Shift+←/→ dời điểm đầu · Enter để lưu</translation>
     </message>
     <message>
         <location/>
@@ -6768,6 +7525,60 @@
         <translation type="unfinished">{author} · Tatoeba số {number} · {licence}</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_actions.py"/>
+        <source>Could not save audio clip</source>
+        <translation type="unfinished">Không thể lưu đoạn âm thanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip</source>
+        <translation type="unfinished">Lưu đoạn âm thanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio clip copied</source>
+        <translation type="unfinished">Đã sao chép đoạn âm thanh</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
+        <source>{found} of %Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>{found} trong %Ln câu đã lưu</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln câu đã lưu</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>All saved words</source>
+        <translation>Tất cả từ đã lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Ngôn ngữ không xác định</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Tất cả ngôn ngữ nói</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No saved sentences with this word yet</source>
+        <translation type="unfinished">Chưa có câu đã lưu nào có từ này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save a caption to keep it here</source>
+        <translation>Lưu một phụ đề để giữ tại đây</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Xóa</translation>
@@ -6779,6 +7590,21 @@
     </message>
     <message>
         <location/>
+        <source>Copy audio clip</source>
+        <translation type="unfinished">Sao chép đoạn âm thanh</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip…</source>
+        <translation type="unfinished">Lưu đoạn âm thanh…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection…</source>
+        <translation type="unfinished">Thêm vào bộ sưu tập…</translation>
+    </message>
+    <message>
+        <location/>
         <source>As heard: {sentence}</source>
         <translation type="unfinished">Như đã nghe: {sentence}</translation>
     </message>
@@ -6786,6 +7612,16 @@
         <location/>
         <source>Text-to-speech</source>
         <translation type="unfinished">Chuyển văn bản thành giọng nói</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Thêm vào bộ sưu tập</translation>
     </message>
     <message>
         <location/>
@@ -6827,29 +7663,10 @@
         <source>Undo</source>
         <translation type="unfinished">Hoàn tác</translation>
     </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>{found} of %Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>{found} trong %Ln câu đã lưu</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln câu đã lưu</numerusform>
-        </translation>
-    </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Saved sentences</source>
         <translation>Câu đã lưu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save a caption to keep it here</source>
-        <translation>Lưu một phụ đề để giữ tại đây</translation>
     </message>
     <message>
         <location/>
@@ -6868,11 +7685,6 @@
     </message>
     <message>
         <location/>
-        <source>All spoken languages</source>
-        <translation type="unfinished">Tất cả ngôn ngữ nói</translation>
-    </message>
-    <message>
-        <location/>
         <source>Newest first</source>
         <translation type="unfinished">Mới nhất trước</translation>
     </message>
@@ -6880,6 +7692,11 @@
         <location/>
         <source>Oldest first</source>
         <translation type="unfinished">Cũ nhất trước</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Tốc độ phát</translation>
     </message>
     <message>
         <location/>
@@ -6893,23 +7710,8 @@
     </message>
     <message>
         <location/>
-        <source>All saved words</source>
-        <translation>Tất cả từ đã lưu</translation>
-    </message>
-    <message>
-        <location/>
         <source>Heard in: {word}</source>
         <translation type="unfinished">Nghe trong: {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unknown language</source>
-        <translation type="unfinished">Ngôn ngữ không xác định</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No saved sentences with this word yet</source>
-        <translation type="unfinished">Chưa có câu đã lưu nào có từ này</translation>
     </message>
 </context>
 <context>
@@ -6954,6 +7756,11 @@
     </message>
     <message>
         <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Phiên này cũng sẽ bị xóa khỏi: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Live</source>
         <translation type="unfinished">Trực tiếp</translation>
     </message>
@@ -6969,6 +7776,16 @@
     </message>
     <message>
         <location/>
+        <source>Pinned</source>
+        <translation type="unfinished">Đã ghim</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Đã ghim trong {collections} — được bảo vệ khỏi tự động hết hạn</translation>
+    </message>
+    <message>
+        <location/>
         <source>Pop out</source>
         <translation type="unfinished">Mở cửa sổ riêng</translation>
     </message>
@@ -6976,6 +7793,16 @@
         <location/>
         <source>Open this session in its own window</source>
         <translation type="unfinished">Mở phiên này trong cửa sổ riêng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Thêm vào bộ sưu tập</translation>
     </message>
     <message>
         <location/>
@@ -7058,22 +7885,7 @@
         <translation type="unfinished">Điều chỉnh</translation>
     </message>
     <message>
-        <location/>
-        <source>Review ({count})</source>
-        <translation type="unfinished">Ôn tập ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review</source>
-        <translation type="unfinished">Ôn tập</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Dòng như đã nghe: {line}</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
         <source> · edited copy</source>
         <translation type="unfinished"> · bản sao đã sửa</translation>
     </message>
@@ -7081,11 +7893,6 @@
         <location/>
         <source>Show edited copy</source>
         <translation type="unfinished">Hiện bản sao đã sửa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>This session wasn&apos;t kept</source>
-        <translation type="unfinished">Phiên này không được giữ lại</translation>
     </message>
     <message>
         <location/>
@@ -7101,6 +7908,26 @@
         <location/>
         <source>The saved copy was edited; the transcript stays as heard.</source>
         <translation type="unfinished">Bản sao đã lưu đã được sửa; bản ghi vẫn giữ như đã nghe.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">Ôn tập ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review</source>
+        <translation type="unfinished">Ôn tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session wasn&apos;t kept</source>
+        <translation type="unfinished">Phiên này không được giữ lại</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/navigation.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Dòng như đã nghe: {line}</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -7161,13 +7988,13 @@
     </message>
     <message>
         <location/>
-        <source>Switch sort order</source>
-        <translation type="unfinished">Đổi thứ tự sắp xếp</translation>
+        <source>Order heard</source>
+        <translation type="unfinished">Thứ tự xuất hiện</translation>
     </message>
     <message>
         <location/>
-        <source>Order heard</source>
-        <translation type="unfinished">Thứ tự xuất hiện</translation>
+        <source>Unknown words</source>
+        <translation type="unfinished">Từ chưa biết</translation>
     </message>
     <message>
         <location/>
@@ -7188,6 +8015,21 @@
         <location/>
         <source>Add a note</source>
         <translation type="unfinished">Thêm ghi chú</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">Đổi thứ tự sắp xếp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show fewer</source>
+        <translation type="unfinished">Hiện ít hơn</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show all {count}</source>
+        <translation type="unfinished">Hiện tất cả ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7275,6 +8117,11 @@
     </message>
     <message>
         <location/>
+        <source>Recording volume</source>
+        <translation type="unfinished">Âm lượng bản ghi</translation>
+    </message>
+    <message>
+        <location/>
         <source>Space</source>
         <translation type="unfinished">Phím cách</translation>
     </message>
@@ -7282,6 +8129,21 @@
         <location/>
         <source>Press Space to play or pause</source>
         <translation type="unfinished">Nhấn Phím cách để phát hoặc tạm dừng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording volume {percent}%</source>
+        <translation type="unfinished">Âm lượng bản ghi {percent}%</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mute recording</source>
+        <translation type="unfinished">Tắt tiếng bản ghi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unmute recording</source>
+        <translation type="unfinished">Bật tiếng bản ghi</translation>
     </message>
     <message>
         <location/>
@@ -7438,7 +8300,12 @@
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <source>On each caption window&apos;s settings menu</source>
+        <translation type="unfinished">Trong trình đơn cài đặt của từng cửa sổ phụ đề</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
         <source>Open System Settings</source>
         <translation>Mở Cài đặt hệ thống</translation>
     </message>
@@ -7695,11 +8562,6 @@
         <location/>
         <source>No setting matches “{query}”.</source>
         <translation type="unfinished">Không có cài đặt nào khớp với “{query}”.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>On each caption window&apos;s settings menu</source>
-        <translation type="unfinished">Trong trình đơn cài đặt của từng cửa sổ phụ đề</translation>
     </message>
     <message>
         <location/>
@@ -7994,26 +8856,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
-        <translation type="unfinished">Không có gì hết hạn: mỗi phiên cùng âm thanh của nó ở lại trong Lịch sử cho đến khi bạn xóa. Hàng này cho biết dung lượng chúng chiếm.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
-        <translation type="unfinished">Các phiên và âm thanh của chúng được giữ trong khi Polyglotic chạy. Khi thoát, bạn chọn có để Lịch sử giữ chúng hay không.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
-        <translation type="unfinished">Phiên mới và âm thanh của chúng không được giữ, trừ khi bạn nhấn Giữ trên một phiên. Bạn sẽ được hỏi về những phiên đã giữ.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Third-party notices</source>
-        <translation>Thông báo bên thứ ba</translation>
-    </message>
-    <message>
-        <location/>
         <source>Languages</source>
         <translation type="unfinished">Ngôn ngữ</translation>
     </message>
@@ -8039,6 +8881,68 @@
     </message>
     <message>
         <location/>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Phiên bản {version}, từ Microsoft Store, nơi tự cập nhật nó.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Version {version} ({channel}).</source>
+        <translation>Phiên bản {version} ({channel}).</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>Đã giữ lại %n phiên</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · {size} trong cơ sở dữ liệu bản chép lời</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Chưa giữ lại phiên nào</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Xóa tất cả bản chép lời trong Lịch sử và các bản ghi âm tương ứng? {sessions}. Từ, câu và âm thanh đã lưu sẽ được giữ lại.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Đang xóa lịch sử…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Không thể xóa hết lịch sử. Hãy thử lại.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: choose another.</source>
+        <translation>Chương trình khác đang dùng {key}: hãy chọn phím khác.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>Chương trình khác đang dùng {key}: giữ {kept}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">Trong các cửa sổ Polyglotic, giữ phím {key} và nói. Thả phím để nhập văn bản.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>Giữ {key} và nói; thả ra, chữ được gõ.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_nav.py"/>
         <source>Softer contrast</source>
         <translation type="unfinished">Độ tương phản dịu hơn</translation>
     </message>
@@ -8148,14 +9052,24 @@
         <translation type="unfinished">Từ mới</translation>
     </message>
     <message>
-        <location/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Phiên bản {version}, từ Microsoft Store, nơi tự cập nhật nó.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_rows.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
+        <translation type="unfinished">Không có gì hết hạn: mỗi phiên cùng âm thanh của nó ở lại trong Lịch sử cho đến khi bạn xóa. Hàng này cho biết dung lượng chúng chiếm.</translation>
     </message>
     <message>
         <location/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Phiên bản {version} ({channel}).</translation>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">Các phiên và âm thanh của chúng được giữ trong khi Polyglotic chạy. Khi thoát, bạn chọn có để Lịch sử giữ chúng hay không.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">Phiên mới và âm thanh của chúng không được giữ, trừ khi bạn nhấn Giữ trên một phiên. Bạn sẽ được hỏi về những phiên đã giữ.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Third-party notices</source>
+        <translation>Thông báo bên thứ ba</translation>
     </message>
     <message>
         <location/>
@@ -8320,7 +9234,6 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
-        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic không được phép gõ vào ứng dụng khác, nên những gì bạn nói không được gõ. Trong Cài đặt hệ thống, mở &quot;Quyền riêng tư &amp; Bảo mật&quot;, rồi &quot;Trợ năng&quot;, và bật Polyglotic.</translation>
     </message>
     <message>
@@ -8358,38 +9271,6 @@
         <source>Delete all</source>
         <translation type="unfinished">Xóa tất cả</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n kept session(s)</source>
-        <translation type="unfinished">
-            <numerusform>Đã giữ lại %n phiên</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>{sessions} · {size} in the transcript database</source>
-        <translation type="unfinished">{sessions} · {size} trong cơ sở dữ liệu bản chép lời</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing kept</source>
-        <translation type="unfinished">Chưa giữ lại phiên nào</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
-        <translation type="unfinished">Xóa tất cả bản chép lời trong Lịch sử và các bản ghi âm tương ứng? {sessions}. Từ, câu và âm thanh đã lưu sẽ được giữ lại.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Deleting History…</source>
-        <translation type="unfinished">Đang xóa lịch sử…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not finish deleting History. Try again.</source>
-        <translation type="unfinished">Không thể xóa hết lịch sử. Hãy thử lại.</translation>
-    </message>
     <message>
         <location/>
         <source>The app&apos;s language</source>
@@ -8424,26 +9305,6 @@
         <location/>
         <source>Tell us what reads wrong</source>
         <translation>Báo cho chúng tôi chỗ chưa ổn</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>Chương trình khác đang dùng {key}: hãy chọn phím khác.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>Chương trình khác đang dùng {key}: giữ {kept}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">Trong các cửa sổ Polyglotic, giữ phím {key} và nói. Thả phím để nhập văn bản.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>Giữ {key} và nói; thả ra, chữ được gõ.</translation>
     </message>
 </context>
 <context>
@@ -8484,48 +9345,7 @@
         <translation>Tạo phụ đề cả tiếng hát: nhạc được gửi khi đang phát</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lines already in {language}</source>
-        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
-        <translation>Lời nói bằng {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
-        <translation>Cửa sổ này dịch sang {language}, nên lời nói cùng ngôn ngữ sẽ giữ nguyên. Bạn có thể chọn thêm một ngôn ngữ để dịch các dòng đó.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Leave as they are</source>
-        <translation>Để nguyên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also translate into {language}</source>
-        <translation>Dịch thêm sang {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - playing</source>
-        <translation>{app} - đang phát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - starts when it plays</source>
-        <translation>{app} - bắt đầu khi phát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
-        <translation>Phụ đề bắt đầu khi {app} phát âm thanh - vài giây đầu có thể bị lỡ</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_rows.py"/>
         <source>The language this window&apos;s captions are translated into</source>
         <translation>Ngôn ngữ dịch phụ đề của cửa sổ này</translation>
     </message>
@@ -8610,7 +9430,48 @@
         <translation type="unfinished">Theo ứng dụng</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_style.py"/>
+        <source>{percent}%</source>
+        <translation>{percent}%</translation>
+    </message>
+    <message>
         <location/>
+        <source>Lines already in {language}</source>
+        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
+        <translation>Lời nói bằng {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
+        <translation>Cửa sổ này dịch sang {language}, nên lời nói cùng ngôn ngữ sẽ giữ nguyên. Bạn có thể chọn thêm một ngôn ngữ để dịch các dòng đó.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Leave as they are</source>
+        <translation>Để nguyên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also translate into {language}</source>
+        <translation>Dịch thêm sang {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - playing</source>
+        <translation>{app} - đang phát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - starts when it plays</source>
+        <translation>{app} - bắt đầu khi phát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
+        <translation>Phụ đề bắt đầu khi {app} phát âm thanh - vài giây đầu có thể bị lỡ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>Chỉ bản gốc</translation>
     </message>
@@ -8699,6 +9560,16 @@
     </message>
     <message>
         <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Thêm vào bộ sưu tập</translation>
+    </message>
+    <message>
+        <location/>
         <source>Saved words</source>
         <translation type="unfinished">Từ đã lưu</translation>
     </message>
@@ -8706,11 +9577,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
         <source>Side panel</source>
         <translation type="unfinished">Bảng bên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation type="unfinished">Về trực tiếp</translation>
     </message>
     <message>
         <location/>
@@ -8741,6 +9607,11 @@
         <location/>
         <source>Back</source>
         <translation type="unfinished">Quay lại</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/controls.py"/>
+        <source>Back to live</source>
+        <translation type="unfinished">Về trực tiếp</translation>
     </message>
     <message>
         <location/>
@@ -8774,13 +9645,13 @@
     </message>
     <message>
         <location/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Dòng đã lưu trước</translation>
+        <source>Next occurrence</source>
+        <translation type="unfinished">Lần xuất hiện tiếp theo</translation>
     </message>
     <message>
         <location/>
-        <source>Next occurrence</source>
-        <translation type="unfinished">Lần xuất hiện tiếp theo</translation>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Dòng đã lưu trước</translation>
     </message>
     <message>
         <location/>
@@ -8800,7 +9671,7 @@
         <translation type="unfinished">Về trực tiếp · {n} mới</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/saved.py"/>
         <source>Nothing saved yet - press {key} on a caption to save it.</source>
         <translation type="unfinished">Chưa lưu gì - nhấn {key} trên một phụ đề để lưu.</translation>
     </message>
@@ -9247,6 +10118,25 @@
 </context>
 <context>
     <name>TranscriptWindow</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/caption/word_actions.py"/>
+        <source>Mark %n word(s) as known</source>
+        <translation type="unfinished">
+            <numerusform>Đánh dấu %n từ là đã biết</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Mark %n word(s) as unknown</source>
+        <translation type="unfinished">
+            <numerusform>Đánh dấu %n từ là chưa biết</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words changed. Check the selection and try again.</source>
+        <translation type="unfinished">Không có từ nào thay đổi. Hãy kiểm tra vùng chọn rồi thử lại.</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Back</source>
@@ -9263,7 +10153,17 @@
         <translation>{app} - Bản ghi</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>
+        <source>Copy what was said</source>
+        <translation>Sao chép lời nói</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the translation</source>
+        <translation>Sao chép bản dịch</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_paint.py"/>
         <source>re-spoken</source>
         <translation>nói thay</translation>
     </message>
@@ -9288,32 +10188,7 @@
         <translation>Chưa có - phụ đề hoàn chỉnh sẽ tập hợp ở đây.</translation>
     </message>
     <message>
-        <location/>
-        <source>Copy what was said</source>
-        <translation>Sao chép lời nói</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the translation</source>
-        <translation>Sao chép bản dịch</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Chỉ bản gốc (không dịch)</translation>
-    </message>
-    <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Không lưu được {name}. Có thể nó đang mở trong chương trình khác, hoặc thư mục chỉ đọc - hãy đóng nó hoặc chọn thư mục khác, rồi thử lại.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - hiện giọng nói của tôi</translation>
-    </message>
-    <message>
-        <location/>
         <source>Transcript</source>
         <translation type="unfinished">Bản ghi</translation>
     </message>
@@ -9329,6 +10204,21 @@
     </message>
     <message>
         <location/>
+        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
+        <translation>Văn bản (*.txt);;Phụ đề (*.srt);;Bảng tính (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Không lưu được {name}. Có thể nó đang mở trong chương trình khác, hoặc thư mục chỉ đọc - hãy đóng nó hoặc chọn thư mục khác, rồi thử lại.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - shows my speech</source>
+        <translation>{app} - hiện giọng nói của tôi</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
         <source>Previous saved line</source>
         <translation type="unfinished">Dòng đã lưu trước</translation>
     </message>
@@ -9352,8 +10242,64 @@
         <source>{position} of {total} saved</source>
         <translation type="unfinished">{position} trong số {total} đã lưu</translation>
     </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln match(es)</source>
+        <translation>
+            <numerusform>%Ln kết quả</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>in the newest %Ln line(s)</source>
+        <translation>
+            <numerusform>trong %Ln dòng mới nhất</numerusform>
+        </translation>
+    </message>
     <message>
         <location/>
+        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
+        <translation>{n} dòng mới nhất trong {total} · tất cả có trong Sao chép tất cả và Lưu</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln line(s)</source>
+        <translation>
+            <numerusform>%Ln dòng</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>following</source>
+        <translation>đang theo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>scrolled back</source>
+        <translation>đã cuộn lại</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not kept after you quit</source>
+        <translation type="unfinished">không giữ lại sau khi thoát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Về trực tiếp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live · {n} new</source>
+        <translation>Về trực tiếp · {n} mới</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
+        <source>Copy all</source>
+        <translation>Sao chép tất cả</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
         <source>Pop out</source>
         <translation type="unfinished">Tách ra</translation>
     </message>
@@ -9374,6 +10320,11 @@
     </message>
     <message>
         <location/>
+        <source>Original only (no translation)</source>
+        <translation>Chỉ bản gốc (không dịch)</translation>
+    </message>
+    <message>
+        <location/>
         <source>Search the transcript</source>
         <translation>Tìm trong bản ghi</translation>
     </message>
@@ -9381,11 +10332,6 @@
         <location/>
         <source>Clear the search</source>
         <translation>Xóa tìm kiếm</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all</source>
-        <translation>Sao chép tất cả</translation>
     </message>
     <message>
         <location/>
@@ -9432,62 +10378,6 @@
         <source>Original only - no translation</source>
         <translation>Chỉ bản gốc - không dịch</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln kết quả</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>trong %Ln dòng mới nhất</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>{n} dòng mới nhất trong {total} · tất cả có trong Sao chép tất cả và Lưu</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln dòng</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>đang theo</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>đã cuộn lại</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">không giữ lại sau khi thoát</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Về trực tiếp · {n} mới</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Về trực tiếp</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Văn bản (*.txt);;Phụ đề (*.srt);;Bảng tính (*.csv)</translation>
-    </message>
 </context>
 <context>
     <name>Transcripts</name>
@@ -9524,6 +10414,238 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Upgrade</source>
+        <translation>Nâng cấp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Manage subscription</source>
+        <translation>Quản lý gói đăng ký</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Resume auto-renew</source>
+        <translation>Bật lại tự động gia hạn</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Terms</source>
+        <translation>Điều khoản</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Auto-renewal terms</source>
+        <translation>Điều khoản tự động gia hạn</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Check connection</source>
+        <translation type="unfinished">Kiểm tra kết nối</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Use a code</source>
+        <translation>Dùng mã</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Code</source>
+        <translation>Mã</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation>Áp dụng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove code</source>
+        <translation>Bỏ mã</translation>
+    </message>
+    <message>
+        <location/>
+        <source>terms</source>
+        <translation type="unfinished">điều khoản</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">chính sách hoàn tiền</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus tự động gia hạn cho đến khi bạn hủy. Xem {terms} và {refund_policy} của chúng tôi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review change</source>
+        <translation>Xem lại thay đổi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Confirm change</source>
+        <translation>Xác nhận thay đổi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this PC</source>
+        <translation>Thanh toán trên máy tính này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this Mac</source>
+        <translation>Thanh toán trên máy Mac này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show payment QR code</source>
+        <translation>Hiện mã QR thanh toán</translation>
+    </message>
+    <message>
+        <location/>
+        <source>QR code for payment</source>
+        <translation>Mã QR thanh toán</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checkout</source>
+        <translation>Thanh toán</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan</source>
+        <translation>Gói của bạn</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to Account</source>
+        <translation>Quay lại Tài khoản</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Restore purchase</source>
+        <translation>Khôi phục giao dịch mua</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch to {period}</source>
+        <translation>Chuyển sang {period}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking your plan…</source>
+        <translation>Đang kiểm tra gói của bạn…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plan unavailable</source>
+        <translation>Không có gói</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sign in to see your plan.</source>
+        <translation>Đăng nhập để xem gói của bạn.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>A daily free allowance: about 20 minutes of listening.*
+*Available while capacity allows. The amount can vary and may be less at busy times.</source>
+        <translation type="unfinished">Hạn mức miễn phí hằng ngày: khoảng 20 phút nghe.*
+*Có sẵn khi dung lượng cho phép. Thời lượng có thể thay đổi và có thể ít hơn vào giờ cao điểm.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. Your plan is updating.</source>
+        <translation>Xong. Gói của bạn đang được cập nhật.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Select plan</source>
+        <translation>Chọn gói</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recommended</source>
+        <translation>Đề xuất</translation>
+    </message>
+    <message>
+        <location/>
+        <source>= {price} a month</source>
+        <translation>= {price} mỗi tháng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>◷ Listening allowance    ◈ Learning tools</source>
+        <translation>◷ Hạn mức nghe    ◈ Công cụ học tập</translation>
+    </message>
+    <message>
+        <location/>
+        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
+        <translation>∞ Nghe không giới hạn    ◈ Công cụ học tập    ⚡ Ưu tiên</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/billing_flow.py"/>
+        <source>Checking the caption connection…</source>
+        <translation type="unfinished">Đang kiểm tra kết nối phụ đề…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can reach our server from here.</source>
+        <translation type="unfinished">Phụ đề đến được máy chủ của chúng tôi từ đây.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can’t reach our server from here.</source>
+        <translation type="unfinished">Phụ đề không đến được máy chủ của chúng tôi từ đây.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking the code…</source>
+        <translation>Đang kiểm tra mã…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changing your plan…</source>
+        <translation>Đang đổi gói của bạn…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>That change isn’t available for your plan.</source>
+        <translation>Thay đổi đó không áp dụng được cho gói của bạn.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Working out the change…</source>
+        <translation>Đang tính thay đổi…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan change is still being confirmed.</source>
+        <translation>Thay đổi gói của bạn vẫn đang được xác nhận.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. {plan} starts from {date}.</source>
+        <translation>Xong. {plan} bắt đầu từ {date}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Preparing checkout…</source>
+        <translation>Đang chuẩn bị thanh toán…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan updates when payment is confirmed.</source>
+        <translation>Gói sẽ được cập nhật khi thanh toán được xác nhận.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Scan the QR code to pay on your phone.</source>
+        <translation>Quét mã QR để thanh toán trên điện thoại.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/copy.py"/>
         <source>Alpha</source>
         <translation type="unfinished">Độ trong suốt</translation>
     </message>
@@ -9551,11 +10673,6 @@
         <location/>
         <source>Premium</source>
         <translation>Cao cấp</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plan unavailable</source>
-        <translation>Không có gói</translation>
     </message>
     <message>
         <location/>
@@ -9711,233 +10828,6 @@
         <location/>
         <source>This pass starts when your current pass ends.</source>
         <translation>Vé này bắt đầu khi vé hiện tại của bạn kết thúc.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Upgrade</source>
-        <translation>Nâng cấp</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan</source>
-        <translation>Gói của bạn</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Manage subscription</source>
-        <translation>Quản lý gói đăng ký</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Resume auto-renew</source>
-        <translation>Bật lại tự động gia hạn</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Terms</source>
-        <translation>Điều khoản</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Auto-renewal terms</source>
-        <translation>Điều khoản tự động gia hạn</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check connection</source>
-        <translation type="unfinished">Kiểm tra kết nối</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Use a code</source>
-        <translation>Dùng mã</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Code</source>
-        <translation>Mã</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Apply</source>
-        <translation>Áp dụng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove code</source>
-        <translation>Bỏ mã</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checkout</source>
-        <translation>Thanh toán</translation>
-    </message>
-    <message>
-        <location/>
-        <source>terms</source>
-        <translation type="unfinished">điều khoản</translation>
-    </message>
-    <message>
-        <location/>
-        <source>refund policy</source>
-        <translation type="unfinished">chính sách hoàn tiền</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
-        <translation type="unfinished">Plus tự động gia hạn cho đến khi bạn hủy. Xem {terms} và {refund_policy} của chúng tôi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review change</source>
-        <translation>Xem lại thay đổi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Confirm change</source>
-        <translation>Xác nhận thay đổi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this PC</source>
-        <translation>Thanh toán trên máy tính này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this Mac</source>
-        <translation>Thanh toán trên máy Mac này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show payment QR code</source>
-        <translation>Hiện mã QR thanh toán</translation>
-    </message>
-    <message>
-        <location/>
-        <source>QR code for payment</source>
-        <translation>Mã QR thanh toán</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Account</source>
-        <translation>Quay lại Tài khoản</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Restore purchase</source>
-        <translation>Khôi phục giao dịch mua</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the caption connection…</source>
-        <translation type="unfinished">Đang kiểm tra kết nối phụ đề…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can reach our server from here.</source>
-        <translation type="unfinished">Phụ đề đến được máy chủ của chúng tôi từ đây.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can’t reach our server from here.</source>
-        <translation type="unfinished">Phụ đề không đến được máy chủ của chúng tôi từ đây.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking your plan…</source>
-        <translation>Đang kiểm tra gói của bạn…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sign in to see your plan.</source>
-        <translation>Đăng nhập để xem gói của bạn.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>A daily free allowance: about 20 minutes of listening.*
-*Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Hạn mức miễn phí hằng ngày: khoảng 20 phút nghe.*
-*Có sẵn khi dung lượng cho phép. Thời lượng có thể thay đổi và có thể ít hơn vào giờ cao điểm.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. Your plan is updating.</source>
-        <translation>Xong. Gói của bạn đang được cập nhật.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Select plan</source>
-        <translation>Chọn gói</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recommended</source>
-        <translation>Đề xuất</translation>
-    </message>
-    <message>
-        <location/>
-        <source>= {price} a month</source>
-        <translation>= {price} mỗi tháng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>◷ Listening allowance    ◈ Learning tools</source>
-        <translation>◷ Hạn mức nghe    ◈ Công cụ học tập</translation>
-    </message>
-    <message>
-        <location/>
-        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
-        <translation>∞ Nghe không giới hạn    ◈ Công cụ học tập    ⚡ Ưu tiên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the code…</source>
-        <translation>Đang kiểm tra mã…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Switch to {period}</source>
-        <translation>Chuyển sang {period}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Changing your plan…</source>
-        <translation>Đang đổi gói của bạn…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>That change isn’t available for your plan.</source>
-        <translation>Thay đổi đó không áp dụng được cho gói của bạn.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Working out the change…</source>
-        <translation>Đang tính thay đổi…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan change is still being confirmed.</source>
-        <translation>Thay đổi gói của bạn vẫn đang được xác nhận.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. {plan} starts from {date}.</source>
-        <translation>Xong. {plan} bắt đầu từ {date}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Preparing checkout…</source>
-        <translation>Đang chuẩn bị thanh toán…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan updates when payment is confirmed.</source>
-        <translation>Gói sẽ được cập nhật khi thanh toán được xác nhận.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Scan the QR code to pay on your phone.</source>
-        <translation>Quét mã QR để thanh toán trên điện thoại.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade_terms.py"/>
@@ -10124,7 +11014,7 @@
 <context>
     <name>WordClasses</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/word_classes.py"/>
         <source>Noun</source>
         <translation>Danh từ</translation>
     </message>
@@ -10166,153 +11056,6 @@
 </context>
 <context>
     <name>Words</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Not enough heard yet</source>
-        <translation>Chưa nghe đủ</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Shows once you&apos;ve heard %Ln word(s) {period}, so one short session doesn&apos;t swing it.</source>
-        <translation>
-            <numerusform>Hiện khi bạn đã nghe %Ln từ {period}, để một buổi ngắn không làm lệch số liệu.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in %Ln day(s)</source>
-        <translation>
-            <numerusform>trong %Ln ngày</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every word you heard, you knew.</source>
-        <translation>Bạn biết mọi từ đã nghe.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know any of the words you heard.</source>
-        <translation type="unfinished">Bạn không biết từ nào trong số những từ đã nghe.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know most of the words you heard.</source>
-        <translation type="unfinished">Bạn không biết phần lớn những từ đã nghe.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know {one} word in {total}.</source>
-        <translation type="unfinished">Bạn không biết {one} trong mỗi {total} từ.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{follow} is &quot;can follow, with effort&quot;; {comfortable} &quot;comfortable, guess the rest&quot;.</source>
-        <translation>{follow} là &quot;theo kịp được, nếu cố&quot;; {comfortable} là &quot;thoải mái, đoán được phần còn lại&quot;.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>of the words you heard, you knew</source>
-        <translation>trong các từ đã nghe, bạn biết</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} phút</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} giờ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h {minutes} min</source>
-        <translation>{hours} giờ {minutes} phút</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>{time} in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>{time} trong %Ln ngày qua</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this PC.</source>
-        <translation>Thời gian bật phụ đề, đếm trên máy này.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this Mac.</source>
-        <translation>Thời gian bật phụ đề, đếm trên máy này.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>+%Ln new {period}</source>
-        <translation>
-            <numerusform>+%Ln từ mới {period}</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>trong %Ln ngày qua</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Heard in a finished caption at least once; names and your own speech don&apos;t count.</source>
-        <translation>Đã nghe ít nhất một lần trong phụ đề hoàn chỉnh; tên riêng và giọng của bạn không tính.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{met} met</source>
-        <translation>Đã gặp {met}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>coverage {percent}</source>
-        <translation>độ phủ {percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What you&apos;ve heard</source>
-        <translation>Những gì bạn đã nghe</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this PC from finished captions, and kept here.</source>
-        <translation>Đếm trên máy này từ phụ đề hoàn chỉnh, và lưu tại đây.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this Mac from finished captions, and kept here.</source>
-        <translation>Đếm trên máy này từ phụ đề hoàn chỉnh, và lưu tại đây.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words met</source>
-        <translation>Từ đã gặp</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Coverage, last %Ln day(s)</source>
-        <translation>
-            <numerusform>Độ phủ, %Ln ngày qua</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Listening</source>
-        <translation>Nghe</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Saved</source>
@@ -10365,7 +11108,22 @@
         <translation type="unfinished">Thêm ghi chú của bạn</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
+        <source>{minutes} min</source>
+        <translation>{minutes} phút</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h</source>
+        <translation>{hours} giờ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h {minutes} min</source>
+        <translation>{hours} giờ {minutes} phút</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Not set yet - words count as known up to a middle level.</source>
         <translation>Chưa đặt - các từ được coi là đã biết đến trình độ trung bình.</translation>
     </message>
@@ -10388,6 +11146,41 @@
         <location/>
         <source>{scheme}: {level}</source>
         <translation>{scheme}: {level}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/progress/page.py"/>
+        <source>Progress</source>
+        <translation type="unfinished">Tiến độ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Filter by language</source>
+        <translation type="unfinished">Lọc theo ngôn ngữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Loading your words…</source>
+        <translation>Đang tải từ vựng…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Đổi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change your level</source>
+        <translation>Đổi trình độ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All languages</source>
+        <translation type="unfinished">Tất cả ngôn ngữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level: {level}</source>
+        <translation type="unfinished">Trình độ của bạn: {level}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
@@ -10413,81 +11206,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Clear search</source>
         <translation>Xóa tìm kiếm</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>HSK {level}</source>
-        <translation>HSK {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top {last}</source>
-        <translation type="unfinished">{last} hàng đầu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{first}-{last}</source>
-        <translation>{first}-{last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown</source>
-        <translation type="unfinished">{known} đã biết · {new} chưa biết</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown · {unheard} not heard</source>
-        <translation type="unfinished">{known} đã biết · {new} chưa biết · {unheard} chưa nghe</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{band}: {counts}</source>
-        <translation>{band}: {counts}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>known</source>
-        <translation>đã biết</translation>
-    </message>
-    <message>
-        <location/>
-        <source>unknown</source>
-        <translation type="unfinished">chưa biết</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not heard</source>
-        <translation>chưa nghe</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Frequency</source>
-        <translation>Tần suất</translation>
-    </message>
-    <message>
-        <location/>
-        <source>HSK level</source>
-        <translation>Cấp HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Group words by frequency or HSK level</source>
-        <translation>Nhóm từ theo tần suất hoặc cấp HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by HSK level</source>
-        <translation>Từ theo cấp HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rarer</source>
-        <translation>Hiếm hơn</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by frequency</source>
-        <translation>Từ theo tần suất</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -10519,6 +11237,85 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Library</source>
+        <translation type="unfinished">Thư viện</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Xuất sang Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library sections</source>
+        <translation type="unfinished">Các mục thư viện</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Câu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Từ vựng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Bản ghi</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/detail_ops.py"/>
+        <source>%Ln word(s) removed — Undo</source>
+        <translation type="unfinished">
+            <numerusform>Đã xóa %Ln từ — Hoàn tác</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove saved words</source>
+        <translation>Gỡ từ đã lưu</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
+        <translation>
+            <numerusform>Gỡ %Ln từ đã lưu? Câu mà từ được lưu từ đó cũng sẽ mất theo.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/export_ops.py"/>
+        <source>Anki deck (.apkg)</source>
+        <translation>Bộ thẻ Anki (.apkg)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Only words not yet exported in this format</source>
+        <translation>Chỉ xuất từ chưa xuất ở định dạng này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Anki import help</source>
+        <translation>Trợ giúp nhập vào Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export words to Anki</source>
+        <translation>Xuất từ sang Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSVs (*.csv)</source>
+        <translation>Tệp CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/helpers.py"/>
         <source>Your note</source>
         <translation>Ghi chú của bạn</translation>
     </message>
@@ -10617,11 +11414,6 @@
     </message>
     <message>
         <location/>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <location/>
         <source>No known words yet</source>
         <translation>Chưa có từ đã biết</translation>
     </message>
@@ -10636,67 +11428,12 @@
         <translation>Tiếng Anh</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Đổi</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/page_ops.py"/>
+        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
+        <translation>Đây là các từ {running} của bạn. {chosen} được dùng từ lần sau khởi động Polyglotic và giữ từ riêng của nó.</translation>
     </message>
     <message>
-        <location/>
-        <source>Change your level</source>
-        <translation>Đổi trình độ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Loading your words…</source>
-        <translation>Đang tải từ vựng…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level: {level}</source>
-        <translation type="unfinished">Trình độ của bạn: {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library</source>
-        <translation type="unfinished">Thư viện</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library sections</source>
-        <translation type="unfinished">Các mục thư viện</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sentences</source>
-        <translation type="unfinished">Câu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words</source>
-        <translation>Từ vựng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Progress</source>
-        <translation type="unfinished">Tiến độ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Filter by language</source>
-        <translation type="unfinished">Lọc theo ngôn ngữ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export to Anki…</source>
-        <translation type="unfinished">Xuất sang Anki…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All languages</source>
-        <translation type="unfinished">Tất cả ngôn ngữ</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/table_ops.py"/>
         <source>Practise saved lines</source>
         <translation type="unfinished">Luyện tập các câu đã lưu</translation>
     </message>
@@ -10789,55 +11526,6 @@
         <location/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Chưa có từ nào. Từ sẽ hiện ở đây sau khi bạn nghe thấy.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln word(s) removed — Undo</source>
-        <translation type="unfinished">
-            <numerusform>Đã xóa %Ln từ — Hoàn tác</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove saved words</source>
-        <translation>Gỡ từ đã lưu</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
-        <translation>
-            <numerusform>Gỡ %Ln từ đã lưu? Câu mà từ được lưu từ đó cũng sẽ mất theo.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki deck (.apkg)</source>
-        <translation>Bộ thẻ Anki (.apkg)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Only words not yet exported in this format</source>
-        <translation>Chỉ xuất từ chưa xuất ở định dạng này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki import help</source>
-        <translation>Trợ giúp nhập vào Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export words to Anki</source>
-        <translation>Xuất từ sang Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>CSVs (*.csv)</source>
-        <translation>Tệp CSV (*.csv)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
-        <translation>Đây là các từ {running} của bạn. {chosen} được dùng từ lần sau khởi động Polyglotic và giữ từ riêng của nó.</translation>
     </message>
 </context>
 <context>

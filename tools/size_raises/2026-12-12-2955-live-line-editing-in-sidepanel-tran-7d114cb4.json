@@ -1,8 +1,0 @@
-{
-  "by": 745,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 164775,
-  "prior_ceiling": 164030,
-  "reason": "live line editing in SidePanel/TranscriptWindow and SessionPage edit/Find polish (rows 97-101)"
-}

@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-15",
-  "file": "src/polyglotic_desktop/ui_next/settings_popover.py",
-  "new_ceiling": 1356,
-  "reason": "add light-panel palette and live theme sync to SettingsPopover"
-}

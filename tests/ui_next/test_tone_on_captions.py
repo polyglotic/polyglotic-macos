@@ -25,19 +25,19 @@ from polyglotic_desktop.core.listening.display import RowKind, WordLinks
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import look_ink, marks_panel
+from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.render.caption_layout import (
     LINK_CONTRAST,
     LINK_MARK,
     Ink,
     drawn_ink,
 )
-from polyglotic_desktop.ui_next.caption_marks import (
+from polyglotic_desktop.ui_next.render.caption_marks import (
     LINK_COLORS,
     CaptionMarks,
 )
-from polyglotic_desktop.ui_next.caption_window import look_ink, marks_panel
-from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.arrivals import (
     OLDER_ALPHA,
@@ -156,7 +156,7 @@ def test_the_crispest_draws_every_line_at_full_ink(preset: ColourPreset) -> None
 
 
 def test_a_link_coloured_word_comes_down_to_the_floor_with_the_rest() -> None:
-    from polyglotic_desktop.ui_next.caption_layout import link_ink
+    from polyglotic_desktop.ui_next.render.caption_layout import link_ink
 
     preset = BY_KEY["classic"]
     found = {}
@@ -178,7 +178,7 @@ SOFT_APART = 11.5
 def test_link_coloured_words_stay_apart_as_contrast_softens(
     preset: ColourPreset, end: int
 ) -> None:
-    from polyglotic_desktop.ui_next.caption_layout import link_ink
+    from polyglotic_desktop.ui_next.render.caption_layout import link_ink
 
     ink = _ink(_look(preset, contrast=end))
     row = drawn_ink(ink.original, 1.0, ink)
@@ -347,7 +347,7 @@ def test_a_transcript_follows_contrast_and_vibrance(
 
         windows.set_look(replace(windows.look, vibrance=100))
         assert shown.tone == (-100, 100)
-        assert shown._vivid("#acbf60") == vibrant("#acbf60", 100)
+        assert shown._paint.vivid("#acbf60") == vibrant("#acbf60", 100)
     finally:
         transcripts.close()
 
@@ -373,14 +373,14 @@ def test_a_weight_windows_keeps_in_a_face_of_its_own_is_asked_of_it() -> None:
     Windows: named before it at those weights only - after the caption's own faces -
     and never for a reading, which asks another weight."""
     from polyglotic_desktop.core.listening.display import CaptionRow
-    from polyglotic_desktop.ui_next import caption_faces
-    from polyglotic_desktop.ui_next.caption_layout import (
+    from polyglotic_desktop.ui_next.kit import caption_faces
+    from polyglotic_desktop.ui_next.kit.fonts import WEIGHT_FACES, caption_families
+    from polyglotic_desktop.ui_next.render.caption_layout import (
         LATIN_FAMILIES,
         CaptionLayout,
         CaptionStyle,
     )
-    from polyglotic_desktop.ui_next.fonts import WEIGHT_FACES, caption_families
-    from polyglotic_desktop.ui_next.reading_lines import reading_font
+    from polyglotic_desktop.ui_next.render.reading_lines import reading_font
 
     row = CaptionRow("Hello there", RowKind.ORIGINAL, EN, 0, True)
     for weight in (300, 400, 500, 600, 700):

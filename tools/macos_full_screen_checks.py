@@ -770,7 +770,7 @@ class Run:
 
     def hover_in_background(self) -> None:
         from polyglotic_desktop.platform.macos import objc
-        from polyglotic_desktop.ui_next.pointer_watch import PointerWatch
+        from polyglotic_desktop.ui_next.kit.pointer_watch import PointerWatch
 
         clicker = _cliclick()
         if clicker is None:
@@ -1008,8 +1008,14 @@ class Run:
                 return
             heard.clear()
             clicked, said = self.run_quietly([clicker, f"c:{target[0]},{target[1]}"])
-            self.until(lambda: popover is None or not popover.isVisible(), 2)
-            closed = popover is None or not popover.isVisible()
+            # A held button can dismiss the popover before AppKit reports the press.
+            confirmed = self.until(
+                lambda: (
+                    keys.LEFT_DOWN in heard
+                    and (popover is None or not popover.isVisible())
+                ),
+                2,
+            )
             after = QCursor.pos()
             frame = popover.frameGeometry() if popover is not None else None
             facts = {
@@ -1047,9 +1053,9 @@ class Run:
             else:
                 self.add(
                     "click_elsewhere",
-                    PASS if closed else FAIL,
+                    PASS if confirmed else FAIL,
                     "the click in TextEdit closed the popover"
-                    if closed
+                    if confirmed
                     else "the popover stayed open",
                     **facts,
                 )

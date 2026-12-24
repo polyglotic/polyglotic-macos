@@ -1,8 +1,0 @@
-{
-  "by": 112,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 146087,
-  "prior_ceiling": 145975,
-  "reason": "anchor Win32 WM_MOVING drags to initial window and pointer position, reset native move state per press, and forward WM_EXITSIZEMOVE"
-}

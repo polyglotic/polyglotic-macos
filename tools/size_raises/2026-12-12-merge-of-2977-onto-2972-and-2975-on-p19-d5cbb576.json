@@ -1,8 +1,0 @@
-{
-  "by": 9,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 168805,
-  "prior_ceiling": 168796,
-  "reason": "Combined preview build: each unit's raise was measured on its own base; the combined source is 9 lines over"
-}

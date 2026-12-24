@@ -31,8 +31,8 @@ from polyglotic_desktop.core.listening.display import (
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared.tunables import install
 from polyglotic_desktop.ui_next.caption.canvas import MIN_PANEL
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.scroll import Scroll
 
@@ -217,7 +217,7 @@ def test_one_caption_buffer_above_viewport_unrenders_older_captions(
 
             # Raising the tunable to 2 keeps 2 captions above the viewport and drops older ones.
             install(tunable_config.configuration({}, {TOP_BUFFER_CAPTIONS.name: 2}, {}))
-            window.canvas._forget_glide_page()
+            window.canvas._viewport.forget_glide_page()
             window.canvas.repaint()
             rest_keys_2 = [line.key for line, _, _ in window.canvas._rest_page]
             assert _above_viewport_count(window) == 2

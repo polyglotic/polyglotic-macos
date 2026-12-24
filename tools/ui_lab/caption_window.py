@@ -47,7 +47,6 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.caption_window import (
     MIN_PANEL,
     CaptionWindow,
@@ -60,8 +59,9 @@ from polyglotic_desktop.ui_next.caption_window import (
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
+from polyglotic_desktop.ui_next.kit import maintenance as maintenance_words
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
-from polyglotic_desktop.ui_next.toast import current_toast
 from polyglotic_desktop.ui_next.views.app_choices import AppChoice, AppState
 from polyglotic_desktop.ui_next.views.caption_window import (
     CaptionLook,
@@ -531,7 +531,7 @@ def pick_app(lab: Lab) -> QWidget:
         AppChoice("spotify.exe", "Spotify", AppState.NOT_PLAYING_YET),
     ]
     hovered(lab, shown)
-    lab.time("pick_app", shown.pick_app, budget=budgets.CLICK)
+    lab.time("pick_app", shown._popovers.pick_app, budget=budgets.CLICK)
     lab.pump()
     popover = shown.popover
     assert popover is not None

@@ -10,7 +10,7 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFontMetricsF
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
-from polyglotic_desktop.ui_next import controls, copying
+from polyglotic_desktop.ui_next.kit import controls, copying
 
 LONG = (
     "How long words on screen may still be corrected as more is heard."

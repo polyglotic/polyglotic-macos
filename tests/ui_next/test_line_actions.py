@@ -8,10 +8,11 @@ from tests.ui_next.made_up import FakeSpeaker
 
 from polyglotic_desktop import tunable_config
 from polyglotic_desktop.core.shared import tunables
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import (
     UNDO_TOAST_SEC,
     LineActionKey,
     UndoUnsave,
@@ -20,9 +21,8 @@ from polyglotic_desktop.ui_next.line_actions import (
     by_key,
     listen_action,
 )
+from polyglotic_desktop.ui_next.kit.toast import current_toast, hide_toast
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
-from polyglotic_desktop.ui_next.toast import current_toast, hide_toast
 
 windows = cards.windows
 keys = cards.keys
@@ -32,10 +32,10 @@ problem = cards.problem
 def test_the_five_actions_are_declared_once_with_state(qapp) -> None:
     declared = actions(saved=True, has_line=False)
     assert [item.key for item in declared] == [
-        LineActionKey.SAVE,
         LineActionKey.LISTEN,
         LineActionKey.COPY,
         LineActionKey.EDIT,
+        LineActionKey.SAVE,
         LineActionKey.SHOW_IN_TRANSCRIPT,
     ]
     assert by_key(declared, LineActionKey.SAVE).icon is Glyph.SAVE_FILLED
@@ -48,6 +48,19 @@ def test_the_five_actions_are_declared_once_with_state(qapp) -> None:
     assert listen_action(False).icon is Glyph.PLAY
     assert listen_action(True).icon is Glyph.STOP
     assert UNDO_TOAST_SEC.default == 6.0
+
+
+def test_caption_overlay_save_button_is_rightmost(windows: CaptionWindows) -> None:
+    shown = cards.window(windows)
+    _, point = cards.find(shown, "电脑")
+    cards.mouse(shown, "move", shown.canvas.mapTo(shown, point), held=False)
+    assert shown.line_actions.isVisible()
+    assert (
+        shown.line_listen_button.x()
+        < shown.line_copy_button.x()
+        < shown.line_edit_button.x()
+        < shown.line_save_button.x()
+    )
 
 
 def test_copy_action_supports_bare_c_alongside_standard_copy(qapp) -> None:

@@ -26,11 +26,11 @@ from polyglotic_desktop.main import (
     wire_caption_windows,
 )
 from polyglotic_desktop.main.listening_control import captioning
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import FOLLOW_DEFAULT, AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_window import whose_captions
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.views.migration import SYSTEM, stored_windows
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -188,7 +188,7 @@ def test_one_app_instead_takes_everythings_window(qapp: QApplication) -> None:
         everything = windows.windows["system"]
         everything.set_language("ja")
         assert everything.choices.show_mic  # the first window's
-        built.add("Web Browser")
+        built.picker.add("Web Browser")
         assert list(windows.windows) == ["Web Browser"]
         app = windows.windows["Web Browser"].choices
         assert app.show_mic and app.translate_into == "ja"

@@ -77,7 +77,7 @@ The words or translation of a live caption are revised while it is on screen.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_layout.py::CaptionLayout._composed", in_paint = false, note = "passes the preceding breaks for this caption and layout" },
+    { function = "ui_next/render/caption_layout.py::CaptionLayout._composed", in_paint = false, note = "passes the preceding breaks for this caption and layout" },
     { function = "ui_next/views/flow.py::Flow.compose", in_paint = false, note = "maps closed pairs onto the revised words and fits the growing pair" },
 ]
 shaped_by = [
@@ -116,9 +116,9 @@ A caption, or its translation, is wider than the window's room for text.
 """
 applies = ["panel", "joined", "transcript"]
 decided = [
-    { function = "ui_next/caption_layout.py::_single_line_rows", in_paint = false, note = "cuts a composed row into one item per line" },
-    { function = "ui_next/caption_layout.py::CaptionLayout._flowed", in_paint = false, note = "the shared rows for Caption and Transcript" },
-    { function = "ui_next/caption_layout.py::CaptionLayout._lay_out", in_paint = false, note = "which layout path a line takes" },
+    { function = "ui_next/render/caption_compose.py::single_line_rows", in_paint = false, note = "cuts a composed row into one item per line" },
+    { function = "ui_next/render/caption_compose.py::flowed_rows", in_paint = false, note = "the shared rows for Caption and Transcript" },
+    { function = "ui_next/render/caption_layout.py::CaptionLayout._lay_out", in_paint = false, note = "which layout path a line takes" },
 ]
 shaped_by = [
     "no line wraps; long translations become new rows",
@@ -157,7 +157,7 @@ A caption gains a row, or a new caption arrives.
 """
 applies = ["panel", "joined", "transcript"]
 decided = [
-    { function = "ui_next/caption/canvas.py::Canvas._paint_panel", in_paint = true, note = "every row is drawn from the same left edge; nothing moves a row sideways" },
+    { function = "ui_next/caption/canvas_paint.py::PaintController.paint_panel", in_paint = true, note = "every row is drawn from the same left edge; nothing moves a row sideways" },
 ]
 shaped_by = [
     "a new row sliding in from the right",
@@ -192,11 +192,12 @@ that comes while they are gliding joins the same glide.
 trigger = """
 A new caption arrives, or a caption on screen gains a row.
 """
-applies = ["panel", "joined"]
+applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/views/cards.py::Glide.push", in_paint = false, note = "the spring, and its top speed" },
     { function = "ui_next/views/caption_viewport.py::CaptionViewport.prepare", in_paint = false, note = "turns a change in the rows into a glide" },
-    { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "reads how far the glide has got on every paint" },
+    { function = "ui_next/views/transcript_glide.py::TranscriptGlide.frame", in_paint = false, note = "glides live transcript arrivals while following live (saved and historical lists stay static)" },
+    { function = "ui_next/caption/canvas_layout.py::LayoutController.list_positions", in_paint = true, note = "reads how far the glide has got on every paint" },
     { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply", in_paint = false, note = "more than the window's height at once: put in place with no glide" },
 ]
 shaped_by = [
@@ -210,11 +211,10 @@ said_before = [
 recommendation = "keep"
 why = """
 A single glide carries the captions through successive revisions, including
-changes to line breaks in narrow windows.
+changes to line breaks in narrow windows. Live transcripts follow the same
+glide while following live (reduced motion respected); saved and historical
+lists remain static.
 """
-
-[rule.not_here]
-transcript = "the transcript does not glide: a new line moves the page in one step."
 
 [rule.picture]
 file = "movement.the-approved-glide.png"
@@ -245,9 +245,10 @@ trigger = """
 Several captions arrive within a frame and together displace more than the
 height of the caption window.
 """
-applies = ["panel", "joined"]
+applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/views/caption_viewport.py::CaptionViewport._run_on", in_paint = false, note = "retains departing captions during a long glide" },
+    { function = "ui_next/views/transcript_glide.py::TranscriptGlide.frame", in_paint = false, note = "routes live transcript arrivals through SceneOrchestrator" },
     { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply", in_paint = false, note = "stops the glide and puts every row at rest" },
 ]
 shaped_by = [
@@ -263,9 +264,6 @@ Trying to animate more than a whole window of travel would leave the display
 behind the arriving speech. This is the deliberate exception to the approved
 glide, and the made-up burst replay proves that the exception is reached.
 """
-
-[rule.not_here]
-transcript = "a new line moves the page in one step."
 
 [[rule.conflicts]]
 with = "movement.the-approved-glide"
@@ -360,7 +358,7 @@ applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._positions", in_paint = false, note = "reserves each slot from the foot up" },
     { function = "ui_next/views/caption_viewport.py::CaptionViewport.prepare", in_paint = false, note = "measures the page and its foot" },
-    { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "draws the page at its resting place" },
+    { function = "ui_next/caption/canvas_layout.py::LayoutController.list_positions", in_paint = true, note = "draws the page at its resting place" },
 ]
 shaped_by = [
     "the newest caption cut off at the bottom of the window",
@@ -394,7 +392,7 @@ applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._merge", in_paint = false, note = "keeps a joined caption in the earliest replaced slot" },
     { function = "ui_next/views/caption_viewport.py::CaptionViewport._run_on", in_paint = false, note = "trims the page to the captions the scene holds" },
-    { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "draws every caption the scene places" },
+    { function = "ui_next/caption/canvas_layout.py::LayoutController.list_positions", in_paint = true, note = "draws every caption the scene places" },
 ]
 shaped_by = [
     "a caption cut from the page for a frame during a join",
@@ -426,8 +424,8 @@ Always: every caption, still being spoken or finished.
 applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption/appearance.py::toned", in_paint = false, note = "the colours moved to the contrast and vibrance sliders" },
-    { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = true, note = "picks each row's colour by its kind as it draws it" },
-    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "the transcript's own ink: the interface's text and grey" },
+    { function = "ui_next/render/caption_links.py::paint_line", in_paint = true, note = "picks each row's colour by its kind as it draws it" },
+    { function = "ui_next/surfaces/canvas_paint.py::CanvasPaint.paint", in_paint = true, note = "the transcript's own ink: the interface's text and grey" },
 ]
 shaped_by = [
     "white for the original and yellow for the translation in caption_layout.Ink",
@@ -493,8 +491,8 @@ A caption is still being spoken (a live caption), and then finishes.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_layout.py::_line_alpha", in_paint = false, note = "a live line at the live share" },
-    { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = true, note = "the words already settled keep their final ink" },
+    { function = "ui_next/render/caption_links.py::line_alpha", in_paint = false, note = "a live line at the live share" },
+    { function = "ui_next/render/caption_links.py::paint_line", in_paint = true, note = "the words already settled keep their final ink" },
 ]
 shaped_by = [
     "the Lab's choice of how text still being spoken looks",
@@ -531,7 +529,7 @@ A new caption arrives, and the ones before it move back a place.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption/canvas.py::Canvas._paint_panel", in_paint = true, note = "works out each caption's step back as it draws it" },
+    { function = "ui_next/caption/canvas_paint.py::PaintController.paint_panel", in_paint = true, note = "works out each caption's step back as it draws it" },
     { function = "ui_next/views/arrivals.py::older_alphas", in_paint = false, note = "how much contrast older captions keep: 85 %; none taken with Windows' high contrast or while you have scrolled back" },
     { function = "ui_next/views/lab.py::by_place", in_paint = false, note = "a step for each place back, over five captions" },
     { function = "ui_next/views/lab.py::newness", in_paint = false, note = "new for 3 seconds" },
@@ -582,10 +580,10 @@ Word links are on (Colours or Arrows), and a finished clause has links.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_marks.py::CaptionMarks._marks", in_paint = false, note = "a link's colour by its number, both rows alike" },
+    { function = "ui_next/render/caption_marks.py::CaptionMarks._marks", in_paint = false, note = "a link's colour by its number, both rows alike" },
     { function = "core/listening/display.py::numbered_links", in_paint = false, note = "links numbered in reading order across the whole caption" },
-    { function = "ui_next/caption_layout.py::_coloured_words", in_paint = false, note = "the linked words in their link's colour" },
-    { function = "ui_next/caption_layout.py::_underlines", in_paint = false, note = "the underline, below the descenders" },
+    { function = "ui_next/render/caption_links.py::coloured_words", in_paint = false, note = "the linked words in their link's colour" },
+    { function = "ui_next/render/caption_links.py::paint_underlines", in_paint = false, note = "the underline, below the descenders" },
 ]
 shaped_by = [
     "underlines below the descenders",
@@ -647,7 +645,7 @@ Word links are on; the look's colours decide which link colours are kept.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_marks.py::_link_colours", in_paint = false, note = "drops each colour less than 22 apart (CIEDE2000) from either row's colour" },
+    { function = "ui_next/render/caption_marks.py::_link_colours", in_paint = false, note = "drops each colour less than 22 apart (CIEDE2000) from either row's colour" },
 ]
 shaped_by = [
     "three colours changed so every two read apart",
@@ -715,8 +713,8 @@ directly under that reading.
 trigger = "The pointer is moved, clicked or dragged over captions."
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_layout.py::char_under", in_paint = false, note = "maps painted character and reading bounds to the character index, and rejects every gap" },
-    { function = "ui_next/caption/canvas.py::Canvas.hit", in_paint = false, note = "searches only rows actually placed in the visible canvas" },
+    { function = "ui_next/render/caption_compose.py::char_under", in_paint = false, note = "maps painted character and reading bounds to the character index, and rejects every gap" },
+    { function = "ui_next/render/stream_canvas.py::StreamCanvas.hit", in_paint = false, note = "searches only rows actually placed in the visible canvas" },
 ]
 shaped_by = ["a point on a reading belongs to its base character", "one composed layout supplies painting and hit-testing"]
 said_before = ["The existing reading-line specification: a point over a reading is over its character."]
@@ -787,8 +785,8 @@ not perform the click's lookup. A double-click is still one lookup, not two.
 trigger = "The primary button is clicked, dragged or double-clicked on caption text."
 applies = ["panel", "joined", "transcript"]
 decided = [
-    { function = "ui_next/caption_window.py::CaptionWindow.mouseReleaseEvent", in_paint = false, note = "separates a click from the selection accumulated during a drag" },
-    { function = "ui_next/caption_window.py::CaptionWindow.mouseDoubleClickEvent", in_paint = false, note = "does not repeat the lookup already made by the click" },
+    { function = "ui_next/caption/window_pointer.py::PointerController.mouse_release", in_paint = false, note = "separates a click from the selection accumulated during a drag" },
+    { function = "ui_next/caption/window_pointer.py::PointerController.mouse_double_click", in_paint = false, note = "does not repeat the lookup already made by the click" },
 ]
 shaped_by = ["a double-click must not toggle a word twice", "dragging a phrase pins the phrase card"]
 said_before = ["The transcript regression states: a double-click is one lookup and selects the word."]
@@ -807,7 +805,7 @@ the window move.
 trigger = "The primary button is dragged somewhere that is not caption ink."
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::CaptionWindow.mousePressEvent", in_paint = false, note = "gives words, dividers and edges priority before creating a window drag" },
+    { function = "ui_next/caption/window_pointer.py::PointerController.mouse_press", in_paint = false, note = "gives words, dividers and edges priority before creating a window drag" },
 ]
 shaped_by = ["every corner takes the mouse", "the caption window has no title bar, so its panel is its move handle"]
 said_before = ["The selection regression states that a press on no word still moves the window."]
@@ -828,7 +826,7 @@ The next blank-space move or edge resize starts normally.
 trigger = "A primary-button gesture ends, including when it ends outside the window."
 applies = ["panel"]
 decided = [
-    { function = "ui_next/caption_window.py::CaptionWindow._restore_pointer_after_gesture", in_paint = false, note = "clears gesture ownership and re-tests hover and the cursor at the release point" },
+    { function = "ui_next/caption/window_pointer.py::PointerController.restore_pointer_after_gesture", in_paint = false, note = "clears gesture ownership and re-tests hover and the cursor at the release point" },
 ]
 shaped_by = ["a completed text drag left hover and the resize cursor at their previous positions"]
 said_before = ["After a drag, hover and the resize cursor could remain at the old position."]
@@ -850,7 +848,7 @@ pointer's own background moves can never move or resize the caption window.
 trigger = "A release is lost and a later pointer move reaches the window with no button held."
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::CaptionWindow.mouseMoveEvent", in_paint = false, note = "synthesises the missing release before considering movement" },
+    { function = "ui_next/caption/window_pointer.py::PointerController.mouse_move", in_paint = false, note = "synthesises the missing release before considering movement" },
 ]
 shaped_by = ["macOS lost a release", "the pointer watch moves independently while the app is in the background"]
 said_before = ["The pointer-watch regression says a lost release never lets a move resize the window."]
@@ -875,7 +873,7 @@ trigger = "A caption or translation is in Chinese, Japanese, Korean, Russian or 
 applies = ["panel", "joined", "transcript"]
 decided = [
  { function = "ui_next/caption/appearance.py::caption_style", in_paint = false, note = "copies the saved language switches into every live layout" },
- { function = "ui_next/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "asks for a reading only for a switched-on row language" },
+ { function = "ui_next/render/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "asks for a reading only for a switched-on row language" },
 ]
 shaped_by = ["decision 0155: reading lines are a per-language switch", "readings also belong on translations"]
 said_before = ["Reading-lines UI tests specify Chinese and Japanese readers; no Korean, Russian or Arabic romanisation port exists."]
@@ -893,8 +891,8 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 trigger = "A row with readings is laid out, revised, resized or wrapped."
 applies = ["panel", "joined", "transcript"]
 decided = [
- { function = "ui_next/reading_lines.py::placed", in_paint = false, note = "centres each reading over its indexed characters" },
- { function = "ui_next/caption_layout.py::_laid_text", in_paint = false, note = "reserves reading room while wrapping" },
+ { function = "ui_next/render/reading_lines.py::placed", in_paint = false, note = "centres each reading over its indexed characters" },
+ { function = "ui_next/render/caption_types.py::laid_text", in_paint = false, note = "reserves reading room while wrapping" },
 ]
 shaped_by = ["readings reserve room and sit above their characters"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py requires centring, separation, edge room and the same character hit target."]
@@ -907,7 +905,7 @@ title = "Readings have two smaller sizes"
 statement = "Readings are Small or Medium. Both are smaller than their word, and Medium is larger than Small."
 trigger = "The learner changes Reading size, or the caption text size changes."
 applies = ["panel", "joined", "transcript"]
-decided = [{ function = "ui_next/reading_lines.py::reading_font", in_paint = false, note = "derives the reading font from the row font and chosen size" }]
+decided = [{ function = "ui_next/render/reading_lines.py::reading_font", in_paint = false, note = "derives the reading font from the row font and chosen size" }]
 shaped_by = ["one saved reading-size choice"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py pins Medium above Small."]
 recommendation = "keep"
@@ -923,7 +921,7 @@ faintness as the row; an unlinked reading in Link mode keeps the row colour.
 """
 trigger = "A reading is painted, including one over a linked word."
 applies = ["panel", "joined", "transcript"]
-decided = [{ function = "ui_next/caption_layout.py::_reading_colours", in_paint = false, note = "chooses and tones the colour for every placed reading" }]
+decided = [{ function = "ui_next/render/caption_links.py::reading_colours", in_paint = false, note = "chooses and tones the colour for every placed reading" }]
 shaped_by = ["custom, link and muted-grey reading colours"]
 said_before = ["Pinyin should default to grey and optionally match its word link."]
 recommendation = "keep"
@@ -940,8 +938,8 @@ marked New; other words keep theirs.
 trigger = "The learner changes the reading-over choice or a word's known status."
 applies = ["panel", "joined", "transcript"]
 decided = [
- { function = "ui_next/reading_lines.py::past_only", in_paint = false, note = "filters reading units by vocabulary knowledge" },
- { function = "ui_next/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "lays out the filtered reading row" },
+ { function = "ui_next/render/reading_lines.py::past_only", in_paint = false, note = "filters reading units by vocabulary knowledge" },
+ { function = "ui_next/render/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "lays out the filtered reading row" },
 ]
 shaped_by = ["readings past what the learner knows"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py marks 游戏 Known and pins its pinyin going and returning."]
@@ -959,8 +957,8 @@ mark; On hover keeps the hovered word and counterpart's own link mark.
 trigger = "Word links are shown for a finished caption, or a linked word is hovered."
 applies = ["panel", "joined"]
 decided = [
- { function = "ui_next/caption_marks.py::CaptionMarks._format", in_paint = false, note = "makes a solid link mark and stores its link number" },
- { function = "ui_next/caption_layout.py::_underlines", in_paint = false, note = "draws the rounded bar below descenders" },
+ { function = "ui_next/render/caption_marks.py::CaptionMarks._format", in_paint = false, note = "makes a solid link mark and stores its link number" },
+ { function = "ui_next/render/caption_links.py::paint_underlines", in_paint = false, note = "draws the rounded bar below descenders" },
 ]
 shaped_by = ["link bars below descenders", "every-word, past-known and hover link choices"]
 said_before = ["The ink family's one-link-colour rule already pins both endpoints and their underlines."]
@@ -980,8 +978,8 @@ do not show either. Learning load replaces both with knownness text colours.
 trigger = "A finished caption contains an unfamiliar word or a word in the learner's deck."
 applies = ["panel", "joined"]
 decided = [
- { function = "ui_next/caption_marks.py::CaptionMarks._learning", in_paint = false, note = "chooses unfamiliar dots, deck dashes, or knownness colours" },
- { function = "ui_next/caption_marks.py::CaptionMarks._format", in_paint = false, note = "makes the two underline shapes and colours" },
+ { function = "ui_next/render/caption_marks.py::CaptionMarks._learning", in_paint = false, note = "chooses unfamiliar dots, deck dashes, or knownness colours" },
+ { function = "ui_next/render/caption_marks.py::CaptionMarks._format", in_paint = false, note = "makes the two underline shapes and colours" },
 ]
 shaped_by = ["deck dashes differ by shape for colour-blind learners", "Learning load uses knownness colours instead"]
 said_before = ["caption_marks.py documents dots only for unfamiliar words and dashes only for deck words on finished captions."]
@@ -1001,9 +999,9 @@ unchanged; hover adds no fourth underline.
 trigger = "The pointer enters a word with a link or Learning underline."
 applies = ["panel", "joined"]
 decided = [
- { function = "ui_next/caption/canvas.py::Canvas._paint_marked", in_paint = true, note = "chooses the hover tint and linked words" },
- { function = "ui_next/caption_paint.py::paint_marked_pill", in_paint = false, note = "paints a separate background behind the word and its reading" },
- { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = false, note = "then paints the word's existing marks" },
+ { function = "ui_next/caption/canvas_paint.py::PaintController.paint_marked", in_paint = true, note = "chooses the hover tint and linked words" },
+ { function = "ui_next/render/caption_paint.py::paint_marked_pill", in_paint = false, note = "paints a separate background behind the word and its reading" },
+ { function = "ui_next/render/caption_links.py::paint_line", in_paint = false, note = "then paints the word's existing marks" },
 ]
 shaped_by = ["On hover links", "the hover band also covers a reading"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py pins a hovered word's highlight across its pinyin band."]
@@ -1049,7 +1047,7 @@ A finished caption is added to the transcript, or the transcript is resized.
 applies = ["transcript"]
 decided = [
     { function = "ui_next/transcript_canvas.py::CaptionLineCanvas.__init__", in_paint = false, note = "creates the common layout engine with the Transcript page style" },
-    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
+    { function = "ui_next/surfaces/canvas_paint.py::CanvasPaint.paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
 ]
 shaped_by = [
     "the transcript has its own type, width and layout cache",
@@ -1077,7 +1075,7 @@ Any finished caption is drawn in the transcript.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "constructs transcript ink from text, dim and faint theme colours during every paint" },
+    { function = "ui_next/surfaces/canvas_paint.py::CanvasPaint.paint", in_paint = true, note = "constructs transcript ink from text, dim and faint theme colours during every paint" },
 ]
 shaped_by = ["the transcript's original page design and TranscriptColors theme"]
 said_before = [
@@ -1112,8 +1110,8 @@ links are enabled for its caption window.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas.marks", in_paint = false, note = "returns only saved-word and search marks for a row" },
-    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "passes those marks, and no word-link marks, to the layout painter" },
+    { function = "ui_next/surfaces/canvas_paint.py::CanvasPaint.marks", in_paint = false, note = "returns only saved-word and search marks for a row" },
+    { function = "ui_next/surfaces/canvas_paint.py::CanvasPaint.paint", in_paint = true, note = "passes those marks, and no word-link marks, to the layout painter" },
 ]
 shaped_by = ["the transcript's older independent drawing path"]
 said_before = [

@@ -1,13 +1,8 @@
 """Step 1 of first run: choosing the interface language.
 
-Every offered language is listed by its own name (for example, "Deutsch" or
-"日本語") and the OS display language is preselected, falling back to English.
-The list supports keyboard and screen-reader use. Continuing with the language
-already displayed advances to step 2 without restarting; choosing another
-saves it and relaunches the app in that language immediately.
-
-The screen also explains that translations initially use this language and can
-be changed later in Settings.
+Every offered language is listed by its own name and the OS display language
+is preselected, falling back to English. Continuing with the displayed
+language advances without restarting; choosing another saves and relaunches.
 """
 
 from collections.abc import Sequence
@@ -20,35 +15,26 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
-    QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.dialog_widgets import TextDialog
 from polyglotic_desktop.ui_next.consent import WINDOW_FRAME
 from polyglotic_desktop.ui_next.first_run import add_back, add_step
+from polyglotic_desktop.ui_next.kit import form
+from polyglotic_desktop.ui_next.kit.controls import enable_dropdown_hover
 
-# Named layout tunables (unit, range, reason).
 LEAST_WIDTH_PX = 460
-"""Minimum width in px at text factor 1.0 (range 380-640).
-
-This fits the restart sentence and translation note without awkward wrapping.
-"""
 DIALOG_MARGIN_X_PX = 24
-"""Horizontal margin in px (range 12-32): matches sibling dialogs."""
 DIALOG_MARGIN_Y_PX = 20
-"""Vertical margin in px (range 12-32): matches sibling dialogs."""
 DIALOG_SPACING_PX = 12
-"""Vertical spacing between dialog sections in px (range 8-20, 4 px grid)."""
 LIST_IDEAL_HEIGHT_PX = 280
-"""Preferred list height in px at text factor 1.0 (range 200-420).
 
-On short screens the list fits the available work area so Continue stays
-above the taskbar.
 
-About eight languages remain visible while the dialog still fits a laptop at
-150% display and text scaling.
-"""
+def _wrapped(text: str, name: str, role: str = "") -> QLabel:
+    lbl = form.named(QLabel(text), name, **({"role": role} if role else {}))
+    lbl.setWordWrap(True)
+    return lbl
 
 
 class LanguagePicker(TextDialog):
@@ -60,11 +46,6 @@ class LanguagePicker(TextDialog):
         chosen: str,
         parent: QWidget | None = None,
     ) -> None:
-        """Build a picker with ``chosen`` preselected.
-
-        ``languages`` contains ``(code, own_name)`` pairs in
-        ``ui.interface_language.picker`` order.
-        """
         super().__init__(parent)
         self.setObjectName("LanguagePicker")
         self.setWindowTitle(self.tr("Your language"))
@@ -72,36 +53,32 @@ class LanguagePicker(TextDialog):
         self._languages = tuple(languages)
         self._fitting = False
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(
-            DIALOG_MARGIN_X_PX,
-            DIALOG_MARGIN_Y_PX,
-            DIALOG_MARGIN_X_PX,
-            DIALOG_MARGIN_Y_PX,
+        layout = form.column(
+            self,
+            margins=(
+                DIALOG_MARGIN_X_PX,
+                DIALOG_MARGIN_Y_PX,
+                DIALOG_MARGIN_X_PX,
+                DIALOG_MARGIN_Y_PX,
+            ),
+            spacing=DIALOG_SPACING_PX,
         )
-        layout.setSpacing(DIALOG_SPACING_PX)
         self.step = add_step(layout, 1)
-
-        title = QLabel(self.tr("Your language"))
-        title.setObjectName("PageTitle")
-        title.setWordWrap(True)
-        layout.addWidget(title)
-
-        self.intro = QLabel(self.tr("Polyglotic will restart in this language."))
-        self.intro.setObjectName("Dim")
-        self.intro.setWordWrap(True)
-        layout.addWidget(self.intro)
-
-        self.languages = QListWidget(self)
-        self.languages.setObjectName("language.list")
+        title = _wrapped(self.tr("Your language"), "PageTitle")
+        self.intro = _wrapped(
+            self.tr("Polyglotic will restart in this language."), "Dim"
+        )
+        self.languages = form.named(
+            QListWidget(self), "language.list", self.tr("Your language")
+        )
         self.languages.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.languages.setVerticalScrollMode(
             QAbstractItemView.ScrollMode.ScrollPerPixel
         )
+        enable_dropdown_hover(self.languages)
         self.languages.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
-        self.languages.setAccessibleName(self.tr("Your language"))
         self.languages.setAccessibleDescription(self.intro.text())
         for code, own_name in self._languages:
             item = QListWidgetItem(own_name)
@@ -110,14 +87,8 @@ class LanguagePicker(TextDialog):
         self.languages.currentRowChanged.connect(self._selection_changed)
         self.languages.itemDoubleClicked.connect(lambda _: self.accept())
         self.languages.installEventFilter(self)
-        layout.addWidget(self.languages, 1)
 
-        self.translation_note = QLabel("")
-        self.translation_note.setObjectName("language.translation_note")
-        self.translation_note.setProperty("role", "Faint")
-        self.translation_note.setWordWrap(True)
-        layout.addWidget(self.translation_note)
-
+        self.translation_note = _wrapped("", "language.translation_note", "Faint")
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
         self.ok = buttons.button(QDialogButtonBox.StandardButton.Ok)
         self.ok.setText(self.tr("Continue"))
@@ -125,50 +96,43 @@ class LanguagePicker(TextDialog):
         self.ok.setDefault(True)
         buttons.accepted.connect(self.accept)
         self.back = add_back(self, buttons)
-        layout.addWidget(buttons)
 
+        form.fill(layout, title, self.intro)
+        layout.addWidget(self.languages, 1)
+        form.fill(layout, self.translation_note, buttons)
         self.choose(chosen)
 
     def choose(self, code: str) -> None:
-        """Select ``code``, falling back to the first row, and reveal it."""
         row = next(
             (i for i, (c, _) in enumerate(self._languages) if c == code),
             0,
         )
         if self.languages.count() > 0:
             self.languages.setCurrentRow(row)
-            item = self.languages.item(row)
-            if item is not None:
+            if (item := self.languages.item(row)) is not None:
                 self.languages.scrollToItem(
                     item, QAbstractItemView.ScrollHint.PositionAtCenter
                 )
         self._selection_changed(row)
 
     def chosen(self) -> str:
-        """The code of the currently selected interface language."""
-        item = self.languages.currentItem()
-        if item is not None:
+        if (item := self.languages.currentItem()) is not None:
             data = item.data(Qt.ItemDataRole.UserRole)
             if isinstance(data, str) and data:
                 return data
         return self._languages[0][0] if self._languages else "en"
 
     def _selection_changed(self, row: int) -> None:
+        text = ""
         if 0 <= row < len(self._languages):
             _, own_name = self._languages[row]
             #: {name}: the chosen language's own name, e.g. "Deutsch" or "日本語"
-            self.translation_note.setText(
-                self.tr(
-                    "Translations into {name} - change any time in Settings"
-                ).format(name=own_name)
-            )
-            self.translation_note.setHidden(False)
-        else:
-            self.translation_note.setText("")
-            self.translation_note.setHidden(True)
+            text = self.tr(
+                "Translations into {name} - change any time in Settings"
+            ).format(name=own_name)
+        form.say(self.translation_note, text)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Pressing Enter/Return while the list has focus continues."""
         if (
             watched is self.languages
             and event.type() == QEvent.Type.KeyPress
@@ -182,8 +146,7 @@ class LanguagePicker(TextDialog):
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         self.languages.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
-        item = self.languages.currentItem()
-        if item is not None:
+        if (item := self.languages.currentItem()) is not None:
             self.languages.scrollToItem(
                 item, QAbstractItemView.ScrollHint.PositionAtCenter
             )
@@ -194,31 +157,18 @@ class LanguagePicker(TextDialog):
         self._fit()
 
     def _fit(self) -> None:
-        """Fit the list while keeping Continue above the taskbar.
-
-        This includes a laptop at 150% display scaling and 100-150% text.
-        """
-        screen = self.screen()
-        layout = self.layout()
-        if screen is None or layout is None or self._fitting:
+        if self._fitting:
             return
         self._fitting = True
         try:
-            self.languages.setFixedHeight(0)
-            layout.invalidate()
-            rest = layout.totalHeightForWidth(self.width())
-            if rest < 0:
-                rest = layout.totalSizeHint().height()
-            room = screen.availableGeometry().height() - WINDOW_FRAME - rest
             ideal = self.at_text_size(LIST_IDEAL_HEIGHT_PX)
-            self.languages.setFixedHeight(max(1, min(ideal, room)))
-            layout.invalidate()
-            total = layout.totalHeightForWidth(self.width())
-            if total < 0:
-                total = layout.totalSizeHint().height()
-            self.setMinimumHeight(total)
-            if self.height() != total:
-                self.resize(self.width(), total)
+            fitted = form.fit_body_to_screen(
+                self,
+                self.languages,
+                WINDOW_FRAME,
+                lambda room: max(1, min(ideal, room)),
+            )
         finally:
             self._fitting = False
-        self.keep_on_screen()
+        if fitted:
+            self.keep_on_screen()

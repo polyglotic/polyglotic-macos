@@ -5,6 +5,7 @@ import sqlite3
 import sys
 from collections.abc import Iterator
 from contextlib import closing, contextmanager, suppress
+from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -121,6 +122,40 @@ def _closed_schema(path: Path) -> bytes:
     # pages could still live in a separate file.
     assert list(path.parent.iterdir()) == [path]
     return path.read_bytes()
+
+
+# Tiny fixtures otherwise write a full 4 KiB page per changed index and WAL
+# frame. At 1 KiB short saved words still fit on a leaf without overflow.
+COMPACT_LEARNING_PAGE_SIZE = 1024
+
+
+def compact_learning_store() -> "SqliteLearningStore":
+    """Prepare a small file image through the usual migrations in memory."""
+    from tools.rebuild_fixtures.ladder import open_memory_store
+
+    db = sqlite3.connect(":memory:", isolation_level=None)
+    db.execute(f"PRAGMA page_size = {COMPACT_LEARNING_PAGE_SIZE}")
+    return open_memory_store(":memory:", db)
+
+
+@cache
+def closed_learning_image(image: bytes) -> bytes:
+    """Let the app enable WAL once before copying its closed database."""
+    from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
+
+    with disposable_directory() as directory:
+        path = directory / "learning.sqlite"
+        path.write_bytes(image)
+        with closing(SqliteLearningStore(path)) as store:
+            assert store._db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        return _closed_schema(path)
+
+
+@pytest.fixture(scope="session")
+def compact_learning_schema() -> bytes:
+    """Opt into smaller pages only where the default file layout is incidental."""
+    with closing(compact_learning_store()) as store:
+        return closed_learning_image(store._db.serialize())
 
 
 @pytest.fixture(scope="session")

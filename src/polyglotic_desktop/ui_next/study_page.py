@@ -20,9 +20,9 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.app.settings import SettingsSection
-from polyglotic_desktop.ui_next import glyphs, style
-from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
-from polyglotic_desktop.ui_next.controls import GlyphButton, Segmented
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.above_all import CaptionTopLevel
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton, Segmented
 from polyglotic_desktop.ui_next.live_strip import LiveStopButton
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 
@@ -67,7 +67,8 @@ def _refit_host_notice(host: CaptionTopLevel) -> None:
     notice = getattr(host, "notice", None)
     if notice is not None:
         notice.setProperty("fitted", None)
-    place = getattr(host, "_place_overlays", None) or getattr(
+    owner = getattr(host, "_layout", None) or host
+    place = getattr(owner, "place_overlays", None) or getattr(
         host, "place_notice", None
     )
     if callable(place):

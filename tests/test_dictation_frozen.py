@@ -25,7 +25,7 @@ from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
     ReleaseSourceUnavailable,
-    extract_release_src,
+    release_import_path,
     verify_round_trip_batch,
 )
 
@@ -312,8 +312,8 @@ def test_old_file_with_every_dictation_key_loads_and_keeps_them(
 def last_release_src(release_source_root: Path) -> Path:
     # Dictation only uses a locally available writer, without provisioning.
     try:
-        return extract_release_src(
-            LAST_RELEASE_REF, release_source_root / LAST_RELEASE_REF
+        return release_import_path(
+            LAST_RELEASE_REF, release_source_root / LAST_RELEASE_REF, provision=False
         )
     except ReleaseSourceUnavailable as exc:
         if os.environ.get("GITHUB_REPOSITORY", "").endswith("/polyglotic-desktop"):

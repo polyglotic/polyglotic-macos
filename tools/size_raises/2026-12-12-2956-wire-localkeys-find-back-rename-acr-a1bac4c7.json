@@ -1,8 +1,0 @@
-{
-  "by": 443,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 164868,
-  "prior_ceiling": 164425,
-  "reason": "wire LocalKeys Find/Back/Rename across all windows, complete Reset all, and index every key in Settings search"
-}

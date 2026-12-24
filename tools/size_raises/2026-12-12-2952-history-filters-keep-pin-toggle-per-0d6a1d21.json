@@ -1,8 +1,0 @@
-{
-  "by": 207,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 162434,
-  "prior_ceiling": 162227,
-  "reason": "History filters, Keep pin toggle, per-source live unfamiliar words and Home Recent language tags"
-}

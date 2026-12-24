@@ -1,8 +1,0 @@
-{
-  "by": 65,
-  "date": "2026-12-05",
-  "dimension": "physical_lines",
-  "new_ceiling": 170276,
-  "prior_ceiling": 170211,
-  "reason": "row 40 anchors line-action tooltips to their buttons and dismisses them on exit"
-}

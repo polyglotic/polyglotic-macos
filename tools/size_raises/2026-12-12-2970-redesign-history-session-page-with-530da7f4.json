@@ -1,8 +1,0 @@
-{
-  "by": 1359,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 167364,
-  "prior_ceiling": 166005,
-  "reason": "redesign History session page with pinned player controls, gap marks, skip silences, and responsive Review panel"
-}

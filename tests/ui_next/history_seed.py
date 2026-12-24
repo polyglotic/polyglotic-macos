@@ -1,7 +1,5 @@
 """Build synthetic sessions and isolated History stores."""
 
-import sqlite3
-from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -99,12 +97,12 @@ def history_archive(
 
 
 def save_history(seed: SqliteHistory, path: Path) -> None:
-    """Persist the in-memory seed in one write transaction on a fresh file.
-
-    Tests use the normal archive writes to populate the seed, then open their
-    own on-disk databases. Never replace a file already open in a running app.
-    """
-    assert not path.exists()
+    """Write a private snapshot before the app opens its own WAL."""
+    # SQLite serializes uncommitted changes too. Only snapshot a finished
+    # in-memory seed, which has no separate journal files to copy.
+    assert seed.path == Path(":memory:")
+    assert not seed._db.in_transaction
+    image = seed._db.serialize()
     path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as destination:
-        seed._db.backup(destination)
+    with path.open("xb") as file:
+        file.write(image)

@@ -15,8 +15,8 @@ from polyglotic_desktop.core.lexicon.chinese import is_han
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.ui_next import reading_lines
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import (
     CaptionLayout,
     CaptionStyle,
     LaidLine,

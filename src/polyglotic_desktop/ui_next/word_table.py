@@ -46,7 +46,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
-    QHBoxLayout,
     QHeaderView,
     QLabel,
     QPushButton,
@@ -62,18 +61,20 @@ from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.core.shared.tunables import tunable
-from polyglotic_desktop.ui_next import fonts, list_keys, style
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
+from polyglotic_desktop.ui_next.kit import fonts, list_keys, style
+from polyglotic_desktop.ui_next.kit.form import fill, named
+from polyglotic_desktop.ui_next.kit.form import row as hbox
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.glyphs import paint as paint_glyph
+from polyglotic_desktop.ui_next.kit.line_actions import (
+    LocalKeys,
+    edited_mark,
+    more_actions_text,
+)
 from polyglotic_desktop.ui_next.language_tags import (
     details_row_height,
     paint_details_with_tag,
     pill_font,
-)
-from polyglotic_desktop.ui_next.line_actions import (
-    LocalKeys,
-    edited_mark,
-    more_actions_text,
 )
 from polyglotic_desktop.ui_next.views.tone import SAVED_WORD_INK
 from polyglotic_desktop.ui_next.views.words import MultiWordRows, WordText
@@ -192,22 +193,12 @@ class WordModel(QAbstractTableModel):
                 self.index(len(items) - 1, len(self.columns) - 1),
             )
             return False
-        first = next(
-            (
-                i
-                for i, (old, new) in enumerate(zip(previous, items, strict=True))
-                if old != new
-            ),
-            0,
-        )
-        last = next(
-            (
-                i
-                for i in range(len(items) - 1, first - 1, -1)
-                if previous[i] != items[i]
-            ),
-            first,
-        )
+        changed = [
+            i
+            for i, (old, new) in enumerate(zip(previous, items, strict=True))
+            if old != new
+        ]
+        first, last = (changed[0], changed[-1]) if changed else (0, 0)
         self.dataChanged.emit(
             self.index(first, 0),
             self.index(last, len(self.columns) - 1),
@@ -257,6 +248,16 @@ class WordModel(QAbstractTableModel):
         return more_actions_text()
 
 
+def _draw_elided(
+    painter: QPainter, rect: QRect, metrics: QFontMetrics, text: str
+) -> None:
+    painter.drawText(
+        rect,
+        Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+        metrics.elidedText(text, Qt.TextElideMode.ElideRight, rect.width()),
+    )
+
+
 def _font(base: QFont, px: int, families: list[str] | None = None) -> QFont:
     font = QFont(base)
     font.setPixelSize(style.px(px))  # at Windows' text size
@@ -273,6 +274,21 @@ def word_subline(language: str, text: WordText) -> str:
     return f"{tag} · {text.reading}" if tag and text.reading else tag or text.reading
 
 
+@dataclass(frozen=True, slots=True)
+class _PaintCache:
+    theme: style.Theme
+    headword: QFont
+    headword_m: QFontMetrics
+    cjk_headword: QFont
+    cjk_headword_m: QFontMetrics
+    reading: QFont
+    reading_m: QFontMetrics
+    meaning: QFont
+    meaning_m: QFontMetrics
+    tag: QFont
+    colors: dict[str, QColor]
+
+
 class WordDelegate(QStyledItemDelegate):
     """Paints a word table's cells in the window's theme, at paint time:
     text elided to its cell, an action as a quiet button."""
@@ -281,48 +297,35 @@ class WordDelegate(QStyledItemDelegate):
         super().__init__(table)
         self.table = table
         self._style_key: tuple[object, float, str] | None = None
-        self._paint_cache: tuple[object, ...] = ()
+        self._paint_cache: _PaintCache | None = None
 
-    def _resources(
-        self,
-    ) -> tuple[
-        style.Theme,
-        QFont,
-        QFontMetrics,
-        QFont,
-        QFontMetrics,
-        QFont,
-        QFontMetrics,
-        QFont,
-        QFontMetrics,
-        QFont,
-        dict[str, QColor],
-    ]:
+    def _resources(self) -> _PaintCache:
         theme = style.current()
-        scale = style.text_scale()
         base = self.table.font()
-        key = (theme, scale, base.key())
-        if key != self._style_key:
+        key = (theme, style.text_scale(), base.key())
+        if self._paint_cache is None or key != self._style_key:
             headword = _font(base, HEADWORD_PX)
             cjk_headword = _font(base, HEADWORD_PX, CJK_FAMILIES)
             reading = _font(base, 12)
             meaning = _font(base, 13)
-            tag = pill_font(base)
             shade = QColor(theme["ACCENT"])
             shade.setAlphaF(0.18)
             colors = {
-                "TEXT": QColor(theme["TEXT"]),
-                "TEXT_DIM": QColor(theme["TEXT_DIM"]),
-                "FOCUS": QColor(theme["FOCUS"]),
-                "BORDER": QColor(theme["BORDER"]),
-                "SURFACE": QColor(theme["SURFACE"]),
-                "SURFACE_2": QColor(theme["SURFACE_2"]),
-                "SURFACE_3": QColor(theme["SURFACE_3"]),
-                "ACCENT": QColor(theme["ACCENT"]),
-                "SAVED_WORD_INK": QColor(SAVED_WORD_INK),
-                "SHADE": shade,
+                k: QColor(theme[k])
+                for k in (
+                    "TEXT",
+                    "TEXT_DIM",
+                    "FOCUS",
+                    "BORDER",
+                    "SURFACE",
+                    "SURFACE_2",
+                    "SURFACE_3",
+                    "ACCENT",
+                )
             }
-            self._paint_cache = (
+            colors["SAVED_WORD_INK"] = QColor(SAVED_WORD_INK)
+            colors["SHADE"] = shade
+            self._paint_cache = _PaintCache(
                 theme,
                 headword,
                 QFontMetrics(headword),
@@ -332,11 +335,11 @@ class WordDelegate(QStyledItemDelegate):
                 QFontMetrics(reading),
                 meaning,
                 QFontMetrics(meaning),
-                tag,
+                pill_font(base),
                 colors,
             )
             self._style_key = key
-        return self._paint_cache  # type: ignore[return-value]
+        return self._paint_cache
 
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
@@ -359,7 +362,7 @@ class WordDelegate(QStyledItemDelegate):
             text = self.table.words.text(index)
             meaning = text.meaning if text else ""
             room = max(0, option.rect.adjusted(PAD, 4, -PAD, -4).width())
-            metrics = self._resources()[8]
+            metrics = self._resources().meaning_m
             parts: list[str] = []
             if item.note:
                 parts.append(f"{item.note}  {edited_mark()}")
@@ -382,22 +385,21 @@ class WordDelegate(QStyledItemDelegate):
         rect = QRect(option.rect)
         column = model.column(index)
         item = model.items[index.row()]
-        state = option.state
-        hovered = bool(state & QStyle.StateFlag.State_MouseOver)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
         focused = self.table.hasFocus() and self.table.currentIndex() == index
         res = self._resources()
-        colors = res[10]
         painter.save()
         if self.table.row_shaded(index.row()):
-            painter.fillRect(rect, colors["SHADE"])
+            painter.fillRect(rect, res.colors["SHADE"])
         if column in ACTIONS:
-            self._button(painter, rect, column, hovered, focused, item, res[0], colors)
+            self._button(painter, rect, column, hovered, focused, item, res.colors)
         elif column is Column.WORD:
             self._word(painter, rect, model.text(index), item, hovered, focused, res)
         else:
             text = model.text(index)
-            meaning = text.meaning if text else ""
-            self._meaning(painter, rect, meaning, item, focused, res)
+            self._meaning(
+                painter, rect, text.meaning if text else "", item, focused, res
+            )
         painter.restore()
 
     def _word(
@@ -408,41 +410,31 @@ class WordDelegate(QStyledItemDelegate):
         item: Item,
         hovered: bool,
         focused: bool,
-        res: tuple[object, ...],
+        res: _PaintCache,
     ) -> None:
-        colors: dict[str, QColor] = res[10]  # type: ignore[assignment]
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         inner = rect.adjusted(2, 3, -4, -3)
         if hovered or focused:
-            painter.setPen(colors["FOCUS"] if focused else Qt.PenStyle.NoPen)
-            painter.setBrush(colors["SURFACE_2"])
+            painter.setPen(res.colors["FOCUS"] if focused else Qt.PenStyle.NoPen)
+            painter.setBrush(res.colors["SURFACE_2"])
             painter.drawRoundedRect(inner, 6, 6)
         left = inner.left() + 6
         if text is None:
             return
-        if item.language == "zh":
-            headword, metrics = res[3], res[4]
-        else:
-            headword, metrics = res[1], res[2]
+        headword, metrics = (
+            (res.cjk_headword, res.cjk_headword_m)
+            if item.language == "zh"
+            else (res.headword, res.headword_m)
+        )
         width = inner.right() - left - 4
-        painter.setFont(headword)  # type: ignore[arg-type]
-        painter.setPen(colors["TEXT"])
-        top = QRect(left, inner.top() + 1, width, metrics.height())  # type: ignore[attr-defined]
-        painter.drawText(
-            top,
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            metrics.elidedText(text.headword, Qt.TextElideMode.ElideRight, width),  # type: ignore[attr-defined]
-        )
-        reading, small = res[5], res[6]
-        painter.setFont(reading)  # type: ignore[arg-type]
-        painter.setPen(colors["TEXT_DIM"])
-        subline = word_subline(item.language, text)
-        below = QRect(left, top.bottom() + 1, width, small.height())  # type: ignore[attr-defined]
-        painter.drawText(
-            below,
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            small.elidedText(subline, Qt.TextElideMode.ElideRight, width),  # type: ignore[attr-defined]
-        )
+        painter.setFont(headword)
+        painter.setPen(res.colors["TEXT"])
+        top = QRect(left, inner.top() + 1, width, metrics.height())
+        _draw_elided(painter, top, metrics, text.headword)
+        painter.setFont(res.reading)
+        painter.setPen(res.colors["TEXT_DIM"])
+        below = QRect(left, top.bottom() + 1, width, res.reading_m.height())
+        _draw_elided(painter, below, res.reading_m, word_subline(item.language, text))
 
     def _meaning(
         self,
@@ -451,38 +443,26 @@ class WordDelegate(QStyledItemDelegate):
         meaning: str,
         item: Item,
         focused: bool,
-        res: tuple[object, ...],
+        res: _PaintCache,
     ) -> None:
-        theme: style.Theme = res[0]  # type: ignore[assignment]
-        colors: dict[str, QColor] = res[10]  # type: ignore[assignment]
         if focused:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(colors["FOCUS"])
+            painter.setPen(res.colors["FOCUS"])
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(rect.adjusted(2, 3, -2, -3), 6, 6)
         inner = rect.adjusted(PAD, 4, -PAD, -4)
-        font, metrics = res[7], res[8]
         width = max(0, inner.width())
-        details_font = res[5]
         note_pill = note_mark() if item.note else ""
-        tag_font = res[9] if (item.language_tag or note_pill) else details_font
+        tag_font = res.tag if (item.language_tag or note_pill) else res.reading
         details_h = details_row_height(
-            item.details,
-            item.language_tag,
-            details_font,  # type: ignore[arg-type]
-            tag_font,  # type: ignore[arg-type]
-            note_pill=note_pill,
+            item.details, item.language_tag, res.reading, tag_font, note_pill=note_pill
         )
-        height = metrics.height() + details_h  # type: ignore[attr-defined]
-        y = inner.top() + max(0, (inner.height() - height) // 2)
-        painter.setFont(font)  # type: ignore[arg-type]
-        painter.setPen(colors["TEXT"])
-        painter.drawText(
-            QRect(inner.left(), y, width, metrics.height()),  # type: ignore[attr-defined]
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            metrics.elidedText(meaning, Qt.TextElideMode.ElideRight, width),  # type: ignore[attr-defined]
-        )
-        y += metrics.height()  # type: ignore[attr-defined]
+        mh = res.meaning_m.height()
+        y = inner.top() + max(0, (inner.height() - (mh + details_h)) // 2)
+        painter.setFont(res.meaning)
+        painter.setPen(res.colors["TEXT"])
+        _draw_elided(painter, QRect(inner.left(), y, width, mh), res.meaning_m, meaning)
+        y += mh
         if details_h:
             paint_details_with_tag(
                 painter,
@@ -490,9 +470,9 @@ class WordDelegate(QStyledItemDelegate):
                 item.details,
                 item.language,
                 item.language_tag,
-                details_font,  # type: ignore[arg-type]
-                tag_font,  # type: ignore[arg-type]
-                theme,
+                res.reading,
+                tag_font,
+                res.theme,
                 note_pill=note_pill,
             )
 
@@ -504,24 +484,19 @@ class WordDelegate(QStyledItemDelegate):
         hovered: bool,
         focused: bool,
         item: Item,
-        theme: style.Theme,
         colors: dict[str, QColor],
     ) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        active = False
-        ink = colors["TEXT_DIM"]
-        if column is Column.SAVE:
-            active = item.saved
-            glyph = Glyph.SAVE_FILLED if active else Glyph.SAVE
-            if active:
-                ink = colors["SAVED_WORD_INK"]
-        elif column is Column.KNOWN:
-            active = item.known
-            glyph = Glyph.CHECK
-            if active:
-                ink = colors["ACCENT"]
-        else:
-            glyph = Glyph.MORE
+        buttons = {
+            Column.SAVE: (
+                item.saved,
+                Glyph.SAVE_FILLED if item.saved else Glyph.SAVE,
+                "SAVED_WORD_INK",
+            ),
+            Column.KNOWN: (item.known, Glyph.CHECK, "ACCENT"),
+        }
+        active, glyph, active_ink = buttons.get(column, (False, Glyph.MORE, "TEXT_DIM"))
+        ink = colors[active_ink if active else "TEXT_DIM"]
         surface = rect.adjusted(3, 5, -3, -5)
         surface.setHeight(min(surface.height(), style.px(28)))
         surface.moveCenter(rect.center())
@@ -554,8 +529,9 @@ class WordTable(QTableView):
         rows: MultiWordRows,
         *,
         local_keys: LocalKeys | None = None,
+        parent: QWidget | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(parent)
         self.setObjectName("words.list")
         self._local_keys = local_keys or LocalKeys()
         self._jump_anchor: int | None = None
@@ -627,9 +603,7 @@ class WordTable(QTableView):
             row_h = style.px(ROW)
             if self.verticalHeader().defaultSectionSize() != row_h:
                 self.verticalHeader().setDefaultSectionSize(row_h)
-            target_h = max(1, len(self.words.items)) * row_h
-            if self.minimumHeight() != target_h or self.maximumHeight() != target_h:
-                self.setFixedHeight(target_h)
+            self.fit()
             self._size_columns(actions=True)
 
     def showEvent(self, event: QShowEvent) -> None:
@@ -803,10 +777,7 @@ class WordTable(QTableView):
         super().focusInEvent(event)
 
     def item(self, entry_id: str) -> Item | None:
-        for item in self.words.items:
-            if item.entry_id == entry_id:
-                return item
-        return None
+        return next((i for i in self.words.items if i.entry_id == entry_id), None)
 
 
 class SelectionBar(QWidget):
@@ -821,16 +792,11 @@ class SelectionBar(QWidget):
     def __init__(self, name: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName(name)
-        self.row = QHBoxLayout(self)
-        self.row.setContentsMargins(0, 0, 0, 0)
-        self.row.setSpacing(8)
-        self.count = QLabel(self)
-        self.count.setObjectName("Dim")
-        self.row.addWidget(self.count)
-        self.row.addStretch(1)
+        self.row = hbox(parent=self, spacing=8)
+        self.count = named(QLabel(self), "Dim")
         self.buttons: dict[str, QPushButton] = {}
         self.clear = self._button("", _tr("Clear"), "quiet")
-        self.row.addWidget(self.clear)
+        fill(self.row, self.count, 1, self.clear)
         self.hide()
 
     def add(self, key: str, text: str, kind: str = "") -> QPushButton:
@@ -840,11 +806,11 @@ class SelectionBar(QWidget):
         return button
 
     def _button(self, key: str, text: str, kind: str) -> QPushButton:
-        button = QPushButton(text, self)
-        button.setObjectName(f"{self.objectName()}.{key or 'clear'}")
+        props = {"kind": kind} if kind else {}
+        button = named(
+            QPushButton(text, self), f"{self.objectName()}.{key or 'clear'}", **props
+        )
         button.setCursor(Qt.CursorShape.PointingHandCursor)
-        if kind:
-            button.setProperty("kind", kind)
         button.clicked.connect(lambda _=False, k=key: self.chosen.emit(k))
         self.buttons[key] = button
         return button

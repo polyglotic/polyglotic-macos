@@ -24,16 +24,18 @@ import numpy as np
 import pytest
 import soundfile as sf
 from anki.collection import Collection as AnkiCollection
-from anki.collection import ImportAnkiPackageRequest
+from anki.collection import ImportAnkiPackageRequest, RustBackend
+from anki.media import media_paths_from_col_path
 from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.learning.test_anki_export import read_like_anki
+from tests.sqlite_files import MemoryDatabase
 
 from polyglotic_desktop.adapters.anki_package import (
     FIELDS,
     NOTE_TYPES_CHANGED,
     GenankiDeckWriter,
 )
-from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
+from polyglotic_desktop.adapters.sqlite_learning import VERSION
 from polyglotic_desktop.core.learning.anki import AnkiNote, deck_notes, guid
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.sentences import SentencePart
@@ -601,16 +603,82 @@ def test_sentence_package_refuses_more_audio_than_the_clip_store_can_hold() -> N
         GenankiDeckWriter().build([], sentences=sentences)
 
 
+def _closed_image(path: Path) -> bytes:
+    # A live WAL could hold pages missing from the image.
+    assert not Path(f"{path}-wal").exists()
+    return path.read_bytes()
+
+
+@dataclass(frozen=True)
+class ImportedProfile:
+    """Closed databases from a real package import with no media files."""
+
+    collection: bytes
+    media: bytes
+
+    @classmethod
+    def capture(cls, path: Path) -> "ImportedProfile":
+        folder, database = media_paths_from_col_path(str(path))
+        # Never hide an unexpected attachment by copying only the databases.
+        assert not any(Path(folder).iterdir())
+        return cls(_closed_image(path), _closed_image(Path(database)))
+
+    def open(self, path: Path) -> AnkiCollection:
+        _, database = media_paths_from_col_path(str(path))
+        path.write_bytes(self.collection)
+        Path(database).write_bytes(self.media)
+        return AnkiCollection(str(path), RustBackend(["en"]))
+
+
+class EmptyAnkiProfiles:
+    """Share only pristine database bytes across import tests in this process."""
+
+    def __init__(self) -> None:
+        self._collections: dict[str, bytes] = {}
+        self._media: bytes | None = None
+
+    def open(self, path: Path, language: str = "en") -> AnkiCollection:
+        # Stock note types are localized. Initialize the first file in place,
+        # then give each later test a private copy and a fresh backend.
+        backend = RustBackend([language])
+        if language in self._collections:
+            path.write_bytes(self._collections[language])
+        else:
+            AnkiCollection(str(path), backend).close()
+            self._collections[language] = _closed_image(path)
+        return AnkiCollection(str(path), backend)
+
+    def prepare_media(self, anki: AnkiCollection) -> None:
+        # Package imports open a second SQLite database. CSV imports don't
+        # need it. Never overwrite an earlier import's media in the same test.
+        _, database = media_paths_from_col_path(anki.path)
+        path = Path(database)
+        if path.exists():
+            return
+        if self._media is None:
+            # Check Media initializes and closes the index of the empty directory.
+            anki.media.check()
+            self._media = _closed_image(path)
+        else:
+            path.write_bytes(self._media)
+
+
+empty_profiles = EmptyAnkiProfiles()
+
+
 @pytest.mark.row(33)
 def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
-    tmp_path: Path,
-    learning_file: Path,
+    disposable_store_dir: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
     clock = Clock(WHEN)
     writer = GenankiDeckWriter()
-    deck_path = tmp_path / "sentences.apkg"
+    # Anki imports packages by path. The revision checks need committed rows
+    # across fresh learning connections, independent of the file-backed restart test.
+    deck_path = disposable_store_dir / "sentences.apkg"
 
-    with closing(AnkiCollection(str(tmp_path / "anki.anki2"))) as anki:
+    with closing(empty_profiles.open(disposable_store_dir / "anki.anki2")) as anki:
+        empty_profiles.prepare_media(anki)
         options = anki._backend.get_import_anki_package_presets()
         assert options.update_notes == 0  # the default updates notes only when newer
 
@@ -637,7 +705,7 @@ def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
                 by_guid[note.guid] = (int(note.id), note["Sentence"], note.mod)
             return by_guid
 
-        with closing(SqliteLearningStore(learning_file)) as store:
+        with closing(memory_database.open_learning()) as store:
             vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
             sentence = vocabulary.save_sentence(
                 (SentencePart("As heard.", "Comme entendu."),),
@@ -656,7 +724,7 @@ def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
             assert store._db.execute("PRAGMA user_version").fetchone() == (VERSION,)
             vocabulary.edit_sentence(sentence.id, "Edited.", "Corrigé.")
 
-        with closing(SqliteLearningStore(learning_file)) as store:
+        with closing(memory_database.open_learning()) as store:
             vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
             saved = store.saved_sentence_at("kept", 4)
             assert saved is not None and saved.saved_at == WHEN
@@ -676,7 +744,7 @@ def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
             assert collection_notes() == changed
             vocabulary.restore_as_heard(sentence.id)
 
-        with closing(SqliteLearningStore(learning_file)) as store:
+        with closing(memory_database.open_learning()) as store:
             vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
             assert export_and_import(vocabulary, only_new=True) == (0, 1, 0)
             assert collection_notes() == {

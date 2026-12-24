@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-10",
-  "file": "src/polyglotic_desktop/ui_next/views/home.py",
-  "new_ceiling": 846,
-  "reason": "add LiveSessionStats, LiveSessionTracker, recent_session_rows, session_duration_minutes, and tunables"
-}

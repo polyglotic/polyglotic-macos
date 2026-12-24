@@ -16,6 +16,7 @@ from polyglotic_desktop.main import Panels, caption_look
 from polyglotic_desktop.main.settings_projection import SETTLE_MS
 from polyglotic_desktop.ui_next.caption.panel_paint import LABEL_CONTRAST
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -126,7 +127,7 @@ def test_side_panel_skips_redundant_follow_look_and_surface_work(
         monkeypatch.setattr(panel.saved_view, "set_surface", count_saved)
         monkeypatch.setattr(panel.words, "set_surface", count_words)
 
-        same = panel._look
+        same = panel.lifecycle.look
         panel.follow_look(same)
         assert (len(stylesheets), refreshes, glass_calls, saved_calls, word_calls) == (
             0,
@@ -136,26 +137,55 @@ def test_side_panel_skips_redundant_follow_look_and_surface_work(
             0,
         )
 
-        panel._apply_surface()
+        panel.lifecycle.apply_surface()
         assert (len(stylesheets), glass_calls, saved_calls, word_calls) == (0, 0, 0, 0)
 
-        # A real panel flip updates stylesheet and surface once.
+        # Hidden panel defers both surface-only look and theme flips until shown.
+        window.show()
+        panel.hide()
+        qapp.processEvents()
         light = same.with_panel("light", False)
+        assert not panel.isVisible()
         panel.follow_look(light)
-        assert (len(stylesheets), glass_calls, saved_calls, word_calls) == (1, 1, 1, 1)
-        assert refreshes == 1
+        panel.set_theme(style.Theme(tokens=dict(style.MARGIN_DARK), dark=True))
+        assert (len(stylesheets), refreshes, glass_calls, saved_calls, word_calls) == (
+            0,
+            0,
+            0,
+            0,
+            0,
+        )
+
+        # Showing flushes the deferred surface update once without a full refresh;
+        # inactive words tab stays deferred until selected.
+        panel.show()
+        qapp.processEvents()
+        assert (len(stylesheets), glass_calls, saved_calls, word_calls) == (1, 1, 1, 0)
+        assert refreshes == 0
 
         # Repeating the same look or surface is a no-op.
         panel.follow_look(light)
-        panel._apply_surface()
-        assert (len(stylesheets), glass_calls, saved_calls, word_calls) == (1, 1, 1, 1)
-        assert refreshes == 1
+        panel.lifecycle.apply_surface()
+        assert (len(stylesheets), glass_calls, saved_calls, word_calls) == (1, 1, 1, 0)
+        assert refreshes == 0
+
+        # Visible surface-only polarity flip updates glass immediately, skips refresh.
+        panel.follow_look(same)
+        assert (len(stylesheets), glass_calls, saved_calls, word_calls) == (2, 2, 2, 0)
+        assert refreshes == 0
 
         # Non-surface look changes still skip re-parsing the stylesheet.
-        linked = replace(light, word_links=WordLinks.COLOURS)
+        linked = replace(same, word_links=WordLinks.COLOURS)
         panel.follow_look(linked)
-        assert len(stylesheets) == 1
-        assert refreshes == 2
+        assert len(stylesheets) == 2
+        assert refreshes == 1
+
+        # Switching to the words tab flushes its deferred surface update once.
+        panel.select_tab("words")
+        assert word_calls == 1
+        panel.select_tab("saved")
+        panel.select_tab("words")
+        assert word_calls == 1
     finally:
         transcripts.close()
         windows.close()

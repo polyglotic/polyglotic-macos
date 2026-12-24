@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_caption_window import window_of
 
 from polyglotic_desktop.ui_next import system_move
-from polyglotic_desktop.ui_next.above_all import CAPTION_WINDOW_FLAGS
+from polyglotic_desktop.ui_next.kit.above_all import CAPTION_WINDOW_FLAGS
 from polyglotic_desktop.ui_next.system_move import (
     WM_EXITSIZEMOVE,
     WM_MOVING,

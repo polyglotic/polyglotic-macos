@@ -9,7 +9,6 @@ import gzip
 import hashlib
 import json
 import logging
-import shutil
 import sqlite3
 import threading
 import time
@@ -25,7 +24,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests import packs_storage, test_pack_downloads, test_pack_riders
 from tests.packs_server import StandIn
-from tests.packs_storage import PUBLIC, Bucket, publish, tiny_pack
+from tests.packs_storage import PUBLIC, Bucket, publish, tiny_pack, tree_hash
+from tests.test_pack_downloads import installed_pack, japanese_rider
 
 import polyglotic_desktop.main.pack_start as pack_startup
 from polyglotic_desktop import main
@@ -77,41 +77,22 @@ def _caption_dictionary(path: Path, monkeypatch: pytest.MonkeyPatch) -> bytes:
 
 
 def test_japanese_fake_storage_download_reaches_caption_lookup(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    qapp: QApplication,
+    japanese_bucket: Bucket,
 ) -> None:
     """The real reader opens both delivered pieces and an inflected caption word."""
-    dictionary = _caption_dictionary(tmp_path / "caption.dic", monkeypatch)
-    compressed = gzip.compress(dictionary, mtime=0)
-    built = tmp_path / "built-ja"
-    monkeypatch.setattr(
-        packs_storage,
-        "WORDS",
-        (("jmdict:1", "食べる", "たべる", "to eat"),),
-    )
-    tiny_pack(built, language="ja", dictionary="jmdict")
-    tiny_pack(built, language="ja", dictionary="jmdict", meanings="zh")
-    bucket = tmp_path / "bucket-ja"
-    assert publish(monkeypatch, bucket, built, language="ja") == 0
-
     from polyglotic_desktop.adapters import japanese_dictionary
-    from polyglotic_desktop.core.lexicon.packs import Rider
 
+    dictionary = _caption_dictionary(tmp_path / "caption.dic", monkeypatch)
     object_name = "packs/v1/test-japanese.system.dic.gz"
-    rider = Rider(
-        kind="japanese-dictionary",
-        format="test",
-        min_app="0.1.5",
-        file="test-japanese.system.dic",
-        size=len(dictionary),
-        sha256=hashlib.sha256(dictionary).hexdigest(),
-        gz_size=len(compressed),
-        gz_sha256=hashlib.sha256(compressed).hexdigest(),
-    )
+    rider, compressed = japanese_rider("test-japanese.system.dic", dictionary)
     monkeypatch.setattr(japanese_dictionary, "OBJECT_NAME", object_name)
     monkeypatch.setattr(japanese_dictionary, "RIDER", rider)
     monkeypatch.setattr(pack_startup, "JAPANESE_DICTIONARY", rider.file)
 
-    with StandIn(bucket) as storage:
+    with StandIn(japanese_bucket.unchanged()) as storage:
         storage.faults.swap[object_name] = compressed
         basic: dict[str, BasicDictionary] = {}
         packs = delivery(storage, tmp_path / "packs", basic)
@@ -237,8 +218,11 @@ def settle(milliseconds: int) -> None:
         time.sleep(0.01)
 
 
-plain_bucket = test_pack_downloads.bucket
-audio_bucket = test_pack_riders.bucket
+japanese_bucket = test_pack_downloads.japanese_bucket
+plain_bucket = packs_storage.plain_bucket
+russian_pack = test_pack_downloads.russian_pack
+bucket = test_pack_riders.bucket
+built_in_bucket = test_pack_riders.built_in_bucket
 
 
 @pytest.fixture
@@ -269,7 +253,10 @@ def delivery(
 
 
 def test_one_delivery_owner_closes_both_worker_lanes_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    qapp: QApplication,
+    russian_pack: bytes,
 ) -> None:
     """Normal startup wiring starts fonts after dictionary visibility and closes
     both independent worker lanes once, in order."""
@@ -283,8 +270,8 @@ def test_one_delivery_owner_closes_both_worker_lanes_once(
 
     events: list[tuple[str, str]] = []
     list_getters: dict[str, object] = {}
-    packs_dir = tmp_path / "packs"
-    tiny_pack(packs_dir)
+    packs_dir = tmp_path
+    (packs_dir / "wiktru.sqlite").write_bytes(russian_pack)
     fonts_dir = tmp_path / "fonts"
 
     class FakeWorker:
@@ -346,6 +333,66 @@ def test_one_delivery_owner_closes_both_worker_lanes_once(
     assert list_getters["fonts"] is signed_feed.fetch
 
 
+def test_add_before_worker_start_waits_for_metered_consent_and_respects_removal(
+    server: StandIn, tmp_path: Path
+) -> None:
+    from tests.ui.fakes import Built, MemorySettingsStore
+
+    built = Built(MemorySettingsStore())
+    # A real installation and removal require the worker's on-disk pack folder.
+    packs = main.PackDelivery(
+        tmp_path / "packs",
+        {},
+        "en",
+        main.pack_reader(FROM_SOURCE),
+        server.base,
+        (PUBLIC,),
+        metered=lambda: True,
+    )
+    try:
+        built.hub.use_packs(packs)
+        built.hub.window.show()
+        built.hub.window.nav_buttons["learning"].click()
+        page = built.hub.learning
+        page.choices.setCurrentIndex(page.choices.findData("ru"))
+        page.add.click()
+        QApplication.processEvents()
+        card = page.card("ru")
+        assert card is not None and card.pack is not None
+        assert card.pack.buttons["cancel"].isVisible()
+        packs.start(built.hub.show_learning)
+        until(
+            lambda: (
+                "ru" in packs.progress
+                and packs.progress["ru"].problem is Problem.METERED
+            )
+        )
+        assert not any(
+            path.startswith("packs/files/") for path, _, _ in server.requests
+        )
+        card = page.card("ru")
+        assert card is not None and card.pack is not None
+        assert "metered" in card.pack.said.text()
+        assert card.pack.buttons["anyway"].isVisible()
+        card.pack.buttons["anyway"].click()
+        until(lambda: "ru" in packs.basic)
+        card = page.card("ru")
+        assert card is not None and card.pack is not None
+        assert "Up to date" in card.pack.said.text()
+        assert not card.pack.bar.isVisible()
+        assert card.remove_dictionary is not None and card.remove_dictionary.isVisible()
+        card.remove_dictionary.trigger()
+        assert "ru" not in packs.basic
+        packs._listed.emit(packs.offers, None)
+        built.hub.show_learning()
+        card = page.card("ru")
+        assert card is not None and card.pack is not None
+        assert card.pack.buttons["download"].isVisible()
+    finally:
+        packs.close()
+        built.close()
+
+
 @pytest.mark.row(66)
 def test_a_download_asked_on_learning_reaches_the_lookups_at_once(
     server: StandIn, tmp_path: Path
@@ -383,10 +430,7 @@ def test_a_download_asked_on_learning_reaches_the_lookups_at_once(
 def test_removing_japanese_pack_removes_its_downloaded_dictionary(
     tmp_path: Path,
 ) -> None:
-    from polyglotic_desktop.adapters.pack_downloads import PackFolder
-
-    folder = tmp_path / "packs"
-    folder.mkdir()
+    folder = tmp_path
     pack_path = folder / "jmdict-en-2026.11.14.sqlite"
     pack_path.write_bytes(b"pack")
     dictionary = folder / pack_startup.JAPANESE_DICTIONARY
@@ -490,20 +534,33 @@ def test_none_published_is_no_dictionary_yet_and_retry_finds_one_published_since
     packs.close()
 
 
-def _publish_update(
-    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    built = tmp_path / "built2"
-    tiny_pack(built, padding=10)
-    tiny_pack(built, meanings="zh", padding=10)
-    newer = tmp_path / "bucket2"
-    previous = server.folder / "packs" / "v1" / "list.signed"
-    assert publish(monkeypatch, newer, built, "2026.12.1", previous) == 0
-    server.folder = newer
+@pytest.fixture(scope="module")
+def update_bucket(
+    plain_bucket: Bucket, tmp_path_factory: pytest.TempPathFactory
+) -> Bucket:
+    """One real signed update for all three open-reader and cleanup journeys."""
+    root = tmp_path_factory.mktemp("update")
+    built = root / "built"
+    newer = root / "bucket"
+    previous = plain_bucket.unchanged() / LIST
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            packs_storage,
+            "WORDS",
+            (
+                ("wiktru:1", "дом", "до́м", "updated house"),
+                ("wiktru:2", "говорить", "говори́ть", "to speak"),
+                ("wiktru:3", "окно", "окно́", "window"),
+            ),
+        )
+        tiny_pack(built)
+        tiny_pack(built, meanings="zh")
+        assert publish(patch, newer, built, previous, "2026.12.1") == 0
+    return Bucket(newer, tree_hash(newer))
 
 
 def test_a_newer_version_swaps_in_while_its_language_is_open(
-    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    server: StandIn, tmp_path: Path, update_bucket: Bucket
 ) -> None:
     basic: dict[str, BasicDictionary] = {}
     folder = tmp_path / "packs"
@@ -513,8 +570,7 @@ def test_a_newer_version_swaps_in_while_its_language_is_open(
     first = basic["ru"]
     before = [e.entry_id for e in first.lookup("дом")]
     old_file = folder / "wiktru-en-2026.11.14.sqlite"
-    # a newer version published (the same words, more of them)
-    _publish_update(server, tmp_path, monkeypatch)
+    server.folder = update_bucket.unchanged()
     packs.check_updates()  # quiet: not metered here
     until(lambda: basic["ru"] is not first)
     assert [e.headword for e in basic["ru"].lookup("дом")] == ["дом"]  # answers now
@@ -570,24 +626,19 @@ def test_packs_outlive_an_update_of_the_app(
 
 
 def test_the_installers_pack_is_read_first_and_removal_is_remembered(
-    server: StandIn,
+    russian_pack: bytes,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
+    qapp: QApplication,
 ) -> None:
     """A carried pack works offline, but an explicit removal survives restart."""
-    from polyglotic_desktop.adapters.sqlite_dictionary import add_info
-
     installer = tmp_path / "app" / "dictionaries" / "packs"
-    pack = tiny_pack(installer)
-    add_info(pack, {"pack_version": "2026.11.14"})
+    installer.mkdir(parents=True)
+    pack = installer / "wiktru.sqlite"
+    pack.write_bytes(russian_pack)
+    digest = hashlib.sha256(russian_pack).hexdigest()
     (installer / "bundled_packs.json").write_text(
-        json.dumps(
-            {
-                "packs": {
-                    pack.name: {"sha256": hashlib.sha256(pack.read_bytes()).hexdigest()}
-                }
-            }
-        )
+        json.dumps({"packs": {pack.name: {"sha256": digest}}})
     )
     basic: dict[str, BasicDictionary] = {}
     packs = main.PackDelivery(
@@ -623,14 +674,12 @@ def test_the_installers_pack_is_read_first_and_removal_is_remembered(
 
 
 def test_a_bundled_pack_is_refused_if_tampered_and_an_unchanged_one_is_not_rehashed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, russian_pack: bytes
 ) -> None:
     from polyglotic_desktop.adapters import pack_downloads
-    from polyglotic_desktop.adapters.sqlite_dictionary import add_info
 
     installer = tmp_path / "app" / "packs"
-    pack = tiny_pack(installer)
-    add_info(pack, {"pack_version": "2026.11.16"})
+    pack = installed_pack(installer / "wiktru.sqlite", russian_pack, "2026.11.16")
     digest = hashlib.sha256(pack.read_bytes()).hexdigest()
     (installer / "bundled_packs.json").write_text(
         json.dumps({"packs": {pack.name: {"sha256": digest}}})
@@ -648,23 +697,22 @@ def test_a_bundled_pack_is_refused_if_tampered_and_an_unchanged_one_is_not_rehas
     assert PackFolder(data, (installer,)).installed()
     assert hashed == [pack]
 
-    downloaded = tiny_pack(data)
-    add_info(downloaded, {"pack_version": "2026.11.17"})
+    downloaded = installed_pack(data / "wiktru.sqlite", russian_pack, "2026.11.17")
     assert PackFolder(data, (installer,)).installed()[("ru", "en")][1] == downloaded
 
-    pack.write_bytes(pack.read_bytes() + b"tampered")
+    with pack.open("ab") as file:
+        file.write(b"tampered")
     assert PackFolder(data, (installer,)).installed()[("ru", "en")][1] == downloaded
     assert hashed == [pack, pack]
 
 
-def test_check_install_opens_the_installers_packs(tmp_path: Path) -> None:
+def test_check_install_opens_the_installers_packs(
+    tmp_path: Path, russian_pack: bytes
+) -> None:
     """A `--packs ru` build's own check: each pack it carries opened and a
     word looked up (decision 0124)."""
-    from polyglotic_desktop.adapters.sqlite_dictionary import add_info
-
-    folder = tmp_path / "packs"
-    pack = tiny_pack(folder)
-    add_info(pack, {"pack_version": "0.1.5"})
+    folder = tmp_path
+    installed_pack(folder / "wiktru.sqlite", russian_pack, "0.1.5")
     assert diagnostics.try_the_installers_packs(
         folder, main._diagnostic_services()
     ) == {"ru/en": "0.1.5: руку -> ?"}
@@ -700,10 +748,11 @@ def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
     monkeypatch: pytest.MonkeyPatch,
     qapp: QApplication,
     plain_bucket: Bucket,
+    test_profile: Path,
 ) -> None:
     """Use downloaded recordings immediately and remove them with the dictionary
     (decision 0133, decision 0192)."""
-    from tests.test_pack_riders import OGG_HEAD, published, recorded
+    from tests.test_pack_riders import OGG_HEAD, published
 
     from polyglotic_desktop.platform.recorded_voices import Recordings
 
@@ -728,13 +777,10 @@ def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
         assert "recorded" not in main_line_text(packs)
         packs.close()
     # then its recordings, beside the pack already published
-    built = recorded(tmp_path / "audio")
+    audio = test_pack_riders.russian_audio(test_profile)
     with_audio = tmp_path / "bucket-audio"
-    extra = ("--audio", str(built), "--riders-only", "--version", "2026.11.14")
+    extra = ("--audio", str(audio), "--riders-only", "--version", "2026.11.14")
     assert published(monkeypatch, with_audio, *extra, previous=out / LIST) == 0
-    shutil.copytree(
-        out / "packs" / "files", with_audio / "packs" / "files", dirs_exist_ok=True
-    )
     with StandIn(with_audio) as stand_in:
         packs = main.PackDelivery(
             folder,
@@ -779,14 +825,14 @@ def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
 )
 def test_the_offer_names_the_recordings_size_before_the_download(
     tmp_path: Path,
-    audio_bucket: Bucket,
+    bucket: Bucket,
     qapp: QApplication,
     version: str,
     recorded: bool,
 ) -> None:
     """Show both download sizes when the app supports the listed recordings (decision
     0192)."""
-    with StandIn(audio_bucket.unchanged()) as stand_in:
+    with StandIn(bucket.unchanged()) as stand_in:
         packs = main.PackDelivery(
             tmp_path / "packs",
             {},
@@ -830,7 +876,7 @@ def _german_published_since(
     tiny_pack(built, language="de", dictionary="wiktde")
     newer = tmp_path / "bucket-de"
     previous = server.folder / "packs" / "v1" / "list.signed"
-    assert publish(monkeypatch, newer, built, "2026.11.16", previous, "de") == 0
+    assert publish(monkeypatch, newer, built, previous, "2026.11.16", "de") == 0
     server.folder = newer
 
 
@@ -1010,9 +1056,9 @@ def test_a_cancelled_first_built_in_fetch_is_not_retried(
 
 
 def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
-    plain_bucket: Bucket,
+    built_in_bucket: Bucket,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    test_profile: Path,
     qapp: QApplication,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1024,22 +1070,16 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
     from tests.test_pack_riders import (
         CEDICT_VERSION,
         OGG_HEAD,
-        published_built_in,
         recorded_chinese,
     )
 
     from polyglotic_desktop.platform.recorded_voices import Recordings
 
-    packs_only = plain_bucket.unchanged()
-    out = tmp_path / "bucket-cedict"
-    audio = recorded_chinese(tmp_path / "zh-audio")
-    extra = ("--version", CEDICT_VERSION)
-    assert published_built_in(monkeypatch, out, audio, packs_only / LIST, *extra) == 0
+    out = built_in_bucket.unchanged()
     learned: list[str] = ["es"]
     recordings = Recordings()
     folder = tmp_path / "packs"
     installer = tmp_path / "dictionaries"
-    installer.mkdir()
     with StandIn(out) as stand_in:
 
         def chinese_delivery() -> main.PackDelivery:
@@ -1090,7 +1130,7 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
     # the installer's own, with nothing downloaded and no list
     for path in folder.glob("cedict-*"):
         path.unlink()
-    recorded_chinese(installer)
+    installer = recorded_chinese(test_profile)
     others = Recordings()
     packs = main.PackDelivery(
         folder,
@@ -1106,6 +1146,7 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
     packs.start()
     (voice,) = others.voices()
     assert others.has(voice, "我们") and packs.recorded_line("zh")[0] > 0
+    packs.close()
 
 
 def turns(done: Callable[[], bool], seconds: float = 20.0) -> bool:
@@ -1124,10 +1165,8 @@ def test_a_pack_is_ready_once_its_word_split_has_read_its_data(
 ) -> None:
     """Lookups are available before the word split is ready. Wait for readiness before
     opening learning data."""
-    from polyglotic_desktop.adapters.sqlite_dictionary import add_info
-
-    folder = tmp_path / "packs"
-    add_info(tiny_pack(folder, "es", "wiktes"), {"pack_version": "2026.11.14"})
+    folder = tmp_path
+    tiny_pack(folder, "es", "wiktes")
     read = threading.Event()
     words = BasicDictionary.words
 
@@ -1157,10 +1196,11 @@ def test_a_pack_is_ready_once_its_word_split_has_read_its_data(
     assert packs.ready == {"es"} and readied == ["es"]
     packs.asked("es", "remove")
     assert packs.ready == set()
+    packs.close()
 
 
 def test_the_replaced_file_is_closed_and_deleted_when_nothing_else_holds_it(
-    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    server: StandIn, tmp_path: Path, update_bucket: Bucket
 ) -> None:
     """Hold only the connections. Keeping the old dictionary alive could mask a lost
     timer callback, and Linux permits deleting open files."""
@@ -1173,7 +1213,7 @@ def test_the_replaced_file_is_closed_and_deleted_when_nothing_else_holds_it(
     connections = list(packs._files["ru"]._connections._under_way)
     assert connections
     old_file = folder / "wiktru-en-2026.11.14.sqlite"
-    _publish_update(server, tmp_path, monkeypatch)
+    server.folder = update_bucket.unchanged()
     packs.check_updates()
     until(lambda: packs.line("ru").installed_version == "2026.12.1")
     QTest.qWait(main.PACK_OLD_CLOSED_AFTER_MS + 900)
@@ -1185,7 +1225,7 @@ def test_the_replaced_file_is_closed_and_deleted_when_nothing_else_holds_it(
 
 
 def test_feed_update_swaps_open_pack_reads_new_entry_and_releases_old_on_close(
-    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    server: StandIn, tmp_path: Path, update_bucket: Bucket
 ) -> None:
     """Opening a pack the app's way, updating it through the feed, and closing
     before the delayed-close timer must read the new pack and release every
@@ -1201,16 +1241,7 @@ def test_feed_update_swaps_open_pack_reads_new_entry_and_releases_old_on_close(
     assert first_connections
     old_file = folder / "wiktru-en-2026.11.14.sqlite"
 
-    monkeypatch.setattr(
-        packs_storage,
-        "WORDS",
-        (
-            ("wiktru:1", "дом", "до́м", "updated house"),
-            ("wiktru:2", "говорить", "говори́ть", "to speak"),
-            ("wiktru:3", "окно", "окно́", "window"),
-        ),
-    )
-    _publish_update(server, tmp_path, monkeypatch)
+    server.folder = update_bucket.unchanged()
     packs.check_updates()
     until(lambda: basic["ru"] is not first)
     assert [e.meanings[0] for e in basic["ru"].lookup("дом")] == ["updated house"]
@@ -1223,28 +1254,30 @@ def test_feed_update_swaps_open_pack_reads_new_entry_and_releases_old_on_close(
     for connection in first_connections:
         with pytest.raises(sqlite3.ProgrammingError):
             connection.execute("SELECT 1")
-    old_file.write_bytes(old_file.read_bytes()[:4096])
+    with old_file.open("r+b") as file:
+        file.truncate(4096)
     old_file.unlink()
     new_file = folder / "wiktru-en-2026.12.1.sqlite"
     replacement = folder / "wiktru-en-2026.12.1.sqlite.next"
-    replacement.write_bytes(new_file.read_bytes())
+    assert new_file.is_file()
+    replacement.touch()
     replacement.replace(new_file)
 
 
 def test_startup_prunes_old_dictionary_versions_from_one_inventory(
-    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    server: StandIn,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    russian_pack: bytes,
 ) -> None:
-    from polyglotic_desktop.adapters.sqlite_dictionary import SqliteDictionary, add_info
+    from polyglotic_desktop.adapters.sqlite_dictionary import SqliteDictionary
 
     folder = tmp_path / "packs"
-    russian = tiny_pack(tmp_path / "russian")
-    folder.mkdir()
 
     def versioned(version: str) -> Path:
-        target = folder / f"wiktru-en-{version}.sqlite"
-        shutil.copyfile(russian, target)
-        add_info(target, {"pack_version": version})
-        return target
+        return installed_pack(
+            folder / f"wiktru-en-{version}.sqlite", russian_pack, version
+        )
 
     older = versioned("2026.12.2")
     old = versioned("2026.12.9")
@@ -1278,14 +1311,16 @@ def test_startup_prunes_old_dictionary_versions_from_one_inventory(
 
 
 def test_start_with_learner_meanings_pack_does_not_leak_english_pack(
-    tmp_path: Path, qapp: QApplication
+    tmp_path: Path, qapp: QApplication, plain_bucket: Bucket, russian_pack: bytes
 ) -> None:
     """When both English and learner-language packs exist, `PackDelivery.start`
     opens only the preferred pack instead of opening and immediately superseding
     the English pack (which leaked a mapped handle on Windows until timer expiry)."""
-    folder = tmp_path / "packs"
-    english = tiny_pack(folder, language="ru", dictionary="wiktru", meanings="en")
-    tiny_pack(folder, language="ru", dictionary="wiktru", meanings="zh")
+    folder = tmp_path
+    english = folder / "wiktru.sqlite"
+    english.write_bytes(russian_pack)
+    chinese = plain_bucket.unchanged() / "packs/files/wiktru-zh-2026.11.14.sqlite.gz"
+    (folder / "wiktru-zh.sqlite").write_bytes(gzip.decompress(chinese.read_bytes()))
     basic: dict[str, BasicDictionary] = {}
     packs = main.PackDelivery(
         folder,
@@ -1299,5 +1334,6 @@ def test_start_with_learner_meanings_pack_does_not_leak_english_pack(
     assert [e.meanings[0] for e in basic["ru"].lookup("дом")] == ["房子"]
     assert packs._closing == set()
     packs.close()
-    english.write_bytes(english.read_bytes()[:4096])
+    with english.open("r+b") as file:
+        file.truncate(4096)
     english.unlink()

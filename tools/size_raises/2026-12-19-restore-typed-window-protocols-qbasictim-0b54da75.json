@@ -1,8 +1,0 @@
-{
-  "by": 230,
-  "date": "2026-12-19",
-  "dimension": "physical_lines",
-  "new_ceiling": 180810,
-  "prior_ceiling": 180580,
-  "reason": "Restore typed _Window Protocols, QBasicTimer/bound-slot wiring, and readable formatting alongside ui_next/canvas_host.py"
-}

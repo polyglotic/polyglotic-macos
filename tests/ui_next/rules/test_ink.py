@@ -25,12 +25,12 @@ from tools.scene_replay.frames import FRAME, Frame, Row
 from tools.scene_replay.rulebook import breaks, pins
 
 from polyglotic_desktop.ui import theme
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.word_classes import APART_FROM_TEXT
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.card_window_defaults import LINK_FADE_SEC
 from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, contrast
 from polyglotic_desktop.ui_next.views.lab import NEW_FOR_SEC
-from polyglotic_desktop.ui_next.word_classes import APART_FROM_TEXT
 
 LINKED = "rules/linked-words"
 LAST_LINKS = {

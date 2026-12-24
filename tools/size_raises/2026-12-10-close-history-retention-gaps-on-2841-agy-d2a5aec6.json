@@ -1,8 +1,0 @@
-{
-  "by": 156,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 146102,
-  "prior_ceiling": 145946,
-  "reason": "Close History retention gaps on the release branch"
-}

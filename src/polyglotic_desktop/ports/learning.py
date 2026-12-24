@@ -14,7 +14,7 @@ the exposure counts and the days' coverage and listening stay on this PC. What g
 IDs and times - is sent by the connection, not read from here.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -222,6 +222,28 @@ class StoredStatusChange:
 
 
 @dataclass(frozen=True)
+class StoredStatusEdit:
+    """One planned mark, including any reset of lookups since Known."""
+
+    status: StoredStatus
+    reset: StoredLookups | None
+    history: StoredStatusChange
+
+
+type StatusBatch = tuple[StoredStatusEdit, ...]
+
+
+class StatusBatchResult(StrEnum):
+    """Only COMMITTED permits publication. UNCERTAIN and DAMAGED require recovery."""
+
+    COMMITTED = "committed"
+    REJECTED = "rejected"  # no edit attempted
+    FAILED = "failed"  # rolled back
+    UNCERTAIN = "uncertain"
+    DAMAGED = "damaged"
+
+
+@dataclass(frozen=True)
 class StoredLineChange:
     """One move of the known line: where it went (`scheme` and
     `midpoint`, as `StoredLevel`; both None: no line set any more), how
@@ -311,6 +333,19 @@ class LearningStore(Protocol):
 
     def save_status(self, status: StoredStatus) -> None:
         """Adds or replaces the entry's status."""
+        ...
+
+    def submit_status_batch(
+        self,
+        edits: StatusBatch,
+        post: Callable[[Callable[[], None]], None],
+        done: Callable[[StatusBatchResult], None],
+    ) -> None:
+        """Commit the edits and their ordered history together. The owner
+        supplies one edit per entry and keeps conflicting writes out until
+        completion. Direct stores call done inline. A background store uses
+        post once, even on rejection. Keep post available through shutdown
+        and drain its callbacks before replacing the owner."""
         ...
 
     def save_word(self, word: StoredSavedWord) -> None:

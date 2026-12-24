@@ -19,6 +19,7 @@ from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import Sources
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.platform.audio_buffer import AudioBuffer
 from polyglotic_desktop.ports.capture import (
     AppList,
@@ -28,7 +29,6 @@ from polyglotic_desktop.ports.capture import (
     SourceCategory,
 )
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.sound_card import SoundCard
 from polyglotic_desktop.ui_next.views.sound import Sound, SoundView, level_of
 
@@ -443,7 +443,7 @@ def test_long_device_names_elide_without_clipping_and_keep_a_tooltip(
     in the combo's text and tooltip."""
     from tools.ui_lab import checks
 
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
 
     long_speakers = SoundDevice(
         "{out-long}", "Speakers (High Definition USB Audio Interface Studio)"

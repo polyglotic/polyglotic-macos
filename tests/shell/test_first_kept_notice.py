@@ -14,7 +14,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from tests.shell import recorder
 from tests.shell.probe import read_result, run_probe, send_result
-from tests.shell.recording_profile import OLD, OLDER_TEXT, add_old_session
+from tests.shell.recording_profile import OLD, OLDER_TEXT
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -241,12 +241,17 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
         wrap(main_mod, log, state, on_exec=act, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=True)
+        # Only OK records and checks live sidecars. Both actions still reopen
+        # the session and sentence copies in the real clip store.
+        if reopening or action == "change":
+            recorder.memory_capture(patch)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(recorder, "FakeServer", observe_server)
         patch.setattr(ClipRecorder, "__init__", observe_recorder)
         patch.setattr(recorder._FakeAppList, "playing_apps", fake_apps)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     if failures:
         print(f"First-kept notice fixture: {failures[0]}", file=sys.stderr)
         raise failures[0]
@@ -302,12 +307,15 @@ def test_expected_notice_matches_platform_wording(
 @pytest.mark.row(84)
 @pytest.mark.parametrize("action", ["change", "ok"])
 def test_first_kept_notice_stays_dismissed_and_recordings_survive_restart(
-    recording_work: Path, action: str
+    tmp_path: Path, action: str, older_history: bytes, empty_clip_store: bytes
 ) -> None:
-    add_old_session(recording_work / "data")
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "history.db").write_bytes(older_history)
+    (data / "audio-clips.sqlite").write_bytes(empty_clip_store)
     session = None
     for stage in ("first", "reopen"):
-        result = run_probe(__file__, recording_work, action, stage, stdin=session)
+        result = run_probe(__file__, tmp_path, action, stage, stdin=session)
         assert result.returncode == 0, result.stdout + result.stderr
         session = read_result(result.stdout)["session"]
 

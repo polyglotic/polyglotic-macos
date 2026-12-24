@@ -227,7 +227,7 @@ class SessionRecordingCoordinator:
         if self.history is not None:
             if (
                 self.windows.windows
-                or self.windows._order
+                or self.windows._layout.order
                 or self.listening_continues()
             ):
                 self.closing_sources.discard(source)
@@ -368,6 +368,7 @@ class SessionRecordingCoordinator:
         archive: _AudioDeletionCheck | None,
         local_speaker: ClipSpeaker,
         hush: Sounding,
+        bind_volume: Callable[[SessionPlayback], None] | None = None,
         delete_audio: Callable[[Callable[[bool], None]], bool | None] | None = None,
     ) -> SessionPlayback | None:
         if archive is not None and archive.audio_deletion_pending(session_id):
@@ -382,9 +383,7 @@ class SessionRecordingCoordinator:
             return None
         from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 
-        return SessionPlayback(
-            audio,
-            local_speaker,
-            hush,
-            delete_audio=delete_audio,
-        )
+        player = SessionPlayback(audio, local_speaker, hush, delete_audio=delete_audio)
+        if bind_volume is not None:
+            bind_volume(player)
+        return player

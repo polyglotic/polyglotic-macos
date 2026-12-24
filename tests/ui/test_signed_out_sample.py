@@ -1,9 +1,12 @@
 """Play the sample with captions while signed out without sending anything."""
 
-from collections.abc import Callable
+import json
+import os
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from time import monotonic
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from tests.shell.offscreen import OffscreenApp, run_journey
@@ -50,6 +53,49 @@ TRACK: sample_captions.Track = [
 ]
 
 
+@pytest.fixture(scope="module", name="shell_inputs")
+def share_shell_inputs(bundled_dictionaries: Path) -> Iterator[None]:
+    """Share only immutable inputs between fresh shell processes."""
+    from tests.shell import recorder
+
+    from polyglotic_desktop.ui.theme import MARGIN
+    from polyglotic_desktop.ui_next.kit import style
+
+    colours = (MARGIN.light.ACCENT_TEXT, MARGIN.dark.ACCENT_TEXT)
+    ticks = {colour: style.tick(colour) for colour in colours}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(recorder.TICKS_ENV, json.dumps(ticks))
+        patch.setenv(recorder.DICTIONARY_TEMPLATE_ENV, str(bundled_dictionaries))
+        # Speech detection otherwise opens a telemetry SQLite store per child.
+        patch.setenv("ORT_DISABLE_TELEMETRY", "1")
+        yield
+
+
+def single_launch(work: str, settings: Mapping[str, object]) -> OffscreenApp:
+    """In a disposable child, load the startup profile but keep later edits in memory."""
+    from tests.shell import recorder
+
+    def dictionaries(folder: Path) -> Path:
+        recorder.link_sample_dictionaries(
+            folder, Path(os.environ[recorder.DICTIONARY_TEMPLATE_ENV])
+        )
+        return folder
+
+    health = recorder._install_run_health_wrappers
+
+    def observe_health(
+        main: Any, log: Any, state: Any, work_dir: Path, **options: Any
+    ) -> None:
+        # Only the shell quit-deadline tests need a timestamp file.
+        health(main, log, state, None, **options)
+
+    patch = pytest.MonkeyPatch()
+    patch.setattr(recorder, "_install_run_health_wrappers", observe_health)
+    recorder.recording_outputs(patch, persist_settings=False)
+    patch.setattr(recorder, "make_sample_dictionaries", dictionaries)
+    return OffscreenApp(work, settings)
+
+
 def drive(work_dir: str, case: str) -> None:
     """Run in the subprocess: start the app (signed out, or in for
     "signed_in"), wait for Home, turn the sample on, then as `case` says.
@@ -66,7 +112,7 @@ def drive(work_dir: str, case: str) -> None:
     from polyglotic_desktop.connection import tls
     from polyglotic_desktop.platform import sample
 
-    journey = OffscreenApp(
+    journey = single_launch(
         work_dir,
         {
             "learning": "zh",
@@ -74,22 +120,35 @@ def drive(work_dir: str, case: str) -> None:
             "whole_system": False,
             "apps": [],
             "first_run_step": "done",
+            "history_enabled": False,
         },
-        updates_exist_ok=True,
     )
-    work = journey.work
-    sample.SAMPLES = work
+    # Keep sample discovery, FLAC decoding and timed playback real. Only
+    # substitute the bytes for the bundled clip so playback lasts one second.
+    audio = io.BytesIO()
     soundfile.write(
-        work / "zh.flac", [0.0] * int(SAMPLE_SECONDS * VAD_SAMPLE_RATE), VAD_SAMPLE_RATE
+        audio,
+        [0.0] * int(SAMPLE_SECONDS * VAD_SAMPLE_RATE),
+        VAD_SAMPLE_RATE,
+        format="FLAC",
     )
-    made = work / "zh.en.captions.json"
-    track = [TRACK[0], (0.7, TRACK[1][1])] if case == "choose_source" else TRACK
-    made.write_text(sample_captions.dumps(track), encoding="utf-8")
+    read = soundfile.read
+
+    def read_audio(file: object, *args: Any, **kwargs: Any) -> Any:
+        if file == str(sample.SAMPLES / "zh.flac"):
+            file = io.BytesIO(audio.getvalue())
+        return read(file, *args, **kwargs)
+
+    soundfile.read = read_audio
     looked_for: list[str] = []
 
     def track_path(found: Path, target: str) -> Path:
         looked_for.append(f"{found.stem}.{target}")
-        return made if case != "no_track" else work / "none.captions.json"
+        track = [TRACK[0], (0.7, TRACK[1][1])] if case == "choose_source" else TRACK
+        made = Mock(spec=Path)
+        made.is_file.return_value = case != "no_track"
+        made.read_text.return_value = sample_captions.dumps(track)
+        return made
 
     sample_captions.track_path = track_path  # type: ignore[assignment]
     sound: list[str] = []
@@ -240,6 +299,7 @@ def run_app(case: str, tmp_path: Path) -> dict[str, Any]:
 
 
 @pytest.mark.row(80)
+@pytest.mark.usefixtures("shell_inputs")
 def test_signed_out_the_sample_shows_its_made_captions_without_sending_anything(
     tmp_path: Path,
 ) -> None:
@@ -260,7 +320,10 @@ def test_signed_out_the_sample_shows_its_made_captions_without_sending_anything(
     assert sent == [] and seen["sockets"] == seen["before"]["sockets"] == 0, seen
 
 
-def test_signed_in_the_sample_still_goes_through_the_live_path(tmp_path: Path) -> None:
+@pytest.mark.usefixtures("shell_inputs")
+def test_signed_in_the_sample_still_goes_through_the_live_path(
+    tmp_path: Path,
+) -> None:
     seen = run_app("signed_in", tmp_path)
     assert seen["on"] and seen["window_at_start"]
     assert seen["sound_at_start"] == ["play"] and seen["captures"] == ["sample"]
@@ -268,6 +331,7 @@ def test_signed_in_the_sample_still_goes_through_the_live_path(tmp_path: Path) -
     assert not shows(FIRST, seen["rows_end"]) and not shows(WHOLE, seen["rows_end"])
 
 
+@pytest.mark.usefixtures("shell_inputs")
 def test_stopping_the_sample_stops_its_sound_and_its_captions(tmp_path: Path) -> None:
     seen = run_app("stop", tmp_path)
     assert shows(FIRST, seen["rows_first"])
@@ -277,6 +341,7 @@ def test_stopping_the_sample_stops_its_sound_and_its_captions(tmp_path: Path) ->
     assert seen["sound"] == ["play", "stop"]  # nothing after
 
 
+@pytest.mark.usefixtures("shell_inputs")
 def test_choosing_a_source_stops_the_signed_out_sample_immediately(
     tmp_path: Path,
 ) -> None:
@@ -317,6 +382,7 @@ def test_stopping_during_a_caption_leaves_no_timer_to_rearm() -> None:
     assert pending == [] and not playback.playing
 
 
+@pytest.mark.usefixtures("shell_inputs")
 def test_without_a_track_signed_out_is_as_today(tmp_path: Path) -> None:
     seen = run_app("no_track", tmp_path)
     assert seen["on"] and seen["window_at_start"]  # its window opens, as today

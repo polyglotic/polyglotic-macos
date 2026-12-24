@@ -19,11 +19,15 @@ from unittest.mock import patch
 from PySide6.QtCore import QPointF
 
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind
-from polyglotic_desktop.ui_next import caption_layout, caption_marks
-from polyglotic_desktop.ui_next.caption import canvas as caption_canvas
+from polyglotic_desktop.ui_next.caption import canvas_paint as caption_canvas_paint
 from polyglotic_desktop.ui_next.caption.canvas import Canvas, _row_key
-from polyglotic_desktop.ui_next.caption_layout import LINK_MARK, CaptionLayout, Ink
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
+from polyglotic_desktop.ui_next.render import caption_layout, caption_marks
+from polyglotic_desktop.ui_next.render.caption_layout import (
+    LINK_MARK,
+    CaptionLayout,
+    Ink,
+)
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views import captions, scene_orchestrator
 from polyglotic_desktop.ui_next.views.captions import Line
 
@@ -46,19 +50,21 @@ def _lowered(page: list[Any], by: float) -> list[Any]:
 
 
 def _positions(change: Callable[[Canvas, list[Any], int], list[Any]]) -> Any:
-    """`Canvas._list_positions` with its page passed through `change`,
+    """`LayoutController.list_positions` with its page passed through `change`,
     which is given how many pages with rows this canvas has made."""
-    real = Canvas._list_positions
+    from polyglotic_desktop.ui_next.caption.canvas_layout import LayoutController
+
+    real = LayoutController.list_positions
     paints: dict[int, int] = {}
 
-    def planted(self: Canvas, scene: Any) -> tuple[list[Any], float]:
+    def planted(self: LayoutController, scene: Any) -> tuple[list[Any], float]:
         page, offset = real(self, scene)
         if page:
-            paints[id(self)] = paints.get(id(self), 0) + 1
-            page = change(self, page, paints[id(self)])
+            paints[id(self.canvas)] = paints.get(id(self.canvas), 0) + 1
+            page = change(self.canvas, page, paints[id(self.canvas)])
         return page, offset
 
-    return patch.object(Canvas, "_list_positions", planted)
+    return patch.object(LayoutController, "list_positions", planted)
 
 
 def _nudge() -> Any:
@@ -193,7 +199,9 @@ def _full_while_spoken() -> Any:
 
 def _no_step_back() -> Any:
     """Older captions keep all of the newest's contrast: no step back."""
-    return patch.object(caption_canvas, "older_alphas", lambda *_, **__: (1.0, 1.0))
+    return patch.object(
+        caption_canvas_paint, "older_alphas", lambda *_, **__: (1.0, 1.0)
+    )
 
 
 def _shifted_links() -> Any:

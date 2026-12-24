@@ -18,9 +18,9 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import WrapButton
 from polyglotic_desktop.ui_next.hotkeys_card import HotkeysCard
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import WrapButton
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView

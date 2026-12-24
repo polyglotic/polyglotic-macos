@@ -379,8 +379,8 @@ def test_the_offers_question_never_ends_on_a_word_alone(
     qapp: QApplication, language: str
 ) -> None:
     """Balance the question across lines without leaving its final word alone."""
-    from polyglotic_desktop.ui_next.controls import label
     from polyglotic_desktop.ui_next.crash_offer import balanced_width
+    from polyglotic_desktop.ui_next.kit.controls import label
 
     text = QUESTIONS[language]
     full = label(text, wrap=True)

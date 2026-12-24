@@ -1,8 +1,0 @@
-{
-  "by": 264,
-  "date": "2026-12-09",
-  "file": "src/polyglotic_desktop/ui_next/settings_page.py",
-  "new_ceiling": 2230,
-  "prior_ceiling": 1966,
-  "reason": "0.2.0 becomes main: the settings page as it grew on sandbox/0.2.0 (collapsible Settings and global Word links), whose raise sat in the sandbox ledger only"
-}

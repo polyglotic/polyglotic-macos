@@ -16,7 +16,7 @@ from polyglotic_desktop.core.shared.tunables import (
     install,
     resolve,
 )
-from polyglotic_desktop.ui_next import (
+from polyglotic_desktop.ui_next.kit import (
     fonts,  # noqa: F401 - register script size scales before resolving overrides
 )
 from polyglotic_desktop.ui_next.views import (

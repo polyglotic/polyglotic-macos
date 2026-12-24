@@ -54,7 +54,7 @@ def _setup() -> object:
     """The lab command's start (`tools.ui_lab`): its fonts and heading face,
     the interface's languages English's. The command's only: it sets them
     for the process."""
-    from polyglotic_desktop.ui_next import languages
+    from polyglotic_desktop.ui_next.kit import languages
     from tools.ui_lab import lab
 
     lab.as_the_app_starts()
@@ -148,32 +148,30 @@ class Learner:
             self.timed(self.fresh())
             page = self.shown[-1][0]
             if warm:
-                self.timed(partial(page.tabs.setCurrentIndex, tab))  # type: ignore[attr-defined]
-                other = (tab + 1) % page.tabs.count()  # type: ignore[attr-defined]
-                self.timed(partial(page.tabs.setCurrentIndex, other))  # type: ignore[attr-defined]
-            runs.append(
-                self.timed(partial(page.tabs.setCurrentIndex, tab))  # type: ignore[attr-defined]
-            )
+                self.timed(partial(page.select_tab, tab))  # type: ignore[attr-defined]
+                other = (tab + 1) % 2
+                self.timed(partial(page.select_tab, other))  # type: ignore[attr-defined]
+            runs.append(self.timed(partial(page.select_tab, tab)))  # type: ignore[attr-defined]
         return statistics.median(runs)
 
     def search(self, term: str) -> float:
         from polyglotic_desktop.ui_next.views.words import WordShow
 
         page = self.shown[-1][0]
-        page.tabs.setCurrentIndex(1)  # type: ignore[attr-defined]
+        page.select_tab(1)  # type: ignore[attr-defined]
         self.lab.pump()
         page.show_filter.choose(WordShow.ALL)  # type: ignore[attr-defined]
         self.lab.pump()
 
         def run() -> None:
             page.search.setText(term)  # type: ignore[attr-defined]
-            page._searching.stop()  # type: ignore[attr-defined]
-            page._refresh_words()  # type: ignore[attr-defined]  # what the search's pause runs
+            page._table.searching.stop()  # type: ignore[attr-defined]
+            page._table.refresh_words()  # type: ignore[attr-defined]  # what the search's pause runs
 
         ms = self.timed(run)
         page.search.setText("")  # type: ignore[attr-defined]
-        page._searching.stop()  # type: ignore[attr-defined]
-        page._refresh_words()  # type: ignore[attr-defined]
+        page._table.searching.stop()  # type: ignore[attr-defined]
+        page._table.refresh_words()  # type: ignore[attr-defined]
         return ms
 
     def change_then_read(self, change: Callable[[], object]) -> float:
@@ -297,8 +295,6 @@ def profile(met: int, app: object, out: Path) -> None:
 
 STEPS = (
     ("polyglotic_desktop.ui_next.words_page", "WordsPage", "_run_refresh"),
-    ("polyglotic_desktop.ui_next.heard_card", "HeardCard", "refresh"),
-    ("polyglotic_desktop.ui_next.word_bands", "WordBands", "set_words"),
     ("polyglotic_desktop.ui_next.words_page", "WordsPage", "_refresh_words"),
     ("polyglotic_desktop.ui_next.words_page", "WordsPage", "_refresh_progress"),
     ("polyglotic_desktop.ui_next.saved_sentences", "SavedSentences", "refresh"),

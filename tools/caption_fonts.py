@@ -863,7 +863,7 @@ def build_packs(sources: Path, out: Path) -> None:
     """Each `PACK_RECIPES` face into `out`, with `fonts.json`."""
     from fontTools.ttLib import TTFont
 
-    from polyglotic_desktop.ui_next import fonts
+    from polyglotic_desktop.ui_next.kit import fonts
 
     os.environ["SOURCE_DATE_EPOCH"] = SOURCE_DATE_EPOCH
     out.mkdir(parents=True, exist_ok=True)

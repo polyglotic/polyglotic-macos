@@ -1,9 +1,11 @@
 """A test that turns faulthandler off leaves it on for the tests after it
 (`tests/faulthandler_kept.py`)."""
 
+import faulthandler
 from pathlib import Path
 
 import pytest
+from tests import faulthandler_kept
 
 pytest_plugins = ("pytester",)
 
@@ -44,8 +46,14 @@ def test_a_session_keeps_its_native_crash_trace_in_build(
             faulthandler.dump_traceback(file=faulthandler_kept.TRACE)
         """
     )
+    outer = faulthandler_kept.TRACE
+    assert outer is not None
     result = pytester.runpytest("-p", "tests.faulthandler_kept")
     result.assert_outcomes(passed=1)
+    # Later watchdogs need the outer session's descriptor even after pytester exits.
+    assert faulthandler_kept.TRACE is outer
+    assert not outer.closed
+    assert faulthandler.is_enabled()
     assert "test_the_trace_is_kept_open" in pytester.path.joinpath(
         "build/faulthandler.log"
     ).read_text(encoding="utf-8")

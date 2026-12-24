@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-17",
-  "dimension": "files",
-  "new_ceiling": 530,
-  "prior_ceiling": 528,
-  "reason": "Separate caption frame scheduling and panel painting into two modules."
-}

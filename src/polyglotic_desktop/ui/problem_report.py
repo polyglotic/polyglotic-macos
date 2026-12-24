@@ -25,11 +25,7 @@ from datetime import datetime
 from typing import Literal
 
 from PySide6.QtCore import QEvent, QLocale, QObject, Qt, QTimer, Signal
-from PySide6.QtGui import (
-    QFontDatabase,
-    QFontMetricsF,
-    QMouseEvent,
-)
+from PySide6.QtGui import QFontDatabase, QFontMetricsF, QMouseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -43,20 +39,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.core.report_text import (
-    TEXT_LIMITS,
-    limited_clean_text,
-)
-from polyglotic_desktop.dialog_widgets import (
-    Segmented,
-    scrolling_body,
-)
+from polyglotic_desktop.core.report_text import TEXT_LIMITS, limited_clean_text
+from polyglotic_desktop.dialog_widgets import Segmented, scrolling_body
 from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui.feedback import (
     FeedbackLog,
     ReplyField,
     ReportForm,
     can_send,
+    feedback_about_text,
     optional_reply_label,
 )
 
@@ -330,21 +321,7 @@ class ProblemReportDialog(ReportForm):
                 _tr("Share an idea for how Polyglotic could work better for you.")
             )
             prompt = _tr("What would you like Polyglotic to do?")
-            self.about.setText(
-                (
-                    _tr("Also sent: {versions}, and the listening session's ID.")
-                    if self._with_session
-                    else _tr("Also sent: {versions}.")
-                ).format(versions=self._versions)
-                + " "
-                + _tr("No screenshot is taken.")
-                + " "
-                + _tr(
-                    "Please don't paste captions of other people's words. We may read "
-                    "feedback with the help of AI tools (Anthropic's Claude) to sort "
-                    "and summarise it."
-                )
-            )
+            self.about.setText(feedback_about_text(self._versions, self._with_session))
         self.text.setPlaceholderText(prompt)
         self.text.setAccessibleName(prompt)
         self.parts_box.setVisible(is_problem and bool(self.parts))

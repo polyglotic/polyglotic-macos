@@ -1,8 +1,0 @@
-{
-  "by": 59,
-  "date": "2026-12-08",
-  "dimension": "physical_lines",
-  "new_ceiling": 141785,
-  "prior_ceiling": 141726,
-  "reason": "Bound the delayed live caption glide and zoom the visible held caption"
-}

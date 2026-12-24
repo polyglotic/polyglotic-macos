@@ -100,11 +100,6 @@
     </message>
     <message>
         <location/>
-        <source>Read what we keep and the terms you accepted as a tester.</source>
-        <translation>Дізнайтеся, які дані ми зберігаємо та які умови тестування ви прийняли.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Privacy notice</source>
         <translation>Повідомлення про конфіденційність</translation>
     </message>
@@ -112,6 +107,11 @@
         <location/>
         <source>Tester agreement</source>
         <translation>Угода тестувальника</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Read what we keep and the terms you accepted as a tester.</source>
+        <translation>Дізнайтеся, які дані ми зберігаємо та які умови тестування ви прийняли.</translation>
     </message>
     <message>
         <location/>
@@ -495,6 +495,36 @@
         <translation>Потягніть верхній край, щоб рядків було більше</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_feedback.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">Скасувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; known</source>
+        <translation type="unfinished">«{word}» позначено як відоме</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; unknown</source>
+        <translation type="unfinished">«{word}» позначено як незнайоме</translation>
+    </message>
+    <message>
+        <location/>
+        <source>✓ Known</source>
+        <translation type="unfinished">✓ Відоме</translation>
+    </message>
+    <message>
+        <location/>
+        <source>• Unknown</source>
+        <translation type="unfinished">• Незнайоме</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_menu.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Копіювати</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
         <source>Sessions and their audio are kept on this PC until you delete them.</source>
         <translation type="unfinished">Сеанси та їхній звук зберігаються на цьому комп’ютері, доки ви їх не видалите.</translation>
@@ -543,6 +573,229 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
         <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
         <translation>Зв’язкам слів потрібен оригінал: увімкніть «Показувати оригінал над перекладом» у Налаштуваннях</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/view_menu.py"/>
+        <source>Word links need the original text</source>
+        <translation type="unfinished">Для зв’язків слів потрібен вихідний текст</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word link coverage is off in Settings</source>
+        <translation type="unfinished">Охоплення зв’язків слів вимкнено в Налаштуваннях</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Off</source>
+        <translation type="unfinished">Налаштування · Вимк.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · On hover</source>
+        <translation type="unfinished">Налаштування · Наведення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Underline</source>
+        <translation type="unfinished">Налаштування · Лінія</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Arrows</source>
+        <translation type="unfinished">Налаштування · Стрілки</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Follow Settings</source>
+        <translation type="unfinished">Як у Налаштуваннях</translation>
+    </message>
+    <message>
+        <location/>
+        <source>BASIC</source>
+        <translation type="unfinished">БАЗОВИЙ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ignores known words · no dimming</source>
+        <translation type="unfinished">Ігнорує відомі слова · без приглушення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plain</source>
+        <translation type="unfinished">Звичайний</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clean captions with no links or colour coding.</source>
+        <translation type="unfinished">Чисті субтитри без зв’язків і кольорів.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All word links</source>
+        <translation type="unfinished">Усі зв’язки слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every word linked in colour.</source>
+        <translation type="unfinished">Кожне слово пов’язане кольором.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>LEARNING</source>
+        <translation type="unfinished">НАВЧАННЯ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links vanish as you mark words known</source>
+        <translation type="unfinished">Зв’язки зникають, коли ви позначаєте слова відомими</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links on unknown words · unlinked words marked.</source>
+        <translation type="unfinished">Зв’язки на незнайомих словах · непов’язані позначені.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown words</source>
+        <translation type="unfinished">Незнайомі слова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Two-colour view (unknown highlighted).</source>
+        <translation type="unfinished">Двоколірний вигляд (незнайомі виділені).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Subtle</source>
+        <translation type="unfinished">Ненав’язливо</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No colour — gently dims known words only.</source>
+        <translation type="unfinished">Без кольору — м’яко приглушує лише відомі слова.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dim known words</source>
+        <translation type="unfinished">Приглушувати відомі слова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show link arrows</source>
+        <translation type="unfinished">Показати стрілки зв’язків</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown</source>
+        <translation type="unfinished">Незнайоме</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unlinked</source>
+        <translation type="unfinished">Без зв’язку</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Відоме</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Збережено</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Right-click · Ctrl+Z</source>
+        <translation type="unfinished">Правий клік · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Subtle mode</source>
+        <translation type="unfinished">Завжди увімкнено в режимі Делікатний</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Gently softens words you already know</source>
+        <translation type="unfinished">М’яко приглушує слова, які ви вже знаєте</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Basic modes</source>
+        <translation type="unfinished">Вимкнено в базових режимах</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Word links modes</source>
+        <translation type="unfinished">Завжди увімкнено в режимах зв’язків слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stacks arrows under Unknown words mode</source>
+        <translation type="unfinished">Показує стрілки в режимі Незнайомі слова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Plain and Subtle modes</source>
+        <translation type="unfinished">Вимкнено в режимах Простий і Делікатний</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption view · {choice}</source>
+        <translation type="unfinished">Вигляд субтитрів · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript view · {choice}</source>
+        <translation type="unfinished">Вигляд розшифровки · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changes word links in Settings for all windows.</source>
+        <translation type="unfinished">Змінює зв’язки слів у Налаштуваннях для всіх вікон.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{view}
+{settings}
+Right-click any word to mark known · Ctrl+Z</source>
+        <translation type="unfinished">{view}
+{settings}
+Правий клік на слові — позначити відомим · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_init.py"/>
+        <source>{app} captions</source>
+        <translation>Субтитри {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption actions</source>
+        <translation>Дії із субтитром</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_keys.py"/>
+        <source>Nothing to copy yet</source>
+        <translation>Поки нічого копіювати</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Copied %Ln caption(s)</source>
+        <translation>
+            <numerusform>Скопійовано %Ln субтитр</numerusform>
+            <numerusform>Скопійовано %Ln субтитри</numerusform>
+            <numerusform>Скопійовано %Ln субтитрів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_layout.py"/>
+        <source>Back to live · {n} new</source>
+        <translation>Наживо · нових: {n}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Наживо</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -656,7 +909,38 @@
         <translation>Авто</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>re-spoken</source>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
+        <translation>повтор</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Сховати бічну панель</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with translation</source>
+        <translation type="unfinished">Копіювати з перекладом</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with time and language</source>
+        <translation type="unfinished">Копіювати з часом і мовою</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
+        <source>Hover a caption and click the bookmark to save it</source>
+        <translation type="unfinished">Наведіть вказівник на субтитр і натисніть закладку, щоб зберегти його.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Субтитр вилучено зі збережених — Скасувати</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/render/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Повторне підключення — нова спроба за {n} с</translation>
     </message>
@@ -821,77 +1105,7 @@
         <translation>Забагато спроб входу — повтор за {n} с</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app} captions</source>
-        <translation>Субтитри {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person</extracomment>
-        <translation>повтор</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption actions</source>
-        <translation>Дії із субтитром</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hide side panel</source>
-        <translation type="unfinished">Сховати бічну панель</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Наживо · нових: {n}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Наживо</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy</source>
-        <translation type="unfinished">Копіювати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with translation</source>
-        <translation type="unfinished">Копіювати з перекладом</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with time and language</source>
-        <translation type="unfinished">Копіювати з часом і мовою</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing to copy yet</source>
-        <translation>Поки нічого копіювати</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Copied %Ln caption(s)</source>
-        <translation>
-            <numerusform>Скопійовано %Ln субтитр</numerusform>
-            <numerusform>Скопійовано %Ln субтитри</numerusform>
-            <numerusform>Скопійовано %Ln субтитрів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Hover a caption and click the bookmark to save it</source>
-        <translation type="unfinished">Наведіть вказівник на субтитр і натисніть закладку, щоб зберегти його.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Субтитр вилучено зі збережених — Скасувати</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/render/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>До останніх субтитрів</translation>
     </message>
@@ -970,6 +1184,197 @@
         <location/>
         <source>Recording failed. Check the selected device in your Linux sound settings.</source>
         <translation type="unfinished">Не вдалося виконати запис. Перевірте вибраний пристрій у налаштуваннях звуку Linux.</translation>
+    </message>
+</context>
+<context>
+    <name>CollectionPicker</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/picker.py"/>
+        <source>New collection</source>
+        <translation type="unfinished">Нова колекція</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name:</source>
+        <translation type="unfinished">Назва колекції:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All Saved</source>
+        <translation type="unfinished">Усі збережені</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection…</source>
+        <translation type="unfinished">+ Нова колекція…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Reset default to All Saved</source>
+        <translation type="unfinished">Скинути за замовчуванням на Усі збережені</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection:</source>
+        <translation type="unfinished">Колекція:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep as quick-save default</source>
+        <translation type="unfinished">Зберігати сюди за замовчуванням</translation>
+    </message>
+</context>
+<context>
+    <name>Collections</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/controller.py"/>
+        <source>All Saved</source>
+        <translation type="unfinished">Усі збережені</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name</source>
+        <translation type="unfinished">Назва колекції</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New collection</source>
+        <translation type="unfinished">Нова колекція</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Перейменувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete collection</source>
+        <translation type="unfinished">Видалити колекцію</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete “{name}”? Your saved words, sentences and transcripts will be kept.</source>
+        <translation type="unfinished">Видалити «{name}»? Збережені слова, речення та розшифровки залишаться.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/detail.py"/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Розшифровки</translation>
+    </message>
+    <message>
+        <location/>
+        <source>← Library</source>
+        <translation type="unfinished">← Бібліотека</translation>
+    </message>
+    <message>
+        <location/>
+        <source>★ Quick-save default</source>
+        <translation type="unfinished">★ За замовчуванням для швидкого збереження</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set as quick-save default</source>
+        <translation type="unfinished">Зробити за замовчуванням</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete</source>
+        <translation type="unfinished">Видалити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Речення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation type="unfinished">Слова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No transcripts in this collection yet.</source>
+        <translation type="unfinished">У цій колекції ще немає розшифровок.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear quick-save default</source>
+        <translation type="unfinished">Зняти за замовчуванням</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Усі</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No sentences in this collection yet.</source>
+        <translation type="unfinished">У цій колекції ще немає речень.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words in this collection yet.</source>
+        <translation type="unfinished">У цій колекції ще немає слів.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from collection</source>
+        <translation type="unfinished">Вилучити з колекції</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Відкрити</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/page.py"/>
+        <source>Search collections</source>
+        <translation type="unfinished">Пошук колекцій</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear search</source>
+        <translation type="unfinished">Очистити пошук</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Експортувати в Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection</source>
+        <translation type="unfinished">+ Нова колекція</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No collections match.</source>
+        <translation type="unfinished">Немає відповідних колекцій.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your collections</source>
+        <translation type="unfinished">Ваші колекції</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Group words, sentences and transcripts together</source>
+        <translation type="unfinished">Згрупуйте слова, речення та розшифровки</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library</source>
+        <translation type="unfinished">Бібліотека</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/tiles.py"/>
+        <source>{words} words · {sentences} sentences · {transcripts} transcripts</source>
+        <translation type="unfinished">{words} слів · {sentences} реч. · {transcripts} розш.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More actions</source>
+        <translation type="unfinished">Інші дії</translation>
     </message>
 </context>
 <context>
@@ -1128,7 +1533,7 @@
 <context>
     <name>Copying</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/copying.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/copying.py"/>
         <source>Copy</source>
         <translation>Копіювати</translation>
     </message>
@@ -1578,7 +1983,7 @@
 <context>
     <name>DictationKey</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_key.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/dictation_key.py"/>
         <source>Right {key}</source>
         <extracomment>a modifier key on the right of a Mac&apos;s keyboard: {key} is its symbol (⌘)</extracomment>
         <translation>правий {key}</translation>
@@ -2022,11 +2427,319 @@
     </message>
 </context>
 <context>
+    <name>Exposure</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Video</source>
+        <translation type="unfinished">Відео</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streams</source>
+        <translation type="unfinished">Трансляції</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio</source>
+        <translation type="unfinished">Аудіо</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Other</source>
+        <translation type="unfinished">Інше</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Core {top}</source>
+        <translation type="unfinished">Основа {top}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everyday {top}K</source>
+        <translation type="unfinished">Повсякденні {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Media {top}K</source>
+        <translation type="unfinished">Медіа {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Beyond {top}K</source>
+        <translation type="unfinished">Понад {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your exposure starts with your next session</source>
+        <translation type="unfinished">Статистика почнеться з наступної сесії</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input hours, words heard, your {weeks}-week activity map, and new words appear here automatically as you listen.</source>
+        <translation type="unfinished">Години слухання, почуті слова, карта за {weeks} тижнів і нові слова зʼявляться тут автоматично.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ready to graduate?</source>
+        <translation type="unfinished">Готово позначити як знайомі?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fresh encounters today</source>
+        <translation type="unfinished">Нові слова сьогодні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Vocabulary depth</source>
+        <translation type="unfinished">Глибина словника</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Immersion diet</source>
+        <translation type="unfinished">Розподіл занурення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deeper details</source>
+        <translation type="unfinished">Докладніше</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Comprehension &amp; input trend</source>
+        <translation type="unfinished">Тренд розуміння та вводу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Exposure</source>
+        <translation type="unfinished">Занурення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language</source>
+        <translation type="unfinished">Мова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{days}d</source>
+        <translation type="unfinished">{days}д</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Усе</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input time</source>
+        <translation type="unfinished">Час слухання</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words heard</source>
+        <translation type="unfinished">Почуто слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unique words met</source>
+        <translation type="unfinished">Унікальних слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Activity (last {weeks} weeks)</source>
+        <translation type="unfinished">Активність ({weeks} тижнів)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Less</source>
+        <translation type="unfinished">Менше</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More</source>
+        <translation type="unfinished">Більше</translation>
+    </message>
+    <message>
+        <location/>
+        <source>heard {count}×</source>
+        <translation type="unfinished">почуто {count}×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known?</source>
+        <translation type="unfinished">Знайоме?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Збережено</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Зберегти</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening to unlock familiarity</source>
+        <translation type="unfinished">Слухайте далі, щоб побачити знайомість</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Знайомі</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Seen {count}+×</source>
+        <translation type="unfinished">Чули {count}+×</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New / rare</source>
+        <translation type="unfinished">Нові / рідкісні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{percent}% familiar speech</source>
+        <translation type="unfinished">{percent}% знайомого мовлення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{delta}% vs {days}d</source>
+        <translation type="unfinished">{delta}% до {days} дн.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All milestones reached</source>
+        <translation type="unfinished">Усі рубежі досягнуто</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{remaining} to {target}h</source>
+        <translation type="unfinished">Ще {remaining} до {target}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening for pace</source>
+        <translation type="unfinished">Слухайте далі для темпу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>~{wpm} words / min</source>
+        <translation type="unfinished">~{wpm} слів / хв</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+{count} new today</source>
+        <translation type="unfinished">+{count} нових сьогодні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active {active} of {days} days · Longest run {longest} · Best day {best}</source>
+        <translation type="unfinished">Активно {active} з {days} дн. · Найдовша серія {longest} · Найкращий день {best}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No {first}× or {second}× crossings yet today.</source>
+        <translation type="unfinished">Сьогодні ще немає переходів {first}× або {second}×.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No new words met yet today.</source>
+        <translation type="unfinished">Сьогодні нових слів ще немає.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No listening breakdown yet.</source>
+        <translation type="unfinished">Розподілу слухання ще немає.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent topics: {topics}</source>
+        <translation type="unfinished">Нещодавні теми: {topics}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/home_exposure_card.py"/>
+        <source>Language Exposure</source>
+        <translation type="unfinished">Мовне занурення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>See full exposure</source>
+        <translation type="unfinished">Уся статистика</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this week</source>
+        <translation type="unfinished">цього тижня</translation>
+    </message>
+    <message>
+        <location/>
+        <source>words heard</source>
+        <translation type="unfinished">почуто слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>new words met</source>
+        <translation type="unfinished">нових слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streak: {count}</source>
+        <translation type="unfinished">Серія: {count}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Milestone: {hours}h</source>
+        <translation type="unfinished">Рубіж: {hours}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Next: {elapsed}h / {target}h</source>
+        <translation type="unfinished">Далі: {elapsed}h / {target}h</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
+        <source>{day}: {duration}</source>
+        <translation type="unfinished">{day}: {duration}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{day}: {duration} · {percent}%</source>
+        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
+        <source>{day}: {duration}, {words} words</source>
+        <translation type="unfinished">{day}: {duration}, {words} слів</translation>
+    </message>
+</context>
+<context>
     <name>FeedbackDialog</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui/feedback.py"/>
         <source>How can we reply? (optional)</source>
         <translation>Куди відповісти? (необов’язково)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
+        <translation>Також надсилається: {versions} та ID сеансу прослуховування.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}.</source>
+        <translation>Також надсилається: {versions}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No screenshot is taken.</source>
+        <translation>Знімок екрана не робиться.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
+        <translation>Будь ласка, не вставляйте субтитри з чужими словами. Ми можемо читати відгуки за допомогою інструментів ШІ (Claude від Anthropic), щоб сортувати й узагальнювати їх.</translation>
     </message>
     <message>
         <location/>
@@ -2072,26 +2785,6 @@
         <location/>
         <source>Help&apos;s &quot;no captions?&quot; check is added to your report: ticks and crosses only. This is exactly what&apos;s added:</source>
         <translation>До звіту додається результат перевірки «Немає субтитрів?» із Довідки: лише «пройдено» чи «не пройдено». Ось що саме додається:</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Також надсилається: {versions} та ID сеансу прослуховування.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Також надсилається: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Знімок екрана не робиться.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Будь ласка, не вставляйте субтитри з чужими словами. Ми можемо читати відгуки за допомогою інструментів ШІ (Claude від Anthropic), щоб сортувати й узагальнювати їх.</translation>
     </message>
     <message>
         <location/>
@@ -2158,6 +2851,54 @@
     </message>
 </context>
 <context>
+    <name>GenderBadges</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/gender_badges.py"/>
+        <source>Plural only</source>
+        <translation type="unfinished">Лише множина</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine plural</source>
+        <translation type="unfinished">Чоловічий рід, множина</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine plural</source>
+        <translation type="unfinished">Жіночий рід, множина</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter plural</source>
+        <translation type="unfinished">Середній рід, множина</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender plural</source>
+        <translation type="unfinished">Спільний рід, множина</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine</source>
+        <translation type="unfinished">Чоловічий рід</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine</source>
+        <translation type="unfinished">Жіночий рід</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter</source>
+        <translation type="unfinished">Середній рід</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender</source>
+        <translation type="unfinished">Спільний рід</translation>
+    </message>
+</context>
+<context>
     <name>Help</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
@@ -2171,6 +2912,11 @@
     </message>
     <message>
         <location/>
+        <source>Check again</source>
+        <translation>Перевірити знову</translation>
+    </message>
+    <message>
+        <location/>
         <source>No captions?</source>
         <translation>Немає субтитрів?</translation>
     </message>
@@ -2178,16 +2924,6 @@
         <location/>
         <source>Checks each step now and stops at the first problem.</source>
         <translation>Перевірка починається відразу й зупиняється на першій проблемі.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check again</source>
-        <translation>Перевірити знову</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help and support</source>
-        <translation type="unfinished">Допомога й підтримка</translation>
     </message>
     <message>
         <location/>
@@ -2206,23 +2942,13 @@
     </message>
     <message>
         <location/>
-        <source>What&apos;s new</source>
-        <translation>Що нового</translation>
-    </message>
-    <message>
-        <location/>
         <source>The release notes are in English.</source>
         <translation>Примітки до випуску англійською.</translation>
     </message>
     <message>
         <location/>
-        <source>Still stuck?</source>
-        <translation>Досі не працює?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your report includes these results, but nothing you heard or read.</source>
-        <translation>До звіту ввійдуть результати перевірки. Звук і текст субтитрів до звіту не потраплять.</translation>
+        <source>What&apos;s new</source>
+        <translation>Що нового</translation>
     </message>
     <message>
         <location/>
@@ -2233,6 +2959,21 @@
         <location/>
         <source>Suggest a feature</source>
         <translation>Запропонувати функцію</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your report includes these results, but nothing you heard or read.</source>
+        <translation>До звіту ввійдуть результати перевірки. Звук і текст субтитрів до звіту не потраплять.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help and support</source>
+        <translation type="unfinished">Допомога й підтримка</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Still stuck?</source>
+        <translation>Досі не працює?</translation>
     </message>
     <message>
         <location/>
@@ -2329,6 +3070,21 @@
     </message>
     <message>
         <location/>
+        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Вийдіть з області сповіщень і знову запустіть Polyglotic. Якщо повторюється — повідомте про проблему.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Вийдіть з рядка меню і знову запустіть Polyglotic. Якщо повторюється — повідомте про проблему.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
+        <translation>Вийдіть із Polyglotic і запустіть його знову. Якщо повторюється — повідомте про проблему.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Not signed in</source>
         <translation>Вхід не виконано</translation>
     </message>
@@ -2386,21 +3142,6 @@
         <location/>
         <source>Not connected to the server</source>
         <translation>Немає зв’язку із сервером</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Вийдіть з області сповіщень і знову запустіть Polyglotic. Якщо повторюється — повідомте про проблему.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Вийдіть з рядка меню і знову запустіть Polyglotic. Якщо повторюється — повідомте про проблему.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
-        <translation>Вийдіть із Polyglotic і запустіть його знову. Якщо повторюється — повідомте про проблему.</translation>
     </message>
     <message>
         <location/>
@@ -2512,6 +3253,7 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to use the microphone</source>
+        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic не має дозволу використовувати мікрофон</translation>
     </message>
     <message>
@@ -2629,32 +3371,17 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History could not finish saving this session.</source>
-        <translation type="unfinished">Не вдалося повністю зберегти цей сеанс в історії.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not delete the session. Try again.</source>
-        <translation type="unfinished">Не вдалося видалити сеанс. Спробуйте ще раз.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/delegate.py"/>
         <source>Kept</source>
         <translation type="unfinished">Збережено</translation>
     </message>
     <message>
         <location/>
-        <source>History</source>
-        <translation type="unfinished">Історія</translation>
+        <source>Pinned</source>
+        <translation type="unfinished">Закріплено</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Змінити</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/retention.py"/>
         <source>Until you delete them</source>
         <translation type="unfinished">Доки ви їх не видалите</translation>
     </message>
@@ -2682,66 +3409,6 @@
         <location/>
         <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
         <translation type="unfinished">Нові сесії та їхній звук не зберігаються, якщо ви не натиснете «Зберегти». Про вже збережені ми запитаємо.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete the sessions already kept?</source>
-        <translation type="unfinished">Видалити вже збережені сеанси?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete them</source>
-        <translation type="unfinished">Видалити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep them</source>
-        <translation type="unfinished">Залишити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search history</source>
-        <translation type="unfinished">Пошук в історії</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search names, notes, key words and transcript</source>
-        <translation type="unfinished">Пошук за назвами, нотатками, ключовими словами й розшифровкою</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Has saved</source>
-        <translation type="unfinished">Є збережені</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Сеанси</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No matching sessions.</source>
-        <translation type="unfinished">Відповідних сеансів немає.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your captioned sessions will appear here.</source>
-        <translation type="unfinished">Тут з’являться ваші сеанси із субтитрами.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start captioning</source>
-        <translation type="unfinished">Почати субтитри</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recording</source>
-        <translation type="unfinished">Триває запис</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recorded audio</source>
-        <translation type="unfinished">Записане аудіо</translation>
     </message>
     <message>
         <location/>
@@ -2789,6 +3456,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep them</source>
+        <translation type="unfinished">Залишити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>History</source>
+        <translation type="unfinished">Історія</translation>
+    </message>
+    <message>
+        <location/>
         <source>The session could not be deleted and may still be in History after you quit.</source>
         <translation type="unfinished">Не вдалося видалити сеанс. Після виходу він може залишитися в історії.</translation>
     </message>
@@ -2801,11 +3478,6 @@
         <location/>
         <source>Quit anyway</source>
         <translation type="unfinished">Усе одно вийти</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Session name</source>
-        <translation type="unfinished">Назва сеансу</translation>
     </message>
     <message>
         <location/>
@@ -2825,6 +3497,16 @@
         <location/>
         <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
         <translation type="unfinished">Їхні розшифровки та записи буде видалено. Збережені речення та їхнє аудіо залишаться.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Цю сесію також буде видалено з: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>These sessions will also be removed from: {collections}.</source>
+        <translation type="unfinished">Ці сесії також буде видалено з: {collections}.</translation>
     </message>
     <message>
         <location/>
@@ -2848,6 +3530,11 @@
     </message>
     <message>
         <location/>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Не вдалося видалити сеанс. Спробуйте ще раз.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session deleted — Undo</source>
         <translation type="unfinished">Сеанс видалено — Повернути</translation>
     </message>
@@ -2861,29 +3548,24 @@
         </translation>
     </message>
     <message>
-        <location/>
-        <source>The transcript database uses {size} on this PC</source>
-        <translation type="unfinished">База даних розшифровок займає {size} на цьому комп’ютері</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/history/row_builder.py"/>
+        <source>Today · {date}</source>
+        <translation type="unfinished">Сьогодні · {date}</translation>
     </message>
     <message>
         <location/>
-        <source>The transcript database uses {size} on this Mac</source>
-        <translation type="unfinished">База даних розшифровок займає {size} на цьому Mac</translation>
+        <source>Yesterday · {date}</source>
+        <translation type="unfinished">Учора · {date}</translation>
     </message>
     <message>
         <location/>
-        <source>In the line as heard and the fix</source>
-        <translation type="unfinished">У рядку як прозвучало і у виправленні</translation>
+        <source>Recorded audio</source>
+        <translation type="unfinished">Записане аудіо</translation>
     </message>
     <message>
         <location/>
-        <source>In the line as heard</source>
-        <translation type="unfinished">У рядку як прозвучало</translation>
-    </message>
-    <message>
-        <location/>
-        <source>In the fix</source>
-        <translation type="unfinished">У виправленні</translation>
+        <source>Recording</source>
+        <translation type="unfinished">Триває запис</translation>
     </message>
     <message>
         <location/>
@@ -2915,19 +3597,54 @@
         </translation>
     </message>
     <message>
-        <location/>
-        <source>Today · {date}</source>
-        <translation type="unfinished">Сьогодні · {date}</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/history/ui.py"/>
+        <source>Change</source>
+        <translation type="unfinished">Змінити</translation>
     </message>
     <message>
         <location/>
-        <source>Yesterday · {date}</source>
-        <translation type="unfinished">Учора · {date}</translation>
+        <source>Delete them</source>
+        <translation type="unfinished">Видалити</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">Перейменувати</translation>
+        <location/>
+        <source>Delete the sessions already kept?</source>
+        <translation type="unfinished">Видалити вже збережені сеанси?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search history</source>
+        <translation type="unfinished">Пошук в історії</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search names, notes, key words and transcript</source>
+        <translation type="unfinished">Пошук за назвами, нотатками, ключовими словами й розшифровкою</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Has saved</source>
+        <translation type="unfinished">Є збережені</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions</source>
+        <translation type="unfinished">Сеанси</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No matching sessions.</source>
+        <translation type="unfinished">Відповідних сеансів немає.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captioning</source>
+        <translation type="unfinished">Почати субтитри</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your captioned sessions will appear here.</source>
+        <translation type="unfinished">Тут з’являться ваші сеанси із субтитрами.</translation>
     </message>
     <message>
         <location/>
@@ -2936,18 +3653,68 @@
     </message>
     <message>
         <location/>
-        <source>Keep</source>
-        <translation type="unfinished">Зберігати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Kept — click to unpin</source>
-        <translation type="unfinished">Збережено — натисніть, щоб відкріпити</translation>
+        <source>Rename</source>
+        <translation type="unfinished">Перейменувати</translation>
     </message>
     <message>
         <location/>
         <source>Unpin</source>
         <translation type="unfinished">Відкріпити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep</source>
+        <translation type="unfinished">Зберігати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Session name</source>
+        <translation type="unfinished">Назва сеансу</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Не вдалося повністю зберегти цей сеанс в історії.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The transcript database uses {size} on this PC</source>
+        <translation type="unfinished">База даних розшифровок займає {size} на цьому комп’ютері</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The transcript database uses {size} on this Mac</source>
+        <translation type="unfinished">База даних розшифровок займає {size} на цьому Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the line as heard and the fix</source>
+        <translation type="unfinished">У рядку як прозвучало і у виправленні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the line as heard</source>
+        <translation type="unfinished">У рядку як прозвучало</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the fix</source>
+        <translation type="unfinished">У виправленні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Закріплено в: {collections} — захищено від автоматичного видалення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Додати до колекції</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Kept — click to unpin</source>
+        <translation type="unfinished">Збережено — натисніть, щоб відкріпити</translation>
     </message>
 </context>
 <context>
@@ -2989,77 +3756,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
-        <translation>Polyglotic не може оновитися в цій теці. Перемістіть його до теки Applications (~/Applications) і запустіть звідти.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
-        <translation type="unfinished">Polyglotic не може оновитися звідси. Перемістіть його у «Програми» й відкрийте звідти.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open folder</source>
-        <translation>Відкрити теку</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Move to Applications and update</source>
-        <translation type="unfinished">Перемістити у «Програми» й оновити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
-        <translation>Версія {version} готова. Вийдіть із Polyglotic і запустіть його знову, щоб завершити оновлення.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit now</source>
-        <translation>Вийти зараз</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Дані навчання на цьому ПК були пошкоджені й відкладені як {name}. Збережені слова повертаються з вашого облікового запису.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Дані навчання на цьому Mac були пошкоджені й відкладені як {name}. Збережені слова повертаються з вашого облікового запису.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Дані навчання на цьому ПК були пошкоджені, тому зміни не зберігаються тут, доки ви не перезапустите Polyglotic. Тоді збережені слова повернуться з вашого облікового запису.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Дані навчання на цьому Mac були пошкоджені, тому зміни не зберігаються тут, доки ви не перезапустите Polyglotic. Тоді збережені слова повернуться з вашого облікового запису.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review consent</source>
-        <translation>Переглянути згоду</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes captioned this month: {used}</source>
-        <translation>Хвилин із субтитрами цього місяця: {used}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes this month: {used} of {total}</source>
-        <translation>Хвилин цього місяця: {used} з {total}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{problem}. {fix}</source>
-        <extracomment>a problem, then how to fix it: two sentences of their own</extracomment>
-        <translation>{problem}. {fix}</translation>
-    </message>
-    <message>
-        <location/>
         <source>Paused</source>
         <translation>Пауза</translation>
     </message>
@@ -3180,438 +3876,33 @@
     </message>
     <message>
         <location/>
-        <source>Server status</source>
-        <translation>Стан сервера</translation>
-    </message>
-    <message>
-        <location/>
         <source>{line}.</source>
-        <extracomment>Home&apos;s line on why the server can&apos;t be reached, as a sentence in Help</extracomment>
         <translation>{line}.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format</extracomment>
         <translation>Схоже, дата або час на цьому ПК неправильні: на ньому {date}, {time}. Субтитри працюють; щоб виправити, увімкніть «Автоматично встановлювати час» у Параметрах Windows, «Час і мова», «Дата й час», потім виберіть «Синхронізувати зараз».</translation>
     </message>
     <message>
         <location/>
         <source>This Mac&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time and date automatically in System Settings, General, Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this Mac&apos;s clock says, in its regional format</extracomment>
         <translation>Схоже, дата або час на цьому Mac неправильні: на ньому {date}, {time}. Субтитри працюють; щоб виправити, увімкніть «Автоматично встановлювати дату й час» у Системних параметрах, «Загальні», «Дата й час».</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format. Linux: GNOME&apos;s, KDE&apos;s and Xfce&apos;s settings each have a Date &amp; Time page</extracomment>
         <translation>Схоже, дата або час на цьому ПК неправильні: на ньому {date}, {time}. Субтитри працюють; щоб виправити, увімкніть автоматичні дату й час у налаштуваннях свого робочого середовища, у розділі «Дата й час».</translation>
-    </message>
-    <message>
-        <location/>
-        <source>sign in with your email to listen</source>
-        <translation>увійдіть за електронною поштою, щоб слухати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>you need a code from us: an invite, or the one in your Plus email</source>
-        <translation>потрібен наш код: запрошення або код із листа про Plus</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the tray</source>
-        <translation>продовжте тут або з трею</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the menu bar</source>
-        <translation>продовжте тут або з рядка меню</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here</source>
-        <translation>продовжте тут</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the tray</source>
-        <translation>продовжте через Ctrl+Alt+P або з трею</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
-        <translation>продовжте через Ctrl+Alt+P або з рядка меню</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or here</source>
-        <translation>продовжте через Ctrl+Alt+P або тут</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
-        <translation>
-            <numerusform>усі вікна субтитрів сховано довше ніж %n хвилину — покажіть їх, щоб продовжити</numerusform>
-            <numerusform>усі вікна субтитрів сховано довше ніж %n хвилини — покажіть їх, щоб продовжити</numerusform>
-            <numerusform>усі вікна субтитрів сховано довше ніж %n хвилин — покажіть їх, щоб продовжити</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>nothing is captioned yet</source>
-        <translation>поки нічого не має субтитрів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help can check what&apos;s wrong</source>
-        <translation>Довідка може перевірити, у чому річ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>вийдіть із трею й знову запустіть Polyglotic — якщо він і далі зупинятиметься, Довідка може перевірити, у чому річ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>вийдіть з рядка меню й знову запустіть Polyglotic — якщо він і далі зупинятиметься, Довідка може перевірити, у чому річ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>вийдіть із Polyglotic і запустіть його знову — якщо він і далі зупинятиметься, Довідка може перевірити, у чому річ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>trying again in {seconds} s</source>
-        <translation>нова спроба за {seconds} с</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions in {languages}</source>
-        <translation>субтитри: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions without translation</source>
-        <translation>субтитри без перекладу</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
-        <translation type="unfinished">субтитри зупинено. Слова, пошуки й розшифровки збережуться — оформіть Plus, щоб слухати знову</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
-        <translation type="unfinished">субтитри зупинено. Слова й пошуки збережуться — оформіть Plus, щоб слухати знову</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your speech not captioned</source>
-        <translation>ваше мовлення не отримує субтитрів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
-        <translation>завантаження оновлення — Polyglotic перезапуститься сам, коли воно буде готове</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
-        <translation>оновлення завантажено — вийдіть із трею й знову запустіть Polyglotic, щоб установити його</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
-        <translation>оновлення завантажено — вийдіть з рядка меню й знову запустіть Polyglotic, щоб установити його</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
-        <translation>оновлення завантажено — вийдіть із Polyglotic і запустіть його знову, щоб установити його</translation>
-    </message>
-    <message>
-        <location/>
-        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
-        <translation>готового оновлення поки немає — Polyglotic перевіряє що кілька хвилин, або попросіть у нас свіжий інсталятор</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
-        <translation>ця копія не оновлюється сама — установіть свіжий Polyglotic (попросіть у нас)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
-        <extracomment>&quot;Library&quot; and &quot;Get updates&quot; are the Microsoft Store app&apos;s own words</extracomment>
-        <translation>цю копію оновлює Microsoft Store — відкрийте Store, перейдіть до «Бібліотеки» й виберіть «Отримати оновлення»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>схоже, цей ПК поза мережею. Перевірте з’єднання з інтернетом. Якщо воно є, можливо, Polyglotic недоступний</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>схоже, цей Mac поза мережею. Перевірте з’єднання з інтернетом. Якщо воно є, можливо, Polyglotic недоступний</translation>
-    </message>
-    <message>
-        <location/>
-        <source>check your internet connection. If it works, Polyglotic may be down</source>
-        <translation>перевірте з’єднання з інтернетом. Якщо воно є, можливо, Polyglotic недоступний</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the problem is with Polyglotic. Captions resume automatically</source>
-        <translation>проблема на боці Polyglotic. Субтитри відновляться автоматично</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions resume automatically shortly</source>
-        <translation>субтитри скоро відновляться автоматично</translation>
-    </message>
-    <message>
-        <location/>
-        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
-        <translation>брандмауер або проксі в цій мережі не пускає його до сервера. Спробуйте іншу мережу або запитайте того, хто нею керує</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
-        <translation>щось у цій мережі заважає: сторінка входу Wi-Fi, брандмауер або антивірус. Увійдіть у Wi-Fi або спробуйте іншу мережу</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>на цьому ПК стоїть дата {date} — так не може бути. Увімкніть «Автоматично встановлювати час» у Параметрах Windows, «Час і мова», «Дата й час», потім виберіть «Синхронізувати зараз»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
-        <extracomment>{date}: the date this Mac&apos;s clock says, in its regional format</extracomment>
-        <translation>на цьому Mac стоїть дата {date} — так не може бути. Увімкніть «Автоматично встановлювати дату й час» у Системних параметрах, «Загальні», «Дата й час»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>на цьому ПК стоїть дата {date} — так не може бути. Увімкніть автоматичні дату й час у налаштуваннях свого робочого середовища, у розділі «Дата й час»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
-        <extracomment>a certificate out of date, and this PC&apos;s clock looks right (313)</extracomment>
-        <translation>щось у цій мережі заважає, підставляючи прострочений сертифікат: найчастіше це перевірка HTTPS в антивірусі або VPN. Вимкніть це для Polyglotic або спробуйте іншу мережу</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
-        <translation>у вашого облікового запису відкрито максимальну кількість копій. Закрийте одну, і субтитри почнуться тут самі</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
-        <translation>із цієї мережі було забагато невдалих входів, тому сервер чекає, перш ніж впустити цей ПК</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
-        <translation>із цієї мережі було забагато невдалих входів, тому сервер чекає, перш ніж впустити цей Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>playing</source>
-        <translation>грає</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not playing</source>
-        <translation>немає звуку</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not open - captioned when it opens</source>
-        <translation>не відкрито — субтитри після відкриття</translation>
-    </message>
-    <message>
-        <location/>
-        <source>every app&apos;s sound</source>
-        <translation>звук усіх програм</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the PC plays</source>
-        <translation>усе інше, що відтворює ПК</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the Mac plays</source>
-        <translation>усе інше, що відтворює Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captioning while hidden</source>
-        <translation>створює субтитри, поки сховано</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>paused after %n minute(s) hidden - show it to carry on</source>
-        <translation>
-            <numerusform>призупинено: сховано %n хвилину — покажіть, щоб продовжити</numerusform>
-            <numerusform>призупинено: сховано %n хвилини — покажіть, щоб продовжити</numerusform>
-            <numerusform>призупинено: сховано %n хвилин — покажіть, щоб продовжити</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n збережено</numerusform>
-            <numerusform>%n збережено</numerusform>
-            <numerusform>%n збережено</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n нове слово</numerusform>
-            <numerusform>%n нове слово</numerusform>
-            <numerusform>%n нове слово</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Лише оригінал</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour</source>
-        <translation>Колір</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename</source>
-        <translation>Перейменувати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into</source>
-        <translation>Перекладати на</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Лише оригінал (без перекладу)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions</source>
-        <translation>Субтитри</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open session</source>
-        <translation type="unfinished">Відкрити сеанс</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop</source>
-        <translation>Зупинити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your speech shows in this window - click to stop</source>
-        <translation>Ваше мовлення показується в цьому вікні — клацніть, щоб зупинити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in this window</source>
-        <translation>Показувати моє мовлення в цьому вікні</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show its caption window</source>
-        <translation>Показати її вікно субтитрів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - Ctrl+Alt+H</source>
-        <translation>Сховано — Ctrl+Alt+H</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - turn off Hide all to show it</source>
-        <translation>Сховано — вимкніть «Сховати всі», щоб показати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>Зупинити субтитри для {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour of {app}&apos;s label</source>
-        <translation>Колір підпису {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename {app}</source>
-        <translation>Перейменувати {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New name for {app}</source>
-        <translation>Нова назва для {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app}&apos;s window: translate into</source>
-        <translation>Мова перекладу у вікні {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in {app}&apos;s window</source>
-        <translation>Показувати моє мовлення у вікні {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show {app}&apos;s caption window</source>
-        <translation>Показати вікно субтитрів {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open {app}&apos;s session</source>
-        <translation type="unfinished">Відкрити сеанс {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Suggested</source>
-        <translation>Рекомендовано</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption {app}</source>
-        <translation>Субтитри для {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption</source>
-        <translation>Субтитри</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What to caption</source>
-        <translation>Джерело звуку для субтитрів</translation>
     </message>
     <message>
         <location/>
         <source>Not captioning yet</source>
         <translation>Субтитри ще не ввімкнено</translation>
+    </message>
+    <message>
+        <location/>
+        <source>What to caption</source>
+        <translation>Джерело звуку для субтитрів</translation>
     </message>
     <message>
         <location/>
@@ -3622,6 +3913,11 @@
         <location/>
         <source>With one app only</source>
         <translation>Лише з однією програмою</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Try apps one by one again</source>
+        <translation>Знову спробувати окремі програми</translation>
     </message>
     <message>
         <location/>
@@ -3657,11 +3953,6 @@
         <location/>
         <source>Now pick one of your apps to caption</source>
         <translation>Тепер виберіть програму для субтитрів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Try apps one by one again</source>
-        <translation>Знову спробувати окремі програми</translation>
     </message>
     <message>
         <location/>
@@ -3804,6 +4095,11 @@
         <translation>Зупинити приклад</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
+        <translation>Версія {version} готова. Вийдіть із Polyglotic і запустіть його знову, щоб завершити оновлення.</translation>
+    </message>
+    <message>
         <location/>
         <source>Home</source>
         <translation>Головна</translation>
@@ -3860,13 +4156,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening moved to another device.</source>
-        <translation>Прослуховування перейшло на інший пристрій.</translation>
+        <source>Listen here</source>
+        <translation>Слухати тут</translation>
     </message>
     <message>
         <location/>
-        <source>Listen here</source>
-        <translation>Слухати тут</translation>
+        <source>Listening moved to another device.</source>
+        <translation>Прослуховування перейшло на інший пристрій.</translation>
     </message>
     <message>
         <location/>
@@ -3965,16 +4261,6 @@
     </message>
     <message>
         <location/>
-        <source>Polyglotic couldn&apos;t start last time.</source>
-        <translation>Минулого разу Polyglotic не зміг запуститися.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic ran into an error last time.</source>
-        <translation>Минулого разу в Polyglotic сталася помилка.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Send a report…</source>
         <translation>Надіслати звіт…</translation>
     </message>
@@ -3985,14 +4271,41 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic couldn&apos;t start last time.</source>
+        <translation>Минулого разу Polyglotic не зміг запуститися.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic ran into an error last time.</source>
+        <translation>Минулого разу в Polyglotic сталася помилка.</translation>
+    </message>
+    <message>
+        <location/>
         <source>The report can include the app&apos;s log, which records what went wrong - never what you heard or said. You see it before it&apos;s sent.</source>
         <translation>У звіт можна додати журнал програми, де записано, що пішло не так, — ніколи те, що ви чули чи говорили. Ви побачите його перед надсиланням.</translation>
     </message>
     <message>
         <location/>
         <source>Just ended · {saved} · {new_words}</source>
-        <extracomment>Summary at the top of Home&apos;s Recent after a session ends on window close or Stop.</extracomment>
         <translation type="unfinished">Щойно завершено · {saved} · {new_words}</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>%n збережено</numerusform>
+            <numerusform>%n збережено</numerusform>
+            <numerusform>%n збережено</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n нове слово</numerusform>
+            <numerusform>%n нове слово</numerusform>
+            <numerusform>%n нове слово</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -4026,21 +4339,6 @@
     </message>
     <message>
         <location/>
-        <source>Start Polyglotic with Windows?</source>
-        <translation>Запускати Polyglotic разом із Windows?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open Polyglotic when you log in?</source>
-        <translation>Відкривати Polyglotic під час входу?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start Polyglotic when you sign in?</source>
-        <translation>Запускати Polyglotic під час входу в систему?</translation>
-    </message>
-    <message>
-        <location/>
         <source>Start with Windows</source>
         <translation>Запускати з Windows</translation>
     </message>
@@ -4053,6 +4351,21 @@
         <location/>
         <source>Start at sign-in</source>
         <translation>Запускати під час входу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic with Windows?</source>
+        <translation>Запускати Polyglotic разом із Windows?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Polyglotic when you log in?</source>
+        <translation>Відкривати Polyglotic під час входу?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic when you sign in?</source>
+        <translation>Запускати Polyglotic під час входу в систему?</translation>
     </message>
     <message>
         <location/>
@@ -4073,6 +4386,449 @@
         <location/>
         <source>Something wrong, or an idea?</source>
         <translation>Щось не так чи є ідея?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/picker_rows.py"/>
+        <source>playing</source>
+        <translation>грає</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not playing</source>
+        <translation>немає звуку</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not open - captioned when it opens</source>
+        <translation>не відкрито — субтитри після відкриття</translation>
+    </message>
+    <message>
+        <location/>
+        <source>every app&apos;s sound</source>
+        <translation>звук усіх програм</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the PC plays</source>
+        <translation>усе інше, що відтворює ПК</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the Mac plays</source>
+        <translation>усе інше, що відтворює Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captioning while hidden</source>
+        <translation>створює субтитри, поки сховано</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>paused after %n minute(s) hidden - show it to carry on</source>
+        <translation>
+            <numerusform>призупинено: сховано %n хвилину — покажіть, щоб продовжити</numerusform>
+            <numerusform>призупинено: сховано %n хвилини — покажіть, щоб продовжити</numerusform>
+            <numerusform>призупинено: сховано %n хвилин — покажіть, щоб продовжити</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Лише оригінал</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour</source>
+        <translation>Колір</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation>Перейменувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into</source>
+        <translation>Перекладати на</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>Лише оригінал (без перекладу)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions</source>
+        <translation>Субтитри</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open session</source>
+        <translation type="unfinished">Відкрити сеанс</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation>Зупинити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your speech shows in this window - click to stop</source>
+        <translation>Ваше мовлення показується в цьому вікні — клацніть, щоб зупинити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in this window</source>
+        <translation>Показувати моє мовлення в цьому вікні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show its caption window</source>
+        <translation>Показати її вікно субтитрів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - Ctrl+Alt+H</source>
+        <translation>Сховано — Ctrl+Alt+H</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - turn off Hide all to show it</source>
+        <translation>Сховано — вимкніть «Сховати всі», щоб показати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>Зупинити субтитри для {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour of {app}&apos;s label</source>
+        <translation>Колір підпису {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename {app}</source>
+        <translation>Перейменувати {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New name for {app}</source>
+        <translation>Нова назва для {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app}&apos;s window: translate into</source>
+        <translation>Мова перекладу у вікні {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in {app}&apos;s window</source>
+        <translation>Показувати моє мовлення у вікні {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show {app}&apos;s caption window</source>
+        <translation>Показати вікно субтитрів {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open {app}&apos;s session</source>
+        <translation type="unfinished">Відкрити сеанс {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Suggested</source>
+        <translation>Рекомендовано</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption {app}</source>
+        <translation>Субтитри для {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption</source>
+        <translation>Субтитри</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
+        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Дані навчання на цьому ПК були пошкоджені й відкладені як {name}. Збережені слова повертаються з вашого облікового запису.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Дані навчання на цьому Mac були пошкоджені й відкладені як {name}. Збережені слова повертаються з вашого облікового запису.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Дані навчання на цьому ПК були пошкоджені, тому зміни не зберігаються тут, доки ви не перезапустите Polyglotic. Тоді збережені слова повернуться з вашого облікового запису.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Дані навчання на цьому Mac були пошкоджені, тому зміни не зберігаються тут, доки ви не перезапустите Polyglotic. Тоді збережені слова повернуться з вашого облікового запису.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
+        <translation>Polyglotic не може оновитися в цій теці. Перемістіть його до теки Applications (~/Applications) і запустіть звідти.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic не може оновитися звідси. Перемістіть його у «Програми» й відкрийте звідти.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open folder</source>
+        <translation>Відкрити теку</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Перемістити у «Програми» й оновити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit now</source>
+        <translation>Вийти зараз</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Server status</source>
+        <translation>Стан сервера</translation>
+    </message>
+    <message>
+        <location/>
+        <source>sign in with your email to listen</source>
+        <translation>увійдіть за електронною поштою, щоб слухати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>you need a code from us: an invite, or the one in your Plus email</source>
+        <translation>потрібен наш код: запрошення або код із листа про Plus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
+        <translation>завантаження оновлення — Polyglotic перезапуститься сам, коли воно буде готове</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
+        <translation>оновлення завантажено — вийдіть із трею й знову запустіть Polyglotic, щоб установити його</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
+        <translation>оновлення завантажено — вийдіть з рядка меню й знову запустіть Polyglotic, щоб установити його</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
+        <translation>оновлення завантажено — вийдіть із Polyglotic і запустіть його знову, щоб установити його</translation>
+    </message>
+    <message>
+        <location/>
+        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
+        <translation>готового оновлення поки немає — Polyglotic перевіряє що кілька хвилин, або попросіть у нас свіжий інсталятор</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
+        <translation>ця копія не оновлюється сама — установіть свіжий Polyglotic (попросіть у нас)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
+        <translation>цю копію оновлює Microsoft Store — відкрийте Store, перейдіть до «Бібліотеки» й виберіть «Отримати оновлення»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>схоже, цей ПК поза мережею. Перевірте з’єднання з інтернетом. Якщо воно є, можливо, Polyglotic недоступний</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>схоже, цей Mac поза мережею. Перевірте з’єднання з інтернетом. Якщо воно є, можливо, Polyglotic недоступний</translation>
+    </message>
+    <message>
+        <location/>
+        <source>check your internet connection. If it works, Polyglotic may be down</source>
+        <translation>перевірте з’єднання з інтернетом. Якщо воно є, можливо, Polyglotic недоступний</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the problem is with Polyglotic. Captions resume automatically</source>
+        <translation>проблема на боці Polyglotic. Субтитри відновляться автоматично</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions resume automatically shortly</source>
+        <translation>субтитри скоро відновляться автоматично</translation>
+    </message>
+    <message>
+        <location/>
+        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
+        <translation>брандмауер або проксі в цій мережі не пускає його до сервера. Спробуйте іншу мережу або запитайте того, хто нею керує</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
+        <translation>щось у цій мережі заважає: сторінка входу Wi-Fi, брандмауер або антивірус. Увійдіть у Wi-Fi або спробуйте іншу мережу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
+        <translation>на цьому ПК стоїть дата {date} — так не може бути. Увімкніть «Автоматично встановлювати час» у Параметрах Windows, «Час і мова», «Дата й час», потім виберіть «Синхронізувати зараз»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
+        <translation>на цьому Mac стоїть дата {date} — так не може бути. Увімкніть «Автоматично встановлювати дату й час» у Системних параметрах, «Загальні», «Дата й час»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
+        <translation>на цьому ПК стоїть дата {date} — так не може бути. Увімкніть автоматичні дату й час у налаштуваннях свого робочого середовища, у розділі «Дата й час»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
+        <translation>щось у цій мережі заважає, підставляючи прострочений сертифікат: найчастіше це перевірка HTTPS в антивірусі або VPN. Вимкніть це для Polyglotic або спробуйте іншу мережу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
+        <translation>у вашого облікового запису відкрито максимальну кількість копій. Закрийте одну, і субтитри почнуться тут самі</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
+        <translation>із цієї мережі було забагато невдалих входів, тому сервер чекає, перш ніж впустити цей ПК</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
+        <translation>із цієї мережі було забагато невдалих входів, тому сервер чекає, перш ніж впустити цей Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the tray</source>
+        <translation>продовжте тут або з трею</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the menu bar</source>
+        <translation>продовжте тут або з рядка меню</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here</source>
+        <translation>продовжте тут</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the tray</source>
+        <translation>продовжте через Ctrl+Alt+P або з трею</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
+        <translation>продовжте через Ctrl+Alt+P або з рядка меню</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or here</source>
+        <translation>продовжте через Ctrl+Alt+P або тут</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
+        <translation>
+            <numerusform>усі вікна субтитрів сховано довше ніж %n хвилину — покажіть їх, щоб продовжити</numerusform>
+            <numerusform>усі вікна субтитрів сховано довше ніж %n хвилини — покажіть їх, щоб продовжити</numerusform>
+            <numerusform>усі вікна субтитрів сховано довше ніж %n хвилин — покажіть їх, щоб продовжити</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>nothing is captioned yet</source>
+        <translation>поки нічого не має субтитрів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help can check what&apos;s wrong</source>
+        <translation>Довідка може перевірити, у чому річ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>вийдіть із трею й знову запустіть Polyglotic — якщо він і далі зупинятиметься, Довідка може перевірити, у чому річ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>вийдіть з рядка меню й знову запустіть Polyglotic — якщо він і далі зупинятиметься, Довідка може перевірити, у чому річ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>вийдіть із Polyglotic і запустіть його знову — якщо він і далі зупинятиметься, Довідка може перевірити, у чому річ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>trying again in {seconds} s</source>
+        <translation>нова спроба за {seconds} с</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions in {languages}</source>
+        <translation>субтитри: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions without translation</source>
+        <translation>субтитри без перекладу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
+        <translation type="unfinished">субтитри зупинено. Слова, пошуки й розшифровки збережуться — оформіть Plus, щоб слухати знову</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
+        <translation type="unfinished">субтитри зупинено. Слова й пошуки збережуться — оформіть Plus, щоб слухати знову</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your speech not captioned</source>
+        <translation>ваше мовлення не отримує субтитрів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review consent</source>
+        <translation>Переглянути згоду</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes captioned this month: {used}</source>
+        <translation>Хвилин із субтитрами цього місяця: {used}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes this month: {used} of {total}</source>
+        <translation>Хвилин цього місяця: {used} з {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{problem}. {fix}</source>
+        <translation>{problem}. {fix}</translation>
     </message>
 </context>
 <context>
@@ -4416,13 +5172,14 @@
     <message>
         <location/>
         <source>Translations into {name} - change any time in Settings</source>
+        <extracomment>{name}: the chosen language&apos;s own name, e.g. &quot;Deutsch&quot; or &quot;日本語&quot;</extracomment>
         <translation>Переклад на мову: {name} — можна змінити будь-коли в Налаштуваннях</translation>
     </message>
 </context>
 <context>
     <name>Languages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>English</source>
         <translation>Англійська</translation>
     </message>
@@ -4663,6 +5420,56 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Captions and translation work in every language without adding it.</source>
+        <translation type="unfinished">Субтитри й переклад працюють будь-якою мовою без її додавання.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add a language</source>
+        <translation type="unfinished">Додати мову</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose a language</source>
+        <translation>Виберіть мову</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this PC</source>
+        <translation>Словники на цьому ПК</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this Mac</source>
+        <translation>Словники на цьому Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} removed. Its words are kept. · Undo</source>
+        <translation type="unfinished">Мову «{language}» вилучено зі списку. Слова залишаються збереженими. · Скасувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this PC ({size})</source>
+        <translation type="unfinished">{language}: словник, що залишився на цьому ПК ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this Mac ({size})</source>
+        <translation type="unfinished">{language}: словник, що залишився на цьому Mac ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove</source>
+        <translation>Видалити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} - {tier}</source>
+        <translation>{language} — {tier}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Full dictionary</source>
         <translation>Повний словник</translation>
     </message>
@@ -4756,9 +5563,39 @@
         </translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Main</source>
         <translation type="unfinished">Основна</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your primary learning language — shown first in Home and Library. Switch it from another language&apos;s menu.</source>
+        <translation type="unfinished">Ваша основна мова вивчення — показується першою на «Головній» і в «Бібліотеці». Перемкнути можна в меню іншої мови.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Its commonest words are recorded ({size}).</source>
+        <translation>Найуживаніші слова записано ({size}).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings for {language}</source>
+        <translation type="unfinished">Читання ({language})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop learning {language}</source>
+        <translation>Перестати вчити мову «{language}»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Слова цієї мови зберігаються. Видалити їх можна в розділі «Обліковий запис»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More options for {language}</source>
+        <translation type="unfinished">Інші параметри мови «{language}»</translation>
     </message>
     <message>
         <location/>
@@ -4792,33 +5629,8 @@
     </message>
     <message>
         <location/>
-        <source>Its commonest words are recorded ({size}).</source>
-        <translation>Найуживаніші слова записано ({size}).</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings for {language}</source>
-        <translation type="unfinished">Читання ({language})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove</source>
-        <translation>Видалити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop learning {language}</source>
-        <translation>Перестати вчити мову «{language}»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Слова цієї мови зберігаються. Видалити їх можна в розділі «Обліковий запис»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More options for {language}</source>
-        <translation type="unfinished">Інші параметри мови «{language}»</translation>
+        <source>Download dictionary first</source>
+        <translation type="unfinished">Спочатку завантажте словник</translation>
     </message>
     <message>
         <location/>
@@ -4913,51 +5725,6 @@
         <location/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Позначено разом. Скидання поверне ваш рівень до: {level}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions and translation work in every language without adding it.</source>
-        <translation type="unfinished">Субтитри й переклад працюють будь-якою мовою без її додавання.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add a language</source>
-        <translation type="unfinished">Додати мову</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Choose a language</source>
-        <translation>Виберіть мову</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this PC</source>
-        <translation>Словники на цьому ПК</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this Mac</source>
-        <translation>Словники на цьому Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} removed. Its words are kept. · Undo</source>
-        <translation type="unfinished">Мову «{language}» вилучено зі списку. Слова залишаються збереженими. · Скасувати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this PC ({size})</source>
-        <translation type="unfinished">{language}: словник, що залишився на цьому ПК ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this Mac ({size})</source>
-        <translation type="unfinished">{language}: словник, що залишився на цьому Mac ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} - {tier}</source>
-        <translation>{language} — {tier}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
@@ -5152,7 +5919,7 @@
 <context>
     <name>LearningLanguage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>Chinese</source>
         <translation>Китайська</translation>
     </message>
@@ -5218,7 +5985,7 @@
         <translation type="unfinished">Прослухати</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
         <source>{name} ({key})</source>
         <translation type="unfinished">{name} ({key})</translation>
     </message>
@@ -5297,6 +6064,11 @@
     <name>LookupCard</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Translated by a machine, not yet checked by a person</source>
+        <translation>Машинний переклад, ще без перевірки людиною</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/copy.py"/>
         <source>Egyptian</source>
         <extracomment>Short Arabic dialect label on a dictionary sense</extracomment>
         <translation type="unfinished">Єгипетський</translation>
@@ -5463,9 +6235,104 @@
         <translation>приховане</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/interactions.py"/>
+        <source>No {language} voice on this PC</source>
+        <translation>Немає голосу для мови «{language}»</translation>
+    </message>
+    <message>
         <location/>
-        <source>Translated by a machine, not yet checked by a person</source>
-        <translation>Машинний переклад, ще без перевірки людиною</translation>
+        <source>No {language} voice on this Mac</source>
+        <translation>Немає голосу для мови «{language}» на цьому Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop (R)</source>
+        <translation>Стоп (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Say it (R)</source>
+        <translation>Вимовити (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">Позначити як незнайоме</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark known</source>
+        <translation type="unfinished">Позначити як знайоме</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">Прибрати зі збережених речень</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">Зберегти це речення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Look up {word}</source>
+        <translation>Знайти «{word}»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Зберегти</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved words</source>
+        <translation>Прибрати зі збережених слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose collections</source>
+        <translation type="unfinished">Вибрати колекції</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add it to the languages on your Learning page</source>
+        <translation>Додати до мов на сторінці «Навчання»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Don&apos;t ask about this language again</source>
+        <translation>Більше не питати про цю мову</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back (Backspace)</source>
+        <translation>Назад (Backspace)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Close (Esc)</source>
+        <translation>Закрити (Esc)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens Windows&apos; Settings, where voices are added</source>
+        <translation>Відкриває Параметри Windows, де додаються голоси</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens System Settings, where voices are added</source>
+        <translation>Відкриває Системні параметри, де додають голоси</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
+        <translation>Копіювати слово, його читання і значення (Ctrl+C)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/sections.py"/>
+        <source>basic dictionary</source>
+        <translation>базовий словник</translation>
     </message>
     <message>
         <location/>
@@ -5529,11 +6396,6 @@
     </message>
     <message>
         <location/>
-        <source>basic dictionary</source>
-        <translation>базовий словник</translation>
-    </message>
-    <message>
-        <location/>
         <source>Saved</source>
         <translation type="unfinished">Збережено</translation>
     </message>
@@ -5561,11 +6423,6 @@
         <location/>
         <source>Full phrase not found</source>
         <translation>Цієї фрази немає в словнику</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save</source>
-        <translation type="unfinished">Зберегти</translation>
     </message>
     <message>
         <location/>
@@ -5612,91 +6469,6 @@
         <source>Save sentence</source>
         <translation type="unfinished">Зберегти речення</translation>
     </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this PC</source>
-        <translation>Немає голосу для мови «{language}»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this Mac</source>
-        <translation>Немає голосу для мови «{language}» на цьому Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop (R)</source>
-        <translation>Стоп (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Say it (R)</source>
-        <translation>Вимовити (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark unknown</source>
-        <translation type="unfinished">Позначити як незнайоме</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Позначити як знайоме</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved sentences</source>
-        <translation type="unfinished">Прибрати зі збережених речень</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save this sentence</source>
-        <translation type="unfinished">Зберегти це речення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Look up {word}</source>
-        <translation>Знайти «{word}»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved words</source>
-        <translation>Прибрати зі збережених слів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add it to the languages on your Learning page</source>
-        <translation>Додати до мов на сторінці «Навчання»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Don&apos;t ask about this language again</source>
-        <translation>Більше не питати про цю мову</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back (Backspace)</source>
-        <translation>Назад (Backspace)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Close (Esc)</source>
-        <translation>Закрити (Esc)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens Windows&apos; Settings, where voices are added</source>
-        <translation>Відкриває Параметри Windows, де додаються голоси</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens System Settings, where voices are added</source>
-        <translation>Відкриває Системні параметри, де додають голоси</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
-        <translation>Копіювати слово, його читання і значення (Ctrl+C)</translation>
-    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -5709,6 +6481,11 @@
         <location/>
         <source>Library</source>
         <translation type="unfinished">Бібліотека</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Progress</source>
+        <translation type="unfinished">Прогрес</translation>
     </message>
     <message>
         <location/>
@@ -5808,7 +6585,7 @@
 <context>
     <name>Maintenance</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/maintenance.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/maintenance.py"/>
         <source>{time} ({zone})</source>
         <extracomment>a time and the time zone of the learner&apos;s PC it&apos;s in, said once in a line about planned maintenance: &quot;07:30 (AEDT)&quot;, &quot;Sunday 07:30 (UTC+11)&quot;</extracomment>
         <translation>{time} ({zone})</translation>
@@ -6158,7 +6935,7 @@
 <context>
     <name>Panels</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Readings</source>
         <translation>Читання</translation>
     </message>
@@ -6626,26 +7403,6 @@
     </message>
     <message>
         <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Також надсилаються {versions} та ідентифікатор сеансу прослуховування.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Також надсилаються {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Знімок екрана не створюється.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Не вставляйте субтитри зі словами інших людей. Ми можемо використовувати ШІ (Claude від Anthropic), щоб сортувати й узагальнювати відгуки.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Look</source>
         <translation>Вигляд</translation>
     </message>
@@ -6721,6 +7478,11 @@
     <name>SaveStrip</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Перетягніть маркери · Shift+←/→ рухає кінець · Alt+Shift+←/→ початок · Enter зберігає</translation>
+    </message>
+    <message>
+        <location/>
         <source>Sentence</source>
         <translation type="unfinished">Речення</translation>
     </message>
@@ -6773,11 +7535,6 @@
         <location/>
         <source>Save</source>
         <translation type="unfinished">Зберегти</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
-        <translation type="unfinished">Перетягніть маркери · Shift+←/→ рухає кінець · Alt+Shift+←/→ початок · Enter зберігає</translation>
     </message>
     <message>
         <location/>
@@ -6854,6 +7611,64 @@
         <translation type="unfinished">{author} · Tatoeba № {number} · {licence}</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_actions.py"/>
+        <source>Could not save audio clip</source>
+        <translation type="unfinished">Не вдалося зберегти аудіокліп</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip</source>
+        <translation type="unfinished">Зберегти аудіокліп</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio clip copied</source>
+        <translation type="unfinished">Аудіокліп скопійовано</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
+        <source>{found} of %Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>{found} з %Ln збереженого речення</numerusform>
+            <numerusform>{found} з %Ln збережених речень</numerusform>
+            <numerusform>{found} з %Ln збережених речень</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln збережене речення</numerusform>
+            <numerusform>%Ln збережені речення</numerusform>
+            <numerusform>%Ln збережених речень</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>All saved words</source>
+        <translation>Усі збережені слова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Невідома мова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Усі мови мовлення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No saved sentences with this word yet</source>
+        <translation type="unfinished">Збережених речень із цим словом поки немає</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save a caption to keep it here</source>
+        <translation>Збережіть субтитр, щоб лишити його тут</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Видалити</translation>
@@ -6865,6 +7680,21 @@
     </message>
     <message>
         <location/>
+        <source>Copy audio clip</source>
+        <translation type="unfinished">Копіювати аудіокліп</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip…</source>
+        <translation type="unfinished">Зберегти аудіокліп…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection…</source>
+        <translation type="unfinished">Додати до колекції…</translation>
+    </message>
+    <message>
+        <location/>
         <source>As heard: {sentence}</source>
         <translation type="unfinished">Як прозвучало: {sentence}</translation>
     </message>
@@ -6872,6 +7702,16 @@
         <location/>
         <source>Text-to-speech</source>
         <translation type="unfinished">Синтез мовлення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Колекція</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Додати до колекції</translation>
     </message>
     <message>
         <location/>
@@ -6913,33 +7753,10 @@
         <source>Undo</source>
         <translation type="unfinished">Повернути</translation>
     </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>{found} of %Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>{found} з %Ln збереженого речення</numerusform>
-            <numerusform>{found} з %Ln збережених речень</numerusform>
-            <numerusform>{found} з %Ln збережених речень</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln збережене речення</numerusform>
-            <numerusform>%Ln збережені речення</numerusform>
-            <numerusform>%Ln збережених речень</numerusform>
-        </translation>
-    </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Saved sentences</source>
         <translation>Збережені речення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save a caption to keep it here</source>
-        <translation>Збережіть субтитр, щоб лишити його тут</translation>
     </message>
     <message>
         <location/>
@@ -6958,11 +7775,6 @@
     </message>
     <message>
         <location/>
-        <source>All spoken languages</source>
-        <translation type="unfinished">Усі мови мовлення</translation>
-    </message>
-    <message>
-        <location/>
         <source>Newest first</source>
         <translation type="unfinished">Спочатку нові</translation>
     </message>
@@ -6970,6 +7782,11 @@
         <location/>
         <source>Oldest first</source>
         <translation type="unfinished">Спочатку старі</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Швидкість відтворення</translation>
     </message>
     <message>
         <location/>
@@ -6983,23 +7800,8 @@
     </message>
     <message>
         <location/>
-        <source>All saved words</source>
-        <translation>Усі збережені слова</translation>
-    </message>
-    <message>
-        <location/>
         <source>Heard in: {word}</source>
         <translation type="unfinished">Почуто в: {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unknown language</source>
-        <translation type="unfinished">Невідома мова</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No saved sentences with this word yet</source>
-        <translation type="unfinished">Збережених речень із цим словом поки немає</translation>
     </message>
 </context>
 <context>
@@ -7044,6 +7846,11 @@
     </message>
     <message>
         <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Цю сесію також буде видалено з: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Live</source>
         <translation type="unfinished">Наживо</translation>
     </message>
@@ -7059,6 +7866,16 @@
     </message>
     <message>
         <location/>
+        <source>Pinned</source>
+        <translation type="unfinished">Закріплено</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">Закріплено в: {collections} — захищено від автоматичного видалення</translation>
+    </message>
+    <message>
+        <location/>
         <source>Pop out</source>
         <translation type="unfinished">В окреме вікно</translation>
     </message>
@@ -7066,6 +7883,16 @@
         <location/>
         <source>Open this session in its own window</source>
         <translation type="unfinished">Відкрити цю сесію в окремому вікні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Колекція</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Додати до колекції</translation>
     </message>
     <message>
         <location/>
@@ -7148,22 +7975,7 @@
         <translation type="unfinished">Налаштувати</translation>
     </message>
     <message>
-        <location/>
-        <source>Review ({count})</source>
-        <translation type="unfinished">Повторити ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review</source>
-        <translation type="unfinished">Повторення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Рядок як прозвучало: {line}</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
         <source> · edited copy</source>
         <translation type="unfinished"> · змінена копія</translation>
     </message>
@@ -7171,11 +7983,6 @@
         <location/>
         <source>Show edited copy</source>
         <translation type="unfinished">Показати відредаговану копію</translation>
-    </message>
-    <message>
-        <location/>
-        <source>This session wasn&apos;t kept</source>
-        <translation type="unfinished">Цей сеанс не збережено</translation>
     </message>
     <message>
         <location/>
@@ -7191,6 +7998,26 @@
         <location/>
         <source>The saved copy was edited; the transcript stays as heard.</source>
         <translation type="unfinished">Збережену копію змінено; розшифровка лишається як прозвучало.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">Повторити ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review</source>
+        <translation type="unfinished">Повторення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session wasn&apos;t kept</source>
+        <translation type="unfinished">Цей сеанс не збережено</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/navigation.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Рядок як прозвучало: {line}</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -7253,13 +8080,13 @@
     </message>
     <message>
         <location/>
-        <source>Switch sort order</source>
-        <translation type="unfinished">Змінити порядок сортування</translation>
+        <source>Order heard</source>
+        <translation type="unfinished">У порядку появи</translation>
     </message>
     <message>
         <location/>
-        <source>Order heard</source>
-        <translation type="unfinished">У порядку появи</translation>
+        <source>Unknown words</source>
+        <translation type="unfinished">Незнайомі слова</translation>
     </message>
     <message>
         <location/>
@@ -7280,6 +8107,21 @@
         <location/>
         <source>Add a note</source>
         <translation type="unfinished">Додати нотатку</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">Змінити порядок сортування</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show fewer</source>
+        <translation type="unfinished">Показати менше</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show all {count}</source>
+        <translation type="unfinished">Показати всі ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7367,6 +8209,11 @@
     </message>
     <message>
         <location/>
+        <source>Recording volume</source>
+        <translation type="unfinished">Гучність запису</translation>
+    </message>
+    <message>
+        <location/>
         <source>Space</source>
         <translation type="unfinished">Пробіл</translation>
     </message>
@@ -7374,6 +8221,21 @@
         <location/>
         <source>Press Space to play or pause</source>
         <translation type="unfinished">Натисніть Пробіл для відтворення або паузи</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording volume {percent}%</source>
+        <translation type="unfinished">Гучність запису {percent} %</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mute recording</source>
+        <translation type="unfinished">Вимкнути звук запису</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unmute recording</source>
+        <translation type="unfinished">Увімкнути звук запису</translation>
     </message>
     <message>
         <location/>
@@ -7530,7 +8392,12 @@
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <source>On each caption window&apos;s settings menu</source>
+        <translation type="unfinished">У меню налаштувань кожного вікна субтитрів</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
         <source>Open System Settings</source>
         <translation>Відкрити Системні параметри</translation>
     </message>
@@ -7789,11 +8656,6 @@
         <location/>
         <source>No setting matches “{query}”.</source>
         <translation type="unfinished">Немає налаштувань за запитом «{query}».</translation>
-    </message>
-    <message>
-        <location/>
-        <source>On each caption window&apos;s settings menu</source>
-        <translation type="unfinished">У меню налаштувань кожного вікна субтитрів</translation>
     </message>
     <message>
         <location/>
@@ -8094,26 +8956,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
-        <translation type="unfinished">Нічого не спливає: кожен сеанс разом зі своїм звуком лишається в Історії, доки ви його не видалите. У цьому рядку видно, скільки місця вони займають.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
-        <translation type="unfinished">Сеанси та їхній звук зберігаються, поки працює Polyglotic. Під час виходу ви вибираєте, чи зберігати їх в Історії.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
-        <translation type="unfinished">Нові сеанси та їхній звук не зберігаються, якщо ви не натиснете «Зберігати» в одному з них. Про вже збережені вас запитають.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Third-party notices</source>
-        <translation>Повідомлення третіх сторін</translation>
-    </message>
-    <message>
-        <location/>
         <source>Languages</source>
         <translation type="unfinished">Мови</translation>
     </message>
@@ -8139,6 +8981,70 @@
     </message>
     <message>
         <location/>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Версія {version} із Microsoft Store, він тримає її актуальною.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Version {version} ({channel}).</source>
+        <translation>Версія {version} ({channel}).</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n збережений сеанс</numerusform>
+            <numerusform>%n збережені сеанси</numerusform>
+            <numerusform>%n збережених сеансів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · {size} у базі даних розшифровок</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Немає збережених сеансів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Видалити всі розшифровки з історії та відповідні записи? {sessions}. Збережені слова, речення та їхні аудіозаписи залишаться.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Видалення історії…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Не вдалося завершити видалення історії. Спробуйте ще раз.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: choose another.</source>
+        <translation>{key} зайнята іншою програмою: виберіть іншу.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>{key} зайнята іншою програмою: лишено {kept}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">У вікнах Polyglotic утримуйте клавішу {key} й говоріть. Відпустіть клавішу, щоб увести текст.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>Утримуйте {key} і говоріть; відпустіть — і текст набрано.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_nav.py"/>
         <source>Softer contrast</source>
         <translation type="unfinished">М’якший контраст</translation>
     </message>
@@ -8248,14 +9154,24 @@
         <translation type="unfinished">Нові слова</translation>
     </message>
     <message>
-        <location/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Версія {version} із Microsoft Store, він тримає її актуальною.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_rows.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
+        <translation type="unfinished">Нічого не спливає: кожен сеанс разом зі своїм звуком лишається в Історії, доки ви його не видалите. У цьому рядку видно, скільки місця вони займають.</translation>
     </message>
     <message>
         <location/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Версія {version} ({channel}).</translation>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">Сеанси та їхній звук зберігаються, поки працює Polyglotic. Під час виходу ви вибираєте, чи зберігати їх в Історії.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">Нові сеанси та їхній звук не зберігаються, якщо ви не натиснете «Зберігати» в одному з них. Про вже збережені вас запитають.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Third-party notices</source>
+        <translation>Повідомлення третіх сторін</translation>
     </message>
     <message>
         <location/>
@@ -8420,7 +9336,6 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
-        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic не має дозволу набирати текст в інших програмах, тож нічого зі сказаного не набирається. У Системних параметрах відкрийте «Приватність і безпека», потім «Доступність» та ввімкніть Polyglotic.</translation>
     </message>
     <message>
@@ -8458,40 +9373,6 @@
         <source>Delete all</source>
         <translation type="unfinished">Видалити все</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n kept session(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n збережений сеанс</numerusform>
-            <numerusform>%n збережені сеанси</numerusform>
-            <numerusform>%n збережених сеансів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>{sessions} · {size} in the transcript database</source>
-        <translation type="unfinished">{sessions} · {size} у базі даних розшифровок</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing kept</source>
-        <translation type="unfinished">Немає збережених сеансів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
-        <translation type="unfinished">Видалити всі розшифровки з історії та відповідні записи? {sessions}. Збережені слова, речення та їхні аудіозаписи залишаться.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Deleting History…</source>
-        <translation type="unfinished">Видалення історії…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not finish deleting History. Try again.</source>
-        <translation type="unfinished">Не вдалося завершити видалення історії. Спробуйте ще раз.</translation>
-    </message>
     <message>
         <location/>
         <source>The app&apos;s language</source>
@@ -8526,26 +9407,6 @@
         <location/>
         <source>Tell us what reads wrong</source>
         <translation>Повідомте, що звучить не так</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>{key} зайнята іншою програмою: виберіть іншу.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>{key} зайнята іншою програмою: лишено {kept}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">У вікнах Polyglotic утримуйте клавішу {key} й говоріть. Відпустіть клавішу, щоб увести текст.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>Утримуйте {key} і говоріть; відпустіть — і текст набрано.</translation>
     </message>
 </context>
 <context>
@@ -8586,48 +9447,7 @@
         <translation>Створювати субтитри до співу теж. Музика надсилається під час відтворення</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lines already in {language}</source>
-        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
-        <translation>Рядки, що вже звучать мовою «{language}»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
-        <translation>Мова перекладу в цьому вікні — {language}. Рядки цією мовою можна перекладати другою мовою або залишити як є.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Leave as they are</source>
-        <translation>Лишити як є</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also translate into {language}</source>
-        <translation>Перекладати ще й мовою: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - playing</source>
-        <translation>{app} — грає</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - starts when it plays</source>
-        <translation>{app} — чекає на звук</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
-        <translation>Субтитри почнуться, коли {app} відтворить звук, — перші секунди можуть загубитися</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_rows.py"/>
         <source>The language this window&apos;s captions are translated into</source>
         <translation>Мова, на яку перекладаються субтитри цього вікна</translation>
     </message>
@@ -8712,7 +9532,48 @@
         <translation type="unfinished">Як у застосунку</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_style.py"/>
+        <source>{percent}%</source>
+        <translation>{percent}%</translation>
+    </message>
+    <message>
         <location/>
+        <source>Lines already in {language}</source>
+        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
+        <translation>Рядки, що вже звучать мовою «{language}»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
+        <translation>Мова перекладу в цьому вікні — {language}. Рядки цією мовою можна перекладати другою мовою або залишити як є.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Leave as they are</source>
+        <translation>Лишити як є</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also translate into {language}</source>
+        <translation>Перекладати ще й мовою: {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - playing</source>
+        <translation>{app} — грає</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - starts when it plays</source>
+        <translation>{app} — чекає на звук</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
+        <translation>Субтитри почнуться, коли {app} відтворить звук, — перші секунди можуть загубитися</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>Лише оригінал</translation>
     </message>
@@ -8801,6 +9662,16 @@
     </message>
     <message>
         <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Колекція</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Додати до колекції</translation>
+    </message>
+    <message>
+        <location/>
         <source>Saved words</source>
         <translation type="unfinished">Збережені слова</translation>
     </message>
@@ -8808,11 +9679,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
         <source>Side panel</source>
         <translation type="unfinished">Бічна панель</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation type="unfinished">Наживо</translation>
     </message>
     <message>
         <location/>
@@ -8843,6 +9709,11 @@
         <location/>
         <source>Back</source>
         <translation type="unfinished">Назад</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/controls.py"/>
+        <source>Back to live</source>
+        <translation type="unfinished">Наживо</translation>
     </message>
     <message>
         <location/>
@@ -8876,13 +9747,13 @@
     </message>
     <message>
         <location/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Попередній збережений рядок</translation>
+        <source>Next occurrence</source>
+        <translation type="unfinished">Наступне вживання</translation>
     </message>
     <message>
         <location/>
-        <source>Next occurrence</source>
-        <translation type="unfinished">Наступне вживання</translation>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Попередній збережений рядок</translation>
     </message>
     <message>
         <location/>
@@ -8904,7 +9775,7 @@
         <translation type="unfinished">Наживо · нових: {n}</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/saved.py"/>
         <source>Nothing saved yet - press {key} on a caption to save it.</source>
         <translation type="unfinished">Ще нічого не збережено — натисніть {key} на субтитрі, щоб зберегти його.</translation>
     </message>
@@ -9353,6 +10224,29 @@
 </context>
 <context>
     <name>TranscriptWindow</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/caption/word_actions.py"/>
+        <source>Mark %n word(s) as known</source>
+        <translation type="unfinished">
+            <numerusform>Позначити %n слово як знайоме</numerusform>
+            <numerusform>Позначити %n слова як знайомі</numerusform>
+            <numerusform>Позначити %n слів як знайомі</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Mark %n word(s) as unknown</source>
+        <translation type="unfinished">
+            <numerusform>Позначити %n слово як незнайоме</numerusform>
+            <numerusform>Позначити %n слова як незнайомі</numerusform>
+            <numerusform>Позначити %n слів як незнайомі</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words changed. Check the selection and try again.</source>
+        <translation type="unfinished">Жодне слово не змінилося. Перевірте виділення та спробуйте ще раз.</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Back</source>
@@ -9369,7 +10263,17 @@
         <translation>{app} — розшифровка</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>
+        <source>Copy what was said</source>
+        <translation>Копіювати сказане</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the translation</source>
+        <translation>Копіювати переклад</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_paint.py"/>
         <source>re-spoken</source>
         <translation>повтор</translation>
     </message>
@@ -9394,32 +10298,7 @@
         <translation>Поки порожньо — готові субтитри збираються тут.</translation>
     </message>
     <message>
-        <location/>
-        <source>Copy what was said</source>
-        <translation>Копіювати сказане</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the translation</source>
-        <translation>Копіювати переклад</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Лише оригінал (без перекладу)</translation>
-    </message>
-    <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Не вдалося зберегти {name}. Можливо, файл відкрито в іншій програмі або папка лише для читання — закрийте його або виберіть іншу папку й спробуйте знову.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} — показує моє мовлення</translation>
-    </message>
-    <message>
-        <location/>
         <source>Transcript</source>
         <translation type="unfinished">Транскрипт</translation>
     </message>
@@ -9435,6 +10314,21 @@
     </message>
     <message>
         <location/>
+        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
+        <translation>Текст (*.txt);;Субтитри (*.srt);;Таблиця (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Не вдалося зберегти {name}. Можливо, файл відкрито в іншій програмі або папка лише для читання — закрийте його або виберіть іншу папку й спробуйте знову.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - shows my speech</source>
+        <translation>{app} — показує моє мовлення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
         <source>Previous saved line</source>
         <translation type="unfinished">Попередній збережений рядок</translation>
     </message>
@@ -9457,86 +10351,6 @@
         <location/>
         <source>{position} of {total} saved</source>
         <translation type="unfinished">{position} з {total} збережених</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out</source>
-        <translation type="unfinished">Відкріпити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">Відкріпити транскрипт</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>Дрібніше (Ctrl+коліщатко)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>Більше (Ctrl+коліщатко)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>Пошук</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>Очистити пошук</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all</source>
-        <translation>Копіювати все</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>Зберегти готові субтитри як текст, субтитри (SRT) або CSV</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>Копіювати все, Зберегти як…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>Ще: Копіювати все, Зберегти як…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Налаштування</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">Прикріпити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">Прикріпити транскрипт</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Лише оригінал</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>Перекладати на: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>Лише оригінал — без перекладу</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -9587,18 +10401,98 @@
     </message>
     <message>
         <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Наживо · нових: {n}</translation>
-    </message>
-    <message>
-        <location/>
         <source>Back to live</source>
         <translation>Наживо</translation>
     </message>
     <message>
         <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Текст (*.txt);;Субтитри (*.srt);;Таблиця (*.csv)</translation>
+        <source>Back to live · {n} new</source>
+        <translation>Наживо · нових: {n}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
+        <source>Copy all</source>
+        <translation>Копіювати все</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
+        <source>Pop out</source>
+        <translation type="unfinished">Відкріпити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pop out transcript</source>
+        <translation type="unfinished">Відкріпити транскрипт</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller text (Ctrl+wheel)</source>
+        <translation>Дрібніше (Ctrl+коліщатко)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger text (Ctrl+wheel)</source>
+        <translation>Більше (Ctrl+коліщатко)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>Лише оригінал (без перекладу)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search the transcript</source>
+        <translation>Пошук</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear the search</source>
+        <translation>Очистити пошук</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
+        <translation>Зберегти готові субтитри як текст, субтитри (SRT) або CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all, Save transcript as…</source>
+        <translation>Копіювати все, Зберегти як…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More: Copy all, Save transcript as…</source>
+        <translation>Ще: Копіювати все, Зберегти як…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>Налаштування</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Attach</source>
+        <translation type="unfinished">Прикріпити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Attach transcript</source>
+        <translation type="unfinished">Прикріпити транскрипт</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Лише оригінал</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into: {language}</source>
+        <translation>Перекладати на: {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only - no translation</source>
+        <translation>Лише оригінал — без перекладу</translation>
     </message>
 </context>
 <context>
@@ -9636,6 +10530,238 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Upgrade</source>
+        <translation>Підвищити тариф</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Manage subscription</source>
+        <translation>Керувати підпискою</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Resume auto-renew</source>
+        <translation>Відновити автопоновлення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Terms</source>
+        <translation>Умови</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Auto-renewal terms</source>
+        <translation>Умови автоматичного поновлення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Check connection</source>
+        <translation type="unfinished">Перевірити з’єднання</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Use a code</source>
+        <translation>Активувати код</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Code</source>
+        <translation>Код</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation>Застосувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove code</source>
+        <translation>Прибрати код</translation>
+    </message>
+    <message>
+        <location/>
+        <source>terms</source>
+        <translation type="unfinished">умови</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">політика повернення коштів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus поновлюється автоматично, доки ви не скасуєте підписку. Див. розділи «{terms}» та «{refund_policy}».</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review change</source>
+        <translation>Перевірити зміну</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Confirm change</source>
+        <translation>Підтвердити зміну</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this PC</source>
+        <translation>Оплатити на цьому комп’ютері</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this Mac</source>
+        <translation>Оплатити на цьому Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show payment QR code</source>
+        <translation>Показати QR-код для оплати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>QR code for payment</source>
+        <translation>QR-код для оплати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checkout</source>
+        <translation>Оплата</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan</source>
+        <translation>Ваш тариф</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to Account</source>
+        <translation>Повернутися до облікового запису</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Restore purchase</source>
+        <translation>Відновити покупку</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch to {period}</source>
+        <translation>Перейти на {period}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking your plan…</source>
+        <translation>Перевіряємо ваш план…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plan unavailable</source>
+        <translation>Тариф недоступний</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sign in to see your plan.</source>
+        <translation>Увійдіть, щоб переглянути свій тариф.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>A daily free allowance: about 20 minutes of listening.*
+*Available while capacity allows. The amount can vary and may be less at busy times.</source>
+        <translation type="unfinished">Щоденний безкоштовний ліміт: близько 20 хвилин прослуховування.*
+*Доступний за наявності ресурсів. Обсяг може змінюватися та бути меншим у години пік.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. Your plan is updating.</source>
+        <translation>Готово. Тариф оновлюється.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Select plan</source>
+        <translation>Обрати тариф</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recommended</source>
+        <translation>Рекомендовано</translation>
+    </message>
+    <message>
+        <location/>
+        <source>= {price} a month</source>
+        <translation>= {price} на місяць</translation>
+    </message>
+    <message>
+        <location/>
+        <source>◷ Listening allowance    ◈ Learning tools</source>
+        <translation>◷ Ліміт прослуховування    ◈ Інструменти навчання</translation>
+    </message>
+    <message>
+        <location/>
+        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
+        <translation>∞ Необмежене прослуховування    ◈ Інструменти навчання    ⚡ Пріоритет</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/billing_flow.py"/>
+        <source>Checking the caption connection…</source>
+        <translation type="unfinished">Перевірка з’єднання для субтитрів…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can reach our server from here.</source>
+        <translation type="unfinished">Звідси субтитри доходять до нашого сервера.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can’t reach our server from here.</source>
+        <translation type="unfinished">Звідси субтитри не доходять до нашого сервера.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking the code…</source>
+        <translation>Перевіряємо код…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changing your plan…</source>
+        <translation>Змінюємо тариф…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>That change isn’t available for your plan.</source>
+        <translation>Ця зміна недоступна для вашого тарифу.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Working out the change…</source>
+        <translation>Розраховуємо зміну…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan change is still being confirmed.</source>
+        <translation>Зміна вашого тарифу ще підтверджується.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. {plan} starts from {date}.</source>
+        <translation>Готово. {plan} почнеться {date}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Preparing checkout…</source>
+        <translation>Готуємо оплату…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan updates when payment is confirmed.</source>
+        <translation>Тариф оновиться після підтвердження оплати.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Scan the QR code to pay on your phone.</source>
+        <translation>Відскануйте QR-код, щоб оплатити з телефона.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/copy.py"/>
         <source>Alpha</source>
         <translation>Альфа</translation>
     </message>
@@ -9663,11 +10789,6 @@
         <location/>
         <source>Premium</source>
         <translation>Преміум</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plan unavailable</source>
-        <translation>Тариф недоступний</translation>
     </message>
     <message>
         <location/>
@@ -9823,233 +10944,6 @@
         <location/>
         <source>This pass starts when your current pass ends.</source>
         <translation>Цей доступ почнеться, коли закінчиться поточний.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Upgrade</source>
-        <translation>Підвищити тариф</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan</source>
-        <translation>Ваш тариф</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Manage subscription</source>
-        <translation>Керувати підпискою</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Resume auto-renew</source>
-        <translation>Відновити автопоновлення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Terms</source>
-        <translation>Умови</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Auto-renewal terms</source>
-        <translation>Умови автоматичного поновлення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check connection</source>
-        <translation type="unfinished">Перевірити з’єднання</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Use a code</source>
-        <translation>Активувати код</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Code</source>
-        <translation>Код</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Apply</source>
-        <translation>Застосувати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove code</source>
-        <translation>Прибрати код</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checkout</source>
-        <translation>Оплата</translation>
-    </message>
-    <message>
-        <location/>
-        <source>terms</source>
-        <translation type="unfinished">умови</translation>
-    </message>
-    <message>
-        <location/>
-        <source>refund policy</source>
-        <translation type="unfinished">політика повернення коштів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
-        <translation type="unfinished">Plus поновлюється автоматично, доки ви не скасуєте підписку. Див. розділи «{terms}» та «{refund_policy}».</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review change</source>
-        <translation>Перевірити зміну</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Confirm change</source>
-        <translation>Підтвердити зміну</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this PC</source>
-        <translation>Оплатити на цьому комп’ютері</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this Mac</source>
-        <translation>Оплатити на цьому Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show payment QR code</source>
-        <translation>Показати QR-код для оплати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>QR code for payment</source>
-        <translation>QR-код для оплати</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Account</source>
-        <translation>Повернутися до облікового запису</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Restore purchase</source>
-        <translation>Відновити покупку</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the caption connection…</source>
-        <translation type="unfinished">Перевірка з’єднання для субтитрів…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can reach our server from here.</source>
-        <translation type="unfinished">Звідси субтитри доходять до нашого сервера.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can’t reach our server from here.</source>
-        <translation type="unfinished">Звідси субтитри не доходять до нашого сервера.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking your plan…</source>
-        <translation>Перевіряємо ваш план…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sign in to see your plan.</source>
-        <translation>Увійдіть, щоб переглянути свій тариф.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>A daily free allowance: about 20 minutes of listening.*
-*Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Щоденний безкоштовний ліміт: близько 20 хвилин прослуховування.*
-*Доступний за наявності ресурсів. Обсяг може змінюватися та бути меншим у години пік.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. Your plan is updating.</source>
-        <translation>Готово. Тариф оновлюється.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Select plan</source>
-        <translation>Обрати тариф</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recommended</source>
-        <translation>Рекомендовано</translation>
-    </message>
-    <message>
-        <location/>
-        <source>= {price} a month</source>
-        <translation>= {price} на місяць</translation>
-    </message>
-    <message>
-        <location/>
-        <source>◷ Listening allowance    ◈ Learning tools</source>
-        <translation>◷ Ліміт прослуховування    ◈ Інструменти навчання</translation>
-    </message>
-    <message>
-        <location/>
-        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
-        <translation>∞ Необмежене прослуховування    ◈ Інструменти навчання    ⚡ Пріоритет</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the code…</source>
-        <translation>Перевіряємо код…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Switch to {period}</source>
-        <translation>Перейти на {period}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Changing your plan…</source>
-        <translation>Змінюємо тариф…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>That change isn’t available for your plan.</source>
-        <translation>Ця зміна недоступна для вашого тарифу.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Working out the change…</source>
-        <translation>Розраховуємо зміну…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan change is still being confirmed.</source>
-        <translation>Зміна вашого тарифу ще підтверджується.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. {plan} starts from {date}.</source>
-        <translation>Готово. {plan} почнеться {date}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Preparing checkout…</source>
-        <translation>Готуємо оплату…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan updates when payment is confirmed.</source>
-        <translation>Тариф оновиться після підтвердження оплати.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Scan the QR code to pay on your phone.</source>
-        <translation>Відскануйте QR-код, щоб оплатити з телефона.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade_terms.py"/>
@@ -10236,7 +11130,7 @@
 <context>
     <name>WordClasses</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/word_classes.py"/>
         <source>Noun</source>
         <translation>Іменник</translation>
     </message>
@@ -10278,165 +11172,6 @@
 </context>
 <context>
     <name>Words</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Not enough heard yet</source>
-        <translation>Поки почуто замало</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Shows once you&apos;ve heard %Ln word(s) {period}, so one short session doesn&apos;t swing it.</source>
-        <translation>
-            <numerusform>З’явиться, коли {period} ви почуєте %Ln слово, щоб один короткий сеанс не збивав картину.</numerusform>
-            <numerusform>З’явиться, коли {period} ви почуєте %Ln слова, щоб один короткий сеанс не збивав картину.</numerusform>
-            <numerusform>З’явиться, коли {period} ви почуєте %Ln слів, щоб один короткий сеанс не збивав картину.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in %Ln day(s)</source>
-        <translation>
-            <numerusform>за %Ln день</numerusform>
-            <numerusform>за %Ln дні</numerusform>
-            <numerusform>за %Ln днів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every word you heard, you knew.</source>
-        <translation>Усі почуті слова ви знали.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know any of the words you heard.</source>
-        <translation type="unfinished">Ви не знали жодного з почутих слів.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know most of the words you heard.</source>
-        <translation type="unfinished">Ви не знали більшості почутих слів.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know {one} word in {total}.</source>
-        <translation type="unfinished">Ви не знали {one} слово з {total}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{follow} is &quot;can follow, with effort&quot;; {comfortable} &quot;comfortable, guess the rest&quot;.</source>
-        <translation>{follow} — «можна стежити, із зусиллям»; {comfortable} — «комфортно, решту вгадуєте».</translation>
-    </message>
-    <message>
-        <location/>
-        <source>of the words you heard, you knew</source>
-        <translation>з почутих слів ви знали</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} хв</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} год</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h {minutes} min</source>
-        <translation>{hours} год {minutes} хв</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>{time} in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>{time} за останній %Ln день</numerusform>
-            <numerusform>{time} за останні %Ln дні</numerusform>
-            <numerusform>{time} за останні %Ln днів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this PC.</source>
-        <translation>Час з увімкненими субтитрами, порахований на цьому ПК.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this Mac.</source>
-        <translation>Час з увімкненими субтитрами, порахований на цьому Mac.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>+%Ln new {period}</source>
-        <translation>
-            <numerusform>+%Ln нове {period}</numerusform>
-            <numerusform>+%Ln нові {period}</numerusform>
-            <numerusform>+%Ln нових {period}</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>за останній %Ln день</numerusform>
-            <numerusform>за останні %Ln дні</numerusform>
-            <numerusform>за останні %Ln днів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Heard in a finished caption at least once; names and your own speech don&apos;t count.</source>
-        <translation>Почуто хоча б раз у готовому субтитрі; імена і ваше власне мовлення не рахуються.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{met} met</source>
-        <translation>зустрінуто: {met}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>coverage {percent}</source>
-        <translation>покриття {percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What you&apos;ve heard</source>
-        <translation>Що ви чули</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this PC from finished captions, and kept here.</source>
-        <translation>Пораховано на цьому ПК за готовими субтитрами й зберігається тут.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this Mac from finished captions, and kept here.</source>
-        <translation>Пораховано на цьому Mac за готовими субтитрами й зберігається тут.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words met</source>
-        <translation>Зустрінуті слова</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Coverage, last %Ln day(s)</source>
-        <translation>
-            <numerusform>Покриття за %Ln день</numerusform>
-            <numerusform>Покриття за %Ln дні</numerusform>
-            <numerusform>Покриття за %Ln днів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Listening</source>
-        <translation>Прослуховування</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Saved</source>
@@ -10489,7 +11224,22 @@
         <translation type="unfinished">Додайте нотатку</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
+        <source>{minutes} min</source>
+        <translation>{minutes} хв</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h</source>
+        <translation>{hours} год</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h {minutes} min</source>
+        <translation>{hours} год {minutes} хв</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Not set yet - words count as known up to a middle level.</source>
         <translation>Ще не вказано — слова вважаються знайомими до середнього рівня.</translation>
     </message>
@@ -10512,6 +11262,41 @@
         <location/>
         <source>{scheme}: {level}</source>
         <translation>{scheme}: {level}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/progress/page.py"/>
+        <source>Progress</source>
+        <translation type="unfinished">Прогрес</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Filter by language</source>
+        <translation type="unfinished">Фільтр за мовою</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Loading your words…</source>
+        <translation>Завантаження ваших слів…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Змінити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change your level</source>
+        <translation>Змінити рівень</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All languages</source>
+        <translation type="unfinished">Усі мови</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level: {level}</source>
+        <translation type="unfinished">Ваш рівень: {level}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
@@ -10537,81 +11322,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Clear search</source>
         <translation>Очистити пошук</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>HSK {level}</source>
-        <translation>HSK {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top {last}</source>
-        <translation>Топ {last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{first}-{last}</source>
-        <translation>{first}–{last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown</source>
-        <translation type="unfinished">{known} знайомих · {new} незнайомих</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown · {unheard} not heard</source>
-        <translation type="unfinished">{known} знайомих · {new} незнайомих · {unheard} не чули</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{band}: {counts}</source>
-        <translation>{band}: {counts}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>known</source>
-        <translation>знайомо</translation>
-    </message>
-    <message>
-        <location/>
-        <source>unknown</source>
-        <translation type="unfinished">незнайоме</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not heard</source>
-        <translation>ще не чули</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Frequency</source>
-        <translation>Частотність</translation>
-    </message>
-    <message>
-        <location/>
-        <source>HSK level</source>
-        <translation>Рівень HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Group words by frequency or HSK level</source>
-        <translation>Групувати слова за частотністю або рівнем HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by HSK level</source>
-        <translation>Слова за рівнем HSK</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rarer</source>
-        <translation>Рідше</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by frequency</source>
-        <translation>Слова за частотністю</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -10645,6 +11355,89 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Library</source>
+        <translation type="unfinished">Бібліотека</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Експортувати в Anki…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library sections</source>
+        <translation type="unfinished">Розділи бібліотеки</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Речення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Слова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Розшифровки</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/detail_ops.py"/>
+        <source>%Ln word(s) removed — Undo</source>
+        <translation type="unfinished">
+            <numerusform>Вилучено %Ln слово — Скасувати</numerusform>
+            <numerusform>Вилучено %Ln слова — Скасувати</numerusform>
+            <numerusform>Вилучено %Ln слів — Скасувати</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove saved words</source>
+        <translation>Видалити збережені слова</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
+        <translation>
+            <numerusform>Видалити %Ln збережене слово? Фраза, з якої його збережено, зникне разом із ним.</numerusform>
+            <numerusform>Видалити %Ln збережені слова? Фрази, з яких їх збережено, зникнуть разом із ними.</numerusform>
+            <numerusform>Видалити %Ln збережених слів? Фрази, з яких їх збережено, зникнуть разом із ними.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/export_ops.py"/>
+        <source>Anki deck (.apkg)</source>
+        <translation>Колода Anki (.apkg)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Only words not yet exported in this format</source>
+        <translation>Лише слова, яких ще не експортували в цьому форматі</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Anki import help</source>
+        <translation>Довідка з імпорту в Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export words to Anki</source>
+        <translation>Експортувати слова в Anki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSVs (*.csv)</source>
+        <translation>Файли CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/helpers.py"/>
         <source>Your note</source>
         <translation>Ваша нотатка</translation>
     </message>
@@ -10755,11 +11548,6 @@
     </message>
     <message>
         <location/>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <location/>
         <source>No known words yet</source>
         <translation>Знайомих слів ще немає</translation>
     </message>
@@ -10774,67 +11562,12 @@
         <translation>Англійська</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Змінити</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/page_ops.py"/>
+        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
+        <translation>Це ваші слова — мова: {running}. {chosen} використовуватиметься з наступного запуску Polyglotic і зберігає свої слова окремо.</translation>
     </message>
     <message>
-        <location/>
-        <source>Change your level</source>
-        <translation>Змінити рівень</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Loading your words…</source>
-        <translation>Завантаження ваших слів…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level: {level}</source>
-        <translation type="unfinished">Ваш рівень: {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library</source>
-        <translation type="unfinished">Бібліотека</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library sections</source>
-        <translation type="unfinished">Розділи бібліотеки</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sentences</source>
-        <translation type="unfinished">Речення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words</source>
-        <translation>Слова</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Progress</source>
-        <translation type="unfinished">Прогрес</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Filter by language</source>
-        <translation type="unfinished">Фільтр за мовою</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export to Anki…</source>
-        <translation type="unfinished">Експортувати в Anki…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All languages</source>
-        <translation type="unfinished">Усі мови</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/table_ops.py"/>
         <source>Practise saved lines</source>
         <translation type="unfinished">Потренувати збережені рядки</translation>
     </message>
@@ -10927,59 +11660,6 @@
         <location/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Слів ще немає. Вони з’являться тут, коли ви їх почуєте.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln word(s) removed — Undo</source>
-        <translation type="unfinished">
-            <numerusform>Вилучено %Ln слово — Скасувати</numerusform>
-            <numerusform>Вилучено %Ln слова — Скасувати</numerusform>
-            <numerusform>Вилучено %Ln слів — Скасувати</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove saved words</source>
-        <translation>Видалити збережені слова</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
-        <translation>
-            <numerusform>Видалити %Ln збережене слово? Фраза, з якої його збережено, зникне разом із ним.</numerusform>
-            <numerusform>Видалити %Ln збережені слова? Фрази, з яких їх збережено, зникнуть разом із ними.</numerusform>
-            <numerusform>Видалити %Ln збережених слів? Фрази, з яких їх збережено, зникнуть разом із ними.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki deck (.apkg)</source>
-        <translation>Колода Anki (.apkg)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Only words not yet exported in this format</source>
-        <translation>Лише слова, яких ще не експортували в цьому форматі</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki import help</source>
-        <translation>Довідка з імпорту в Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export words to Anki</source>
-        <translation>Експортувати слова в Anki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>CSVs (*.csv)</source>
-        <translation>Файли CSV (*.csv)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
-        <translation>Це ваші слова — мова: {running}. {chosen} використовуватиметься з наступного запуску Polyglotic і зберігає свої слова окремо.</translation>
     </message>
 </context>
 <context>

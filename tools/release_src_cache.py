@@ -1,9 +1,11 @@
-"""Shared constants and read-only cleanup helpers for the release-source cache."""
+"""Publish and clean up read-only release sources shared by parallel test batches."""
 
 from __future__ import annotations
 
 import os
+import secrets
 import shutil
+import time
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
@@ -46,3 +48,64 @@ def rmtree_writable(path: Path) -> None:
         func(target)
 
     shutil.rmtree(path, onexc=_on_error)
+
+
+def set_readonly_tree(root: Path) -> None:
+    """Lock cached entries bottom-up so child imports cannot write into the cache."""
+    for current, _dirs, files in os.walk(root, topdown=False, followlinks=False):
+        current_path = Path(current)
+        for name in files:
+            file_path = current_path / name
+            if not file_path.is_symlink():
+                file_path.chmod(0o444)
+        if not current_path.is_symlink():
+            current_path.chmod(0o555)
+
+
+def prepare_entry(entry: Path, write: Callable[[Path], str]) -> None:
+    """Give shared and private copies the same read-only verification marker."""
+    marker = write(entry)
+    (entry / ".ready").write_bytes(f"{marker}\n".encode())
+    set_readonly_tree(entry)
+
+
+def publish_entry(
+    entry: Path, valid: Callable[[], bool], write: Callable[[Path], str]
+) -> bool:
+    """Atomically publish a complete tree or ZIP, or let the caller use a private copy."""
+    if valid():
+        return True
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    guard = entry.with_name(f"{entry.name}.lock")
+    # Claim the work before building the archive or writing any staging files.
+    # An interrupted worker can leave its directory behind. Give a live peer
+    # up to two seconds, then use a private copy without stealing its guard.
+    try:
+        guard.mkdir()
+    except FileExistsError:
+        for _ in range(80):
+            if not guard.exists():
+                break
+            time.sleep(0.025)
+        return valid()
+
+    suffix = f"{os.getpid()}.{secrets.token_hex(4)}"
+    staging = entry.with_name(f"{entry.name}.tmp.{suffix}")
+    try:
+        # Keep the second validity check and both renames under the same
+        # guard so a stale repair cannot move a peer's newly published entry.
+        if valid():
+            return True
+        prepare_entry(staging, write)
+        try:
+            if entry.exists():
+                broken = entry.with_name(f"{entry.name}.broken.{suffix}")
+                entry.rename(broken)
+                rmtree_writable(broken)
+            staging.rename(entry)
+            return True
+        except OSError:
+            return valid()
+    finally:
+        guard.rmdir()
+        rmtree_writable(staging)

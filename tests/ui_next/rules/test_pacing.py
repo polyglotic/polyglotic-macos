@@ -24,7 +24,7 @@ def test_newness_repaints_only_the_changed_row(qapp: QApplication) -> None:
     window, area = _newness_window(qapp)
     try:
         with (
-            patch.object(window.canvas, "line_area", return_value=area),
+            patch.object(window.canvas._layout, "line_area", return_value=area),
             patch.object(window.canvas, "update") as update,
         ):
             window.frames._newness(1.0)
@@ -38,7 +38,7 @@ def test_a_whole_canvas_newness_repaint_is_seen(qapp: QApplication) -> None:
     window, _area = _newness_window(qapp)
     try:
         with (
-            patch.object(window.canvas, "line_area", return_value=None),
+            patch.object(window.canvas._layout, "line_area", return_value=None),
             patch.object(window.canvas, "update") as update,
         ):
             window.frames._newness(1.0)

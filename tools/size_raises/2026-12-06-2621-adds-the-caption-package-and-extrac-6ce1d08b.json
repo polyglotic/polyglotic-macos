@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-06",
-  "dimension": "files",
-  "new_ceiling": 431,
-  "prior_ceiling": 429,
-  "reason": "adds the caption package and extracted Canvas module"
-}

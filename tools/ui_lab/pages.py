@@ -56,10 +56,10 @@ from polyglotic_desktop.ui import interface_language
 from polyglotic_desktop.ui import theme as todays_theme
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.account_page import AccountPage
 from polyglotic_desktop.ui_next.help_page import HelpPage
 from polyglotic_desktop.ui_next.history_page import HistoryPage
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.learning_page import LearningPage
 from polyglotic_desktop.ui_next.main_window import (
     FLOOR,
@@ -68,6 +68,7 @@ from polyglotic_desktop.ui_next.main_window import (
     MainWindow,
     roomy_size,
 )
+from polyglotic_desktop.ui_next.progress import ProgressPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -83,7 +84,6 @@ from polyglotic_desktop.ui_next.views.panels import (
     LookView,
     SessionLanguages,
 )
-from polyglotic_desktop.ui_next.word_bands import BY_FREQUENCY, BY_LEVEL
 from polyglotic_desktop.ui_next.words_page import (
     WordsPage,
     word_note_editor,
@@ -222,10 +222,13 @@ def window_with(
     home = QWidget()
     home.setObjectName("Page")
     window.add_page("home", _window("Home"), home)
-    place = "top" if key in ("words", "learning", "history", "account") else "foot"
-    window.add_page(
-        key, _window("Languages" if key == "learning" else key.title()), page, place
-    )
+    if key == "history":
+        window.add_history_page(page, history_kept=True)
+    else:
+        place = "top" if key in ("words", "learning", "account") else "foot"
+        window.add_page(
+            key, _window("Languages" if key == "learning" else key.title()), page, place
+        )
     window.resize(*(size or scaled(NORMAL)))
     window.show()
     window.go_to("home")
@@ -302,8 +305,8 @@ def words_full(lab: Lab) -> QWidget:
 
     def search() -> None:
         page.search.setText(terms[0])
-        page._searching.stop()
-        page._refresh_words()
+        page._table.searching.stop()
+        page._table.refresh_words()
         terms.append(terms.pop(0))
 
     lab.time("search", search, repeat=4, budget=budgets.CLICK)
@@ -317,11 +320,11 @@ def words_full(lab: Lab) -> QWidget:
     cell = table.visualRect(table.words.index(0, 0))
     lab.time(
         "word_detail",
-        partial(page._word_acted, "word", str(first), cell),
+        partial(page._detail.word_acted, "word", str(first), cell),
         budget=budgets.LOOKUP_PINNED,
     )
     page.close_word()
-    page.select_tab(2)
+    page.select_tab(1)
     layout_settled(lab, window)
     return window
 
@@ -362,10 +365,10 @@ SENTENCES = (
 """Made-up saved sentences for Words' Saved sentences."""
 
 
-SEARCH_CLEAR_FADE_S = 0.4
-"""Seconds a search field's clear button takes to fade in or out, with
-room to spare (Qt's own fade is 160 ms): a state that set or cleared a
-search waits up to this long before its picture."""
+SEARCH_CLEAR_FADE_S = 1.5
+"""Seconds a search field's clear button is allowed to finish fading in or
+out (Qt's own fade is 160 ms): returns as soon as opacity reaches target,
+with headroom for loaded CI runners."""
 
 
 def clear_button_settled(lab: Lab, field: QLineEdit) -> None:
@@ -374,10 +377,10 @@ def clear_button_settled(lab: Lab, field: QLineEdit) -> None:
     target = 1.0 if field.text() else 0.0
     buttons = field.findChildren(QToolButton)
     deadline = time.monotonic() + SEARCH_CLEAR_FADE_S
-    while time.monotonic() < deadline and any(
-        float(button.property("opacity")) != target for button in buttons
-    ):
+    while any(float(button.property("opacity")) != target for button in buttons):
         lab.pump()
+        if time.monotonic() >= deadline:
+            break
         time.sleep(0.005)
 
 
@@ -442,9 +445,7 @@ def words_sentences(lab: Lab, *, word_open: bool = False) -> QWidget:
         page.use_history_lines(archive)
         page.use_transcript_opener(lambda _session, _line: True)
         card.open_word(opened.entry_id)
-    settled = time.monotonic() + SEARCH_CLEAR_FADE_S  # its clear button fades in
-    while time.monotonic() < settled:
-        lab.pump()
+    clear_button_settled(lab, card.search)
     lab.pump()
     return window
 
@@ -610,9 +611,12 @@ def at_floor(lab: Lab) -> QWidget:
 
 
 def words_minimum(lab: Lab) -> QWidget:
-    window, page = _full_words(lab, roomy_size())
-    page.select_tab(2)
-    _wait_for_words_detail(page.first_progress.heard.isVisible)
+    tools = full_tools()
+    page = ProgressPage(tools)
+    tools.changed.connect(page.learning_changed)
+    window = window_with(lab, "progress", page, roomy_size())
+    window.go_to("progress")
+    lab.pump()
     assert (window.width(), window.height()) == roomy_size()
     return window
 
@@ -848,29 +852,27 @@ def words_heard(learner: Learner, by_level: bool = False) -> Callable[[Lab], QWi
 
     def run(lab: Lab) -> QWidget:
         tools = learner_tools(learner, heard_dictionary())
-        page = WordsPage(tools)
-        page.select_tab(2)
+        page = ProgressPage(tools)
         tools.changed.connect(page.learning_changed)
-        window = window_with(lab, "words", page)
-        lab.time("page_switch_cold", partial(window.go_to, "words"))
-        _wait_for_words_detail(page.first_progress.heard.isVisible)
+        window = window_with(lab, "progress", page)
+        lab.time("page_switch_cold", partial(window.go_to, "progress"))
         for _ in range(3):
-            for each in ("home", "words"):
+            for each in ("home", "progress"):
                 lab.time(
                     "page_switch_warm",
                     partial(window.go_to, each),
                     budget=budgets.PAGE_SWITCH_WARM,
                 )
         no_horizontal_scrollbar(window)
-        views = [BY_LEVEL, BY_FREQUENCY]
+        from polyglotic_desktop.ui_next.views.exposure import ExposureRange
 
-        def switch_bands() -> None:
-            page.first_progress.heard.bands.view.choose(views[0])
-            views.reverse()
+        ranges = [ExposureRange.WEEK, ExposureRange.MONTH]
 
-        lab.time("bands_switch", switch_bands, repeat=4, budget=budgets.CLICK)
-        if by_level:
-            page.first_progress.heard.bands.view.choose(BY_LEVEL)
+        def switch_range() -> None:
+            page.exposure.range_buttons[ranges[0]].click()
+            ranges.reverse()
+
+        lab.time("bands_switch", switch_range, repeat=4, budget=budgets.CLICK)
         lab.pump()
         return window
 
@@ -939,15 +941,15 @@ def words_met(met: int) -> Callable[[Lab], QWidget]:
 
         def search() -> None:
             page.search.setText(terms[0])
-            page._searching.stop()
-            page._refresh_words()
+            page._table.searching.stop()
+            page._table.refresh_words()
             terms.append(terms.pop(0))
 
         lab.time("first_search", search, budget=held(budgets.CLICK))
         lab.time("search", search, repeat=4, budget=held(budgets.CLICK))
         page.search.setText("")
-        page._searching.stop()
-        page._refresh_words()
+        page._table.searching.stop()
+        page._table.refresh_words()
         lab.time(
             "show_all",
             page.words_all.click,
@@ -975,21 +977,21 @@ def words_reading(lab: Lab) -> QWidget:
         return ranks(runs)
 
     zh.words_in_ranks = held  # type: ignore[method-assign]
-    page = WordsPage(tools)
+    page = ProgressPage(tools)
     tools.read_ahead_done.connect(page.learning_changed)
     tools.prepare()
-    page.select_tab(2)
-    window = window_with(lab, "words", page)
+    window = window_with(lab, "progress", page)
     lab.time(
         "page_switch_cold",
-        partial(window.go_to, "words"),
+        partial(window.go_to, "progress"),
         budget=budgets.PAGE_SWITCH_COLD,
     )
     no_horizontal_scrollbar(window)
     assert (
-        page.first_progress.reading.isVisible()
-        and not page.first_progress.heard.isVisible()
-    ), "Words didn't say it's reading"
+        page.reading.isVisible()
+        and page.exposure_body is not None
+        and not page.exposure_body.isVisible()
+    ), "Progress didn't say it's reading"
     assert tools.reading_ahead, "the read ahead came back before the picture"
     return window
 
@@ -1280,7 +1282,7 @@ def session_state(lab: Lab, state: str) -> QWidget:
     page = history.session
     assert page is not None
     assert window.current == "history"
-    assert window.nav_buttons["history"].isChecked()
+    assert "history" not in window.nav_buttons
     wanted = 8 if state == "at_line" else 0
     wanted_item = page.transcript.item(wanted)
     assert wanted_item.text()
@@ -1300,14 +1302,26 @@ def session_state(lab: Lab, state: str) -> QWidget:
         lab.pump()
         page._saved_rail.scroll_area.ensureWidgetVisible(page.notes)
     elif state == "find":
-        page._show_find()
+        page._nav.show_find()
         page.find_box.setText("line 2")
     elif state == "line_as_heard":
         page.transcript.setCurrentRow(0)
         page.show_as_heard.click()
     elif edited_copy:
+        from polyglotic_desktop.core.learning.sentences import SentencePart
+
+        row0 = page._nav.lines[0]
+        assert page._learner is not None
+        page._learner.vocabulary.save_sentence(
+            (SentencePart(row0.original, row0.translation),),
+            row0.original,
+            row0.translation,
+            session_id=header.id,
+            line_number=row0.number,
+            spoken_language=row0.spoken_language,
+        )
         page.transcript.setCurrentRow(0)
-        page._open_editor()
+        page._editing.open_editor()
         edited = "Fixed invented transcript line"
         page.editor_original.setText(edited)
         assert page.fix_transcript.isEnabled()
@@ -1321,11 +1335,11 @@ def session_state(lab: Lab, state: str) -> QWidget:
         lab.pump()
         assert page.saved.viewport().rect().contains(page.saved.visualItemRect(saved))
     elif state == "find_as_heard":
-        page._show_find()
+        page._nav.show_find()
         page.find_box.setText("Invented transcript")
     elif state == "edit_line":
         page.transcript.setCurrentRow(0)
-        page._open_editor()
+        page._editing.open_editor()
     elif state == "wide":
         page.resize(1220, 760)
         lab.pump()

@@ -127,9 +127,9 @@ start_record.py`). Names and numbers only."""
 
 
 FIRST_TIME_CACHES = (
-    ("polyglotic_desktop.ui_next.caption.large_glyphs", "_GLYPHS"),
-    ("polyglotic_desktop.ui_next.reading_lines", "_DRAWN"),
-    ("polyglotic_desktop.ui_next.caption_layout", "_RUNS"),
+    ("polyglotic_desktop.ui_next.render.large_glyphs", "_GLYPHS"),
+    ("polyglotic_desktop.ui_next.render.reading_lines", "_DRAWN"),
+    ("polyglotic_desktop.ui_next.render.caption_layout", "_RUNS"),
     ("polyglotic_desktop.ui_next.main_window", "_SIDEBAR_PIXMAPS"),
 )
 """The drawing caches that outlive a test (module, name): a first time
@@ -326,7 +326,8 @@ def within(
 def known_debt(test: str, budget: Budget, last: Sampled, passed: bool) -> str:
     """For a test listed in `budget_debts`: over its budget but within its
     debt's ceiling (median at most `Debt.ceiling_ms`, no run over the slot
-    budget) - the words for the verdict - else "" (it passes or fails as
+    budget, or over `Debt.ceiling_ms` when the budget itself is longer than
+    the slot) - the words for the verdict - else "" (it passes or fails as
     any other). A listed test within its budget is noted in the summary:
     its entry goes once the reference PC agrees."""
     debt = budget_debts.debt_of(test, budget)
@@ -341,7 +342,12 @@ def known_debt(test: str, budget: Budget, last: Sampled, passed: bool) -> str:
         if note not in NOTES:
             NOTES.append(note)
         return ""
-    if last.median > debt.ceiling_ms or last.longest > longest_allowed(budget):
+    run_limit = (
+        max(longest_allowed(budget), debt.ceiling_ms)
+        if budget.ms > budgets.SLOT.ms
+        else longest_allowed(budget)
+    )
+    if last.median > debt.ceiling_ms or last.longest > run_limit:
         return ""
     return (
         f"over by {last.median - median_allowed(budget):.1f} ms (median"

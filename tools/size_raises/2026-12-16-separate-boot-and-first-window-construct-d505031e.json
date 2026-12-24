@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 516,
-  "prior_ceiling": 514,
-  "reason": "Separate boot and first window construction from the desktop event loop."
-}

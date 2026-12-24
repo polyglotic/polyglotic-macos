@@ -42,15 +42,15 @@ DEFERRED_UI_AND_DIALOGS = (
     # Transcript window widgets: imported when a transcript opens.
     "polyglotic_desktop.ui_next.transcript_canvas",
     "polyglotic_desktop.ui_next.transcript_window",
-    "polyglotic_desktop.ui_next.transcript_controls",
+    "polyglotic_desktop.ui_next.surfaces.transcript_controls",
     # Caption window, canvas and layout: imported when captioning starts.
     "polyglotic_desktop.ui_next.caption_window",
     "polyglotic_desktop.ui_next.caption.canvas",
-    "polyglotic_desktop.ui_next.caption_layout",
-    "polyglotic_desktop.ui_next.caption_marks",
+    "polyglotic_desktop.ui_next.render.caption_layout",
+    "polyglotic_desktop.ui_next.render.caption_marks",
     "polyglotic_desktop.ui_next.joined_window",
     "polyglotic_desktop.ui_next.end_session",
-    "polyglotic_desktop.ui_next.pointer_watch",
+    "polyglotic_desktop.ui_next.kit.pointer_watch",
     "polyglotic_desktop.ui_next.settings_popover",
     "polyglotic_desktop.ui_next.views.flow",
     # Post-paint dialogs, crash/problem reports and exit helpers.
@@ -100,7 +100,7 @@ def test_importing_main_defers_caption_history_side_panel_and_post_paint_modules
 @pytest.mark.parametrize(
     "surface",
     [
-        "word_links_control",
+        "render.word_links_control",
         "transcript_canvas",
         "transcript_window",
         "side_panel",

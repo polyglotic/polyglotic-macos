@@ -309,6 +309,10 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
+        # The faults target the History writer. The saved FLAC is read from
+        # the original clip store independently of this listener's Opus stream.
+        recorder.memory_capture(patch)
         patch.setattr(recorder, "seed_data_folder", seed_profiles)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(recorder, "FakeServer", observe_server)
@@ -317,7 +321,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         patch.setattr(SqliteHistory, "end_session", end_with_fault)
         patch.setattr(SqliteHistory, "index_search_chunk", index_with_fault)
         patch.setattr(CaptionWindows, "show_session_end", observe_end)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     if errors:
         print(f"History worker fixture: {errors[0]}", file=sys.stderr)
         raise errors[0]

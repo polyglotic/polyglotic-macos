@@ -3,30 +3,35 @@
 import io
 import sys
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from tests.tools.git_repo import commit_base, git
+from tests.sqlite_files import disposable_directory
+from tests.tools.git_repo import commit_base, git, isolate_git
 from tools.i18n import __main__ as i18n
 from tools.i18n import carry, extract, ts
 
+_CATALOG = (
+    '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n'
+    '<TS version="2.1" language="de" sourcelanguage="en">\n'
+    "<context><name>Home</name>\n"
+    '<message><location filename="../src/home.py"/><source>Old wording</source>'
+    "<translation>Alte Wörter</translation></message>\n"
+    '<message><location filename="../src/home.py"/><source>Hello {name}</source>'
+    "<translation>Hallo {name}</translation></message>\n"
+    '<message><location filename="../src/home.py"/><source>Already new</source>'
+    "<translation>Schon neu</translation></message>\n"
+    '<message><location filename="../src/home.py"/><source>Old conflict</source>'
+    "<translation>Alter Konflikt</translation></message>\n"
+    "</context></TS>\n"
+).encode()
+
 
 def _write(path: Path) -> None:
-    path.write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n'
-        '<TS version="2.1" language="de" sourcelanguage="en">\n'
-        "<context><name>Home</name>\n"
-        '<message><location filename="../src/home.py"/><source>Old wording</source>'
-        "<translation>Alte Wörter</translation></message>\n"
-        '<message><location filename="../src/home.py"/><source>Hello {name}</source>'
-        "<translation>Hallo {name}</translation></message>\n"
-        '<message><location filename="../src/home.py"/><source>Already new</source>'
-        "<translation>Schon neu</translation></message>\n"
-        '<message><location filename="../src/home.py"/><source>Old conflict</source>'
-        "<translation>Alter Konflikt</translation></message>\n"
-        "</context></TS>\n",
-        encoding="utf-8",
-    )
+    # carry_file parses and rewrites this XML in place. Each run needs
+    # its own destination, including for the dry-run byte comparisons.
+    path.write_bytes(_CATALOG)
 
 
 def test_carries_as_a_draft_keeps_finished_and_drops_broken_placeholders(
@@ -53,7 +58,7 @@ def test_carry_is_idempotent_and_dry_run_does_not_write(tmp_path: Path) -> None:
     path = tmp_path / "polyglotic_de.ts"
     _write(path)
     change = carry.Change(("Home", "Old wording", ""), ("Home", "New wording", ""))
-    before = path.read_bytes()
+    before = _CATALOG
     assert carry.carry_file(path, [change], 0, True).carried == 1
     assert path.read_bytes() == before
     assert carry.carry_file(path, [change], 0, False).carried == 1
@@ -109,19 +114,6 @@ def test_map_format_and_moved_context(tmp_path: Path) -> None:
     )
 
 
-def _tracked_module(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, before: str
-) -> Path:
-    source = tmp_path / "src" / "polyglotic_desktop"
-    source.mkdir(parents=True)
-    module = source / "home.py"
-    module.write_text(before, encoding="utf-8")
-    commit_base(tmp_path, monkeypatch, "src")
-    monkeypatch.setattr(extract, "REPO", tmp_path)
-    monkeypatch.setattr(extract, "SOURCE", source)
-    return module
-
-
 _WRAPPER = (
     "from PySide6.QtCore import QCoreApplication\n"
     "def _tr(text: str) -> str:\n"
@@ -129,15 +121,71 @@ _WRAPPER = (
 )
 
 
+_BASE_MODULES = {
+    "context": _WRAPPER + 'def label():\n    return _tr("Old wording")\n',
+    "hunks": _WRAPPER
+    + (
+        "def mic_button_tip(on: bool) -> str:\n"
+        '    return _tr("Caption what I say: on") if on else _tr("Caption what I say: off")\n'
+        "\ndef quiet_tip() -> str:\n"
+        "    return _tr(\n"
+        '        "Quiet view on or off: captions in quiet grey and gold, only your chosen "\n'
+        '        "words in blue, no underlines - point at a word to see its partner"\n'
+        "    )\n"
+    ),
+    "rename": _WRAPPER + 'def label():\n    return _tr("日本語の設定")\n',
+    "ambiguous": _WRAPPER
+    + 'def label():\n    return _tr("PC label"), _tr("Mac label")\n',
+    "placeholders": _WRAPPER
+    + 'def label():\n    return _tr("First {a}"), _tr("Second {b}")\n',
+    "retained": _WRAPPER
+    + (
+        'def label():\n    return _tr("Old wording")\n'
+        '\ndef alternate():\n    return _tr("Old wording")\n'
+    ),
+}
+
+
+@pytest.fixture(scope="module")
+def history() -> Iterator[Path]:
+    # One real commit supplies all the old blobs. Each diff below limits
+    # Git and the extractor to the same case-specific source directory.
+    with disposable_directory() as root:
+        for case, before in _BASE_MODULES.items():
+            source = root / "src" / case
+            source.mkdir(parents=True)
+            (source / "home.py").write_text(before, encoding="utf-8")
+        with pytest.MonkeyPatch.context() as patch:
+            commit_base(root, patch, "src")
+        yield root / ".git"
+
+
+def _tracked_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, history: Path, case: str
+) -> Path:
+    # Share only the immutable history. git mv changes the index as well
+    # as the working tree, so give each case both of its own.
+    isolate_git(monkeypatch)
+    monkeypatch.setenv("GIT_DIR", str(history))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "index"))
+    git(tmp_path, "read-tree", "HEAD")
+    source = tmp_path / "src" / case
+    source.mkdir(parents=True)
+    monkeypatch.setattr(extract, "REPO", tmp_path)
+    monkeypatch.setattr(extract, "SOURCE", source)
+    return source / "home.py"
+
+
 def _change(old: str, new: str) -> carry.Change:
     return carry.Change(("Home", old, ""), ("Home", new, ""))
 
 
 def test_from_diff_matches_a_context_move_by_source_location(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, history: Path
 ) -> None:
-    before = _WRAPPER + 'def label():\n    return _tr("Old wording")\n'
-    module = _tracked_module(tmp_path, monkeypatch, before)
+    before = _BASE_MODULES["context"]
+    module = _tracked_module(tmp_path, monkeypatch, history, "context")
     module.write_text(
         before.replace('"Home"', '"Welcome"').replace("Old wording", "New wording"),
         encoding="utf-8",
@@ -157,18 +205,9 @@ def test_from_diff_matches_a_context_move_by_source_location(
 
 
 def test_from_diff_pairs_845_hunks_in_source_order(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, history: Path
 ) -> None:
-    before = _WRAPPER + (
-        "def mic_button_tip(on: bool) -> str:\n"
-        '    return _tr("Caption what I say: on") if on else _tr("Caption what I say: off")\n'
-        "\ndef quiet_tip() -> str:\n"
-        "    return _tr(\n"
-        '        "Quiet view on or off: captions in quiet grey and gold, only your chosen "\n'
-        '        "words in blue, no underlines - point at a word to see its partner"\n'
-        "    )\n"
-    )
-    module = _tracked_module(tmp_path, monkeypatch, before)
+    module = _tracked_module(tmp_path, monkeypatch, history, "hunks")
     module.write_text(
         _WRAPPER
         + (
@@ -198,10 +237,11 @@ def test_from_diff_pairs_845_hunks_in_source_order(
 
 
 def test_git_reads_utf8_from_a_renamed_module(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, history: Path
 ) -> None:
-    before = _WRAPPER + 'def label():\n    return _tr("日本語の設定")\n'
-    module = _tracked_module(tmp_path, monkeypatch, before)
+    before = _BASE_MODULES["rename"]
+    module = _tracked_module(tmp_path, monkeypatch, history, "rename")
+    git(tmp_path, "checkout-index", "--", module.relative_to(tmp_path).as_posix())
     renamed = module.with_name("新 home.py")
     git(tmp_path, "mv", str(module), str(renamed))
     renamed.write_text(before.replace("日本語の設定", "日本語の表示"), encoding="utf-8")
@@ -215,13 +255,12 @@ def test_git_reads_utf8_from_a_renamed_module(
 
 
 def test_ambiguous_diff_is_refused_and_counted_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    history: Path,
 ) -> None:
-    module = _tracked_module(
-        tmp_path,
-        monkeypatch,
-        _WRAPPER + 'def label():\n    return _tr("PC label"), _tr("Mac label")\n',
-    )
+    module = _tracked_module(tmp_path, monkeypatch, history, "ambiguous")
     module.write_text(
         _WRAPPER + 'def label():\n    return _tr("Shared label")\n', encoding="utf-8"
     )
@@ -244,7 +283,7 @@ def test_run_finishes_every_catalog_with_cp1252_stdout_and_skips_english(
     english = tmp_path / "polyglotic_en.ts"
     for path in (german, french, english):
         _write(path)
-    before_english = english.read_bytes()
+    before_english = _CATALOG
     output = io.BytesIO()
     stdout = io.TextIOWrapper(output, encoding="cp1252", errors="strict")
     monkeypatch.setattr(sys, "stdout", stdout)
@@ -264,13 +303,9 @@ def test_run_finishes_every_catalog_with_cp1252_stdout_and_skips_english(
 
 
 def test_hunk_order_requires_matching_placeholders(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, history: Path
 ) -> None:
-    module = _tracked_module(
-        tmp_path,
-        monkeypatch,
-        _WRAPPER + 'def label():\n    return _tr("First {a}"), _tr("Second {b}")\n',
-    )
+    module = _tracked_module(tmp_path, monkeypatch, history, "placeholders")
     module.write_text(
         _WRAPPER + 'def label():\n    return _tr("New {b}"), _tr("New {a}")\n',
         encoding="utf-8",
@@ -344,13 +379,10 @@ def test_one_form_plural_is_dropped_if_new_english_has_no_count(tmp_path: Path) 
 
 
 def test_diff_keeps_translations_of_sources_still_in_use(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, history: Path
 ) -> None:
-    before = _WRAPPER + (
-        'def label():\n    return _tr("Old wording")\n'
-        '\ndef alternate():\n    return _tr("Old wording")\n'
-    )
-    module = _tracked_module(tmp_path, monkeypatch, before)
+    before = _BASE_MODULES["retained"]
+    module = _tracked_module(tmp_path, monkeypatch, history, "retained")
     module.write_text(before.replace("Old wording", "New wording", 1), encoding="utf-8")
     changes, ambiguous = carry.from_diff("HEAD")
     assert len(changes) == 1

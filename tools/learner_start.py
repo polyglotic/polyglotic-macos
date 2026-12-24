@@ -455,9 +455,13 @@ def _child(
         gui_thread = threading.get_ident()
 
         def pack_learner_loaded(
-            code: str, data: Path, basic: dict[str, m.BasicDictionary]
+            code: str,
+            data: Path,
+            basic: dict[str, m.BasicDictionary],
+            *,
+            status_post: Callable[[Callable[[], None]], None] | None = None,
         ) -> tuple[m.LearningTools, m.BackgroundLearningStore]:
-            learner = pack_learner_tools(code, data, basic)
+            learner = pack_learner_tools(code, data, basic, status_post=status_post)
             if code == until_pack:
                 found["pack_learner_loaded_on_worker"] = (
                     threading.get_ident() != gui_thread

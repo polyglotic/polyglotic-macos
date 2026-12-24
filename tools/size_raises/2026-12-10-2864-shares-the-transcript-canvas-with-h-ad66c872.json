@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-10",
-  "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
-  "new_ceiling": 1226,
-  "reason": "shares the Transcript canvas with History and projects overlapping sources from the existing archive."
-}

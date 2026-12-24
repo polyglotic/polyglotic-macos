@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-11",
-  "dimension": "files",
-  "new_ceiling": 456,
-  "prior_ceiling": 454,
-  "reason": "add app/session_marks.py and ui_next/session_words.py for worker mark matching and History session unfamiliar words"
-}

@@ -40,15 +40,15 @@ from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import GlyphButton
-from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.history_page import HistoryPage
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey, actions, by_key
+from polyglotic_desktop.ui_next.kit.toast import toast_text
 from polyglotic_desktop.ui_next.language_tags import LanguageTag, tag_colours
-from polyglotic_desktop.ui_next.line_actions import LineActionKey, actions, by_key
 from polyglotic_desktop.ui_next.saved_sentence_readings import ReadingAppearance
 from polyglotic_desktop.ui_next.saved_sentences import SentenceRow
-from polyglotic_desktop.ui_next.toast import toast_text
 from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
@@ -132,7 +132,9 @@ def app(
     )
     learning = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     desktop = DesktopApp(store, learning, ChangingAppList())
-    built = new_interface(desktop, store, learning, per_app=True)
+    built = new_interface(
+        desktop, store, learning, per_app=True, history_start=KeepFor.FOREVER
+    )
     window = built.hub.window
     window.resize(1100, 800)
     window.show()
@@ -157,6 +159,7 @@ def words_with_a_kept_line(
     words = built.hub.words
     assert words is not None
     built.hub.window.go_to("words")
+    words.select_tab(0)
     settle()
     row = row_of(words, "第3句")
     assert row.more.isVisible()
@@ -197,17 +200,17 @@ def test_row31_show_in_transcript_opens_the_kept_session_at_the_line_and_back_re
     click_menu_action(row, row.show_in_transcript)
     settle()
 
-    history = window.pages["history"]
+    history = built.history_page
     assert isinstance(history, HistoryPage)
-    assert window.current == "history"
+    assert window.current == "words"
     session = history.session
     assert session is not None and session.window() is window and session.isVisible()
     current = session.transcript.currentItem()
     assert current is not None
     assert current.data(Qt.ItemDataRole.UserRole) == 3
-    assert bar.value() == where
+    assert bar.value() == 0
 
-    if not session._split_review():
+    if not session._layout.split_review():
         QTest.mouseClick(session.narrow_review_tab, Qt.MouseButton.LeftButton)
     saved = next(
         session.saved.item(i)
@@ -405,6 +408,7 @@ def test_row31_the_language_tag_names_the_spoken_language(
     built.hub.window.go_to("words")
     page = built.hub.words
     assert page is not None
+    page.select_tab(0)
     settle()
 
     def label_of(text: str) -> str | None:
@@ -521,6 +525,7 @@ def test_saved_sentence_pill_uses_column_first_supports_varieties_and_omits_empt
     save_from(tools, "Egyptian dialect", spoken_language="ar-eg")
     save_from(tools, "No language stored", spoken_language="")
     built.hub.window.go_to("words")
+    page.select_tab(0)
     settle()
 
     ja_tag = row_of(page, "Stored Japanese").findChild(
@@ -726,6 +731,7 @@ def test_row36_an_unheard_saved_word_shows_its_local_credited_examples(
         window.go_to("words")
         page = built.hub.words
         assert page is not None
+        page.select_tab(0)
 
         def open_saved(word: str) -> None:
             open_tab(page, 1)
@@ -819,6 +825,7 @@ def test_row36_examples_credit_never_duplicates_when_translation_absent_or_same(
     page = WordsPage(learning)
     page.resize(640, 640)
     page.show()
+    page.select_tab(0)
     try:
         page.open_word(entry(learning, "电脑"))
         settle()

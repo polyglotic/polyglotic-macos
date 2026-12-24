@@ -1,8 +1,0 @@
-{
-  "by": 69,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 160427,
-  "prior_ceiling": 160358,
-  "reason": "wire side-panel default tab and per-language word-link limits"
-}

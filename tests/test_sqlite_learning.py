@@ -4,18 +4,25 @@ refused; legacy categories remain in storage."""
 
 import sqlite3
 import sys
-from collections.abc import Callable
-from contextlib import closing
+from collections.abc import Callable, Iterator
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.learning.closed_store import read_closed_store
 from tests.learning.fakes import Clock, words_of
 from tests.learning.test_vocabulary import ENTRIES, eid, lookup
+from tests.sqlite_files import (
+    COMPACT_LEARNING_PAGE_SIZE,
+    closed_learning_image,
+    compact_learning_store,
+)
+from tests.sqlite_files import compact_learning_schema as _learning_schema  # noqa: F401 - learning_file fixture
 from tools.rebuild_fixtures.learning import DEFAULT_OUT
-from tools.rebuild_fixtures.store_dump import materialise
+from tools.rebuild_fixtures.store_dump import materialise_memory
 
 from polyglotic_desktop.adapters import sqlite_learning
 from polyglotic_desktop.adapters.sqlite_learning import (
@@ -47,21 +54,21 @@ from polyglotic_desktop.ports.learning import (
 AT = datetime(2026, 11, 4, 9, 30, 15, 250000, tzinfo=UTC)
 
 
-def _remove_later_schema(db: sqlite3.Connection, version: int) -> None:
-    """Remove schema added after an old version a test is reconstructing.
-
-    These migration tests begin with a current empty store for convenience.
-    Use autocommit=False so all fixture DDL commits together before reopening.
-    Merely lowering ``user_version`` is not an old database: in particular,
-    leaving v13's side table also leaves v14's index, which v14 must then
-    correctly reject as a duplicate rather than silently adopt.
+@contextmanager
+def _old_file(path: Path, version: int) -> Iterator[sqlite3.Connection]:
+    """Build the historical schema in memory, including its indexes.
+    The app must run every remaining migration on the real file.
     """
-    if version < 13:
-        db.execute("DROP TABLE saved_sentence_lines")
-    if 9 <= version < 15:
-        db.execute("ALTER TABLE saved_sentences DROP COLUMN spoken_language")
-    if version < 16:
-        db.execute("DROP TABLE saved_sentence_spans")
+    with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+        # Keep the full v1 upgrade and the recorded v13 file on default pages.
+        if version != 1:
+            db.execute(f"PRAGMA page_size = {COMPACT_LEARNING_PAGE_SIZE}")
+        for migration in sqlite_learning._MIGRATIONS[:version]:
+            for statement in migration:
+                db.execute(statement)
+        db.execute(f"PRAGMA user_version = {version}")
+        yield db
+        path.write_bytes(db.serialize())
 
 
 def test_a_new_store_is_empty() -> None:
@@ -142,7 +149,9 @@ def test_two_open_learning_stores_preserve_sentence_revision(
 def test_v13_saved_sentence_locations_upgrade_and_reopen(tmp_path: Path) -> None:
     """A genuinely recorded v13 file gains the location index exactly once."""
     sql = (DEFAULT_OUT / "ladder" / "v13.sql").read_text(encoding="utf-8")
-    path = materialise(sql, tmp_path / "learning.sqlite")
+    path = tmp_path / "learning.sqlite"
+    with closing(materialise_memory(sql)) as db:
+        path.write_bytes(db.serialize())
 
     store = SqliteLearningStore(path)
     sentence = next(
@@ -162,21 +171,20 @@ def test_v13_saved_sentence_locations_upgrade_and_reopen(tmp_path: Path) -> None
     reopened = SqliteLearningStore(path)
     assert reopened.saved_sentence_at("fixture-history-session", 7) == found
     reopened.close()
-    db = sqlite3.connect(path)
-    assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
-    assert db.execute("PRAGMA index_info(saved_sentence_location)").fetchall() == [
-        (0, 1, "session_id"),
-        (1, 2, "line_number"),
-    ]
-    assert db.execute(
-        "SELECT sentence_id, session_id, line_number FROM saved_sentence_lines "
-        "WHERE sentence_id='fixture-sentence-1'"
-    ).fetchone() == (
-        "fixture-sentence-1",
-        "fixture-history-session",
-        7,
-    )
-    db.close()
+    with read_closed_store(path) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
+        assert db.execute("PRAGMA index_info(saved_sentence_location)").fetchall() == [
+            (0, 1, "session_id"),
+            (1, 2, "line_number"),
+        ]
+        assert db.execute(
+            "SELECT sentence_id, session_id, line_number FROM saved_sentence_lines "
+            "WHERE sentence_id='fixture-sentence-1'"
+        ).fetchone() == (
+            "fixture-sentence-1",
+            "fixture-history-session",
+            7,
+        )
 
 
 def test_a_new_store_is_made_in_one_commit(
@@ -200,9 +208,8 @@ def test_a_new_store_is_made_in_one_commit(
     said.clear()
     SqliteLearningStore(path).close()
     assert "COMMIT" not in said
-    db = connect(path)
-    assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
-    db.close()
+    with read_closed_store(path) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
 
 
 def test_a_migration_that_fails_leaves_the_file_as_it_was(
@@ -210,8 +217,28 @@ def test_a_migration_that_fails_leaves_the_file_as_it_was(
 ) -> None:
     """The migrations are applied whole or not at all: a file isn't left
     part way between two versions."""
+    path = tmp_path / "learning.sqlite"
+    with sqlite3.connect(path) as db:
+        for statement in sqlite_learning._MIGRATIONS[0]:
+            db.execute(statement)
+        db.execute("PRAGMA user_version = 1")
+    tables_before = _tables_in(path)
     broken = (*sqlite_learning._MIGRATIONS[:-1], ("CREATE TABLE broken (",))
     monkeypatch.setattr(sqlite_learning, "_MIGRATIONS", broken)
+    with pytest.raises(sqlite3.OperationalError):
+        SqliteLearningStore(path)
+    db = sqlite3.connect(path)
+    assert db.execute("PRAGMA user_version").fetchone() == (1,)
+    assert _tables_in(path) == tables_before
+    db.close()
+
+
+def test_a_fresh_schema_that_fails_leaves_the_file_as_it_was(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fresh-DB creation is applied whole or not at all."""
+    broken = (*sqlite_learning._LATEST_SCHEMA[:-1], "CREATE TABLE broken (")
+    monkeypatch.setattr(sqlite_learning, "_LATEST_SCHEMA", broken)
     path = tmp_path / "learning.sqlite"
     with pytest.raises(sqlite3.OperationalError):
         SqliteLearningStore(path)
@@ -219,6 +246,13 @@ def test_a_migration_that_fails_leaves_the_file_as_it_was(
     assert db.execute("PRAGMA user_version").fetchone() == (0,)
     assert db.execute("SELECT name FROM sqlite_master").fetchall() == []
     db.close()
+
+
+def _tables_in(path: Path) -> list[tuple[str]]:
+    with sqlite3.connect(path) as db:
+        return db.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+        ).fetchall()
 
 
 def test_everything_survives_reopening(learning_file: Path) -> None:
@@ -247,17 +281,17 @@ def test_everything_survives_reopening(learning_file: Path) -> None:
     again.close()
 
 
-def test_deleting_a_category_deletes_its_words(learning_file: Path) -> None:
-    # Legacy category metadata is left unread, and its content stays saved.
-    store = SqliteLearningStore(learning_file)
-    old_words = [_saved(1, "first"), _saved(2, "second")]
-    for word in old_words:
-        store.save_word(word)
-    old_sentence = StoredSentence("s1", "Original", "Translation", (), "en", AT)
-    store.save_sentence(old_sentence)
-    store.close()
-    legacy = ("trip", b"category from an old store")
-    with closing(sqlite3.connect(learning_file)) as db, db:
+def test_deleting_a_category_deletes_its_words(tmp_path: Path) -> None:
+    # Construct the legacy input before opening it with today's reader.
+    learning_file = tmp_path / "learning.sqlite"
+    with closing(compact_learning_store()) as store:
+        old_words = [_saved(1, "first"), _saved(2, "second")]
+        for word in old_words:
+            store.save_word(word)
+        old_sentence = StoredSentence("s1", "Original", "Translation", (), "en", AT)
+        store.save_sentence(old_sentence)
+        legacy = ("trip", b"category from an old store")
+        db = store._db
         for n, category in enumerate(legacy, start=1):
             db.execute(
                 "INSERT INTO categories VALUES (?, ?, ?, ?)",
@@ -268,6 +302,7 @@ def test_deleting_a_category_deletes_its_words(learning_file: Path) -> None:
                 (category, old_words[n - 1].entry_id),
             )
         db.execute("UPDATE saved_sentences SET category_id = ?", (legacy[1],))
+        learning_file.write_bytes(db.serialize())
 
     reopened = SqliteLearningStore(learning_file)
     statements: list[str] = []
@@ -286,7 +321,7 @@ def test_deleting_a_category_deletes_its_words(learning_file: Path) -> None:
     reopened.save_sentence(replace(old_sentence, translation="Edited translation"))
     reopened.save_word(_saved(3, "new"))
     reopened.close()
-    with closing(sqlite3.connect(learning_file)) as db:
+    with read_closed_store(learning_file) as db:
         assert db.execute(
             "SELECT category_id FROM saved_words ORDER BY entry_id"
         ).fetchall() == [(legacy[0],), (legacy[1],), ("saved",)]
@@ -298,9 +333,9 @@ def test_deleting_a_category_deletes_its_words(learning_file: Path) -> None:
 
 def test_a_file_from_a_newer_app_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "learning.sqlite"
-    db = sqlite3.connect(path)
-    db.execute(f"PRAGMA user_version = {VERSION + 1}")
-    db.close()
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(f"PRAGMA user_version = {VERSION + 1}")
+        path.write_bytes(db.serialize())
     with pytest.raises(LearningStoreFormatError, match="version"):
         SqliteLearningStore(path)
 
@@ -388,15 +423,17 @@ def test_deleting_everything_leaves_none_of_it_readable_in_the_file(
     "Delete learning data... also from this PC" left every sentence in the
     file and its write-ahead log, readable with any text editor."""
     path = tmp_path / "learning.sqlite"
+    with closing(SqliteLearningStore(":memory:")) as seed:
+        for n in range(50):
+            seed.save_word(
+                StoredSavedWord(
+                    f"cedict:{n}", "电脑", "電腦", "diàn nǎo", "computer", f"我的电脑又卡了 {n}", f"My computer froze again {n}", AT,
+                )
+            )  # fmt: skip
+        path.write_bytes(seed._db.serialize())
     store = SqliteLearningStore(path)
-    for n in range(50):
-        store.save_word(
-            StoredSavedWord(
-                f"cedict:{n}", "电脑", "電腦", "diàn nǎo", "computer", f"我的电脑又卡了 {n}", f"My computer froze again {n}", AT,
-            )
-        )  # fmt: skip
     store.delete_word("cedict:1")  # deleted before: already free space
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute(
             "INSERT INTO categories VALUES (?, ?, ?, ?)",
             ("legacy", "A private category name", "#ddeeff", 1),
@@ -449,6 +486,21 @@ _SENTENCE = [b"GONE1", "长长长长".encode()]
 _DECK_LINE = [b"GONE2", b"GONE3"]
 
 
+@pytest.fixture(scope="module")
+def words_to_delete() -> bytes:
+    with closing(SqliteLearningStore(":memory:")) as store:
+        store.save_word(_saved(0, "我的电脑又卡了 GONE1 " + "长" * 600))
+        store.save_deck_word(
+            StoredDeckWord(
+                "cedict:0", "电脑", "電腦", "", "", "GONE2 卡了", "GONE3", AT
+            )
+        )
+        for n in range(1, 40):
+            store.save_word(_saved(n, f"别的句子 KEPT{n}"))
+        # Use the previous session's closed WAL image for all five removals.
+        return closed_learning_image(store._db.serialize())
+
+
 @pytest.mark.parametrize(
     ("remove", "gone"),
     [
@@ -463,6 +515,7 @@ def test_one_delete_leaves_none_of_its_text_readable_while_the_app_runs(
     tmp_path: Path,
     remove: Callable[[SqliteLearningStore], None],
     gone: list[bytes],
+    words_to_delete: bytes,
 ) -> None:
     """One delete, or a replace, left the
     old text in the file's free space and the write-ahead log - readable
@@ -470,16 +523,10 @@ def test_one_delete_leaves_none_of_its_text_readable_while_the_app_runs(
     closed. Saved in an earlier run, so it's in the file, not only the log;
     a long sentence fills pages of its own (overflow pages)."""
     path = tmp_path / "learning.sqlite"
+    path.write_bytes(words_to_delete)
+    assert all(marker in words_to_delete for marker in gone)
     store = SqliteLearningStore(path)
-    store.save_word(_saved(0, "我的电脑又卡了 GONE1 " + "长" * 600))
-    store.save_deck_word(
-        StoredDeckWord("cedict:0", "电脑", "電腦", "", "", "GONE2 卡了", "GONE3", AT)
-    )
-    for n in range(1, 40):
-        store.save_word(_saved(n, f"别的句子 KEPT{n}"))
-    store.close()
-
-    store = SqliteLearningStore(path)
+    assert store._db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
     remove(store)
     on_disk = {each.name: each.read_bytes() for each in tmp_path.iterdir()}
     store.close()
@@ -492,13 +539,13 @@ def test_one_delete_leaves_none_of_its_text_readable_while_the_app_runs(
 
 
 def test_a_captions_counts_and_a_new_word_leave_the_log_to_sqlite(
-    tmp_path: Path,
+    learning_file: Path,
 ) -> None:
     """Only a write that removes the learner's text empties the write-ahead
     log: a caption's exposure counts, or a word saved for the first
     time, don't wait on a checkpoint."""
-    store = SqliteLearningStore(tmp_path / "learning.sqlite")
-    wal = tmp_path / "learning.sqlite-wal"
+    store = SqliteLearningStore(learning_file)
+    wal = learning_file.with_name("learning.sqlite-wal")
     for write in (
         lambda: store.save_exposures(
             [StoredExposures("cedict:a", 1, 0, 0)],
@@ -541,30 +588,11 @@ def test_deck_words_and_export_marks_survive_reopening_and_go_with_the_data(
 
 def test_a_version_1_file_gains_the_deck_tables(tmp_path: Path) -> None:
     path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE load_words")
-    db.execute("DROP TABLE deck_words")
-    db.execute("DROP TABLE anki_exports")
-    db.execute("DROP TABLE daily_coverage")
-    db.execute("DROP TABLE daily_listening")
-    db.execute("DROP TABLE handed_over_days")
-    db.execute("ALTER TABLE exposures DROP COLUMN first_heard")
-    db.execute("DROP TABLE anki_csv_exports")  # version 7's
-    db.execute("DROP TABLE lookups")  # version 8's
-    db.execute("DROP TABLE saved_sentences")  # version 9's
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    _remove_later_schema(db, 1)
-    db.execute("PRAGMA user_version = 1")
-    db.commit()
-    db.close()
+    with _old_file(path, 1) as db:
+        assert db.execute("PRAGMA table_info(deck_words)").fetchall() == []
     store = SqliteLearningStore(path)
     assert store.load().deck_words == []
+    store.close()
 
 
 def test_a_days_coverage_adds_up_survives_reopening_and_goes_with_the_data(
@@ -589,33 +617,17 @@ def test_a_version_2_file_gains_the_coverage_table_and_keeps_its_data(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "learning.sqlite"
-    store = SqliteLearningStore(path)
-    store.save_status(StoredStatus("cedict:a", "known", "learner", AT))
-    store.close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE load_words")
-    db.execute("DROP TABLE daily_coverage")
-    db.execute("DROP TABLE daily_listening")
-    db.execute("DROP TABLE handed_over_days")
-    db.execute("ALTER TABLE exposures DROP COLUMN first_heard")
-    db.execute("DROP TABLE anki_csv_exports")  # version 7's
-    db.execute("DROP TABLE lookups")  # version 8's
-    db.execute("DROP TABLE saved_sentences")  # version 9's
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    _remove_later_schema(db, 2)
-    db.execute("PRAGMA user_version = 2")
-    db.commit()
-    db.close()
+    with _old_file(path, 2) as db:
+        db.execute(
+            "INSERT INTO statuses VALUES (?, ?, ?, ?)",
+            ("cedict:a", "known", "learner", AT.isoformat()),
+        )
     store = SqliteLearningStore(path)
     data = store.load()
     assert data.coverage == [] and len(data.statuses) == 1
     store.add_coverage([StoredCoverage(date(2026, 11, 4), 1, 0, 0)])
     assert len(store.load().coverage) == 1
+    store.close()
 
 
 def test_a_days_listening_adds_up_by_category_and_goes_with_the_data(
@@ -640,29 +652,13 @@ def test_a_days_listening_adds_up_by_category_and_goes_with_the_data(
 
 def test_a_version_3_file_gains_the_listening_table(tmp_path: Path) -> None:
     path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE load_words")
-    db.execute("DROP TABLE daily_listening")
-    db.execute("DROP TABLE handed_over_days")
-    db.execute("ALTER TABLE exposures DROP COLUMN first_heard")
-    db.execute("DROP TABLE anki_csv_exports")  # version 7's
-    db.execute("DROP TABLE lookups")  # version 8's
-    db.execute("DROP TABLE saved_sentences")  # version 9's
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    _remove_later_schema(db, 3)
-    db.execute("PRAGMA user_version = 3")
-    db.commit()
-    db.close()
+    with _old_file(path, 3) as db:
+        assert db.execute("PRAGMA table_info(daily_listening)").fetchall() == []
     store = SqliteLearningStore(path)
     assert store.load().listening == []
     store.add_listening([StoredListening(date(2026, 11, 4), "call", 3.0)])
     assert len(store.load().listening) == 1
+    store.close()
 
 
 def test_first_heard_and_days_handed_over_survive_reopening(
@@ -693,31 +689,15 @@ def test_a_version_4_file_gains_first_heard_and_keeps_its_counts(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE load_words")
-    db.execute("DROP TABLE handed_over_days")
-    db.execute("ALTER TABLE exposures DROP COLUMN first_heard")
-    db.execute(
-        "INSERT INTO exposures (entry_id, heard, heard_by_you, heard_in_deck)"
-        " VALUES ('a', 3, 0, 1)"
-    )
-    db.execute("DROP TABLE anki_csv_exports")  # version 7's
-    db.execute("DROP TABLE lookups")  # version 8's
-    db.execute("DROP TABLE saved_sentences")  # version 9's
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    _remove_later_schema(db, 4)
-    db.execute("PRAGMA user_version = 4")
-    db.commit()
-    db.close()
+    with _old_file(path, 4) as db:
+        db.execute(
+            "INSERT INTO exposures (entry_id, heard, heard_by_you, heard_in_deck)"
+            " VALUES ('a', 3, 0, 1)"
+        )
     store = SqliteLearningStore(path)
     # heard at least once, with the last day unknown
     assert store.load().exposures == [StoredExposures("a", 3, 0, 1, None, 1, None)]
+    store.close()
 
 
 def test_the_exposure_counts_are_read_with_one_call_a_word_met() -> None:
@@ -757,35 +737,32 @@ def test_the_exposure_counts_are_read_with_one_call_a_word_met() -> None:
 
 
 def test_the_learning_loads_words_stay_in_the_file_and_go_with_the_data(
-    learning_file: Path,
+    tmp_path: Path,
 ) -> None:
-    db = sqlite3.connect(learning_file)
-    for entry_id in ("cedict:a", "cedict:b"):
-        db.execute(
-            "INSERT INTO load_words (entry_id, standing, stage, meetings, by_hand,"
-            " place, entered_at) VALUES (?, 'in', 2, 1, 0, 1200, ?)",
-            (entry_id, AT.isoformat()),
-        )
-    db.commit()
-    db.close()
+    path = tmp_path / "learning.sqlite"
+    with closing(compact_learning_store()) as seed:
+        for entry_id in ("cedict:a", "cedict:b"):
+            seed._db.execute(
+                "INSERT INTO load_words (entry_id, standing, stage, meetings, by_hand,"
+                " place, entered_at) VALUES (?, 'in', 2, 1, 0, 1200, ?)",
+                (entry_id, AT.isoformat()),
+            )
+        path.write_bytes(seed._db.serialize())
 
     def kept() -> list[str]:
-        db = sqlite3.connect(learning_file)
-        try:
+        with read_closed_store(path) as db:
             rows = db.execute("SELECT entry_id FROM load_words ORDER BY entry_id")
             return [row[0] for row in rows]
-        finally:
-            db.close()
 
-    store = SqliteLearningStore(learning_file)
+    store = SqliteLearningStore(path)
     store.save_level(StoredLevel("words", 1000.0))  # a save of something else
     store.close()
     assert kept() == ["cedict:a", "cedict:b"]
-    store = SqliteLearningStore(learning_file)
+    store = SqliteLearningStore(path)
     store.forget_entry("cedict:a")
     store.close()
     assert kept() == ["cedict:b"]
-    store = SqliteLearningStore(learning_file)
+    store = SqliteLearningStore(path)
     store.delete_learning_data()
     store.close()
     assert kept() == []
@@ -795,26 +772,11 @@ def test_a_version_5_file_gains_the_load_table_and_keeps_its_data(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE load_words")
-    db.execute(
-        "INSERT INTO exposures (entry_id, heard, heard_by_you, heard_in_deck,"
-        " first_heard) VALUES ('a', 3, 0, 1, NULL)"
-    )
-    db.execute("DROP TABLE anki_csv_exports")  # version 7's
-    db.execute("DROP TABLE lookups")  # version 8's
-    db.execute("DROP TABLE saved_sentences")  # version 9's
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    _remove_later_schema(db, 5)
-    db.execute("PRAGMA user_version = 5")
-    db.commit()
-    db.close()
+    with _old_file(path, 5) as db:
+        db.execute(
+            "INSERT INTO exposures (entry_id, heard, heard_by_you, heard_in_deck,"
+            " first_heard) VALUES ('a', 3, 0, 1, NULL)"
+        )
     store = SqliteLearningStore(path)
     data = store.load()
     assert data.exposures == [StoredExposures("a", 3, 0, 1, None, 1, None)]
@@ -825,33 +787,24 @@ def test_a_version_10_file_counts_the_days_its_words_were_heard_on(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    for column in ("days_heard", "last_heard"):
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    db.executemany(
-        "INSERT INTO exposures VALUES (?, ?, ?, ?, ?)",
-        [
-            ("days", 9, 0, 0, "2026-11-01"),
-            ("old", 4, 0, 0, None),  # heard before any day was kept
-            ("mic", 0, 2, 0, None),  # only the learner's own speech
-        ],
-    )
-    db.executemany(
-        "INSERT INTO daily_exposures VALUES (?, ?, ?)",
-        [
-            ("2026-11-01", "days", 4),
-            ("2026-11-03", "days", 2),
-            ("2026-11-09", "days", 3),
-            ("2026-11-10", "days", 0),  # a caption taken back: not a day
-        ],
-    )
-    _remove_later_schema(db, 10)
-    db.execute("PRAGMA user_version = 10")
-    db.commit()
-    db.close()
+    with _old_file(path, 10) as db:
+        db.executemany(
+            "INSERT INTO exposures VALUES (?, ?, ?, ?, ?)",
+            [
+                ("days", 9, 0, 0, "2026-11-01"),
+                ("old", 4, 0, 0, None),  # heard before any day was kept
+                ("mic", 0, 2, 0, None),  # only the learner's own speech
+            ],
+        )
+        db.executemany(
+            "INSERT INTO daily_exposures VALUES (?, ?, ?)",
+            [
+                ("2026-11-01", "days", 4),
+                ("2026-11-03", "days", 2),
+                ("2026-11-09", "days", 3),
+                ("2026-11-10", "days", 0),  # a caption taken back: not a day
+            ],
+        )
     store = SqliteLearningStore(path)
     found = {e.entry_id: (e.days_heard, e.last_heard) for e in store.load().exposures}
     assert found == {
@@ -884,22 +837,8 @@ def test_a_version_6_files_exports_are_remembered_by_both_kinds(
     """Which kind wrote a word before version 7 is unknown: both remember
     it, as the one record did - nothing comes out again unasked."""
     path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE anki_csv_exports")
-    db.execute("DROP TABLE lookups")  # version 8's
-    db.execute("DROP TABLE saved_sentences")  # version 9's
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    db.execute("INSERT INTO anki_exports VALUES ('a', ?)", (AT.isoformat(),))
-    _remove_later_schema(db, 6)
-    db.execute("PRAGMA user_version = 6")
-    db.commit()
-    db.close()
+    with _old_file(path, 6) as db:
+        db.execute("INSERT INTO anki_exports VALUES ('a', ?)", (AT.isoformat(),))
     store = SqliteLearningStore(path)
     exports = store.load().anki_exports
     assert sorted(exports, key=lambda e: e.kind) == [
@@ -936,30 +875,17 @@ def test_a_version_7_file_keeps_its_pinned_lookups_as_lookups(tmp_path: Path) ->
     becomes one pinned lookup at that time; the status stays, and nothing
     else is counted."""
     path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
-    db = sqlite3.connect(path, autocommit=False)
-    for column in ("note", "note_edited_at"):
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE lookups")
-    db.execute("DROP TABLE saved_sentences")  # version 9's
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    rows = [
-        ("looked", "new", "estimated"),
-        ("said-new", "new", "learner"),
-        ("known", "known", "learner"),
-    ]
-    for entry_id, status, source in rows:
-        db.execute(
-            "INSERT INTO statuses VALUES (?, ?, ?, ?)",
-            (entry_id, status, source, AT.isoformat()),
-        )
-    _remove_later_schema(db, 7)
-    db.execute("PRAGMA user_version = 7")
-    db.commit()
-    db.close()
+    with _old_file(path, 7) as db:
+        rows = [
+            ("looked", "new", "estimated"),
+            ("said-new", "new", "learner"),
+            ("known", "known", "learner"),
+        ]
+        for entry_id, status, source in rows:
+            db.execute(
+                "INSERT INTO statuses VALUES (?, ?, ?, ?)",
+                (entry_id, status, source, AT.isoformat()),
+            )
     store = SqliteLearningStore(path)
     data = store.load()
     assert data.lookups == [StoredLookups("looked", 1, 0, AT, 0)]
@@ -968,10 +894,9 @@ def test_a_version_7_file_keeps_its_pinned_lookups_as_lookups(tmp_path: Path) ->
 
 
 def test_an_app_from_before_version_11_refuses_the_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    learning_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    path = tmp_path / "learning.sqlite"
-    SqliteLearningStore(path).close()
+    path = learning_file
     for older in (6, 7, 8, 9, 10):
         monkeypatch.setattr(sqlite_learning, "VERSION", older)
         with pytest.raises(LearningStoreFormatError, match=f"version {VERSION}"):

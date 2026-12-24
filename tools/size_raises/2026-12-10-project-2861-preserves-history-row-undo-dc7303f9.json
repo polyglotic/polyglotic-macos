@@ -1,8 +1,0 @@
-{
-  "by": 31,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 146133,
-  "prior_ceiling": 146102,
-  "reason": "preserves History row Undo, the Never capture boundary and shared end-card state."
-}

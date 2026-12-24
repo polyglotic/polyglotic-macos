@@ -1,9 +1,12 @@
 """Qt for the view tests: one application, offscreen, so no window
 appears (locally or in CI)."""
 
+import json
 import os
 from collections.abc import Callable, Iterable, Iterator
+from io import StringIO
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -15,6 +18,7 @@ from tests.ui.fakes import MemorySettingsStore
 from tests.ui.learning_fixtures import cantonese_pack, memory_learning_data  # noqa: F401 - shared fixtures
 from tests.window_sweep import sweep_test_windows
 
+from polyglotic_desktop.adapters import json_settings
 from polyglotic_desktop.ui.interface_language import install
 
 
@@ -29,6 +33,42 @@ def bundled_dictionaries(tmp_path_factory: pytest.TempPathFactory) -> Path:
 @pytest.fixture
 def profile_store() -> MemorySettingsStore:
     return MemorySettingsStore()
+
+
+@pytest.fixture
+def memory_json_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> json_settings.JsonSettingsStore:
+    """Exercise JSON reads and last-known settings without racing Qt construction."""
+    document = "{}"
+    path = Mock(spec=Path)
+
+    def replace(text: str, *, encoding: str) -> int:
+        nonlocal document
+        document = text
+        return len(text)
+
+    path.write_text.side_effect = replace
+    path.open.side_effect = lambda *, encoding: StringIO(document)
+    # Each replacement changes the stamp, including overwrites of equal size.
+    stamp = json_settings._stamp
+
+    def current_stamp(target: Path) -> tuple[int, int]:
+        if target is path:
+            return path.write_text.call_count, len(document)
+        return stamp(target)
+
+    monkeypatch.setattr(json_settings, "_stamp", current_stamp)
+    store = json_settings.JsonSettingsStore(path)
+    # After close(), save flushes inline. A pending write would bypass the
+    # reader even when another writer has replaced the JSON with invalid text.
+    store.close()
+
+    def write(values: dict[str, object]) -> None:
+        path.write_text(json.dumps(values), encoding="utf-8")
+
+    monkeypatch.setattr(store, "_write", write)
+    return store
 
 
 @pytest.fixture(scope="session")

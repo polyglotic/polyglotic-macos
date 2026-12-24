@@ -120,12 +120,12 @@ def pin(english: English, word: str) -> LookupCard:
 
 
 def hits(shared: LookupCard) -> list[str]:
-    return [hit for _, hit in shared._hits]
+    return [hit for _, hit in shared.card_layout.hits]
 
 
 def press(shared: LookupCard, hit: str) -> None:
     """A click on the card's drawn button `hit`."""
-    rect = next(rect for rect, name in shared._hits if name == hit)
+    rect = next(rect for rect, name in shared.card_layout.hits if name == hit)
     mouse(shared, "press", rect.center())
     mouse(shared, "release", rect.center())
 
@@ -137,7 +137,7 @@ def settle(qapp: QApplication) -> None:
 
 
 def texts(shared: LookupCard) -> list[str]:
-    return [block.layout.text() for block in shared._painted.blocks]
+    return [block.layout.text() for block in shared.card_layout.painted.blocks]
 
 
 def kept(english: English, entry_id: str) -> bool:

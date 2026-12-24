@@ -1132,7 +1132,6 @@ def _build_os_adapters(
                 hold_key=own.hold_key,
                 hotkeys=own.hotkeys,
                 mic_capture=lambda _device: ReplayCapture(audio),
-                speaker_capture=lambda _device: ReplayCapture(audio),
             )
         return dataclasses.replace(
             found,

@@ -36,7 +36,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QWidget
 
 from polyglotic_desktop.ui import interface_language
-from polyglotic_desktop.ui_next import languages, style
+from polyglotic_desktop.ui_next.kit import languages, style
 from tools import busy_pc, ci_lock, qt_lock, start_record, timing_record
 from tools.i18n import __main__ as i18n
 from tools.ui_lab import (
@@ -170,6 +170,23 @@ def main(argv: list[str] | None = None) -> int:
         help="languages: how many languages' runs at once (default 4)",
     )
     parser.add_argument(
+        "--worker-min-free-gb",
+        type=float,
+        default=None,
+        help=(
+            "languages: minimum free physical memory in GB before starting each"
+            f" worker ({ci_lock.WORKER_MIN_FREE_GB.name}, range"
+            f" {ci_lock.WORKER_MIN_FREE_GB.bounds[0]:g}-"
+            f"{ci_lock.WORKER_MIN_FREE_GB.bounds[1]:g}; default"
+            f" {ci_lock.WORKER_MIN_FREE_GB.default:g})"
+        ),
+    )
+    parser.add_argument(
+        "--failed-only-images",
+        action="store_true",
+        help="skip saving per-state PNG/JSON files for passing states; keep failed/ and summary files",
+    )
+    parser.add_argument(
         "--only",
         nargs="+",
         metavar="STATE",
@@ -257,9 +274,23 @@ def main(argv: list[str] | None = None) -> int:
         if args.language != interface_language.ENGLISH:
             parser.error("seen runs in English: the strings are matched as written")
         return see(args.out or Path("build/ui-lab/seen"))
+    worker_min_free_gb: float | None = None
+    if args.worker_min_free_gb is not None:
+        if command != "languages":
+            parser.error("--worker-min-free-gb is for languages")
+        try:
+            worker_min_free_gb = ci_lock.checked_worker_min_free_gb(
+                args.worker_min_free_gb
+            )
+        except (TypeError, ValueError) as error:
+            parser.error(f"{ci_lock.WORKER_MIN_FREE_GB.name}: {error}")
     if command == "languages":
         return every_language(
-            args.out or Path("build/ui-lab/languages"), args.jobs, args.app_text_size
+            args.out or Path("build/ui-lab/languages"),
+            args.jobs,
+            args.app_text_size,
+            worker_min_free_gb=worker_min_free_gb,
+            failed_only_images=args.failed_only_images,
         )
     at_100 = args.text_size == 100 and args.app_text_size == "normal"
     golden_store = resolved_goldens if at_100 and english else None
@@ -281,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
         args.language,
         timed=timed,
         machine=machine,
+        save_passing_images=not args.failed_only_images,
     )
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:  # in CI: the table on the run's page
@@ -463,7 +495,14 @@ def design_run(
     return 0
 
 
-def every_language(out: Path, jobs: int, app_text_size: str) -> int:
+def every_language(
+    out: Path,
+    jobs: int,
+    app_text_size: str,
+    *,
+    worker_min_free_gb: float | None = None,
+    failed_only_images: bool = False,
+) -> int:
     """Every interface language but English, each in its own process (a
     language is installed once per process: `lab.run`), `jobs` at a time:
     every state's code checks gated - text clipped at the size its widget
@@ -477,7 +516,13 @@ def every_language(out: Path, jobs: int, app_text_size: str) -> int:
     others = [c for c in interface_language.OFFERED if c != interface_language.ENGLISH]
 
     def one(code: str) -> tuple[str, int, list[str]]:
-        return language_worker(code, out, app_text_size)
+        return language_worker(
+            code,
+            out,
+            app_text_size,
+            worker_min_free_gb=worker_min_free_gb,
+            failed_only_images=failed_only_images,
+        )
 
     failed = []
     with ThreadPoolExecutor(max(1, jobs)) as pool:
@@ -497,7 +542,12 @@ _WORKER_START = threading.Lock()
 
 
 def language_worker(
-    code: str, out: Path, app_text_size: str
+    code: str,
+    out: Path,
+    app_text_size: str,
+    *,
+    worker_min_free_gb: float | None = None,
+    failed_only_images: bool = False,
 ) -> tuple[str, int, list[str]]:
     """Gate and run one language process. The gate belongs here, inside the
     pool task, so queued and concurrent workers each recheck memory immediately
@@ -507,30 +557,38 @@ def language_worker(
     settle = ci_lock.checked_worker_settle_seconds(
         ci_lock.WORKER_SETTLE_SECONDS.default
     )
+    floor = (
+        ci_lock.WORKER_MIN_FREE_GB.default
+        if worker_min_free_gb is None
+        else ci_lock.checked_worker_min_free_gb(worker_min_free_gb)
+    )
     with (out / f"{code}.log").open("w", encoding="utf-8") as log:
         with _WORKER_START:
             memory = ci_lock.wait_for_memory(
-                ci_lock.WORKER_MIN_FREE_GB.default,
+                floor,
                 check_floor=ci_lock.checked_worker_min_free_gb,
             )
             print(f"ui_lab worker {code}: {memory.message}", flush=True)
             if not memory.ok:
                 return code, 1, [memory.message]
+            command = [
+                sys.executable,
+                "-m",
+                "tools.ui_lab",
+                "--gate",
+                "--checks-only",
+                "--at-normal",
+                "--language",
+                code,
+                "--app-text-size",
+                app_text_size,
+                "--out",
+                str(out / code),
+            ]
+            if failed_only_images:
+                command.append("--failed-only-images")
             process = subprocess.Popen(
-                [
-                    sys.executable,
-                    "-m",
-                    "tools.ui_lab",
-                    "--gate",
-                    "--checks-only",
-                    "--at-normal",
-                    "--language",
-                    code,
-                    "--app-text-size",
-                    app_text_size,
-                    "--out",
-                    str(out / code),
-                ],
+                command,
                 stdout=log,
                 stderr=subprocess.PIPE,
                 text=True,

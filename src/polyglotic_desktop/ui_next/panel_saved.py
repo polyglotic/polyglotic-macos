@@ -25,8 +25,11 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.history import join_text
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.shared import EntryId
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Flow
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import Flow
+from polyglotic_desktop.ui_next.kit.form import column, named
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.list_chrome import action_button
 from polyglotic_desktop.ui_next.panel_cards import (
     DOT_PX,
     PanelWordRow,
@@ -100,13 +103,15 @@ class SourceChipBar(QWidget):
         label: SourceLabel | None,
     ) -> None:
         name = label.name if label else _tr("All")
-        chip = _SourceChip(f" {style.button_text(name)}" if label else name, self)
+        chip = named(
+            _SourceChip(f" {style.button_text(name)}" if label else name, self),
+            f"caption.side_panel.source.{source if label else 'all'}",
+            name,
+            sourceChip=True,
+        )
         if label:
             chip.setIcon(_source_icon(label))
-        chip.setObjectName(f"caption.side_panel.source.{source if label else 'all'}")
-        chip.setAccessibleName(name)
         chip.setCheckable(True)
-        chip.setProperty("sourceChip", True)
         chip.setCursor(Qt.CursorShape.PointingHandCursor)
         chip.setChecked(source == selected)
         chip.clicked.connect(lambda: self.source_chosen.emit(source))
@@ -273,6 +278,58 @@ class PanelWordsList(QListWidget):
         self.reveal_wanted.emit(widget)
 
 
+class _CollectionChipsRow(QWidget):
+    """Wrapping collection chips and optional + Collection action inside a SavedCard."""
+
+    def __init__(
+        self,
+        names: Sequence[str],
+        *,
+        show_action: bool,
+        on_collection: Callable[[], None],
+        parent: QWidget,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName("side_panel.saved_card.collections")
+        flow = Flow(self, spacing=4, line_spacing=4)
+        theme = style.current()
+        chip_bg = theme["SURFACE_2"] if theme.dark else theme["SURFACE"]
+        chip_style = (
+            f"background: {chip_bg}; color: {theme['TEXT_DIM']}; "
+            "border-radius: 10px; padding: 1px 7px; font-size: 11px;"
+        )
+        for name in names:
+            chip = named(QLabel(name, self), "side_panel.saved_card.collection_chip")
+            chip.setTextFormat(Qt.TextFormat.PlainText)
+            chip.setStyleSheet(chip_style)
+            flow.addWidget(chip)
+        self.add_button: QPushButton | None = None
+        if show_action:
+            button = action_button(
+                _tr("Collection"),
+                "side_panel.saved_card.collection",
+                kind="quiet",
+                tip=_tr("Add to collection"),
+                clicked=on_collection,
+            )
+            button.setAccessibleName(_tr("Add to collection"))
+            flow.addWidget(button)
+            self.add_button = button
+            self.set_icon_ink(None)
+
+    def set_icon_ink(self, ink: tuple[str, str, str] | None) -> None:
+        if self.add_button is None:
+            return
+        theme = style.current()
+        colour = ink[0] if ink is not None else theme["TEXT_DIM"]
+        disabled = ink[2] if ink is not None else theme["TEXT_FAINT"]
+        side = style.px(11)
+        self.add_button.setIcon(
+            glyphs.icon(Glyph.PLUS, colour, side, disabled=disabled)
+        )
+        self.add_button.setIconSize(QSize(side, side))
+
+
 class PanelSavedView(QStackedWidget):
     """Scrollable list of themed Saved sentence and word cards, or an empty hint."""
 
@@ -282,6 +339,7 @@ class PanelSavedView(QStackedWidget):
     copy_wanted = Signal(object)
     unsave_wanted = Signal(object)
     adjust_wanted = Signal(object)
+    collection_wanted = Signal(object)
     edit_committed = Signal(object, str, str, bool)
     edit_restored = Signal(object)
 
@@ -289,35 +347,36 @@ class PanelSavedView(QStackedWidget):
         super().__init__(parent)
         self.setObjectName("caption.side_panel.saved_view")
         self.cards: list[SavedCard] = []
+        self._collection_rows: list[_CollectionChipsRow] = []
         self._icon_ink: tuple[str, str, str] | None = None
         self._tag_surface: tuple[bool, str, str] | None = None
         self._reading_surface: tuple[str, str, str, str, bool] | None = None
         self._sig: object = None
 
-        self.scroll_area = QScrollArea(self)
-        self.scroll_area.setObjectName("caption.side_panel.saved_scroll")
+        self.scroll_area = named(QScrollArea(self), "caption.side_panel.saved_scroll")
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         self.scroll_area.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
-        self.container = QWidget()
-        self.container.setObjectName("caption.side_panel.saved_container")
-        self._layout = QVBoxLayout(self.container)
-        self._layout.setContentsMargins(0, 0, 0, 0)
-        self._layout.setSpacing(6)
+        self.container = named(QWidget(), "caption.side_panel.saved_container")
+        self._layout = column(self.container, spacing=6)
         self._layout.addStretch(1)
         self.scroll_area.setWidget(self.container)
         self.addWidget(self.scroll_area)
-
-        self.empty = QLabel(self)
-        self.empty.setObjectName("caption.side_panel.empty_saved")
-        self.empty.setProperty("role", "Dim")
+        self.empty = named(QLabel(self), "caption.side_panel.empty_saved", role="Dim")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setWordWrap(True)
         self.addWidget(self.empty)
 
-    def _mount_card(self, card: SavedCard, *, full_actions: bool) -> None:
+    def _mount_card(
+        self,
+        card: SavedCard,
+        *,
+        full_actions: bool,
+        collections: Sequence[str] = (),
+        show_collection_action: bool = False,
+    ) -> None:
         card.set_surface(
             icon_ink=self._icon_ink,
             tag_surface=self._tag_surface,
@@ -332,6 +391,28 @@ class PanelSavedView(QStackedWidget):
             card.adjust_wanted.connect(self.adjust_wanted.emit)
             card.edit_committed.connect(self.edit_committed.emit)
             card.edit_restored.connect(self.edit_restored.emit)
+            cleaned = tuple(name.strip() for name in collections if name.strip())
+            if (cleaned or show_collection_action) and (
+                card_layout := card.layout()
+            ) is not None:
+
+                def _emit_collection(
+                    _checked: bool = False, line: Line = card.line
+                ) -> None:
+                    self.collection_wanted.emit(line)
+
+                row = _CollectionChipsRow(
+                    cleaned,
+                    show_action=show_collection_action,
+                    on_collection=_emit_collection,
+                    parent=card,
+                )
+                row.set_icon_ink(self._icon_ink)
+                if isinstance(card_layout, QVBoxLayout):
+                    card_layout.insertWidget(max(0, card_layout.count() - 1), row)
+                else:
+                    card_layout.addWidget(row)
+                self._collection_rows.append(row)
         self._layout.insertWidget(self._layout.count() - 1, card)
         self.cards.append(card)
 
@@ -349,6 +430,8 @@ class PanelSavedView(QStackedWidget):
         selected_word: EntryId | None,
         play_state: Callable[[Line], tuple[bool, bool]] | None = None,
         can_play: bool = True,
+        collections_for: Callable[[Line], Sequence[str]] | None = None,
+        show_collection_action: bool = False,
     ) -> None:
         if not saved_lines and not saved_words:
             self._sig = ()
@@ -362,8 +445,7 @@ class PanelSavedView(QStackedWidget):
         for line in saved_lines:
             vocab, sentence_id = occurrences.get(saved_key(line)) or (None, None)
             if vocab is not None and sentence_id is not None:
-                dedupe_key = (id(vocab), sentence_id)
-                if dedupe_key in seen_sentences:
+                if (dedupe_key := (id(vocab), sentence_id)) in seen_sentences:
                     continue
                 seen_sentences.add(dedupe_key)
             sentence = vocab.sentence(sentence_id) if vocab and sentence_id else None
@@ -381,9 +463,13 @@ class PanelSavedView(QStackedWidget):
                     [r.text for r in line.rows if r.kind is RowKind.TRANSLATION]
                 )
             )
-            edited = sentence.edited if sentence else False
-            heard = sentence.heard_original if sentence else orig
+            edited = bool(sentence and sentence.edited)
             edit = model.edit_for(line)
+            names = (
+                tuple(n.strip() for n in collections_for(line) if n.strip())
+                if collections_for
+                else ()
+            )
             sentence_entries.append(
                 (
                     line,
@@ -391,19 +477,32 @@ class PanelSavedView(QStackedWidget):
                     sentence_id,
                     orig,
                     trans,
-                    heard,
+                    sentence.heard_original if sentence else orig,
                     edited,
                     edited and edit is not None and not edit.applied,
+                    names,
                 )
+            )
+
+        def src_for(ln: Line) -> SourceLabel | None:
+            return model.source_label(ln.source) or (you if ln.by_you else None)
+
+        def lang_for(ln: Line, *, fallback_heard: bool) -> str:
+            cap = model.caption(ln.key)
+            return (
+                str(cap.language)
+                if cap and cap.language
+                else (str(ln.heard[0]) if fallback_heard and ln.heard else "")
             )
 
         sig = (
             model.source,
             keys,
             can_play,
+            show_collection_action,
             tuple(
-                (ln.key, o, t, e, ec, model.source_label(ln.source))
-                for ln, _, _, o, t, _, e, ec in sentence_entries
+                (ln.key, o, t, e, ec, model.source_label(ln.source), names)
+                for ln, _, _, o, t, _, e, ec, names in sentence_entries
             ),
             tuple(
                 (
@@ -429,13 +528,8 @@ class PanelSavedView(QStackedWidget):
                 heard,
                 edited,
                 edited_copy,
+                names,
             ) in sentence_entries:
-                caption = model.caption(line.key)
-                lang_code = (
-                    str(caption.language)
-                    if caption and caption.language
-                    else (str(line.heard[0]) if line.heard else "")
-                )
                 is_playing, has_recording = (
                     play_state(line) if play_state else (False, False)
                 )
@@ -445,9 +539,8 @@ class PanelSavedView(QStackedWidget):
                         original=orig,
                         translation=trans,
                         timestamp=line.started_at.astimezone().strftime("%H:%M:%S"),
-                        source_label=model.source_label(line.source)
-                        or (you if line.by_you else None),
-                        language_code=lang_code,
+                        source_label=src_for(line),
+                        language_code=lang_for(line, fallback_heard=True),
                         keys=keys,
                         can_play=can_play,
                         has_recording=has_recording,
@@ -459,14 +552,19 @@ class PanelSavedView(QStackedWidget):
                         parent=self.container,
                     ),
                     full_actions=True,
+                    collections=names,
+                    show_collection_action=show_collection_action,
                 )
             if saved_words:
-                heading = QLabel(_tr("Saved words"), self.container)
-                heading.setObjectName("caption.side_panel.saved_words_heading")
-                heading.setProperty("role", "Faint")
-                self._layout.insertWidget(self._layout.count() - 1, heading)
+                self._layout.insertWidget(
+                    self._layout.count() - 1,
+                    named(
+                        QLabel(_tr("Saved words"), self.container),
+                        "caption.side_panel.saved_words_heading",
+                        role="Faint",
+                    ),
+                )
                 for word, line in saved_words:
-                    caption = model.caption(line.key)
                     self._mount_card(
                         SavedCard(
                             line=line,
@@ -475,11 +573,8 @@ class PanelSavedView(QStackedWidget):
                             else word.headword,
                             translation=word.meaning,
                             timestamp=word.saved_at.astimezone().strftime("%H:%M:%S"),
-                            source_label=model.source_label(line.source)
-                            or (you if line.by_you else None),
-                            language_code=str(caption.language)
-                            if caption and caption.language
-                            else "",
+                            source_label=src_for(line),
+                            language_code=lang_for(line, fallback_heard=False),
                             keys=keys,
                             can_copy=False,
                             can_unsave=False,
@@ -518,6 +613,8 @@ class PanelSavedView(QStackedWidget):
         self._icon_ink = ink
         for card in self.cards:
             card.set_icon_ink(ink)
+        for row in self._collection_rows:
+            row.set_icon_ink(ink)
 
     def set_surface(
         self,
@@ -535,6 +632,8 @@ class PanelSavedView(QStackedWidget):
                 tag_surface=tag_surface,
                 reading_surface=reading_surface,
             )
+        for row in self._collection_rows:
+            row.set_icon_ink(icon_ink)
 
     def highlight(
         self, selected_line: int | None, selected_word: EntryId | None
@@ -563,6 +662,7 @@ class PanelSavedView(QStackedWidget):
 
     def _clear(self) -> None:
         self.cards.clear()
+        self._collection_rows.clear()
         while self._layout.count() > 1:
             item = self._layout.takeAt(0)
             if item is not None and (widget := item.widget()) is not None:

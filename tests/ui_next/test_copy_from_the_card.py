@@ -16,10 +16,10 @@ from tests.ui_next.test_lookup_view import learner
 from tests.ui_next.test_say_it import has, pin
 
 from polyglotic_desktop.ui_next import lookup_card
-from polyglotic_desktop.ui_next.caption_layout import cursor_x
-from polyglotic_desktop.ui_next.copying import Painted
+from polyglotic_desktop.ui_next.kit.copying import Painted
+from polyglotic_desktop.ui_next.kit.toast import hide_toast, toast_text
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
-from polyglotic_desktop.ui_next.toast import hide_toast, toast_text
+from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
 
 UNTOUCHED = "what was on the clipboard before"
 WHOLE = "电脑 電腦\ndiàn nǎo: computer"
@@ -54,7 +54,7 @@ def card(qapp: QApplication, keys: Keys) -> Iterator[LookupCard]:
 
 
 def piece(card: LookupCard, text: str) -> Painted:
-    return next(p for p in card._painted.texts if p.text == text)
+    return next(p for p in card.card_layout.painted.texts if p.text == text)
 
 
 def inside(card: LookupCard, text: str, at: int = 0) -> QPoint:
@@ -82,7 +82,7 @@ def menus_now() -> list[QMenu]:
 
 
 def texts(card: LookupCard) -> list[str]:
-    return [p.text for p in card._painted.texts]
+    return [p.text for p in card.card_layout.painted.texts]
 
 
 # -- what can be selected ---------------------------------------------------------------
@@ -225,7 +225,7 @@ def test_a_click_on_a_part_still_looks_it_up_and_a_drag_on_it_selects(
 
 def test_a_button_still_works_at_a_press(card: LookupCard) -> None:
     pin(card, "电脑")
-    copy = next(rect for rect, hit in card._hits if hit == "copy")
+    copy = next(rect for rect, hit in card.card_layout.hits if hit == "copy")
     QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=copy.center().toPoint())
     assert QGuiApplication.clipboard().text() == WHOLE
     assert has(card, "copy")

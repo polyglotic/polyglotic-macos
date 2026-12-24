@@ -20,11 +20,12 @@ from polyglotic_desktop.core.shared.open_beta import (
     UsageWarnings,
 )
 from polyglotic_desktop.main import show_usage_meter
-from polyglotic_desktop.ui.app import TIP_MAX, DesktopApp, _units
-from polyglotic_desktop.ui_next import maintenance, style
+from polyglotic_desktop.ui.app import TIP_MAX, DesktopApp
+from polyglotic_desktop.ui.icons import _units
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, StripLabels
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.maintenance import clock_time
+from polyglotic_desktop.ui_next.kit import maintenance, style
+from polyglotic_desktop.ui_next.kit.maintenance import clock_time
 from polyglotic_desktop.ui_next.usage import exhausted_text, meter_text, tray_line
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -148,10 +149,11 @@ def test_the_ring_stays_at_every_compression_step_and_covers_nothing(
             on_window(window, ring).left()
             >= on_window(window, window.mic_button).right()
         )
-        # narrower than the icons' step: chips go into the gear, never the ring
-        window.resize(window._minimum().width - ring.width() - 30, 300)
+        # narrower than the icons' step: chips and secondary controls fold, never the ring
+        window.resize(window._minimum().width, 300)
         window._fit_band()
-        assert ring.isVisible() and window.mic_button.isVisible()
+        assert ring.isVisible()
+        assert window.band.minimumSizeHint().width() <= window.band.width()
     finally:
         window.close()
         window.deleteLater()

@@ -1,8 +1,0 @@
-{
-  "by": 37,
-  "date": "2026-12-18",
-  "dimension": "physical_lines",
-  "new_ceiling": 179045,
-  "prior_ceiling": 179008,
-  "reason": "Docked side-panel outer rounded corners, dark-outlined word-link opacity handling, and Settings root wiring."
-}

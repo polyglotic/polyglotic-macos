@@ -100,11 +100,6 @@
     </message>
     <message>
         <location/>
-        <source>Read what we keep and the terms you accepted as a tester.</source>
-        <translation>देखें कि हम क्या रखते हैं और टेस्टिंग के लिए आपने किन शर्तों को माना था।</translation>
-    </message>
-    <message>
-        <location/>
         <source>Privacy notice</source>
         <translation>निजता सूचना</translation>
     </message>
@@ -112,6 +107,11 @@
         <location/>
         <source>Tester agreement</source>
         <translation>टेस्टर समझौता</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Read what we keep and the terms you accepted as a tester.</source>
+        <translation>देखें कि हम क्या रखते हैं और टेस्टिंग के लिए आपने किन शर्तों को माना था।</translation>
     </message>
     <message>
         <location/>
@@ -494,6 +494,36 @@
         <translation>और पंक्तियों के लिए ऊपरी किनारा खींचें</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_feedback.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">पूर्ववत करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; known</source>
+        <translation type="unfinished">“{word}” को ज्ञात चिह्नित किया गया</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; unknown</source>
+        <translation type="unfinished">“{word}” को अज्ञात चिह्नित किया गया</translation>
+    </message>
+    <message>
+        <location/>
+        <source>✓ Known</source>
+        <translation type="unfinished">✓ ज्ञात</translation>
+    </message>
+    <message>
+        <location/>
+        <source>• Unknown</source>
+        <translation type="unfinished">• अज्ञात</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_menu.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">कॉपी करें</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
         <source>Sessions and their audio are kept on this PC until you delete them.</source>
         <translation type="unfinished">सत्र और उनका ऑडियो इस पीसी पर तब तक रखे जाते हैं जब तक आप उन्हें न मिटाएँ।</translation>
@@ -542,6 +572,228 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
         <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
         <translation>शब्द लिंक को बोली गई बात चाहिए: सेटिंग में “अनुवाद के ऊपर मूल दिखाएँ” चालू करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/view_menu.py"/>
+        <source>Word links need the original text</source>
+        <translation type="unfinished">शब्द लिंक के लिए मूल पाठ आवश्यक है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word link coverage is off in Settings</source>
+        <translation type="unfinished">सेटिंग में शब्द लिंक दायरा बंद है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Off</source>
+        <translation type="unfinished">सेटिंग · बंद</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · On hover</source>
+        <translation type="unfinished">सेटिंग · पॉइंटर पर</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Underline</source>
+        <translation type="unfinished">सेटिंग · रेखांकन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Arrows</source>
+        <translation type="unfinished">सेटिंग · तीर</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Follow Settings</source>
+        <translation type="unfinished">सेटिंग के अनुसार</translation>
+    </message>
+    <message>
+        <location/>
+        <source>BASIC</source>
+        <translation type="unfinished">बुनियादी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ignores known words · no dimming</source>
+        <translation type="unfinished">ज्ञात शब्दों को नज़रअंदाज़ करता है · कोई धुंधलापन नहीं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plain</source>
+        <translation type="unfinished">सादा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clean captions with no links or colour coding.</source>
+        <translation type="unfinished">बिना लिंक या रंग कोडिंग के साफ़ सबटाइटल।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All word links</source>
+        <translation type="unfinished">सभी शब्द लिंक</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every word linked in colour.</source>
+        <translation type="unfinished">हर शब्द रंग में जुड़ा हुआ।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>LEARNING</source>
+        <translation type="unfinished">सीखना</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links vanish as you mark words known</source>
+        <translation type="unfinished">शब्दों को ज्ञात चिह्नित करने पर लिंक गायब हो जाते हैं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links on unknown words · unlinked words marked.</source>
+        <translation type="unfinished">अज्ञात शब्दों पर लिंक · बिना लिंक वाले चिह्नित।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown words</source>
+        <translation type="unfinished">अज्ञात शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Two-colour view (unknown highlighted).</source>
+        <translation type="unfinished">दो-रंग दृश्य (अज्ञात शब्द हाइलाइट)।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Subtle</source>
+        <translation type="unfinished">हल्का संकेत</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No colour — gently dims known words only.</source>
+        <translation type="unfinished">कोई रंग नहीं — केवल ज्ञात शब्दों को हल्का धुंधला करता है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dim known words</source>
+        <translation type="unfinished">ज्ञात शब्दों को हल्का करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show link arrows</source>
+        <translation type="unfinished">लिंक के तीर दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown</source>
+        <translation type="unfinished">अज्ञात</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unlinked</source>
+        <translation type="unfinished">बिना लिंक</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">ज्ञात</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">सहेजा गया</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Right-click · Ctrl+Z</source>
+        <translation type="unfinished">राइट-क्लिक · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Subtle mode</source>
+        <translation type="unfinished">सूक्ष्म मोड में हमेशा चालू</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Gently softens words you already know</source>
+        <translation type="unfinished">पहले से जाने हुए शब्दों को हल्का करता है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Basic modes</source>
+        <translation type="unfinished">बुनियादी मोड में बंद</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Word links modes</source>
+        <translation type="unfinished">शब्द लिंक मोड में हमेशा चालू</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stacks arrows under Unknown words mode</source>
+        <translation type="unfinished">अज्ञात शब्द मोड में तीर दिखाता है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Plain and Subtle modes</source>
+        <translation type="unfinished">सादा और सूक्ष्म मोड में बंद</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption view · {choice}</source>
+        <translation type="unfinished">कैप्शन दृश्य · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript view · {choice}</source>
+        <translation type="unfinished">ट्रांसक्रिप्ट दृश्य · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changes word links in Settings for all windows.</source>
+        <translation type="unfinished">सभी विंडो के लिए सेटिंग में शब्द लिंक बदलता है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{view}
+{settings}
+Right-click any word to mark known · Ctrl+Z</source>
+        <translation type="unfinished">{view}
+{settings}
+किसी भी शब्द पर राइट-क्लिक करके ज्ञात चिह्नित करें · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_init.py"/>
+        <source>{app} captions</source>
+        <translation>{app} के कैप्शन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption actions</source>
+        <translation>कैप्शन के विकल्प</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_keys.py"/>
+        <source>Nothing to copy yet</source>
+        <translation>अभी कॉपी करने को कुछ नहीं है</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Copied %Ln caption(s)</source>
+        <translation>
+            <numerusform>%Ln कैप्शन कॉपी किया गया</numerusform>
+            <numerusform>%Ln कैप्शन कॉपी किए गए</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_layout.py"/>
+        <source>Back to live · {n} new</source>
+        <translation>लाइव पर वापस · {n} नए</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>लाइव पर वापस</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -655,7 +907,38 @@
         <translation>पहचानें</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>re-spoken</source>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
+        <translation>दोहराया गया</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">साइड पैनल छिपाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with translation</source>
+        <translation type="unfinished">अनुवाद के साथ कॉपी करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with time and language</source>
+        <translation type="unfinished">समय और भाषा के साथ कॉपी करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
+        <source>Hover a caption and click the bookmark to save it</source>
+        <translation type="unfinished">कैप्शन पर कर्सर ले जाएँ और सहेजने के लिए बुकमार्क पर क्लिक करें।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">कैप्शन हटाया गया — पहले जैसा करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/render/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>फिर से जुड़ रहा है - {n} सेकंड में फिर कोशिश</translation>
     </message>
@@ -820,76 +1103,7 @@
         <translation>साइन इन की बहुत ज़्यादा कोशिशें - {n} सेकंड में फिर कोशिश</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app} captions</source>
-        <translation>{app} के कैप्शन</translation>
-    </message>
-    <message>
-        <location/>
-        <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person</extracomment>
-        <translation>दोहराया गया</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption actions</source>
-        <translation>कैप्शन के विकल्प</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hide side panel</source>
-        <translation type="unfinished">साइड पैनल छिपाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>लाइव पर वापस · {n} नए</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>लाइव पर वापस</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy</source>
-        <translation type="unfinished">कॉपी करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with translation</source>
-        <translation type="unfinished">अनुवाद के साथ कॉपी करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with time and language</source>
-        <translation type="unfinished">समय और भाषा के साथ कॉपी करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing to copy yet</source>
-        <translation>अभी कॉपी करने को कुछ नहीं है</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Copied %Ln caption(s)</source>
-        <translation>
-            <numerusform>%Ln कैप्शन कॉपी किया गया</numerusform>
-            <numerusform>%Ln कैप्शन कॉपी किए गए</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Hover a caption and click the bookmark to save it</source>
-        <translation type="unfinished">कैप्शन पर कर्सर ले जाएँ और सहेजने के लिए बुकमार्क पर क्लिक करें।</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">कैप्शन हटाया गया — पहले जैसा करें</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/render/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>सबसे नए कैप्शन पर वापस</translation>
     </message>
@@ -968,6 +1182,197 @@
         <location/>
         <source>Recording failed. Check the selected device in your Linux sound settings.</source>
         <translation type="unfinished">रिकॉर्डिंग विफल रही। Linux की साउंड सेटिंग में चुना गया डिवाइस जाँचें।</translation>
+    </message>
+</context>
+<context>
+    <name>CollectionPicker</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/picker.py"/>
+        <source>New collection</source>
+        <translation type="unfinished">नया संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name:</source>
+        <translation type="unfinished">संग्रह का नाम:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All Saved</source>
+        <translation type="unfinished">सभी सहेजे गए</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection…</source>
+        <translation type="unfinished">+ नया संग्रह…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Reset default to All Saved</source>
+        <translation type="unfinished">डिफ़ॉल्ट को सभी सहेजे गए पर रीसेट करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection:</source>
+        <translation type="unfinished">संग्रह:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep as quick-save default</source>
+        <translation type="unfinished">त्वरित सहेजने के लिए डिफ़ॉल्ट रखें</translation>
+    </message>
+</context>
+<context>
+    <name>Collections</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/controller.py"/>
+        <source>All Saved</source>
+        <translation type="unfinished">सभी सहेजे गए</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name</source>
+        <translation type="unfinished">संग्रह का नाम</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New collection</source>
+        <translation type="unfinished">नया संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">नाम बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete collection</source>
+        <translation type="unfinished">संग्रह हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete “{name}”? Your saved words, sentences and transcripts will be kept.</source>
+        <translation type="unfinished">“{name}” हटाएँ? आपके सहेजे गए शब्द, वाक्य और प्रतिलेख सुरक्षित रहेंगे।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/detail.py"/>
+        <source>Transcripts</source>
+        <translation type="unfinished">प्रतिलेख</translation>
+    </message>
+    <message>
+        <location/>
+        <source>← Library</source>
+        <translation type="unfinished">← पुस्तकालय</translation>
+    </message>
+    <message>
+        <location/>
+        <source>★ Quick-save default</source>
+        <translation type="unfinished">★ त्वरित सहेजने का डिफ़ॉल्ट</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set as quick-save default</source>
+        <translation type="unfinished">डिफ़ॉल्ट के रूप में सेट करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete</source>
+        <translation type="unfinished">हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">वाक्य</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation type="unfinished">शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No transcripts in this collection yet.</source>
+        <translation type="unfinished">इस संग्रह में अभी कोई प्रतिलेख नहीं है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear quick-save default</source>
+        <translation type="unfinished">डिफ़ॉल्ट हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">सभी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No sentences in this collection yet.</source>
+        <translation type="unfinished">इस संग्रह में अभी कोई वाक्य नहीं है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words in this collection yet.</source>
+        <translation type="unfinished">इस संग्रह में अभी कोई शब्द नहीं है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from collection</source>
+        <translation type="unfinished">संग्रह से हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">खोलें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/page.py"/>
+        <source>Search collections</source>
+        <translation type="unfinished">संग्रह खोजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear search</source>
+        <translation type="unfinished">खोज मिटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Anki में एक्सपोर्ट करें…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection</source>
+        <translation type="unfinished">+ नया संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No collections match.</source>
+        <translation type="unfinished">कोई संग्रह मेल नहीं खाता।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your collections</source>
+        <translation type="unfinished">आपके संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Group words, sentences and transcripts together</source>
+        <translation type="unfinished">शब्दों, वाक्यों और प्रतिलेखों को समूहित करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library</source>
+        <translation type="unfinished">पुस्तकालय</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/tiles.py"/>
+        <source>{words} words · {sentences} sentences · {transcripts} transcripts</source>
+        <translation type="unfinished">{words} शब्द · {sentences} वाक्य · {transcripts} प्रतिलेख</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More actions</source>
+        <translation type="unfinished">अन्य कार्रवाइयाँ</translation>
     </message>
 </context>
 <context>
@@ -1126,7 +1531,7 @@
 <context>
     <name>Copying</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/copying.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/copying.py"/>
         <source>Copy</source>
         <translation>कॉपी करें</translation>
     </message>
@@ -1573,7 +1978,7 @@
 <context>
     <name>DictationKey</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_key.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/dictation_key.py"/>
         <source>Right {key}</source>
         <extracomment>a modifier key on the right of a Mac&apos;s keyboard: {key} is its symbol (⌘)</extracomment>
         <translation>दायाँ {key}</translation>
@@ -2014,11 +2419,319 @@
     </message>
 </context>
 <context>
+    <name>Exposure</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Video</source>
+        <translation type="unfinished">वीडियो</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streams</source>
+        <translation type="unfinished">स्ट्रीम</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio</source>
+        <translation type="unfinished">ऑडियो</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Other</source>
+        <translation type="unfinished">अन्य</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Core {top}</source>
+        <translation type="unfinished">मूल {top}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everyday {top}K</source>
+        <translation type="unfinished">दैनिक {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Media {top}K</source>
+        <translation type="unfinished">मीडिया {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Beyond {top}K</source>
+        <translation type="unfinished">{top}K से ऊपर</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your exposure starts with your next session</source>
+        <translation type="unfinished">आपका एक्सपोज़र अगले सत्र से शुरू होगा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input hours, words heard, your {weeks}-week activity map, and new words appear here automatically as you listen.</source>
+        <translation type="unfinished">सुनने के घंटे, सुने गए शब्द, {weeks}-सप्ताह का नक्शा और नए शब्द सुनते ही अपने आप यहाँ दिखेंगे।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ready to graduate?</source>
+        <translation type="unfinished">ज्ञात चिह्नित करने के लिए तैयार?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fresh encounters today</source>
+        <translation type="unfinished">आज के नए शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Vocabulary depth</source>
+        <translation type="unfinished">शब्दावली गहराई</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Immersion diet</source>
+        <translation type="unfinished">सुनने का विभाजन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deeper details</source>
+        <translation type="unfinished">अधिक विवरण</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Comprehension &amp; input trend</source>
+        <translation type="unfinished">समझ और इनपुट रुझान</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Exposure</source>
+        <translation type="unfinished">एक्सपोज़र</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language</source>
+        <translation type="unfinished">भाषा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{days}d</source>
+        <translation type="unfinished">{days}दि</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">सभी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input time</source>
+        <translation type="unfinished">सुनने का समय</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words heard</source>
+        <translation type="unfinished">सुने गए शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unique words met</source>
+        <translation type="unfinished">अलग शब्द मिले</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Activity (last {weeks} weeks)</source>
+        <translation type="unfinished">गतिविधि (पिछले {weeks} सप्ताह)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Less</source>
+        <translation type="unfinished">कम</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More</source>
+        <translation type="unfinished">अधिक</translation>
+    </message>
+    <message>
+        <location/>
+        <source>heard {count}×</source>
+        <translation type="unfinished">{count}× सुना</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known?</source>
+        <translation type="unfinished">जानते हैं?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">सहेजा गया</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">सहेजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening to unlock familiarity</source>
+        <translation type="unfinished">परिचय अनलॉक करने के लिए सुनना जारी रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">ज्ञात</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Seen {count}+×</source>
+        <translation type="unfinished">{count}+× सुना</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New / rare</source>
+        <translation type="unfinished">नए / दुर्लभ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{percent}% familiar speech</source>
+        <translation type="unfinished">{percent}% परिचित भाषा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{delta}% vs {days}d</source>
+        <translation type="unfinished">{days} दिन की तुलना में {delta}%</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All milestones reached</source>
+        <translation type="unfinished">सभी मील के पत्थर पूरे</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{remaining} to {target}h</source>
+        <translation type="unfinished">{target}h में {remaining} बाकी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening for pace</source>
+        <translation type="unfinished">गति देखने के लिए सुनना जारी रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>~{wpm} words / min</source>
+        <translation type="unfinished">~{wpm} शब्द / मिनट</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+{count} new today</source>
+        <translation type="unfinished">आज +{count} नए</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active {active} of {days} days · Longest run {longest} · Best day {best}</source>
+        <translation type="unfinished">{days} में से {active} दिन सक्रिय · सबसे लंबा क्रम {longest} · सर्वश्रेष्ठ दिन {best}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No {first}× or {second}× crossings yet today.</source>
+        <translation type="unfinished">आज अभी {first}× या {second}× पार नहीं हुआ।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No new words met yet today.</source>
+        <translation type="unfinished">आज अभी कोई नया शब्द नहीं मिला।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No listening breakdown yet.</source>
+        <translation type="unfinished">अभी सुनने का विवरण नहीं है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent topics: {topics}</source>
+        <translation type="unfinished">हाल के विषय: {topics}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/home_exposure_card.py"/>
+        <source>Language Exposure</source>
+        <translation type="unfinished">भाषा एक्सपोज़र</translation>
+    </message>
+    <message>
+        <location/>
+        <source>See full exposure</source>
+        <translation type="unfinished">पूरा एक्सपोज़र देखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this week</source>
+        <translation type="unfinished">इस सप्ताह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>words heard</source>
+        <translation type="unfinished">सुने गए शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>new words met</source>
+        <translation type="unfinished">नए शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streak: {count}</source>
+        <translation type="unfinished">लगातार: {count}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Milestone: {hours}h</source>
+        <translation type="unfinished">लक्ष्य: {hours}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Next: {elapsed}h / {target}h</source>
+        <translation type="unfinished">अगला: {elapsed}h / {target}h</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
+        <source>{day}: {duration}</source>
+        <translation type="unfinished">{day}: {duration}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{day}: {duration} · {percent}%</source>
+        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
+        <source>{day}: {duration}, {words} words</source>
+        <translation type="unfinished">{day}: {duration}, {words} शब्द</translation>
+    </message>
+</context>
+<context>
     <name>FeedbackDialog</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui/feedback.py"/>
         <source>How can we reply? (optional)</source>
         <translation>हम कैसे जवाब दें? (वैकल्पिक)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
+        <translation>साथ में भेजा जाता है: {versions}, और सुनने के सत्र की ID।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}.</source>
+        <translation>साथ में भेजा जाता है: {versions}।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No screenshot is taken.</source>
+        <translation>कोई स्क्रीनशॉट नहीं लिया जाता।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
+        <translation>कृपया दूसरों की बातों के कैप्शन न चिपकाएँ। फ़ीडबैक को छाँटने और उसका सार बनाने के लिए हम उसे AI टूल (Anthropic का Claude) की मदद से पढ़ सकते हैं।</translation>
     </message>
     <message>
         <location/>
@@ -2064,26 +2777,6 @@
         <location/>
         <source>Help&apos;s &quot;no captions?&quot; check is added to your report: ticks and crosses only. This is exactly what&apos;s added:</source>
         <translation>मदद की &quot;कैप्शन नहीं आ रहे?&quot; जाँच आपकी रिपोर्ट में जोड़ी जाती है: सिर्फ़ सही और गलत के निशान। ठीक यही जोड़ा जाता है:</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>साथ में भेजा जाता है: {versions}, और सुनने के सत्र की ID।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>साथ में भेजा जाता है: {versions}।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>कोई स्क्रीनशॉट नहीं लिया जाता।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>कृपया दूसरों की बातों के कैप्शन न चिपकाएँ। फ़ीडबैक को छाँटने और उसका सार बनाने के लिए हम उसे AI टूल (Anthropic का Claude) की मदद से पढ़ सकते हैं।</translation>
     </message>
     <message>
         <location/>
@@ -2150,6 +2843,54 @@
     </message>
 </context>
 <context>
+    <name>GenderBadges</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/gender_badges.py"/>
+        <source>Plural only</source>
+        <translation type="unfinished">केवल बहुवचन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine plural</source>
+        <translation type="unfinished">पुल्लिंग बहुवचन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine plural</source>
+        <translation type="unfinished">स्त्रीलिंग बहुवचन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter plural</source>
+        <translation type="unfinished">नपुंसकलिंग बहुवचन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender plural</source>
+        <translation type="unfinished">उभयलिंग बहुवचन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine</source>
+        <translation type="unfinished">पुल्लिंग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine</source>
+        <translation type="unfinished">स्त्रीलिंग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter</source>
+        <translation type="unfinished">नपुंसकलिंग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender</source>
+        <translation type="unfinished">उभयलिंग</translation>
+    </message>
+</context>
+<context>
     <name>Help</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
@@ -2163,6 +2904,11 @@
     </message>
     <message>
         <location/>
+        <source>Check again</source>
+        <translation>फिर से जाँचें</translation>
+    </message>
+    <message>
+        <location/>
         <source>No captions?</source>
         <translation>कैप्शन नहीं आ रहे?</translation>
     </message>
@@ -2170,16 +2916,6 @@
         <location/>
         <source>Checks each step now and stops at the first problem.</source>
         <translation>एक-एक चरण अभी जाँचा जाएगा। पहली समस्या मिलते ही जाँच रुकेगी।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check again</source>
-        <translation>फिर से जाँचें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help and support</source>
-        <translation type="unfinished">सहायता और समर्थन</translation>
     </message>
     <message>
         <location/>
@@ -2198,23 +2934,13 @@
     </message>
     <message>
         <location/>
-        <source>What&apos;s new</source>
-        <translation>नया क्या है</translation>
-    </message>
-    <message>
-        <location/>
         <source>The release notes are in English.</source>
         <translation>रिलीज़ नोट्स अंग्रेज़ी में हैं।</translation>
     </message>
     <message>
         <location/>
-        <source>Still stuck?</source>
-        <translation>अब भी अटके हैं?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your report includes these results, but nothing you heard or read.</source>
-        <translation>आपकी रिपोर्ट में ये नतीजे होंगे। आपने जो सुना या पढ़ा, वह नहीं भेजा जाएगा।</translation>
+        <source>What&apos;s new</source>
+        <translation>नया क्या है</translation>
     </message>
     <message>
         <location/>
@@ -2225,6 +2951,21 @@
         <location/>
         <source>Suggest a feature</source>
         <translation>नई सुविधा सुझाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your report includes these results, but nothing you heard or read.</source>
+        <translation>आपकी रिपोर्ट में ये नतीजे होंगे। आपने जो सुना या पढ़ा, वह नहीं भेजा जाएगा।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help and support</source>
+        <translation type="unfinished">सहायता और समर्थन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Still stuck?</source>
+        <translation>अब भी अटके हैं?</translation>
     </message>
     <message>
         <location/>
@@ -2319,6 +3060,21 @@
     </message>
     <message>
         <location/>
+        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>ट्रे से बाहर निकलें और Polyglotic फिर से शुरू करें। अगर ऐसा होता रहे, तो समस्या बताएँ।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>मेनू बार से बाहर निकलें और Polyglotic फिर से शुरू करें। अगर ऐसा होता रहे, तो समस्या बताएँ।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
+        <translation>Polyglotic से बाहर निकलें और इसे फिर से शुरू करें। अगर ऐसा होता रहे, तो समस्या बताएँ।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Not signed in</source>
         <translation>साइन इन नहीं है</translation>
     </message>
@@ -2376,21 +3132,6 @@
         <location/>
         <source>Not connected to the server</source>
         <translation>सर्वर से जुड़ा नहीं है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>ट्रे से बाहर निकलें और Polyglotic फिर से शुरू करें। अगर ऐसा होता रहे, तो समस्या बताएँ।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>मेनू बार से बाहर निकलें और Polyglotic फिर से शुरू करें। अगर ऐसा होता रहे, तो समस्या बताएँ।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
-        <translation>Polyglotic से बाहर निकलें और इसे फिर से शुरू करें। अगर ऐसा होता रहे, तो समस्या बताएँ।</translation>
     </message>
     <message>
         <location/>
@@ -2498,6 +3239,7 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to use the microphone</source>
+        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic को माइक्रोफ़ोन इस्तेमाल करने की अनुमति नहीं है</translation>
     </message>
     <message>
@@ -2615,32 +3357,17 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History could not finish saving this session.</source>
-        <translation type="unfinished">इस सत्र को इतिहास में सहेजने का काम पूरा नहीं हो सका।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not delete the session. Try again.</source>
-        <translation type="unfinished">सत्र को मिटाया नहीं जा सका। फिर कोशिश करें।</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/delegate.py"/>
         <source>Kept</source>
         <translation type="unfinished">सहेजा गया</translation>
     </message>
     <message>
         <location/>
-        <source>History</source>
-        <translation type="unfinished">इतिहास</translation>
+        <source>Pinned</source>
+        <translation type="unfinished">पिन किया गया</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">बदलें</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/retention.py"/>
         <source>Until you delete them</source>
         <translation type="unfinished">जब तक आप उन्हें मिटाएँ</translation>
     </message>
@@ -2668,66 +3395,6 @@
         <location/>
         <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
         <translation type="unfinished">नए सत्र और उनका ऑडियो तब तक नहीं रखे जाते जब तक आप किसी पर रखें न दबाएँ। पहले से रखे सत्रों के बारे में आपसे पूछा जाएगा।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete the sessions already kept?</source>
-        <translation type="unfinished">पहले से रखे गए सत्र मिटाएँ?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete them</source>
-        <translation type="unfinished">मिटाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep them</source>
-        <translation type="unfinished">रखें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search history</source>
-        <translation type="unfinished">इतिहास में खोजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search names, notes, key words and transcript</source>
-        <translation type="unfinished">नाम, नोट, मुख्य शब्द और ट्रांसक्रिप्ट खोजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Has saved</source>
-        <translation type="unfinished">सहेजे गए आइटम हैं</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">सत्र</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No matching sessions.</source>
-        <translation type="unfinished">कोई मिलता-जुलता सत्र नहीं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your captioned sessions will appear here.</source>
-        <translation type="unfinished">आपके कैप्शन वाले सत्र यहाँ दिखाई देंगे।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start captioning</source>
-        <translation type="unfinished">कैप्शन शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recording</source>
-        <translation type="unfinished">रिकॉर्ड हो रहा है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recorded audio</source>
-        <translation type="unfinished">रिकॉर्ड किया गया ऑडियो</translation>
     </message>
     <message>
         <location/>
@@ -2774,6 +3441,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep them</source>
+        <translation type="unfinished">रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>History</source>
+        <translation type="unfinished">इतिहास</translation>
+    </message>
+    <message>
+        <location/>
         <source>The session could not be deleted and may still be in History after you quit.</source>
         <translation type="unfinished">सत्र मिटाया नहीं जा सका और ऐप बंद करने के बाद भी यह इतिहास में रह सकता है।</translation>
     </message>
@@ -2786,11 +3463,6 @@
         <location/>
         <source>Quit anyway</source>
         <translation type="unfinished">फिर भी बंद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Session name</source>
-        <translation type="unfinished">सत्र का नाम</translation>
     </message>
     <message>
         <location/>
@@ -2809,6 +3481,16 @@
         <location/>
         <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
         <translation type="unfinished">इनके ट्रांसक्रिप्ट और रिकॉर्डिंग मिटा दिए जाएंगे। सहेजे गए वाक्य और उनका ऑडियो बना रहेगा।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">यह सत्र यहाँ से भी हटा दिया जाएगा: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>These sessions will also be removed from: {collections}.</source>
+        <translation type="unfinished">ये सत्र यहाँ से भी हटा दिए जाएँगे: {collections}.</translation>
     </message>
     <message>
         <location/>
@@ -2832,6 +3514,11 @@
     </message>
     <message>
         <location/>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">सत्र को मिटाया नहीं जा सका। फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session deleted — Undo</source>
         <translation type="unfinished">सत्र मिटाया गया — पहले जैसा करें</translation>
     </message>
@@ -2844,29 +3531,24 @@
         </translation>
     </message>
     <message>
-        <location/>
-        <source>The transcript database uses {size} on this PC</source>
-        <translation type="unfinished">ट्रांसक्रिप्ट डेटाबेस इस पीसी पर {size} जगह लेता है</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/history/row_builder.py"/>
+        <source>Today · {date}</source>
+        <translation type="unfinished">आज · {date}</translation>
     </message>
     <message>
         <location/>
-        <source>The transcript database uses {size} on this Mac</source>
-        <translation type="unfinished">ट्रांसक्रिप्ट डेटाबेस इस Mac पर {size} जगह लेता है</translation>
+        <source>Yesterday · {date}</source>
+        <translation type="unfinished">कल · {date}</translation>
     </message>
     <message>
         <location/>
-        <source>In the line as heard and the fix</source>
-        <translation type="unfinished">सुनी गई पंक्ति और सुधार में</translation>
+        <source>Recorded audio</source>
+        <translation type="unfinished">रिकॉर्ड किया गया ऑडियो</translation>
     </message>
     <message>
         <location/>
-        <source>In the line as heard</source>
-        <translation type="unfinished">सुनी गई पंक्ति में</translation>
-    </message>
-    <message>
-        <location/>
-        <source>In the fix</source>
-        <translation type="unfinished">सुधार में</translation>
+        <source>Recording</source>
+        <translation type="unfinished">रिकॉर्ड हो रहा है</translation>
     </message>
     <message>
         <location/>
@@ -2896,19 +3578,54 @@
         </translation>
     </message>
     <message>
-        <location/>
-        <source>Today · {date}</source>
-        <translation type="unfinished">आज · {date}</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/history/ui.py"/>
+        <source>Change</source>
+        <translation type="unfinished">बदलें</translation>
     </message>
     <message>
         <location/>
-        <source>Yesterday · {date}</source>
-        <translation type="unfinished">कल · {date}</translation>
+        <source>Delete them</source>
+        <translation type="unfinished">मिटाएँ</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">नाम बदलें</translation>
+        <location/>
+        <source>Delete the sessions already kept?</source>
+        <translation type="unfinished">पहले से रखे गए सत्र मिटाएँ?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search history</source>
+        <translation type="unfinished">इतिहास में खोजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search names, notes, key words and transcript</source>
+        <translation type="unfinished">नाम, नोट, मुख्य शब्द और ट्रांसक्रिप्ट खोजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Has saved</source>
+        <translation type="unfinished">सहेजे गए आइटम हैं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions</source>
+        <translation type="unfinished">सत्र</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No matching sessions.</source>
+        <translation type="unfinished">कोई मिलता-जुलता सत्र नहीं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captioning</source>
+        <translation type="unfinished">कैप्शन शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your captioned sessions will appear here.</source>
+        <translation type="unfinished">आपके कैप्शन वाले सत्र यहाँ दिखाई देंगे।</translation>
     </message>
     <message>
         <location/>
@@ -2917,18 +3634,68 @@
     </message>
     <message>
         <location/>
-        <source>Keep</source>
-        <translation type="unfinished">रखें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Kept — click to unpin</source>
-        <translation type="unfinished">सहेजा गया — अनपिन करने के लिए क्लिक करें</translation>
+        <source>Rename</source>
+        <translation type="unfinished">नाम बदलें</translation>
     </message>
     <message>
         <location/>
         <source>Unpin</source>
         <translation type="unfinished">अनपिन करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep</source>
+        <translation type="unfinished">रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Session name</source>
+        <translation type="unfinished">सत्र का नाम</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">इस सत्र को इतिहास में सहेजने का काम पूरा नहीं हो सका।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The transcript database uses {size} on this PC</source>
+        <translation type="unfinished">ट्रांसक्रिप्ट डेटाबेस इस पीसी पर {size} जगह लेता है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The transcript database uses {size} on this Mac</source>
+        <translation type="unfinished">ट्रांसक्रिप्ट डेटाबेस इस Mac पर {size} जगह लेता है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the line as heard and the fix</source>
+        <translation type="unfinished">सुनी गई पंक्ति और सुधार में</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the line as heard</source>
+        <translation type="unfinished">सुनी गई पंक्ति में</translation>
+    </message>
+    <message>
+        <location/>
+        <source>In the fix</source>
+        <translation type="unfinished">सुधार में</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">{collections} में पिन किया गया — स्वचालित समाप्ति से सुरक्षित</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Add to collection</source>
+        <translation type="unfinished">संग्रह में जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Kept — click to unpin</source>
+        <translation type="unfinished">सहेजा गया — अनपिन करने के लिए क्लिक करें</translation>
     </message>
 </context>
 <context>
@@ -2970,77 +3737,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
-        <translation>Polyglotic इस फ़ोल्डर में खुद को अपडेट नहीं कर सकता। इसे अपने Applications फ़ोल्डर (~/Applications) में ले जाएं और वहीं से शुरू करें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
-        <translation type="unfinished">Polyglotic यहाँ खुद को अपडेट नहीं कर सकता। इसे ऐप्लिकेशन में ले जाएँ और वहीं से खोलें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open folder</source>
-        <translation>फ़ोल्डर खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Move to Applications and update</source>
-        <translation type="unfinished">ऐप्लिकेशन में ले जाएँ और अपडेट करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
-        <translation>वर्शन {version} तैयार है। अपडेट पूरा करने के लिए बाहर निकलें और Polyglotic को फिर से शुरू करें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit now</source>
-        <translation>अभी बाहर निकलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>इस पीसी पर आपका सीखने का डेटा खराब हो गया था, इसलिए उसे {name} नाम से अलग रख दिया गया है। आपके सहेजे शब्द आपके खाते से वापस आ रहे हैं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>इस Mac पर आपका सीखने का डेटा खराब हो गया था, इसलिए उसे {name} नाम से अलग रख दिया गया है। आपके सहेजे शब्द आपके खाते से वापस आ रहे हैं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>इस पीसी पर आपका सीखने का डेटा खराब हो गया था, इसलिए जब तक आप Polyglotic फिर से शुरू नहीं करते, बदलाव इस पीसी पर नहीं रखे जाते। उसके बाद आपके सहेजे शब्द आपके खाते से वापस आ जाते हैं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>इस Mac पर आपका सीखने का डेटा खराब हो गया था, इसलिए जब तक आप Polyglotic फिर से शुरू नहीं करते, बदलाव इस Mac पर नहीं रखे जाते। उसके बाद आपके सहेजे शब्द आपके खाते से वापस आ जाते हैं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review consent</source>
-        <translation>सहमति की समीक्षा करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes captioned this month: {used}</source>
-        <translation>इस महीने कैप्शन किए गए मिनट: {used}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes this month: {used} of {total}</source>
-        <translation>इस महीने के मिनट: {total} में से {used}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{problem}. {fix}</source>
-        <extracomment>a problem, then how to fix it: two sentences of their own</extracomment>
-        <translation>{problem}। {fix}</translation>
-    </message>
-    <message>
-        <location/>
         <source>Paused</source>
         <translation>रुका हुआ</translation>
     </message>
@@ -3161,434 +3857,33 @@
     </message>
     <message>
         <location/>
-        <source>Server status</source>
-        <translation>सर्वर की स्थिति</translation>
-    </message>
-    <message>
-        <location/>
         <source>{line}.</source>
-        <extracomment>Home&apos;s line on why the server can&apos;t be reached, as a sentence in Help</extracomment>
         <translation>{line}।</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format</extracomment>
         <translation>इस पीसी की तारीख या समय गलत लगता है: यह {date}, {time} दिखा रहा है। कैप्शन काम कर रहे हैं; इसे ठीक करने के लिए Windows की सेटिंग में, समय और भाषा &gt; दिनांक और समय में स्वचालित रूप से समय सेट करें चालू करें, फिर अभी सिंक करें चुनें।</translation>
     </message>
     <message>
         <location/>
         <source>This Mac&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time and date automatically in System Settings, General, Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this Mac&apos;s clock says, in its regional format</extracomment>
         <translation>इस Mac की तारीख या समय गलत लगता है: यह {date}, {time} दिखा रहा है। कैप्शन काम कर रहे हैं; इसे ठीक करने के लिए सिस्टम सेटिंग्स &gt; सामान्य &gt; दिनांक और समय में दिनांक और समय स्वचालित रूप से सेट करें चालू करें।</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format. Linux: GNOME&apos;s, KDE&apos;s and Xfce&apos;s settings each have a Date &amp; Time page</extracomment>
         <translation>इस पीसी की तारीख या समय गलत लगता है: यह {date}, {time} दिखा रहा है। कैप्शन काम कर रहे हैं; इसे ठीक करने के लिए अपने डेस्कटॉप की सेटिंग में, दिनांक और समय में स्वचालित दिनांक और समय चालू करें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>sign in with your email to listen</source>
-        <translation>सुनने के लिए अपने ईमेल से साइन इन करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>you need a code from us: an invite, or the one in your Plus email</source>
-        <translation>आपको हमसे एक कोड चाहिए: आमंत्रण कोड, या आपके Plus ईमेल वाला कोड</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the tray</source>
-        <translation>यहाँ से या ट्रे से फिर शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the menu bar</source>
-        <translation>यहाँ से या मेनू बार से फिर शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here</source>
-        <translation>यहाँ से फिर शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the tray</source>
-        <translation>Ctrl+Alt+P से, या ट्रे से फिर शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
-        <translation>Ctrl+Alt+P से, या मेनू बार से फिर शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or here</source>
-        <translation>Ctrl+Alt+P से, या यहाँ से फिर शुरू करें</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
-        <translation>
-            <numerusform>सभी कैप्शन विंडो %n मिनट से ज़्यादा छिपी रहीं - जारी रखने के लिए उन्हें दिखाएँ</numerusform>
-            <numerusform>सभी कैप्शन विंडो %n मिनट से ज़्यादा छिपी रहीं - जारी रखने के लिए उन्हें दिखाएँ</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>nothing is captioned yet</source>
-        <translation>अभी किसी का कैप्शन नहीं बन रहा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help can check what&apos;s wrong</source>
-        <translation>मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>ट्रे से बाहर निकलें और Polyglotic फिर से शुरू करें - अगर यह रुकता रहे, तो मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>मेनू बार से बाहर निकलें और Polyglotic फिर से शुरू करें - अगर यह रुकता रहे, तो मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>Polyglotic से बाहर निकलें और इसे फिर से शुरू करें - अगर यह रुकता रहे, तो मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>trying again in {seconds} s</source>
-        <translation>{seconds} सेकंड में फिर कोशिश</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions in {languages}</source>
-        <translation>{languages} में कैप्शन</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions without translation</source>
-        <translation>बिना अनुवाद के कैप्शन</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
-        <translation type="unfinished">कैप्शन रुक गए हैं। आपके शब्द, शब्द खोजें और ट्रांसक्रिप्ट बने रहते हैं - फिर से सुनने के लिए Plus लें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
-        <translation type="unfinished">कैप्शन रुक गए हैं। आपके शब्द और शब्द खोजें बनी रहती हैं - फिर से सुनने के लिए Plus लें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your speech not captioned</source>
-        <translation>आपकी बोली का कैप्शन नहीं बन रहा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
-        <translation>अपडेट आ रहा है - तैयार होते ही Polyglotic अपने-आप फिर शुरू होगा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
-        <translation>अपडेट डाउनलोड हो गया है - उसे इंस्टॉल करने के लिए ट्रे से बाहर निकलें और Polyglotic फिर से शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
-        <translation>अपडेट डाउनलोड हो गया है - उसे इंस्टॉल करने के लिए मेनू बार से बाहर निकलें और Polyglotic फिर से शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
-        <translation>अपडेट डाउनलोड हो गया है - उसे इंस्टॉल करने के लिए Polyglotic से बाहर निकलें और इसे फिर से शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
-        <translation>अभी कोई अपडेट तैयार नहीं है - Polyglotic हर कुछ मिनट में फिर देखता है, या हमसे सबसे नया इंस्टॉलर माँगें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
-        <translation>यह कॉपी खुद को अपडेट नहीं कर सकती - सबसे नया Polyglotic इंस्टॉल करें (हमसे माँगें)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
-        <extracomment>&quot;Library&quot; and &quot;Get updates&quot; are the Microsoft Store app&apos;s own words</extracomment>
-        <translation>Microsoft Store इस कॉपी को अपडेट करता है - Store खोलें, लाइब्रेरी में जाएँ और अपडेट प्राप्त करें चुनें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>लगता है यह पीसी ऑफ़लाइन है। इसका इंटरनेट कनेक्शन जाँचें। अगर वह ठीक है, तो शायद Polyglotic सेवा उपलब्ध नहीं है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>लगता है यह Mac ऑफ़लाइन है। इसका इंटरनेट कनेक्शन जाँचें। अगर वह ठीक है, तो शायद Polyglotic सेवा उपलब्ध नहीं है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>check your internet connection. If it works, Polyglotic may be down</source>
-        <translation>अपना इंटरनेट कनेक्शन जाँचें। अगर वह ठीक है, तो शायद Polyglotic सेवा उपलब्ध नहीं है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the problem is with Polyglotic. Captions resume automatically</source>
-        <translation>समस्या Polyglotic में है। कैप्शन अपने-आप फिर शुरू होंगे</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions resume automatically shortly</source>
-        <translation>कैप्शन जल्द अपने-आप फिर शुरू होंगे</translation>
-    </message>
-    <message>
-        <location/>
-        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
-        <translation>इस नेटवर्क का फ़ायरवॉल या प्रॉक्सी इसे सर्वर तक नहीं पहुँचने देता। दूसरा नेटवर्क आज़माएँ, या इस नेटवर्क को चलाने वाले से पूछें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
-        <translation>इस नेटवर्क पर कुछ रुकावट है - वाई-फ़ाई साइन-इन पेज, फ़ायरवॉल या एंटीवायरस। वाई-फ़ाई में साइन इन करें, या दूसरा नेटवर्क आज़माएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>यह पीसी आज की तारीख {date} बता रहा है, जो सही नहीं हो सकती। Windows की सेटिंग में, समय और भाषा &gt; दिनांक और समय में स्वचालित रूप से समय सेट करें चालू करें, फिर अभी सिंक करें चुनें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
-        <extracomment>{date}: the date this Mac&apos;s clock says, in its regional format</extracomment>
-        <translation>यह Mac आज की तारीख {date} बता रहा है, जो सही नहीं हो सकती। सिस्टम सेटिंग्स &gt; सामान्य &gt; दिनांक और समय में दिनांक और समय स्वचालित रूप से सेट करें चालू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>यह पीसी आज की तारीख {date} बता रहा है, जो सही नहीं हो सकती। अपने डेस्कटॉप की सेटिंग में, दिनांक और समय में स्वचालित दिनांक और समय चालू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
-        <extracomment>a certificate out of date, and this PC&apos;s clock looks right (313)</extracomment>
-        <translation>इस नेटवर्क पर कुछ रुकावट है, जिसका प्रमाणपत्र समाप्त हो चुका है - ज़्यादातर किसी एंटीवायरस की HTTPS स्कैनिंग, या कोई VPN। इसे Polyglotic के लिए बंद करें, या दूसरा नेटवर्क आज़माएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
-        <translation>आपके खाते पर जितने खुल सकते हैं, उतने खुले हैं। उनमें से किसी एक पर बाहर निकलें, और यहाँ कैप्शन अपने-आप शुरू हो जाएँगे</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
-        <translation>इस नेटवर्क से साइन इन की बहुत सारी असफल कोशिशें हुईं, इसलिए सर्वर इस पीसी को अंदर आने देने से पहले इंतज़ार करता है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
-        <translation>इस नेटवर्क से साइन इन की बहुत सारी असफल कोशिशें हुईं, इसलिए सर्वर इस Mac को अंदर आने देने से पहले इंतज़ार करता है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>playing</source>
-        <translation>चल रहा है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not playing</source>
-        <translation>कुछ नहीं चल रहा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not open - captioned when it opens</source>
-        <translation>खुला नहीं - खुलने पर कैप्शन बनेगा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>every app&apos;s sound</source>
-        <translation>हर ऐप की आवाज़</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the PC plays</source>
-        <translation>पीसी पर चलने वाला बाकी सब कुछ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the Mac plays</source>
-        <translation>Mac पर चलने वाला बाकी सब कुछ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captioning while hidden</source>
-        <translation>छिपे रहते हुए कैप्शन बन रहे हैं</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>paused after %n minute(s) hidden - show it to carry on</source>
-        <translation>
-            <numerusform>%n मिनट छिपे रहने के बाद रोका गया - जारी रखने के लिए इसे दिखाएँ</numerusform>
-            <numerusform>%n मिनट छिपे रहने के बाद रोका गया - जारी रखने के लिए इसे दिखाएँ</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n सहेजे गए</numerusform>
-            <numerusform>%n सहेजे गए</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n नए शब्द</numerusform>
-            <numerusform>%n नए शब्द</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>केवल मूल</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour</source>
-        <translation>रंग</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename</source>
-        <translation>नाम बदलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into</source>
-        <translation>इसमें अनुवाद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>केवल मूल (अनुवाद नहीं)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions</source>
-        <translation>कैप्शन</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open session</source>
-        <translation type="unfinished">सत्र खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop</source>
-        <translation>रोकें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your speech shows in this window - click to stop</source>
-        <translation>आपकी बोली इस विंडो में दिखती है - रोकने के लिए क्लिक करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in this window</source>
-        <translation>मेरी बोली इस विंडो में दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show its caption window</source>
-        <translation>इसकी कैप्शन विंडो दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - Ctrl+Alt+H</source>
-        <translation>छिपी है - Ctrl+Alt+H</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - turn off Hide all to show it</source>
-        <translation>छिपी है - दिखाने के लिए सब छिपाएँ बंद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>{app} का कैप्शन बंद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour of {app}&apos;s label</source>
-        <translation>{app} के लेबल का रंग</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename {app}</source>
-        <translation>{app} का नाम बदलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New name for {app}</source>
-        <translation>{app} का नया नाम</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app}&apos;s window: translate into</source>
-        <translation>{app} की विंडो: इसमें अनुवाद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in {app}&apos;s window</source>
-        <translation>{app} की विंडो में मेरी बोली दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show {app}&apos;s caption window</source>
-        <translation>{app} की कैप्शन विंडो दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open {app}&apos;s session</source>
-        <translation type="unfinished">{app} का सत्र खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Suggested</source>
-        <translation>सुझाया गया</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption {app}</source>
-        <translation>{app} का कैप्शन बनाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption</source>
-        <translation>कैप्शन बनाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What to caption</source>
-        <translation>किसके कैप्शन बनाएँ?</translation>
     </message>
     <message>
         <location/>
         <source>Not captioning yet</source>
         <translation>कैप्शन अभी शुरू नहीं हुए हैं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>What to caption</source>
+        <translation>किसके कैप्शन बनाएँ?</translation>
     </message>
     <message>
         <location/>
@@ -3599,6 +3894,11 @@
         <location/>
         <source>With one app only</source>
         <translation>सिर्फ़ एक ऐप के साथ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Try apps one by one again</source>
+        <translation>फिर से एक-एक ऐप आज़माएँ</translation>
     </message>
     <message>
         <location/>
@@ -3634,11 +3934,6 @@
         <location/>
         <source>Now pick one of your apps to caption</source>
         <translation>अब कैप्शन के लिए अपना कोई ऐप चुनें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Try apps one by one again</source>
-        <translation>फिर से एक-एक ऐप आज़माएँ</translation>
     </message>
     <message>
         <location/>
@@ -3781,6 +4076,11 @@
         <translation>नमूना रोकें</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
+        <translation>वर्शन {version} तैयार है। अपडेट पूरा करने के लिए बाहर निकलें और Polyglotic को फिर से शुरू करें।</translation>
+    </message>
+    <message>
         <location/>
         <source>Home</source>
         <translation>होम</translation>
@@ -3837,13 +4137,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening moved to another device.</source>
-        <translation>सुनना दूसरे डिवाइस पर चला गया।</translation>
+        <source>Listen here</source>
+        <translation>यहाँ सुनें</translation>
     </message>
     <message>
         <location/>
-        <source>Listen here</source>
-        <translation>यहाँ सुनें</translation>
+        <source>Listening moved to another device.</source>
+        <translation>सुनना दूसरे डिवाइस पर चला गया।</translation>
     </message>
     <message>
         <location/>
@@ -3942,16 +4242,6 @@
     </message>
     <message>
         <location/>
-        <source>Polyglotic couldn&apos;t start last time.</source>
-        <translation>पिछली बार Polyglotic शुरू नहीं हो सका।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic ran into an error last time.</source>
-        <translation>पिछली बार Polyglotic में एक गड़बड़ी हुई।</translation>
-    </message>
-    <message>
-        <location/>
         <source>Send a report…</source>
         <translation>रिपोर्ट भेजें…</translation>
     </message>
@@ -3962,14 +4252,39 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic couldn&apos;t start last time.</source>
+        <translation>पिछली बार Polyglotic शुरू नहीं हो सका।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic ran into an error last time.</source>
+        <translation>पिछली बार Polyglotic में एक गड़बड़ी हुई।</translation>
+    </message>
+    <message>
+        <location/>
         <source>The report can include the app&apos;s log, which records what went wrong - never what you heard or said. You see it before it&apos;s sent.</source>
         <translation>रिपोर्ट में ऐप का लॉग शामिल हो सकता है, जिसमें दर्ज होता है कि क्या गड़बड़ हुई - आपने क्या सुना या कहा, यह कभी नहीं। भेजने से पहले आप इसे देखते हैं।</translation>
     </message>
     <message>
         <location/>
         <source>Just ended · {saved} · {new_words}</source>
-        <extracomment>Summary at the top of Home&apos;s Recent after a session ends on window close or Stop.</extracomment>
         <translation type="unfinished">अभी समाप्त हुआ · {saved} · {new_words}</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>%n सहेजे गए</numerusform>
+            <numerusform>%n सहेजे गए</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n नए शब्द</numerusform>
+            <numerusform>%n नए शब्द</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -4002,21 +4317,6 @@
     </message>
     <message>
         <location/>
-        <source>Start Polyglotic with Windows?</source>
-        <translation>Polyglotic को Windows के साथ शुरू करें?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open Polyglotic when you log in?</source>
-        <translation>लॉग इन करने पर Polyglotic खोलें?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start Polyglotic when you sign in?</source>
-        <translation>साइन इन करते ही Polyglotic शुरू करें?</translation>
-    </message>
-    <message>
-        <location/>
         <source>Start with Windows</source>
         <translation>Windows के साथ शुरू करें</translation>
     </message>
@@ -4029,6 +4329,21 @@
         <location/>
         <source>Start at sign-in</source>
         <translation>साइन इन पर शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic with Windows?</source>
+        <translation>Polyglotic को Windows के साथ शुरू करें?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Polyglotic when you log in?</source>
+        <translation>लॉग इन करने पर Polyglotic खोलें?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic when you sign in?</source>
+        <translation>साइन इन करते ही Polyglotic शुरू करें?</translation>
     </message>
     <message>
         <location/>
@@ -4049,6 +4364,447 @@
         <location/>
         <source>Something wrong, or an idea?</source>
         <translation>कुछ गड़बड़ है, या कोई आइडिया?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/picker_rows.py"/>
+        <source>playing</source>
+        <translation>चल रहा है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not playing</source>
+        <translation>कुछ नहीं चल रहा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not open - captioned when it opens</source>
+        <translation>खुला नहीं - खुलने पर कैप्शन बनेगा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>every app&apos;s sound</source>
+        <translation>हर ऐप की आवाज़</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the PC plays</source>
+        <translation>पीसी पर चलने वाला बाकी सब कुछ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the Mac plays</source>
+        <translation>Mac पर चलने वाला बाकी सब कुछ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captioning while hidden</source>
+        <translation>छिपे रहते हुए कैप्शन बन रहे हैं</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>paused after %n minute(s) hidden - show it to carry on</source>
+        <translation>
+            <numerusform>%n मिनट छिपे रहने के बाद रोका गया - जारी रखने के लिए इसे दिखाएँ</numerusform>
+            <numerusform>%n मिनट छिपे रहने के बाद रोका गया - जारी रखने के लिए इसे दिखाएँ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>केवल मूल</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour</source>
+        <translation>रंग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation>नाम बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into</source>
+        <translation>इसमें अनुवाद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>केवल मूल (अनुवाद नहीं)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions</source>
+        <translation>कैप्शन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open session</source>
+        <translation type="unfinished">सत्र खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation>रोकें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your speech shows in this window - click to stop</source>
+        <translation>आपकी बोली इस विंडो में दिखती है - रोकने के लिए क्लिक करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in this window</source>
+        <translation>मेरी बोली इस विंडो में दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show its caption window</source>
+        <translation>इसकी कैप्शन विंडो दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - Ctrl+Alt+H</source>
+        <translation>छिपी है - Ctrl+Alt+H</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - turn off Hide all to show it</source>
+        <translation>छिपी है - दिखाने के लिए सब छिपाएँ बंद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>{app} का कैप्शन बंद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour of {app}&apos;s label</source>
+        <translation>{app} के लेबल का रंग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename {app}</source>
+        <translation>{app} का नाम बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New name for {app}</source>
+        <translation>{app} का नया नाम</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app}&apos;s window: translate into</source>
+        <translation>{app} की विंडो: इसमें अनुवाद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in {app}&apos;s window</source>
+        <translation>{app} की विंडो में मेरी बोली दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show {app}&apos;s caption window</source>
+        <translation>{app} की कैप्शन विंडो दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open {app}&apos;s session</source>
+        <translation type="unfinished">{app} का सत्र खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Suggested</source>
+        <translation>सुझाया गया</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption {app}</source>
+        <translation>{app} का कैप्शन बनाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption</source>
+        <translation>कैप्शन बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
+        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>इस पीसी पर आपका सीखने का डेटा खराब हो गया था, इसलिए उसे {name} नाम से अलग रख दिया गया है। आपके सहेजे शब्द आपके खाते से वापस आ रहे हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>इस Mac पर आपका सीखने का डेटा खराब हो गया था, इसलिए उसे {name} नाम से अलग रख दिया गया है। आपके सहेजे शब्द आपके खाते से वापस आ रहे हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>इस पीसी पर आपका सीखने का डेटा खराब हो गया था, इसलिए जब तक आप Polyglotic फिर से शुरू नहीं करते, बदलाव इस पीसी पर नहीं रखे जाते। उसके बाद आपके सहेजे शब्द आपके खाते से वापस आ जाते हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>इस Mac पर आपका सीखने का डेटा खराब हो गया था, इसलिए जब तक आप Polyglotic फिर से शुरू नहीं करते, बदलाव इस Mac पर नहीं रखे जाते। उसके बाद आपके सहेजे शब्द आपके खाते से वापस आ जाते हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
+        <translation>Polyglotic इस फ़ोल्डर में खुद को अपडेट नहीं कर सकता। इसे अपने Applications फ़ोल्डर (~/Applications) में ले जाएं और वहीं से शुरू करें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic यहाँ खुद को अपडेट नहीं कर सकता। इसे ऐप्लिकेशन में ले जाएँ और वहीं से खोलें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open folder</source>
+        <translation>फ़ोल्डर खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">ऐप्लिकेशन में ले जाएँ और अपडेट करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit now</source>
+        <translation>अभी बाहर निकलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Server status</source>
+        <translation>सर्वर की स्थिति</translation>
+    </message>
+    <message>
+        <location/>
+        <source>sign in with your email to listen</source>
+        <translation>सुनने के लिए अपने ईमेल से साइन इन करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>you need a code from us: an invite, or the one in your Plus email</source>
+        <translation>आपको हमसे एक कोड चाहिए: आमंत्रण कोड, या आपके Plus ईमेल वाला कोड</translation>
+    </message>
+    <message>
+        <location/>
+        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
+        <translation>अपडेट आ रहा है - तैयार होते ही Polyglotic अपने-आप फिर शुरू होगा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
+        <translation>अपडेट डाउनलोड हो गया है - उसे इंस्टॉल करने के लिए ट्रे से बाहर निकलें और Polyglotic फिर से शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
+        <translation>अपडेट डाउनलोड हो गया है - उसे इंस्टॉल करने के लिए मेनू बार से बाहर निकलें और Polyglotic फिर से शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
+        <translation>अपडेट डाउनलोड हो गया है - उसे इंस्टॉल करने के लिए Polyglotic से बाहर निकलें और इसे फिर से शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
+        <translation>अभी कोई अपडेट तैयार नहीं है - Polyglotic हर कुछ मिनट में फिर देखता है, या हमसे सबसे नया इंस्टॉलर माँगें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
+        <translation>यह कॉपी खुद को अपडेट नहीं कर सकती - सबसे नया Polyglotic इंस्टॉल करें (हमसे माँगें)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
+        <translation>Microsoft Store इस कॉपी को अपडेट करता है - Store खोलें, लाइब्रेरी में जाएँ और अपडेट प्राप्त करें चुनें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>लगता है यह पीसी ऑफ़लाइन है। इसका इंटरनेट कनेक्शन जाँचें। अगर वह ठीक है, तो शायद Polyglotic सेवा उपलब्ध नहीं है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>लगता है यह Mac ऑफ़लाइन है। इसका इंटरनेट कनेक्शन जाँचें। अगर वह ठीक है, तो शायद Polyglotic सेवा उपलब्ध नहीं है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>check your internet connection. If it works, Polyglotic may be down</source>
+        <translation>अपना इंटरनेट कनेक्शन जाँचें। अगर वह ठीक है, तो शायद Polyglotic सेवा उपलब्ध नहीं है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the problem is with Polyglotic. Captions resume automatically</source>
+        <translation>समस्या Polyglotic में है। कैप्शन अपने-आप फिर शुरू होंगे</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions resume automatically shortly</source>
+        <translation>कैप्शन जल्द अपने-आप फिर शुरू होंगे</translation>
+    </message>
+    <message>
+        <location/>
+        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
+        <translation>इस नेटवर्क का फ़ायरवॉल या प्रॉक्सी इसे सर्वर तक नहीं पहुँचने देता। दूसरा नेटवर्क आज़माएँ, या इस नेटवर्क को चलाने वाले से पूछें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
+        <translation>इस नेटवर्क पर कुछ रुकावट है - वाई-फ़ाई साइन-इन पेज, फ़ायरवॉल या एंटीवायरस। वाई-फ़ाई में साइन इन करें, या दूसरा नेटवर्क आज़माएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
+        <translation>यह पीसी आज की तारीख {date} बता रहा है, जो सही नहीं हो सकती। Windows की सेटिंग में, समय और भाषा &gt; दिनांक और समय में स्वचालित रूप से समय सेट करें चालू करें, फिर अभी सिंक करें चुनें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
+        <translation>यह Mac आज की तारीख {date} बता रहा है, जो सही नहीं हो सकती। सिस्टम सेटिंग्स &gt; सामान्य &gt; दिनांक और समय में दिनांक और समय स्वचालित रूप से सेट करें चालू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
+        <translation>यह पीसी आज की तारीख {date} बता रहा है, जो सही नहीं हो सकती। अपने डेस्कटॉप की सेटिंग में, दिनांक और समय में स्वचालित दिनांक और समय चालू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
+        <translation>इस नेटवर्क पर कुछ रुकावट है, जिसका प्रमाणपत्र समाप्त हो चुका है - ज़्यादातर किसी एंटीवायरस की HTTPS स्कैनिंग, या कोई VPN। इसे Polyglotic के लिए बंद करें, या दूसरा नेटवर्क आज़माएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
+        <translation>आपके खाते पर जितने खुल सकते हैं, उतने खुले हैं। उनमें से किसी एक पर बाहर निकलें, और यहाँ कैप्शन अपने-आप शुरू हो जाएँगे</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
+        <translation>इस नेटवर्क से साइन इन की बहुत सारी असफल कोशिशें हुईं, इसलिए सर्वर इस पीसी को अंदर आने देने से पहले इंतज़ार करता है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
+        <translation>इस नेटवर्क से साइन इन की बहुत सारी असफल कोशिशें हुईं, इसलिए सर्वर इस Mac को अंदर आने देने से पहले इंतज़ार करता है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the tray</source>
+        <translation>यहाँ से या ट्रे से फिर शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the menu bar</source>
+        <translation>यहाँ से या मेनू बार से फिर शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here</source>
+        <translation>यहाँ से फिर शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the tray</source>
+        <translation>Ctrl+Alt+P से, या ट्रे से फिर शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
+        <translation>Ctrl+Alt+P से, या मेनू बार से फिर शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or here</source>
+        <translation>Ctrl+Alt+P से, या यहाँ से फिर शुरू करें</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
+        <translation>
+            <numerusform>सभी कैप्शन विंडो %n मिनट से ज़्यादा छिपी रहीं - जारी रखने के लिए उन्हें दिखाएँ</numerusform>
+            <numerusform>सभी कैप्शन विंडो %n मिनट से ज़्यादा छिपी रहीं - जारी रखने के लिए उन्हें दिखाएँ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>nothing is captioned yet</source>
+        <translation>अभी किसी का कैप्शन नहीं बन रहा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help can check what&apos;s wrong</source>
+        <translation>मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>ट्रे से बाहर निकलें और Polyglotic फिर से शुरू करें - अगर यह रुकता रहे, तो मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>मेनू बार से बाहर निकलें और Polyglotic फिर से शुरू करें - अगर यह रुकता रहे, तो मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>Polyglotic से बाहर निकलें और इसे फिर से शुरू करें - अगर यह रुकता रहे, तो मदद पेज जाँच सकता है कि क्या गड़बड़ है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>trying again in {seconds} s</source>
+        <translation>{seconds} सेकंड में फिर कोशिश</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions in {languages}</source>
+        <translation>{languages} में कैप्शन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions without translation</source>
+        <translation>बिना अनुवाद के कैप्शन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
+        <translation type="unfinished">कैप्शन रुक गए हैं। आपके शब्द, शब्द खोजें और ट्रांसक्रिप्ट बने रहते हैं - फिर से सुनने के लिए Plus लें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
+        <translation type="unfinished">कैप्शन रुक गए हैं। आपके शब्द और शब्द खोजें बनी रहती हैं - फिर से सुनने के लिए Plus लें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your speech not captioned</source>
+        <translation>आपकी बोली का कैप्शन नहीं बन रहा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review consent</source>
+        <translation>सहमति की समीक्षा करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes captioned this month: {used}</source>
+        <translation>इस महीने कैप्शन किए गए मिनट: {used}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes this month: {used} of {total}</source>
+        <translation>इस महीने के मिनट: {total} में से {used}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{problem}. {fix}</source>
+        <translation>{problem}। {fix}</translation>
     </message>
 </context>
 <context>
@@ -4392,13 +5148,14 @@
     <message>
         <location/>
         <source>Translations into {name} - change any time in Settings</source>
+        <extracomment>{name}: the chosen language&apos;s own name, e.g. &quot;Deutsch&quot; or &quot;日本語&quot;</extracomment>
         <translation>अनुवाद भाषा: {name} — सेटिंग में कभी भी बदलें</translation>
     </message>
 </context>
 <context>
     <name>Languages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>English</source>
         <translation>अंग्रेज़ी</translation>
     </message>
@@ -4637,6 +5394,56 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Captions and translation work in every language without adding it.</source>
+        <translation type="unfinished">किसी भाषा को जोड़े बिना भी हर भाषा में कैप्शन और अनुवाद काम करते हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add a language</source>
+        <translation type="unfinished">भाषा जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose a language</source>
+        <translation>भाषा चुनें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this PC</source>
+        <translation>इस पीसी पर शब्दकोश</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this Mac</source>
+        <translation>इस Mac पर शब्दकोश</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} removed. Its words are kept. · Undo</source>
+        <translation type="unfinished">{language} हटाई गई। इसके शब्द सहेजे गए हैं। · पहले जैसा करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this PC ({size})</source>
+        <translation type="unfinished">इस पीसी पर बचा {language} शब्दकोश ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this Mac ({size})</source>
+        <translation type="unfinished">इस Mac पर बचा {language} शब्दकोश ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove</source>
+        <translation>हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} - {tier}</source>
+        <translation>{language} - {tier}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Full dictionary</source>
         <translation>पूरा शब्दकोश</translation>
     </message>
@@ -4729,9 +5536,39 @@
         </translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Main</source>
         <translation type="unfinished">मुख्य</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your primary learning language — shown first in Home and Library. Switch it from another language&apos;s menu.</source>
+        <translation type="unfinished">आपकी मुख्य सीखने की भाषा — होम और लाइब्रेरी में सबसे पहले दिखाई देती है। किसी दूसरी भाषा के मेनू से बदलें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Its commonest words are recorded ({size}).</source>
+        <translation>सबसे आम शब्द रिकॉर्ड किए हुए हैं ({size})।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings for {language}</source>
+        <translation type="unfinished">{language} के लिए उच्चारण</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop learning {language}</source>
+        <translation>{language} सीखना बंद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>इसके शब्द बने रहेंगे। उन्हें खाता पेज से मिटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More options for {language}</source>
+        <translation type="unfinished">{language} के लिए और विकल्प</translation>
     </message>
     <message>
         <location/>
@@ -4765,33 +5602,8 @@
     </message>
     <message>
         <location/>
-        <source>Its commonest words are recorded ({size}).</source>
-        <translation>सबसे आम शब्द रिकॉर्ड किए हुए हैं ({size})।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings for {language}</source>
-        <translation type="unfinished">{language} के लिए उच्चारण</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove</source>
-        <translation>हटाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop learning {language}</source>
-        <translation>{language} सीखना बंद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>इसके शब्द बने रहेंगे। उन्हें खाता पेज से मिटाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More options for {language}</source>
-        <translation type="unfinished">{language} के लिए और विकल्प</translation>
+        <source>Download dictionary first</source>
+        <translation type="unfinished">पहले शब्दकोश डाउनलोड करें</translation>
     </message>
     <message>
         <location/>
@@ -4885,51 +5697,6 @@
         <location/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>एक साथ चिह्नित। रीसेट आपका स्तर वापस करता है: {level}।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions and translation work in every language without adding it.</source>
-        <translation type="unfinished">किसी भाषा को जोड़े बिना भी हर भाषा में कैप्शन और अनुवाद काम करते हैं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add a language</source>
-        <translation type="unfinished">भाषा जोड़ें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Choose a language</source>
-        <translation>भाषा चुनें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this PC</source>
-        <translation>इस पीसी पर शब्दकोश</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this Mac</source>
-        <translation>इस Mac पर शब्दकोश</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} removed. Its words are kept. · Undo</source>
-        <translation type="unfinished">{language} हटाई गई। इसके शब्द सहेजे गए हैं। · पहले जैसा करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this PC ({size})</source>
-        <translation type="unfinished">इस पीसी पर बचा {language} शब्दकोश ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this Mac ({size})</source>
-        <translation type="unfinished">इस Mac पर बचा {language} शब्दकोश ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} - {tier}</source>
-        <translation>{language} - {tier}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
@@ -5123,7 +5890,7 @@
 <context>
     <name>LearningLanguage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>Chinese</source>
         <translation>चीनी</translation>
     </message>
@@ -5189,7 +5956,7 @@
         <translation type="unfinished">सुनें</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
         <source>{name} ({key})</source>
         <translation type="unfinished">{name} ({key})</translation>
     </message>
@@ -5268,6 +6035,11 @@
     <name>LookupCard</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Translated by a machine, not yet checked by a person</source>
+        <translation>मशीनी अनुवाद, इंसान ने अभी जाँचा नहीं है</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/copy.py"/>
         <source>Egyptian</source>
         <extracomment>Short Arabic dialect label on a dictionary sense</extracomment>
         <translation type="unfinished">मिस्री</translation>
@@ -5432,9 +6204,104 @@
         <translation>अनदेखा</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/interactions.py"/>
+        <source>No {language} voice on this PC</source>
+        <translation>इस पीसी पर कोई {language} आवाज़ नहीं</translation>
+    </message>
+    <message>
         <location/>
-        <source>Translated by a machine, not yet checked by a person</source>
-        <translation>मशीनी अनुवाद, इंसान ने अभी जाँचा नहीं है</translation>
+        <source>No {language} voice on this Mac</source>
+        <translation>इस Mac पर {language} की कोई आवाज़ नहीं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop (R)</source>
+        <translation>रोकें (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Say it (R)</source>
+        <translation>बोलें (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">अज्ञात चिह्नित करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark known</source>
+        <translation type="unfinished">ज्ञात चिह्नित करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">सहेजे वाक्यों से हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">यह वाक्य सहेजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Look up {word}</source>
+        <translation>{word} खोजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">सहेजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved words</source>
+        <translation>सहेजे शब्दों से हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose collections</source>
+        <translation type="unfinished">संग्रह चुनें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add it to the languages on your Learning page</source>
+        <translation>इसे अपने सीखना पेज की भाषाओं में जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Don&apos;t ask about this language again</source>
+        <translation>इस भाषा के बारे में फिर न पूछें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back (Backspace)</source>
+        <translation>पीछे (Backspace)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Close (Esc)</source>
+        <translation>बंद करें (Esc)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens Windows&apos; Settings, where voices are added</source>
+        <translation>Windows की सेटिंग खोलता है, जहाँ आवाज़ें जोड़ी जाती हैं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens System Settings, where voices are added</source>
+        <translation>सिस्टम सेटिंग्ज़ खोलता है, जहाँ आवाज़ें जोड़ी जाती हैं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
+        <translation>शब्द, उसका उच्चारण और अर्थ कॉपी करें (Ctrl+C)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/sections.py"/>
+        <source>basic dictionary</source>
+        <translation>बुनियादी शब्दकोश</translation>
     </message>
     <message>
         <location/>
@@ -5498,11 +6365,6 @@
     </message>
     <message>
         <location/>
-        <source>basic dictionary</source>
-        <translation>बुनियादी शब्दकोश</translation>
-    </message>
-    <message>
-        <location/>
         <source>Saved</source>
         <translation type="unfinished">सहेजा गया</translation>
     </message>
@@ -5530,11 +6392,6 @@
         <location/>
         <source>Full phrase not found</source>
         <translation>पूरा वाक्यांश नहीं मिला</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save</source>
-        <translation type="unfinished">सहेजें</translation>
     </message>
     <message>
         <location/>
@@ -5581,91 +6438,6 @@
         <source>Save sentence</source>
         <translation type="unfinished">वाक्य सहेजें</translation>
     </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this PC</source>
-        <translation>इस पीसी पर कोई {language} आवाज़ नहीं</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this Mac</source>
-        <translation>इस Mac पर {language} की कोई आवाज़ नहीं</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop (R)</source>
-        <translation>रोकें (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Say it (R)</source>
-        <translation>बोलें (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark unknown</source>
-        <translation type="unfinished">अज्ञात चिह्नित करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">ज्ञात चिह्नित करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved sentences</source>
-        <translation type="unfinished">सहेजे वाक्यों से हटाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save this sentence</source>
-        <translation type="unfinished">यह वाक्य सहेजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Look up {word}</source>
-        <translation>{word} खोजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved words</source>
-        <translation>सहेजे शब्दों से हटाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add it to the languages on your Learning page</source>
-        <translation>इसे अपने सीखना पेज की भाषाओं में जोड़ें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Don&apos;t ask about this language again</source>
-        <translation>इस भाषा के बारे में फिर न पूछें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back (Backspace)</source>
-        <translation>पीछे (Backspace)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Close (Esc)</source>
-        <translation>बंद करें (Esc)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens Windows&apos; Settings, where voices are added</source>
-        <translation>Windows की सेटिंग खोलता है, जहाँ आवाज़ें जोड़ी जाती हैं</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens System Settings, where voices are added</source>
-        <translation>सिस्टम सेटिंग्ज़ खोलता है, जहाँ आवाज़ें जोड़ी जाती हैं</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
-        <translation>शब्द, उसका उच्चारण और अर्थ कॉपी करें (Ctrl+C)</translation>
-    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -5678,6 +6450,11 @@
         <location/>
         <source>Library</source>
         <translation type="unfinished">संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Progress</source>
+        <translation type="unfinished">प्रगति</translation>
     </message>
     <message>
         <location/>
@@ -5776,7 +6553,7 @@
 <context>
     <name>Maintenance</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/maintenance.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/maintenance.py"/>
         <source>{time} ({zone})</source>
         <extracomment>a time and the time zone of the learner&apos;s PC it&apos;s in, said once in a line about planned maintenance: &quot;07:30 (AEDT)&quot;, &quot;Sunday 07:30 (UTC+11)&quot;</extracomment>
         <translation>{time} ({zone})</translation>
@@ -6122,7 +6899,7 @@
 <context>
     <name>Panels</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Readings</source>
         <translation>उच्चारण</translation>
     </message>
@@ -6588,26 +7365,6 @@
     </message>
     <message>
         <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>साथ में भेजा जाता है: {versions}, और सुनने के सत्र की ID।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>साथ में भेजा जाता है: {versions}।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>कोई स्क्रीनशॉट नहीं लिया जाता।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>कृपया दूसरों की बातों के कैप्शन न चिपकाएँ। फ़ीडबैक को छाँटने और उसका सार बनाने के लिए हम उसे AI टूल (Anthropic का Claude) की मदद से पढ़ सकते हैं।</translation>
-    </message>
-    <message>
-        <location/>
         <source>Look</source>
         <translation>देखें</translation>
     </message>
@@ -6682,6 +7439,11 @@
     <name>SaveStrip</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">हैंडल खींचें · Shift+←/→ अंत बदलता है · Alt+Shift+←/→ शुरुआत · Enter सहेजता है</translation>
+    </message>
+    <message>
+        <location/>
         <source>Sentence</source>
         <translation type="unfinished">वाक्य</translation>
     </message>
@@ -6734,11 +7496,6 @@
         <location/>
         <source>Save</source>
         <translation type="unfinished">सहेजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
-        <translation type="unfinished">हैंडल खींचें · Shift+←/→ अंत बदलता है · Alt+Shift+←/→ शुरुआत · Enter सहेजता है</translation>
     </message>
     <message>
         <location/>
@@ -6811,6 +7568,62 @@
         <translation type="unfinished">{author} · Tatoeba क्रमांक {number} · {licence}</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_actions.py"/>
+        <source>Could not save audio clip</source>
+        <translation type="unfinished">ऑडियो क्लिप सहेजी नहीं जा सकी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip</source>
+        <translation type="unfinished">ऑडियो क्लिप सहेजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio clip copied</source>
+        <translation type="unfinished">ऑडियो क्लिप कॉपी हो गई</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
+        <source>{found} of %Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln सहेजे गए वाक्य में से {found}</numerusform>
+            <numerusform>%Ln सहेजे गए वाक्यों में से {found}</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln सहेजा गया वाक्य</numerusform>
+            <numerusform>%Ln सहेजे गए वाक्य</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>All saved words</source>
+        <translation>सभी सहेजे शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown language</source>
+        <translation type="unfinished">अज्ञात भाषा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">सभी बोली गई भाषाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No saved sentences with this word yet</source>
+        <translation type="unfinished">इस शब्द वाले कोई सहेजे वाक्य अभी नहीं हैं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save a caption to keep it here</source>
+        <translation>यहाँ रखने के लिए कैप्शन सहेजें</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">मिटाएँ</translation>
@@ -6822,6 +7635,21 @@
     </message>
     <message>
         <location/>
+        <source>Copy audio clip</source>
+        <translation type="unfinished">ऑडियो क्लिप कॉपी करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip…</source>
+        <translation type="unfinished">ऑडियो क्लिप सहेजें…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection…</source>
+        <translation type="unfinished">संग्रह में जोड़ें…</translation>
+    </message>
+    <message>
+        <location/>
         <source>As heard: {sentence}</source>
         <translation type="unfinished">जैसा सुना गया: {sentence}</translation>
     </message>
@@ -6829,6 +7657,16 @@
         <location/>
         <source>Text-to-speech</source>
         <translation type="unfinished">टेक्स्ट-टू-स्पीच</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">संग्रह में जोड़ें</translation>
     </message>
     <message>
         <location/>
@@ -6870,31 +7708,10 @@
         <source>Undo</source>
         <translation type="unfinished">पहले जैसा करें</translation>
     </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>{found} of %Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln सहेजे गए वाक्य में से {found}</numerusform>
-            <numerusform>%Ln सहेजे गए वाक्यों में से {found}</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln सहेजा गया वाक्य</numerusform>
-            <numerusform>%Ln सहेजे गए वाक्य</numerusform>
-        </translation>
-    </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Saved sentences</source>
         <translation>सहेजे गए वाक्य</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save a caption to keep it here</source>
-        <translation>यहाँ रखने के लिए कैप्शन सहेजें</translation>
     </message>
     <message>
         <location/>
@@ -6913,11 +7730,6 @@
     </message>
     <message>
         <location/>
-        <source>All spoken languages</source>
-        <translation type="unfinished">सभी बोली गई भाषाएँ</translation>
-    </message>
-    <message>
-        <location/>
         <source>Newest first</source>
         <translation type="unfinished">सबसे नया पहले</translation>
     </message>
@@ -6925,6 +7737,11 @@
         <location/>
         <source>Oldest first</source>
         <translation type="unfinished">सबसे पुराना पहले</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Playback speed</source>
+        <translation type="unfinished">चलाने की गति</translation>
     </message>
     <message>
         <location/>
@@ -6938,23 +7755,8 @@
     </message>
     <message>
         <location/>
-        <source>All saved words</source>
-        <translation>सभी सहेजे शब्द</translation>
-    </message>
-    <message>
-        <location/>
         <source>Heard in: {word}</source>
         <translation type="unfinished">इसमें सुना: {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unknown language</source>
-        <translation type="unfinished">अज्ञात भाषा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No saved sentences with this word yet</source>
-        <translation type="unfinished">इस शब्द वाले कोई सहेजे वाक्य अभी नहीं हैं</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +7801,11 @@
     </message>
     <message>
         <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">यह सत्र यहाँ से भी हटा दिया जाएगा: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Live</source>
         <translation type="unfinished">लाइव</translation>
     </message>
@@ -7014,6 +7821,16 @@
     </message>
     <message>
         <location/>
+        <source>Pinned</source>
+        <translation type="unfinished">पिन किया गया</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">{collections} में पिन किया गया — स्वचालित समाप्ति से सुरक्षित</translation>
+    </message>
+    <message>
+        <location/>
         <source>Pop out</source>
         <translation type="unfinished">अलग विंडो में खोलें</translation>
     </message>
@@ -7021,6 +7838,16 @@
         <location/>
         <source>Open this session in its own window</source>
         <translation type="unfinished">इस सत्र को अलग विंडो में खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">संग्रह में जोड़ें</translation>
     </message>
     <message>
         <location/>
@@ -7103,22 +7930,7 @@
         <translation type="unfinished">समायोजित करें</translation>
     </message>
     <message>
-        <location/>
-        <source>Review ({count})</source>
-        <translation type="unfinished">दोहराएँ ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review</source>
-        <translation type="unfinished">पुनरावलोकन</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">जैसी सुनी गई पंक्ति: {line}</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
         <source> · edited copy</source>
         <translation type="unfinished"> · संपादित प्रति</translation>
     </message>
@@ -7126,11 +7938,6 @@
         <location/>
         <source>Show edited copy</source>
         <translation type="unfinished">संपादित प्रति दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>This session wasn&apos;t kept</source>
-        <translation type="unfinished">यह सत्र नहीं रखा गया</translation>
     </message>
     <message>
         <location/>
@@ -7146,6 +7953,26 @@
         <location/>
         <source>The saved copy was edited; the transcript stays as heard.</source>
         <translation type="unfinished">सहेजी गई प्रति संपादित की गई; ट्रांसक्रिप्ट जैसा सुना गया वैसा ही रहता है।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">दोहराएँ ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review</source>
+        <translation type="unfinished">पुनरावलोकन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session wasn&apos;t kept</source>
+        <translation type="unfinished">यह सत्र नहीं रखा गया</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/navigation.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">जैसी सुनी गई पंक्ति: {line}</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -7207,13 +8034,13 @@
     </message>
     <message>
         <location/>
-        <source>Switch sort order</source>
-        <translation type="unfinished">क्रम बदलें</translation>
+        <source>Order heard</source>
+        <translation type="unfinished">सुनने का क्रम</translation>
     </message>
     <message>
         <location/>
-        <source>Order heard</source>
-        <translation type="unfinished">सुनने का क्रम</translation>
+        <source>Unknown words</source>
+        <translation type="unfinished">अज्ञात शब्द</translation>
     </message>
     <message>
         <location/>
@@ -7234,6 +8061,21 @@
         <location/>
         <source>Add a note</source>
         <translation type="unfinished">नोट जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">क्रम बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show fewer</source>
+        <translation type="unfinished">कम दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show all {count}</source>
+        <translation type="unfinished">सभी {count} दिखाएँ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7321,6 +8163,11 @@
     </message>
     <message>
         <location/>
+        <source>Recording volume</source>
+        <translation type="unfinished">रिकॉर्डिंग की आवाज़</translation>
+    </message>
+    <message>
+        <location/>
         <source>Space</source>
         <translation type="unfinished">Space</translation>
     </message>
@@ -7328,6 +8175,21 @@
         <location/>
         <source>Press Space to play or pause</source>
         <translation type="unfinished">चलाने या रोकने के लिए Space दबाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording volume {percent}%</source>
+        <translation type="unfinished">रिकॉर्डिंग की आवाज़ {percent}%</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mute recording</source>
+        <translation type="unfinished">रिकॉर्डिंग की आवाज़ बंद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unmute recording</source>
+        <translation type="unfinished">रिकॉर्डिंग की आवाज़ चालू करें</translation>
     </message>
     <message>
         <location/>
@@ -7484,7 +8346,12 @@
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <source>On each caption window&apos;s settings menu</source>
+        <translation type="unfinished">हर कैप्शन विंडो के सेटिंग मेनू में</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
         <source>Open System Settings</source>
         <translation>सिस्टम सेटिंग्ज़ खोलें</translation>
     </message>
@@ -7742,11 +8609,6 @@
         <location/>
         <source>No setting matches “{query}”.</source>
         <translation type="unfinished">“{query}” से कोई सेटिंग मेल नहीं खाती।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>On each caption window&apos;s settings menu</source>
-        <translation type="unfinished">हर कैप्शन विंडो के सेटिंग मेनू में</translation>
     </message>
     <message>
         <location/>
@@ -8044,26 +8906,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
-        <translation type="unfinished">कुछ भी समाप्त नहीं होता: हर सत्र, उसके ऑडियो सहित, इतिहास में तब तक रहता है जब तक आप उसे हटा न दें। यह पंक्ति दिखाती है कि वे कितनी जगह लेते हैं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
-        <translation type="unfinished">Polyglotic चलने तक सत्र और उनका ऑडियो रखे जाते हैं। बंद करते समय आप चुनते हैं कि इतिहास उन्हें रखे या नहीं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
-        <translation type="unfinished">नए सत्र और उनका ऑडियो तब तक नहीं रखे जाते जब तक आप किसी पर रखें न दबाएँ। पहले से रखे सत्रों के बारे में आपसे पूछा जाता है।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Third-party notices</source>
-        <translation>तीसरे पक्ष की सूचनाएँ</translation>
-    </message>
-    <message>
-        <location/>
         <source>Languages</source>
         <translation type="unfinished">भाषाएँ</translation>
     </message>
@@ -8089,6 +8931,69 @@
     </message>
     <message>
         <location/>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>वर्शन {version}, Microsoft Store से, जो इसे अपडेट रखता है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Version {version} ({channel}).</source>
+        <translation>वर्शन {version} ({channel})।</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n सहेजा गया सत्र</numerusform>
+            <numerusform>%n सहेजे गए सत्र</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · ट्रांसक्रिप्ट डेटाबेस में {size}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Nothing kept</source>
+        <translation type="unfinished">कोई सत्र सहेजा नहीं गया है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">इतिहास की सभी ट्रांसक्रिप्ट और उनकी रिकॉर्डिंग मिटाएँ? {sessions}। सहेजे गए शब्द, वाक्य और उनसे जुड़ा ऑडियो बने रहेंगे।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deleting History…</source>
+        <translation type="unfinished">इतिहास मिटाया जा रहा है…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">इतिहास मिटाने का काम पूरा नहीं हो सका। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: choose another.</source>
+        <translation>{key} किसी दूसरे प्रोग्राम के पास है: दूसरी चुनें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>{key} किसी दूसरे प्रोग्राम के पास है: {kept} रखी गई।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">Polyglotic की विंडो में {key} दबाकर बोलें। टेक्स्ट टाइप करने के लिए कुंजी छोड़ें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>{key} दबाए रखें और बोलें; छोड़ते ही टाइप हो जाता है।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_nav.py"/>
         <source>Softer contrast</source>
         <translation type="unfinished">हल्का कंट्रास्ट</translation>
     </message>
@@ -8198,14 +9103,24 @@
         <translation type="unfinished">नए शब्द</translation>
     </message>
     <message>
-        <location/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>वर्शन {version}, Microsoft Store से, जो इसे अपडेट रखता है।</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_rows.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
+        <translation type="unfinished">कुछ भी समाप्त नहीं होता: हर सत्र, उसके ऑडियो सहित, इतिहास में तब तक रहता है जब तक आप उसे हटा न दें। यह पंक्ति दिखाती है कि वे कितनी जगह लेते हैं।</translation>
     </message>
     <message>
         <location/>
-        <source>Version {version} ({channel}).</source>
-        <translation>वर्शन {version} ({channel})।</translation>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">Polyglotic चलने तक सत्र और उनका ऑडियो रखे जाते हैं। बंद करते समय आप चुनते हैं कि इतिहास उन्हें रखे या नहीं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">नए सत्र और उनका ऑडियो तब तक नहीं रखे जाते जब तक आप किसी पर रखें न दबाएँ। पहले से रखे सत्रों के बारे में आपसे पूछा जाता है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Third-party notices</source>
+        <translation>तीसरे पक्ष की सूचनाएँ</translation>
     </message>
     <message>
         <location/>
@@ -8370,7 +9285,6 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
-        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic को दूसरे ऐप्स में टाइप करने की अनुमति नहीं है, इसलिए आप जो बोलते हैं वह टाइप नहीं होता। सिस्टम सेटिंग्ज़ में &quot;गोपनीयता और सुरक्षा&quot; खोलें, फिर &quot;सुलभता&quot;, और Polyglotic चालू करें।</translation>
     </message>
     <message>
@@ -8408,39 +9322,6 @@
         <source>Delete all</source>
         <translation type="unfinished">सब मिटाएँ</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n kept session(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n सहेजा गया सत्र</numerusform>
-            <numerusform>%n सहेजे गए सत्र</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>{sessions} · {size} in the transcript database</source>
-        <translation type="unfinished">{sessions} · ट्रांसक्रिप्ट डेटाबेस में {size}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing kept</source>
-        <translation type="unfinished">कोई सत्र सहेजा नहीं गया है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
-        <translation type="unfinished">इतिहास की सभी ट्रांसक्रिप्ट और उनकी रिकॉर्डिंग मिटाएँ? {sessions}। सहेजे गए शब्द, वाक्य और उनसे जुड़ा ऑडियो बने रहेंगे।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Deleting History…</source>
-        <translation type="unfinished">इतिहास मिटाया जा रहा है…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not finish deleting History. Try again.</source>
-        <translation type="unfinished">इतिहास मिटाने का काम पूरा नहीं हो सका। फिर से कोशिश करें।</translation>
-    </message>
     <message>
         <location/>
         <source>The app&apos;s language</source>
@@ -8475,26 +9356,6 @@
         <location/>
         <source>Tell us what reads wrong</source>
         <translation>बताएँ कि क्या अटपटा लगता है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>{key} किसी दूसरे प्रोग्राम के पास है: दूसरी चुनें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>{key} किसी दूसरे प्रोग्राम के पास है: {kept} रखी गई।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">Polyglotic की विंडो में {key} दबाकर बोलें। टेक्स्ट टाइप करने के लिए कुंजी छोड़ें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>{key} दबाए रखें और बोलें; छोड़ते ही टाइप हो जाता है।</translation>
     </message>
 </context>
 <context>
@@ -8535,48 +9396,7 @@
         <translation>गानों के भी कैप्शन बनाएँ: संगीत चलते समय भेजा जाता है</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lines already in {language}</source>
-        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
-        <translation>{language} में कही गई पंक्तियाँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
-        <translation>इस विंडो की भाषा {language} है, इसलिए इन पंक्तियों का अनुवाद नहीं होता। इन्हें दूसरी भाषा में अनुवाद करें या जैसा है वैसा रखें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Leave as they are</source>
-        <translation>वैसे ही छोड़ दें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also translate into {language}</source>
-        <translation>{language} में भी अनुवाद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - playing</source>
-        <translation>{app} - चल रहा है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - starts when it plays</source>
-        <translation>{app} - चलने पर शुरू</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
-        <translation>कैप्शन तब शुरू होते हैं जब {app} आवाज़ चलाता है - इसके पहले कुछ सेकंड छूट सकते हैं</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_rows.py"/>
         <source>The language this window&apos;s captions are translated into</source>
         <translation>वह भाषा जिसमें इस विंडो के कैप्शन का अनुवाद होता है</translation>
     </message>
@@ -8661,7 +9481,48 @@
         <translation type="unfinished">ऐप जैसा</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_style.py"/>
+        <source>{percent}%</source>
+        <translation>{percent}%</translation>
+    </message>
+    <message>
         <location/>
+        <source>Lines already in {language}</source>
+        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
+        <translation>{language} में कही गई पंक्तियाँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
+        <translation>इस विंडो की भाषा {language} है, इसलिए इन पंक्तियों का अनुवाद नहीं होता। इन्हें दूसरी भाषा में अनुवाद करें या जैसा है वैसा रखें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Leave as they are</source>
+        <translation>वैसे ही छोड़ दें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also translate into {language}</source>
+        <translation>{language} में भी अनुवाद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - playing</source>
+        <translation>{app} - चल रहा है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - starts when it plays</source>
+        <translation>{app} - चलने पर शुरू</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
+        <translation>कैप्शन तब शुरू होते हैं जब {app} आवाज़ चलाता है - इसके पहले कुछ सेकंड छूट सकते हैं</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>केवल मूल</translation>
     </message>
@@ -8750,6 +9611,16 @@
     </message>
     <message>
         <location/>
+        <source>Collection</source>
+        <translation type="unfinished">संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">संग्रह में जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
         <source>Saved words</source>
         <translation type="unfinished">सहेजे शब्द</translation>
     </message>
@@ -8757,11 +9628,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
         <source>Side panel</source>
         <translation type="unfinished">साइड पैनल</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation type="unfinished">लाइव पर वापस</translation>
     </message>
     <message>
         <location/>
@@ -8792,6 +9658,11 @@
         <location/>
         <source>Back</source>
         <translation type="unfinished">वापस</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/controls.py"/>
+        <source>Back to live</source>
+        <translation type="unfinished">लाइव पर वापस</translation>
     </message>
     <message>
         <location/>
@@ -8825,13 +9696,13 @@
     </message>
     <message>
         <location/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">पिछली सहेजी गई पंक्ति</translation>
+        <source>Next occurrence</source>
+        <translation type="unfinished">अगला प्रयोग</translation>
     </message>
     <message>
         <location/>
-        <source>Next occurrence</source>
-        <translation type="unfinished">अगला प्रयोग</translation>
+        <source>Previous saved line</source>
+        <translation type="unfinished">पिछली सहेजी गई पंक्ति</translation>
     </message>
     <message>
         <location/>
@@ -8852,7 +9723,7 @@
         <translation type="unfinished">लाइव पर वापस · {n} नए</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/saved.py"/>
         <source>Nothing saved yet - press {key} on a caption to save it.</source>
         <translation type="unfinished">अभी कुछ सहेजा नहीं गया - किसी कैप्शन को सहेजने के लिए उस पर {key} दबाएँ।</translation>
     </message>
@@ -9300,6 +10171,27 @@
 </context>
 <context>
     <name>TranscriptWindow</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/caption/word_actions.py"/>
+        <source>Mark %n word(s) as known</source>
+        <translation type="unfinished">
+            <numerusform>%n शब्द को ज्ञात चिह्नित करें</numerusform>
+            <numerusform>%n शब्दों को ज्ञात चिह्नित करें</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Mark %n word(s) as unknown</source>
+        <translation type="unfinished">
+            <numerusform>%n शब्द को अज्ञात चिह्नित करें</numerusform>
+            <numerusform>%n शब्दों को अज्ञात चिह्नित करें</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words changed. Check the selection and try again.</source>
+        <translation type="unfinished">कोई शब्द नहीं बदला। चयन जांचें और फिर से प्रयास करें।</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Back</source>
@@ -9316,7 +10208,17 @@
         <translation>{app} - ट्रांसक्रिप्ट</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>
+        <source>Copy what was said</source>
+        <translation>कही गई बात कॉपी करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the translation</source>
+        <translation>अनुवाद कॉपी करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_paint.py"/>
         <source>re-spoken</source>
         <translation>दोहराया गया</translation>
     </message>
@@ -9341,32 +10243,7 @@
         <translation>अभी कुछ नहीं - पूरे कैप्शन यहाँ जमा होते हैं।</translation>
     </message>
     <message>
-        <location/>
-        <source>Copy what was said</source>
-        <translation>कही गई बात कॉपी करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the translation</source>
-        <translation>अनुवाद कॉपी करें</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>केवल मूल (अनुवाद नहीं)</translation>
-    </message>
-    <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name} सहेजा नहीं जा सका। शायद यह किसी दूसरे प्रोग्राम में खुला है, या फ़ोल्डर सिर्फ़ पढ़ने के लिए है - उसे बंद करें या कोई दूसरा फ़ोल्डर चुनें, और फिर कोशिश करें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - मेरी बोली दिखाता है</translation>
-    </message>
-    <message>
-        <location/>
         <source>Transcript</source>
         <translation type="unfinished">ट्रांसक्रिप्ट</translation>
     </message>
@@ -9382,6 +10259,21 @@
     </message>
     <message>
         <location/>
+        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
+        <translation>टेक्स्ट (*.txt);;सबटाइटल (*.srt);;स्प्रेडशीट (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name} सहेजा नहीं जा सका। शायद यह किसी दूसरे प्रोग्राम में खुला है, या फ़ोल्डर सिर्फ़ पढ़ने के लिए है - उसे बंद करें या कोई दूसरा फ़ोल्डर चुनें, और फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - shows my speech</source>
+        <translation>{app} - मेरी बोली दिखाता है</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
         <source>Previous saved line</source>
         <translation type="unfinished">पिछली सहेजी गई पंक्ति</translation>
     </message>
@@ -9404,86 +10296,6 @@
         <location/>
         <source>{position} of {total} saved</source>
         <translation type="unfinished">सेव की गई {total} में से {position}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out</source>
-        <translation type="unfinished">अलग करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">ट्रांसक्रिप्ट अलग करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>छोटा टेक्स्ट (Ctrl+व्हील)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>बड़ा टेक्स्ट (Ctrl+व्हील)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>ट्रांसक्रिप्ट में खोजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>खोज साफ़ करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all</source>
-        <translation>सब कॉपी करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>पूरे कैप्शन को टेक्स्ट, सबटाइटल (SRT) या CSV के रूप में सहेजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>सब कॉपी करें, इस रूप में सहेजें…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>और: सब कॉपी करें, इस रूप में सहेजें…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>सेटिंग</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">जोड़ें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">ट्रांसक्रिप्ट जोड़ें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>केवल मूल</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>इसमें अनुवाद करें: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>केवल मूल - अनुवाद नहीं</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -9531,18 +10343,98 @@
     </message>
     <message>
         <location/>
-        <source>Back to live · {n} new</source>
-        <translation>लाइव पर वापस · {n} नए</translation>
-    </message>
-    <message>
-        <location/>
         <source>Back to live</source>
         <translation>लाइव पर वापस</translation>
     </message>
     <message>
         <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>टेक्स्ट (*.txt);;सबटाइटल (*.srt);;स्प्रेडशीट (*.csv)</translation>
+        <source>Back to live · {n} new</source>
+        <translation>लाइव पर वापस · {n} नए</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
+        <source>Copy all</source>
+        <translation>सब कॉपी करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
+        <source>Pop out</source>
+        <translation type="unfinished">अलग करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pop out transcript</source>
+        <translation type="unfinished">ट्रांसक्रिप्ट अलग करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller text (Ctrl+wheel)</source>
+        <translation>छोटा टेक्स्ट (Ctrl+व्हील)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger text (Ctrl+wheel)</source>
+        <translation>बड़ा टेक्स्ट (Ctrl+व्हील)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>केवल मूल (अनुवाद नहीं)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search the transcript</source>
+        <translation>ट्रांसक्रिप्ट में खोजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear the search</source>
+        <translation>खोज साफ़ करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
+        <translation>पूरे कैप्शन को टेक्स्ट, सबटाइटल (SRT) या CSV के रूप में सहेजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all, Save transcript as…</source>
+        <translation>सब कॉपी करें, इस रूप में सहेजें…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More: Copy all, Save transcript as…</source>
+        <translation>और: सब कॉपी करें, इस रूप में सहेजें…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>सेटिंग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Attach</source>
+        <translation type="unfinished">जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Attach transcript</source>
+        <translation type="unfinished">ट्रांसक्रिप्ट जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>केवल मूल</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into: {language}</source>
+        <translation>इसमें अनुवाद करें: {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only - no translation</source>
+        <translation>केवल मूल - अनुवाद नहीं</translation>
     </message>
 </context>
 <context>
@@ -9580,6 +10472,238 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Upgrade</source>
+        <translation>अपग्रेड करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Manage subscription</source>
+        <translation>सदस्यता प्रबंधित करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Resume auto-renew</source>
+        <translation>अपने आप नवीनीकरण फिर शुरू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Terms</source>
+        <translation>शर्तें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Auto-renewal terms</source>
+        <translation>अपने आप नवीनीकरण की शर्तें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Check connection</source>
+        <translation type="unfinished">कनेक्शन जाँचें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Use a code</source>
+        <translation>कोड इस्तेमाल करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Code</source>
+        <translation>कोड</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation>लागू करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove code</source>
+        <translation>कोड हटाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>terms</source>
+        <translation type="unfinished">शर्तें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">रिफ़ंड नीति</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">जब तक आप रद्द न करें, Plus अपने आप नवीनीकृत होता रहेगा। हमारी {terms} और {refund_policy} देखें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review change</source>
+        <translation>बदलाव देखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Confirm change</source>
+        <translation>बदलाव की पुष्टि करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this PC</source>
+        <translation>इस पीसी पर भुगतान करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this Mac</source>
+        <translation>इस Mac पर भुगतान करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show payment QR code</source>
+        <translation>भुगतान का QR कोड दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>QR code for payment</source>
+        <translation>भुगतान का QR कोड</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checkout</source>
+        <translation>भुगतान</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan</source>
+        <translation>आपका प्लान</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to Account</source>
+        <translation>खाते पर वापस जाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Restore purchase</source>
+        <translation>खरीद बहाल करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch to {period}</source>
+        <translation>{period} पर स्विच करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking your plan…</source>
+        <translation>आपका प्लान जाँचा जा रहा है…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plan unavailable</source>
+        <translation>प्लान उपलब्ध नहीं है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sign in to see your plan.</source>
+        <translation>अपना प्लान देखने के लिए साइन इन करें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>A daily free allowance: about 20 minutes of listening.*
+*Available while capacity allows. The amount can vary and may be less at busy times.</source>
+        <translation type="unfinished">रोज़ाना मुफ़्त भत्ता: लगभग 20 मिनट सुनना।*
+*क्षमता उपलब्ध रहने तक। मात्रा बदल सकती है और व्यस्त समय में कम हो सकती है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. Your plan is updating.</source>
+        <translation>हो गया। आपका प्लान अपडेट हो रहा है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Select plan</source>
+        <translation>प्लान चुनें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recommended</source>
+        <translation>अनुशंसित</translation>
+    </message>
+    <message>
+        <location/>
+        <source>= {price} a month</source>
+        <translation>= {price} प्रति माह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>◷ Listening allowance    ◈ Learning tools</source>
+        <translation>◷ सुनने की सीमा    ◈ सीखने के टूल</translation>
+    </message>
+    <message>
+        <location/>
+        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
+        <translation>∞ असीमित सुनना    ◈ सीखने के टूल    ⚡ प्राथमिकता</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/billing_flow.py"/>
+        <source>Checking the caption connection…</source>
+        <translation type="unfinished">कैप्शन कनेक्शन जाँचा जा रहा है…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can reach our server from here.</source>
+        <translation type="unfinished">यहाँ से कैप्शन हमारे सर्वर तक पहुँच सकते हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can’t reach our server from here.</source>
+        <translation type="unfinished">यहाँ से कैप्शन हमारे सर्वर तक नहीं पहुँच सकते।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking the code…</source>
+        <translation>कोड जाँचा जा रहा है…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changing your plan…</source>
+        <translation>आपका प्लान बदला जा रहा है…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>That change isn’t available for your plan.</source>
+        <translation>यह बदलाव आपके प्लान के लिए उपलब्ध नहीं है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Working out the change…</source>
+        <translation>बदलाव की गणना हो रही है…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan change is still being confirmed.</source>
+        <translation>आपके प्लान में बदलाव की पुष्टि अभी बाकी है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. {plan} starts from {date}.</source>
+        <translation>हो गया। {plan} {date} से शुरू होगा।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Preparing checkout…</source>
+        <translation>भुगतान तैयार हो रहा है…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan updates when payment is confirmed.</source>
+        <translation>भुगतान की पुष्टि होने पर आपका प्लान अपडेट होगा।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Scan the QR code to pay on your phone.</source>
+        <translation>फ़ोन पर भुगतान करने के लिए QR कोड स्कैन करें।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/copy.py"/>
         <source>Alpha</source>
         <translation>अल्फ़ा</translation>
     </message>
@@ -9607,11 +10731,6 @@
         <location/>
         <source>Premium</source>
         <translation>प्रीमियम</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plan unavailable</source>
-        <translation>प्लान उपलब्ध नहीं है</translation>
     </message>
     <message>
         <location/>
@@ -9767,233 +10886,6 @@
         <location/>
         <source>This pass starts when your current pass ends.</source>
         <translation>यह पास आपके मौजूदा पास के खत्म होने पर शुरू होगा।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Upgrade</source>
-        <translation>अपग्रेड करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan</source>
-        <translation>आपका प्लान</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Manage subscription</source>
-        <translation>सदस्यता प्रबंधित करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Resume auto-renew</source>
-        <translation>अपने आप नवीनीकरण फिर शुरू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Terms</source>
-        <translation>शर्तें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Auto-renewal terms</source>
-        <translation>अपने आप नवीनीकरण की शर्तें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check connection</source>
-        <translation type="unfinished">कनेक्शन जाँचें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Use a code</source>
-        <translation>कोड इस्तेमाल करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Code</source>
-        <translation>कोड</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Apply</source>
-        <translation>लागू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove code</source>
-        <translation>कोड हटाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checkout</source>
-        <translation>भुगतान</translation>
-    </message>
-    <message>
-        <location/>
-        <source>terms</source>
-        <translation type="unfinished">शर्तें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>refund policy</source>
-        <translation type="unfinished">रिफ़ंड नीति</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
-        <translation type="unfinished">जब तक आप रद्द न करें, Plus अपने आप नवीनीकृत होता रहेगा। हमारी {terms} और {refund_policy} देखें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review change</source>
-        <translation>बदलाव देखें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Confirm change</source>
-        <translation>बदलाव की पुष्टि करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this PC</source>
-        <translation>इस पीसी पर भुगतान करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this Mac</source>
-        <translation>इस Mac पर भुगतान करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show payment QR code</source>
-        <translation>भुगतान का QR कोड दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>QR code for payment</source>
-        <translation>भुगतान का QR कोड</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Account</source>
-        <translation>खाते पर वापस जाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Restore purchase</source>
-        <translation>खरीद बहाल करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the caption connection…</source>
-        <translation type="unfinished">कैप्शन कनेक्शन जाँचा जा रहा है…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can reach our server from here.</source>
-        <translation type="unfinished">यहाँ से कैप्शन हमारे सर्वर तक पहुँच सकते हैं।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can’t reach our server from here.</source>
-        <translation type="unfinished">यहाँ से कैप्शन हमारे सर्वर तक नहीं पहुँच सकते।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking your plan…</source>
-        <translation>आपका प्लान जाँचा जा रहा है…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sign in to see your plan.</source>
-        <translation>अपना प्लान देखने के लिए साइन इन करें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>A daily free allowance: about 20 minutes of listening.*
-*Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">रोज़ाना मुफ़्त भत्ता: लगभग 20 मिनट सुनना।*
-*क्षमता उपलब्ध रहने तक। मात्रा बदल सकती है और व्यस्त समय में कम हो सकती है।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. Your plan is updating.</source>
-        <translation>हो गया। आपका प्लान अपडेट हो रहा है।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Select plan</source>
-        <translation>प्लान चुनें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recommended</source>
-        <translation>अनुशंसित</translation>
-    </message>
-    <message>
-        <location/>
-        <source>= {price} a month</source>
-        <translation>= {price} प्रति माह</translation>
-    </message>
-    <message>
-        <location/>
-        <source>◷ Listening allowance    ◈ Learning tools</source>
-        <translation>◷ सुनने की सीमा    ◈ सीखने के टूल</translation>
-    </message>
-    <message>
-        <location/>
-        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
-        <translation>∞ असीमित सुनना    ◈ सीखने के टूल    ⚡ प्राथमिकता</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the code…</source>
-        <translation>कोड जाँचा जा रहा है…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Switch to {period}</source>
-        <translation>{period} पर स्विच करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Changing your plan…</source>
-        <translation>आपका प्लान बदला जा रहा है…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>That change isn’t available for your plan.</source>
-        <translation>यह बदलाव आपके प्लान के लिए उपलब्ध नहीं है।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Working out the change…</source>
-        <translation>बदलाव की गणना हो रही है…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan change is still being confirmed.</source>
-        <translation>आपके प्लान में बदलाव की पुष्टि अभी बाकी है।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. {plan} starts from {date}.</source>
-        <translation>हो गया। {plan} {date} से शुरू होगा।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Preparing checkout…</source>
-        <translation>भुगतान तैयार हो रहा है…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan updates when payment is confirmed.</source>
-        <translation>भुगतान की पुष्टि होने पर आपका प्लान अपडेट होगा।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Scan the QR code to pay on your phone.</source>
-        <translation>फ़ोन पर भुगतान करने के लिए QR कोड स्कैन करें।</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade_terms.py"/>
@@ -10180,7 +11072,7 @@
 <context>
     <name>WordClasses</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/word_classes.py"/>
         <source>Noun</source>
         <translation>संज्ञा</translation>
     </message>
@@ -10222,159 +11114,6 @@
 </context>
 <context>
     <name>Words</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Not enough heard yet</source>
-        <translation>अभी काफ़ी नहीं सुना</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Shows once you&apos;ve heard %Ln word(s) {period}, so one short session doesn&apos;t swing it.</source>
-        <translation>
-            <numerusform>{period} %Ln शब्द सुनने के बाद दिखता है, ताकि एक छोटा सत्र इसे न बिगाड़े।</numerusform>
-            <numerusform>{period} %Ln शब्द सुनने के बाद दिखता है, ताकि एक छोटा सत्र इसे न बिगाड़े।</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in %Ln day(s)</source>
-        <translation>
-            <numerusform>%Ln दिन में</numerusform>
-            <numerusform>%Ln दिनों में</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every word you heard, you knew.</source>
-        <translation>आपने जो भी शब्द सुना, वह आपको आता था।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know any of the words you heard.</source>
-        <translation type="unfinished">आपने जो शब्द सुने उनमें से कोई भी आपको ज्ञात नहीं था।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know most of the words you heard.</source>
-        <translation type="unfinished">आपने जो शब्द सुने उनमें से ज़्यादातर आपको ज्ञात नहीं थे।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know {one} word in {total}.</source>
-        <translation type="unfinished">हर {total} में से {one} शब्द आपको ज्ञात नहीं था।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{follow} is &quot;can follow, with effort&quot;; {comfortable} &quot;comfortable, guess the rest&quot;.</source>
-        <translation>{follow} का मतलब &quot;मेहनत से समझ सकते हैं&quot;; {comfortable} का &quot;आराम से, बाकी का अंदाज़ा&quot;।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>of the words you heard, you knew</source>
-        <translation>आपके सुने शब्दों में से, आपको आते थे</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} मिनट</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} घंटे</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h {minutes} min</source>
-        <translation>{hours} घंटे {minutes} मिनट</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>{time} in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>पिछले %Ln दिन में {time}</numerusform>
-            <numerusform>पिछले %Ln दिनों में {time}</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this PC.</source>
-        <translation>कैप्शन चालू रहने का समय, इस पीसी पर गिना गया।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this Mac.</source>
-        <translation>कैप्शन चालू रहने का समय, इस Mac पर गिना गया।</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>+%Ln new {period}</source>
-        <translation>
-            <numerusform>{period} +%Ln नया</numerusform>
-            <numerusform>{period} +%Ln नए</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>पिछले %Ln दिन में</numerusform>
-            <numerusform>पिछले %Ln दिनों में</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Heard in a finished caption at least once; names and your own speech don&apos;t count.</source>
-        <translation>कम से कम एक बार पूरे कैप्शन में सुना गया; नाम और आपकी अपनी बोली नहीं गिने जाते।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{met} met</source>
-        <translation>{met} मिले</translation>
-    </message>
-    <message>
-        <location/>
-        <source>coverage {percent}</source>
-        <translation>कवरेज {percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What you&apos;ve heard</source>
-        <translation>आपने क्या सुना</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this PC from finished captions, and kept here.</source>
-        <translation>इस पीसी पर पूरे कैप्शन से गिना गया, और यहीं रखा गया।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this Mac from finished captions, and kept here.</source>
-        <translation>इस Mac पर पूरे कैप्शन से गिना गया, और यहीं रखा गया।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words met</source>
-        <translation>मिले शब्द</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Coverage, last %Ln day(s)</source>
-        <translation>
-            <numerusform>कवरेज, पिछले %Ln दिन</numerusform>
-            <numerusform>कवरेज, पिछले %Ln दिन</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Listening</source>
-        <translation>सुनना</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Saved</source>
@@ -10427,7 +11166,22 @@
         <translation type="unfinished">अपना नोट जोड़ें</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
+        <source>{minutes} min</source>
+        <translation>{minutes} मिनट</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h</source>
+        <translation>{hours} घंटे</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h {minutes} min</source>
+        <translation>{hours} घंटे {minutes} मिनट</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Not set yet - words count as known up to a middle level.</source>
         <translation>अभी सेट नहीं - मध्यम स्तर तक के शब्द ज्ञात माने जाते हैं।</translation>
     </message>
@@ -10450,6 +11204,41 @@
         <location/>
         <source>{scheme}: {level}</source>
         <translation>{scheme}: {level}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/progress/page.py"/>
+        <source>Progress</source>
+        <translation type="unfinished">प्रगति</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Filter by language</source>
+        <translation type="unfinished">भाषा के अनुसार फ़िल्टर करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Loading your words…</source>
+        <translation>आपके शब्द लोड हो रहे हैं…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change your level</source>
+        <translation>अपना स्तर बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All languages</source>
+        <translation type="unfinished">सभी भाषाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level: {level}</source>
+        <translation type="unfinished">आपका स्तर: {level}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
@@ -10475,81 +11264,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Clear search</source>
         <translation>खोज मिटाएँ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>HSK {level}</source>
-        <translation>HSK {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top {last}</source>
-        <translation>शीर्ष {last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{first}-{last}</source>
-        <translation>{first}-{last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown</source>
-        <translation type="unfinished">{known} ज्ञात · {new} अज्ञात</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown · {unheard} not heard</source>
-        <translation type="unfinished">{known} ज्ञात · {new} अज्ञात · {unheard} नहीं सुने</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{band}: {counts}</source>
-        <translation>{band}: {counts}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>known</source>
-        <translation>ज्ञात</translation>
-    </message>
-    <message>
-        <location/>
-        <source>unknown</source>
-        <translation type="unfinished">अज्ञात</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not heard</source>
-        <translation>अभी नहीं सुने</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Frequency</source>
-        <translation>प्रचलन</translation>
-    </message>
-    <message>
-        <location/>
-        <source>HSK level</source>
-        <translation>HSK स्तर</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Group words by frequency or HSK level</source>
-        <translation>शब्दों को प्रचलन या HSK स्तर के हिसाब से बाँटें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by HSK level</source>
-        <translation>HSK स्तर के हिसाब से शब्द</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rarer</source>
-        <translation>कम आम</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by frequency</source>
-        <translation>प्रचलन के हिसाब से शब्द</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -10582,6 +11296,87 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Library</source>
+        <translation type="unfinished">संग्रह</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Anki में एक्सपोर्ट करें…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library sections</source>
+        <translation type="unfinished">संग्रह अनुभाग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">वाक्य</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcripts</source>
+        <translation type="unfinished">प्रतिलेख</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/detail_ops.py"/>
+        <source>%Ln word(s) removed — Undo</source>
+        <translation type="unfinished">
+            <numerusform>%Ln शब्द हटाया गया — पहले जैसा करें</numerusform>
+            <numerusform>%Ln शब्द हटाए गए — पहले जैसा करें</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove saved words</source>
+        <translation>सहेजे शब्द हटाएँ</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
+        <translation>
+            <numerusform>%Ln सहेजा शब्द हटाएँ? जिस पंक्ति से वह सहेजा गया था, वह भी हट जाएगी।</numerusform>
+            <numerusform>%Ln सहेजे शब्द हटाएँ? जिन पंक्तियों से वे सहेजे गए थे, वे भी हट जाएँगी।</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/export_ops.py"/>
+        <source>Anki deck (.apkg)</source>
+        <translation>Anki डेक (.apkg)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Only words not yet exported in this format</source>
+        <translation>सिर्फ़ वे शब्द जो इस फ़ॉर्मैट में अभी एक्सपोर्ट नहीं हुए</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Anki import help</source>
+        <translation>Anki में इंपोर्ट की मदद</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export words to Anki</source>
+        <translation>शब्द Anki में एक्सपोर्ट करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSVs (*.csv)</source>
+        <translation>CSV फ़ाइलें (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/helpers.py"/>
         <source>Your note</source>
         <translation>आपका नोट</translation>
     </message>
@@ -10686,11 +11481,6 @@
     </message>
     <message>
         <location/>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <location/>
         <source>No known words yet</source>
         <translation>अभी कोई ज्ञात शब्द नहीं</translation>
     </message>
@@ -10705,67 +11495,12 @@
         <translation>अंग्रेज़ी</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">बदलें</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/page_ops.py"/>
+        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
+        <translation>ये आपके {running} शब्द हैं। {chosen} Polyglotic के अगली बार शुरू होने से इस्तेमाल होगी, और अपने शब्द अलग रखती है।</translation>
     </message>
     <message>
-        <location/>
-        <source>Change your level</source>
-        <translation>अपना स्तर बदलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Loading your words…</source>
-        <translation>आपके शब्द लोड हो रहे हैं…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level: {level}</source>
-        <translation type="unfinished">आपका स्तर: {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library</source>
-        <translation type="unfinished">संग्रह</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library sections</source>
-        <translation type="unfinished">संग्रह अनुभाग</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sentences</source>
-        <translation type="unfinished">वाक्य</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words</source>
-        <translation>शब्द</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Progress</source>
-        <translation type="unfinished">प्रगति</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Filter by language</source>
-        <translation type="unfinished">भाषा के अनुसार फ़िल्टर करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export to Anki…</source>
-        <translation type="unfinished">Anki में एक्सपोर्ट करें…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All languages</source>
-        <translation type="unfinished">सभी भाषाएँ</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/table_ops.py"/>
         <source>Practise saved lines</source>
         <translation type="unfinished">सहेजी गई पंक्तियों का अभ्यास करें</translation>
     </message>
@@ -10858,57 +11593,6 @@
         <location/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>अभी कोई शब्द नहीं है। सुनने के बाद शब्द यहाँ दिखेंगे।</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln word(s) removed — Undo</source>
-        <translation type="unfinished">
-            <numerusform>%Ln शब्द हटाया गया — पहले जैसा करें</numerusform>
-            <numerusform>%Ln शब्द हटाए गए — पहले जैसा करें</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove saved words</source>
-        <translation>सहेजे शब्द हटाएँ</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
-        <translation>
-            <numerusform>%Ln सहेजा शब्द हटाएँ? जिस पंक्ति से वह सहेजा गया था, वह भी हट जाएगी।</numerusform>
-            <numerusform>%Ln सहेजे शब्द हटाएँ? जिन पंक्तियों से वे सहेजे गए थे, वे भी हट जाएँगी।</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki deck (.apkg)</source>
-        <translation>Anki डेक (.apkg)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Only words not yet exported in this format</source>
-        <translation>सिर्फ़ वे शब्द जो इस फ़ॉर्मैट में अभी एक्सपोर्ट नहीं हुए</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki import help</source>
-        <translation>Anki में इंपोर्ट की मदद</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export words to Anki</source>
-        <translation>शब्द Anki में एक्सपोर्ट करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>CSVs (*.csv)</source>
-        <translation>CSV फ़ाइलें (*.csv)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
-        <translation>ये आपके {running} शब्द हैं। {chosen} Polyglotic के अगली बार शुरू होने से इस्तेमाल होगी, और अपने शब्द अलग रखती है।</translation>
     </message>
 </context>
 <context>

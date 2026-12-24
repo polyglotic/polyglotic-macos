@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sys
 import time
@@ -28,13 +27,14 @@ from PySide6.QtWidgets import (
 )
 from tests.shell import recorder
 from tests.shell.probe import read_result, run_probe, send_result
+from tests.shell.recording_schemas import clip_schema, learning_schema
 from tests.shell.test_live_retention import OTHER, PLAYER, choose
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 from tests.ui_next.history_delete import confirm_delete
 
 import polyglotic_desktop.main.capture_setup as capture_module
 import polyglotic_desktop.main.session_retention as live_retention
-from polyglotic_desktop.adapters.run_health import CleanShutdown
+from polyglotic_desktop.adapters.run_health import CleanShutdown, hard_exit
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.connection.reconnect import LISTENING_MOVED
 from polyglotic_desktop.core.history import KeepFor
@@ -48,23 +48,13 @@ from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ports.history import HistoryDeleteError
 from polyglotic_desktop.ui.app import ConnectionState
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
-from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 from polyglotic_desktop.ui_next.views.caption_window import END_CARD_SEC
 
 BURST = np.tile(PCM.astype(np.float32) / 32768, 12)
 ABRUPT_EXIT = 73
 PLAYER_KNOWN = "Synthetic Video"
 SAVE_LEARNING = {"crash", "crash-undo", "quit-keep", "quit-discard"}
-SINGLE_LAUNCH_CASES = {
-    "audio-active",
-    "audio-start",
-    "absent-excluded-record",
-    "known-name-stops-record",
-    "mid-session-unexclude-record",
-    "non-app-whole-system",
-    "non-app-everything-else",
-    "non-app-stored-keys",
-}
 EXCLUSION_EDITS = {
     "exclude-home": (),
     "exclude-settings": (PLAYER,),
@@ -96,11 +86,19 @@ def _expire_cards(*windows) -> None:
     )
 
 
-def _recording_bytes(data: Path, session: str) -> dict[str, bytes]:
+def _recording_files(data: Path, session: str) -> dict[str, Path]:
     return {
-        path.name: path.read_bytes()
+        path.name: path
         for path in (data / "session-recordings" / session).glob("*")
         if path.is_file()
+    }
+
+
+def _recording_bytes(data: Path, session: str) -> dict[str, bytes]:
+    # Only the Undo snapshots need to detect changes inside an existing file.
+    return {
+        name: path.read_bytes()
+        for name, path in _recording_files(data, session).items()
     }
 
 
@@ -195,6 +193,11 @@ def probe(
         else []
     )
 
+    checking_restart = (
+        reopened
+        and case not in EXCLUSION_EDITS
+        and case not in {"excluded-record", "desk-away", "never-before-play-use"}
+    )
     save_learning = case in SAVE_LEARNING
 
     def seed_profile(path, *, settings=None, **kwargs) -> None:
@@ -314,7 +317,7 @@ def probe(
             and identities
             and session == identities["a"]
         ):
-            os._exit(ABRUPT_EXIT)
+            hard_exit(ABRUPT_EXIT)
         discard_clip(self, session)
 
     def install(main_mod, log, state, *, on_exec, **kwargs) -> None:
@@ -364,11 +367,7 @@ def probe(
         assert archive is not None and history is not None
         (clips,) = recordings
         (server,) = servers
-        if (
-            reopened
-            and case not in EXCLUSION_EDITS
-            and case not in {"excluded-record", "desk-away", "never-before-play-use"}
-        ):
+        if checking_restart:
             if case == "excluded-sqlite-crash":
                 excluded_id = identities["excluded"]
                 second_now = interface.windows.windows.get(OTHER)
@@ -417,7 +416,7 @@ def probe(
                 assert not first.record_button.isEnabled()
                 assert archive.get_session(ids["a"]) is None
                 assert archive.lines_after(ids["a"], None, limit=8) == []
-                assert _recording_bytes(data, ids["a"]) == {}
+                assert _recording_files(data, ids["a"]) == {}
                 assert [s.id for s in archive.list_sessions()] == [ids["b"]]
                 return
             if case == "sqlite-undo-retry":
@@ -425,7 +424,7 @@ def probe(
                 return
             if case == "desk-away-check":
                 lines = archive.lines_after(ids["a"], None, limit=8)
-                audio_paths = sorted(_recording_bytes(data, ids["a"]))
+                audio_paths = sorted(_recording_files(data, ids["a"]))
                 assert archive.get_session(ids["b"]) is not None
                 _play_session(clips, ids["b"])
                 received = [line.original for line in lines]
@@ -442,7 +441,7 @@ def probe(
             if case == "desk-card-failure":
                 assert archive.get_session(ids["a"]) is not None
                 assert archive.get_session(ids["b"]) is None
-                assert not _recording_bytes(data, ids["b"])
+                assert not _recording_files(data, ids["b"])
                 return
             expect_a = case in {
                 "crash-undo",
@@ -527,7 +526,7 @@ def probe(
                     _play_session(clips, session)
                 else:
                     assert archive.lines_after(session, None, limit=4) == []
-                    assert _recording_bytes(data, session) == {}, (
+                    assert _recording_files(data, session) == {}, (
                         f"Discarded recording remained for {name}"
                     )
                     assert clips.store.session_audio(session) is None
@@ -800,9 +799,7 @@ def probe(
             assert clips.mode(first.source) == ClipMode.SESSION
             excluded_id = history.session_id_for(first.source)
             remember(excluded=excluded_id)
-            t0 = clips.clock()
-            clips.frame(first.source, t0, BURST)
-            clips.frame(first.source, t0 + len(BURST) / VAD_SAMPLE_RATE, BURST)
+            clips.frame(first.source, clips.clock(), np.tile(BURST, 2))
             clips.drain()
             recordings_root = data / "session-recordings"
             excluded_dir = recordings_root / excluded_id
@@ -821,7 +818,7 @@ def probe(
             QApplication.processEvents()
             assert history.recorder.flush()
             clips.drain()
-            os._exit(ABRUPT_EXIT)
+            hard_exit(ABRUPT_EXIT)
         if case == "mid-session-unexclude-record":
             ref = publish(first, "unexclude-cap1", "Before exclude")
             assert ref is not None
@@ -913,7 +910,7 @@ def probe(
             QTest.mouseClick(second.record_button, Qt.MouseButton.LeftButton)
             clips.drain()
             b_session = history.session_id_for(second.source)
-            b_files = _recording_bytes(data, b_session)
+            b_files = _recording_files(data, b_session)
             assert any(name.endswith(".json") for name in b_files)
             _play_session(clips, b_session)
             assert any(name.endswith(".opus") for name in b_files), (
@@ -941,7 +938,7 @@ def probe(
             }
             clips.frame(first.source, clips.clock(), BURST)
             clips.drain()
-            files = _recording_bytes(data, history.session_id_for(first.source))
+            files = _recording_files(data, history.session_id_for(first.source))
             observed["a_files"] = sorted(name.rsplit(".", 1)[-1] for name in files)
             observed["b_files"] = sorted(name.rsplit(".", 1)[-1] for name in b_files)
             print("RECORD OBSERVATION", json.dumps(observed), flush=True)
@@ -966,7 +963,7 @@ def probe(
         else:
             assert archive.get_session(session) is None
             assert any(
-                name.endswith(".opus") for name in _recording_bytes(data, session)
+                name.endswith(".opus") for name in _recording_files(data, session)
             )
         if second is not None:
             _press_record(second)
@@ -1304,9 +1301,9 @@ def probe(
             clips.frame(first.source, start + len(BURST) / VAD_SAMPLE_RATE, BURST)
             QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
             _wait_for(lambda: chip.text() == "Kept", "Home did not acknowledge Undo")
-            os._exit(ABRUPT_EXIT)
+            hard_exit(ABRUPT_EXIT)
         if case == "crash":
-            os._exit(ABRUPT_EXIT)
+            hard_exit(ABRUPT_EXIT)
         if case == "undo-quit":
             QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
             return
@@ -1341,11 +1338,11 @@ def probe(
             _wait_for(lambda: chip.text() == "Kept", "Undo did not restore Keep")
             assert history.recorder.flush()
             clips.drain()
-            assert _recording_bytes(data, session), (
+            assert _recording_files(data, session), (
                 "Undo did not release recorded audio"
             )
             if case == "crash-undo":
-                os._exit(ABRUPT_EXIT)
+                hard_exit(ABRUPT_EXIT)
             assert len(archive.lines_after(session, None, limit=4)) == 2
             # Close through the Record control to play the encoded recording.
             if first.record_button.isChecked():
@@ -1368,9 +1365,34 @@ def probe(
         (SessionAudioWriter, "close"),
     )
     with pytest.MonkeyPatch.context() as patch:
+        # Only changes to the exclusion list, selected apps or retention
+        # policy feed another launch. History and audio recover independently.
         recorder.recording_outputs(
-            patch, persist_settings=case not in SINGLE_LAUNCH_CASES
+            patch,
+            persist_settings=case
+            in {
+                "exclude-home",
+                "exclude-settings",
+                "remove-exclusion",
+                "never-before-play-set",
+                "never-before-play-use",
+            }
+            or (not reopened and case in {"keep-failure", "mixed"}),
         )
+        # Controls and exclusion edits consume no new audio. Restart checks
+        # read prior sessions, except where unexpected recordings from an
+        # excluded app must also be visible on disk.
+        if (
+            whole_system
+            or everything_else
+            or case in EXCLUSION_EDITS
+            or case in {"never-before-play-set", "mid-session-unexclude-record"}
+            or (
+                checking_restart
+                and case not in {"excluded-sqlite-crash", "never-before-play-check"}
+            )
+        ):
+            recorder.memory_capture(patch)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(recorder, "FakeServer", observe_server)
@@ -1529,17 +1551,17 @@ def _run_child(
 
 @pytest.fixture
 def discard_work(
+    shell_consent: None,
     recording_work: Path,
     case: str,
     empty_learning_store: bytes,
     empty_clip_store: bytes,
 ) -> Path:
     # Saved words and sentence audio must survive the interrupted process.
-    # Start with compact, schema-free databases so the app still creates both.
     if case in SAVE_LEARNING:
         data = recording_work / "data"
-        (data / "learning.sqlite").write_bytes(empty_learning_store)
-        (data / "audio-clips.sqlite").write_bytes(empty_clip_store)
+        (data / "learning.sqlite").write_bytes(learning_schema(empty_learning_store))
+        (data / "audio-clips.sqlite").write_bytes(clip_schema(empty_clip_store))
     return recording_work
 
 

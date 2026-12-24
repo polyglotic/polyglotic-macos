@@ -20,7 +20,9 @@ from PySide6.QtCore import QLocale, QPoint, Qt, QTimeZone
 from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
+from tests.ui.conftest import bundled_dictionaries  # noqa: F401 - shell_inputs dependency
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui.test_signed_out_sample import share_shell_inputs  # noqa: F401 - fixture
 from tests.ui_next.history_seed import (
     chinese_video,
     computer_game_line,
@@ -207,7 +209,7 @@ def _lookup_click(built: Interface, sid: str, phase: str) -> bool:
         lookup.isVisible()
         and lookup.pinned
         and lookup.accessibleName() == "电脑"
-        and any(hit == "save" for _, hit in lookup._hits)
+        and any(hit == "save" for _, hit in lookup.card_layout.hits)
     )
     print(
         f"3071 {phase} open_at={reads} clean={not uncaught} usable={usable}", flush=True
@@ -288,7 +290,7 @@ def _save_one_word(built: Interface, work: Path, case: str) -> None:
     QApplication.processEvents()
     lookup.repaint()
     assert lookup.pinned
-    save = next(rect for rect, hit in lookup._hits if hit == "save")
+    save = next(rect for rect, hit in lookup.card_layout.hits if hit == "save")
     QTest.mouseClick(lookup, left, pos=save.center().toPoint())
     entry = tools.lookup("电脑")[0].entry_id
     until(lambda: tools.vocabulary.saved_word(entry) is not None, seconds=5)
@@ -297,7 +299,7 @@ def _save_one_word(built: Interface, work: Path, case: str) -> None:
     # open_transcript_on_close defaults ON, so closing captions opens the ended
     # session.
     until(
-        lambda: built.hub.window.current == "history" and page.session is not None,
+        lambda: built.hub.window.current == "words" and page.session is not None,
         seconds=5,
     )
     assert page.session is not None
@@ -380,6 +382,9 @@ def _run_kept_word_route(work: Path, case: str = "") -> None:
     # Only shell startup wires Stop to the end-of-session handler. Use its
     # disposable profile, sample dictionaries and loopback server.
     from tests.shell import recorder
+    from tests.test_audio_clips import MemorySessions
+
+    from polyglotic_desktop.platform.session_audio import SessionAudio
 
     seed = recorder.seed_data_folder
     install = recorder._install_main_wrappers
@@ -411,9 +416,13 @@ def _run_kept_word_route(work: Path, case: str = "") -> None:
         install(main_mod, log, state, on_exec=journey, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
+        # Only the transcript is reopened. Encode the accompanying synthetic
+        # audio on the recording worker without creating Opus files or sidecars.
+        patch.setattr(SessionAudio, "open", MemorySessions().open)
         patch.setattr(recorder, "seed_data_folder", seed_history)
         patch.setattr(recorder, "_install_main_wrappers", drive)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     if errors:
         traceback.print_exception(errors[0])
         raise errors[0]
@@ -438,17 +447,26 @@ def _launch_shell(tmp_path: Path, case: str = "") -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_kept_word_is_named_on_the_route_home_and_in_history(tmp_path: Path) -> None:
-    _launch_shell(tmp_path)
+@pytest.fixture
+def review_work(tmp_path: Path, _history_schema: bytes, shell_inputs: None) -> Path:
+    # The shell verifies file identity between the UI and worker connections.
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "history.db").write_bytes(_history_schema)
+    return tmp_path
+
+
+def test_kept_word_is_named_on_the_route_home_and_in_history(review_work: Path) -> None:
+    _launch_shell(review_work)
 
 
 @pytest.mark.parametrize("case", ["committed", "pending", "missing", "deleted"])
-def test_lookup_across_first_history_commit(tmp_path: Path, case: str) -> None:
-    _launch_shell(tmp_path, case)
+def test_lookup_across_first_history_commit(review_work: Path, case: str) -> None:
+    _launch_shell(review_work, case)
 
 
-def test_lookup_rejects_committed_history_mismatch(tmp_path: Path) -> None:
-    _launch_shell(tmp_path, "mismatch")
+def test_lookup_rejects_committed_history_mismatch(review_work: Path) -> None:
+    _launch_shell(review_work, "mismatch")
 
 
 @pytest.mark.parametrize(
@@ -505,9 +523,10 @@ def test_saved_words_count_each_member_in_a_word_only_group(
 
 
 def test_live_saves_write_history_marks_on_worker_and_unsaving_removes_them(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    path = tmp_path / "history.db"
+    # The worker and the UI open independent connections to the same archive.
+    path = history_file
     rules = Retention(KeepFor.FOREVER)
     mark_threads: list[str] = []
 
@@ -633,9 +652,10 @@ def test_live_saves_write_history_marks_on_worker_and_unsaving_removes_them(
 
 
 def test_closed_caption_window_shows_just_ended_summary_on_home_recent_and_review_opens_history_at_first_saved_line(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    path = tmp_path / "history.db"
+    # The worker and the UI open independent connections to the same archive.
+    path = history_file
     rules = Retention(KeepFor.FOREVER)
     history = caption_archive(
         lambda: SqliteHistory(path, rules=rules),
@@ -662,13 +682,7 @@ def test_closed_caption_window_shows_just_ended_summary_on_home_recent_and_revie
 
     home = _home_page()
     archive = SqliteHistory(path, rules=rules)
-    history_page = HistoryPage(
-        archive,
-        now=NOW,
-        zone=UTC_ZONE,
-        saved_sentences=learner.vocabulary.sentences_saved_in,
-        learner=learner,
-    )
+    history_page = HistoryPage(archive, now=NOW, zone=UTC_ZONE, learner=learner)
 
     def on_closed(session_id: str, saved: int, new_words: int) -> None:
         home.show_just_ended(JustEndedSession(session_id, saved, new_words))
@@ -711,7 +725,7 @@ def test_closed_caption_window_shows_just_ended_summary_on_home_recent_and_revie
 
         home.show()
         qapp.processEvents()
-        assert not windows._end_cards
+        assert not windows._layout.end_cards
         assert home.recent_sessions.isVisible()
         assert home.just_ended.isVisible()
         assert home.just_ended_summary.text() == "Just ended · 1 saved · 3 new words"
@@ -765,7 +779,7 @@ def test_open_caption_window_keeps_end_card_and_closing_preserves_review_unless_
         show_history_session_end(history, windows)
         assert history.recorder.flush()
         qapp.processEvents()
-        assert len(windows._end_cards) == 1
+        assert len(windows._layout.end_cards) == 1
         assert closed_events == []
 
         windows.set_captioned([])
@@ -779,8 +793,8 @@ def test_open_caption_window_keeps_end_card_and_closing_preserves_review_unless_
         show_history_session_end(history, windows)
         assert history.recorder.flush()
         qapp.processEvents()
-        assert len(windows._end_cards) == 1
-        next(iter(windows._end_cards.values())).dont_keep()
+        assert len(windows._layout.end_cards) == 1
+        next(iter(windows._layout.end_cards.values())).dont_keep()
         windows.set_captioned([])
         qapp.processEvents()
         assert closed_events == []
@@ -790,10 +804,10 @@ def test_open_caption_window_keeps_end_card_and_closing_preserves_review_unless_
 
 
 def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with_save_and_known_without_disk_writes(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    db_path = tmp_path / "history.db"
-    archive = history_archive(db_path)
+    # Compare the real archive directory before and after the review actions.
+    archive = history_archive(history_file)
     learner = chinese_tools()
     # Mark "研究" as already known so it must not appear in New words.
     known_entry = learner.lookup("研究", "zh")[0]
@@ -822,15 +836,9 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
     schema_before = archive._db.execute(
         "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
     ).fetchall()
-    files_before = sorted(p.name for p in tmp_path.iterdir())
+    files_before = sorted(p.name for p in history_file.parent.iterdir())
 
-    page = HistoryPage(
-        archive,
-        now=NOW,
-        zone=UTC_ZONE,
-        saved_sentences=learner.vocabulary.sentences_saved_in,
-        learner=learner,
-    )
+    page = HistoryPage(archive, now=NOW, zone=UTC_ZONE, learner=learner)
     try:
         assert page.open_session(header.id)
         session = page.session
@@ -846,9 +854,11 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
             for button in session.findChildren(QPushButton)
         )
 
-        # New words shows unfamiliar words ranked by times heard: 游戏 (3) before 电脑 (2), no 研究 (Known).
-        assert session.new_words.isVisible()
-        rows = session._new_word_rows
+        # Unknown words shows unfamiliar words without same-day first_heard ranked
+        # by times heard: 游戏 (3) before 电脑 (2), no 研究 (Known).
+        assert not session.new_words.isVisible()
+        assert session.unknown_words.isVisible()
+        rows = session._layout.unknown_word_rows
         headwords = [row.word.headword for row in rows]
         assert "研究" not in headwords
         assert headwords.index("游戏") < headwords.index("电脑")
@@ -874,7 +884,7 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
         schema_after = archive._db.execute(
             "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
-        files_after = sorted(p.name for p in tmp_path.iterdir())
+        files_after = sorted(p.name for p in history_file.parent.iterdir())
         assert schema_after == schema_before
         assert files_after == files_before
 
@@ -888,7 +898,9 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
             )
         qapp.processEvents()
         assert reopened_session._saved_rail.isVisible()
-        reopened_words = [row.word.headword for row in reopened_session._new_word_rows]
+        reopened_words = [
+            row.word.headword for row in reopened_session._layout.unknown_word_rows
+        ]
         assert "电脑" not in reopened_words
         assert "游戏" in reopened_words
     finally:

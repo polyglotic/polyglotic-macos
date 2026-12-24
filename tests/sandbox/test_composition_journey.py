@@ -28,8 +28,8 @@ from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next import languages
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.kit import languages
 
 APP_NAME = "Web Browser"
 
@@ -183,7 +183,7 @@ def test_a_burst_shows_stacked_in_order_at_once(
 ) -> None:
     window = _window(running)
     failed: list[Exception] = []  # the canvas logs a paint's error, not raises it
-    monkeypatch.setattr(window.canvas, "_log_paint_failure", failed.append)
+    monkeypatch.setattr(window.canvas._paint, "log_paint_failure", failed.append)
     window.show()
     _burst(qapp, running)
     window.grab()  # the app's own picture of it, offscreen
@@ -192,7 +192,7 @@ def test_a_burst_shows_stacked_in_order_at_once(
     assert not failed, failed
 
     held = _held(window)
-    placed, measured = window.canvas._measure_positions()  # as the paint lays it
+    placed, measured = window.canvas._layout.measure_positions()  # as the paint lays it
     drawn = "\n".join(
         laid_row.row.text
         for item in placed

@@ -1,8 +1,0 @@
-{
-  "by": 152,
-  "date": "2026-12-09",
-  "dimension": "physical_lines",
-  "new_ceiling": 142192,
-  "prior_ceiling": 142040,
-  "reason": "place lookup card without leaving a part-line showing over captions"
-}

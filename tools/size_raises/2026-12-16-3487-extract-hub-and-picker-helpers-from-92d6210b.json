@@ -1,8 +1,0 @@
-{
-  "by": 146,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 179627,
-  "prior_ceiling": 179481,
-  "reason": "extract Hub and picker helpers from main/__init__.py"
-}

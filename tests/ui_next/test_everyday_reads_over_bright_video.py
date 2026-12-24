@@ -5,9 +5,9 @@ from tests.ui_next.colour_palettes import BY_KEY
 
 from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import reading_lines
-from polyglotic_desktop.ui_next.caption_layout import Ink, grey, link_ink
 from polyglotic_desktop.ui_next.caption_window import look_ink
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import Ink, grey, link_ink
 from polyglotic_desktop.ui_next.views.arrivals import (
     OLDER_ALPHA,
     OLDER_TRANSLATION_ALPHA,

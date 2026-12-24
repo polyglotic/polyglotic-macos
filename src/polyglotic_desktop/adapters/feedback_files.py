@@ -25,30 +25,24 @@ log = logging.getLogger(__name__)
 _FIELDS = {f.name for f in fields(Report)}
 
 
-class FeedbackFolder:
+class ReportFolder:
+    """Base atomic folder for waiting reports (`.part` write + `os.replace`, bounded by `KEEP`)."""
+
+    KEEP = 20
+    LABEL = "report"
+
     def __init__(self, folder: Path) -> None:
         self.folder = folder
 
-    def add(self, report: Report) -> None:
+    def _write(self, report_id: str, data: bytes) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
-        path = self.folder / f"{report.id}.json"
+        path = self.folder / f"{report_id}.json"
         part = path.with_suffix(".part")
-        part.write_text(json.dumps(asdict(report), ensure_ascii=False), "utf-8")
+        part.write_bytes(data)
         os.replace(part, path)
-        for old in self._files()[:-KEEP]:
+        for old in self._files()[: -self.KEEP]:
             old.unlink(missing_ok=True)
-            log.info("a waiting report was dropped for room")
-
-    def waiting(self) -> Sequence[Report]:
-        found: list[Report] = []
-        for path in self._files():
-            try:
-                data = json.loads(path.read_text("utf-8"))
-                found.append(Report(**{k: data[k] for k in _FIELDS}))
-            except (OSError, ValueError, KeyError, TypeError) as e:
-                log.warning("a waiting report couldn't be read (%s)", type(e).__name__)
-                path.unlink(missing_ok=True)
-        return sorted(found, key=lambda r: r.at)
+            log.info("a waiting %s was dropped for room", self.LABEL)
 
     def remove(self, report_id: str) -> None:
         (self.folder / f"{report_id}.json").unlink(missing_ok=True)
@@ -63,3 +57,21 @@ class FeedbackFolder:
         if not self.folder.is_dir():
             return []
         return sorted(self.folder.glob("*.json"), key=lambda p: p.stat().st_mtime_ns)
+
+
+class FeedbackFolder(ReportFolder):
+    def add(self, report: Report) -> None:
+        self._write(
+            report.id, json.dumps(asdict(report), ensure_ascii=False).encode("utf-8")
+        )
+
+    def waiting(self) -> Sequence[Report]:
+        found: list[Report] = []
+        for path in self._files():
+            try:
+                data = json.loads(path.read_text("utf-8"))
+                found.append(Report(**{k: data[k] for k in _FIELDS}))
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                log.warning("a waiting report couldn't be read (%s)", type(e).__name__)
+                path.unlink(missing_ok=True)
+        return sorted(found, key=lambda r: r.at)

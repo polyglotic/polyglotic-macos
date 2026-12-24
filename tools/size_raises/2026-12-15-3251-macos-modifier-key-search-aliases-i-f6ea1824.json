@@ -1,8 +1,0 @@
-{
-  "by": 69,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 172926,
-  "prior_ceiling": 172857,
-  "reason": "macOS modifier/key search aliases in settings_finder.py"
-}

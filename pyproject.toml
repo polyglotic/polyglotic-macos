@@ -273,6 +273,7 @@ modules = [
     "polyglotic_desktop.core.learning",
     "polyglotic_desktop.core.lexicon",
     "polyglotic_desktop.core.releases",
+    "polyglotic_desktop.core.collections",
 ]
 
 [[tool.importlinter.contracts]]
@@ -293,6 +294,7 @@ forbidden_modules = [
     "polyglotic_desktop.core.learning",
     "polyglotic_desktop.core.lexicon",
     "polyglotic_desktop.core.releases",
+    "polyglotic_desktop.core.collections",
 ]
 
 [[tool.importlinter.contracts]]
@@ -301,6 +303,50 @@ name = "History storage is reached through the session application service"
 type = "forbidden"
 source_modules = ["polyglotic_desktop.ui", "polyglotic_desktop.ui_next"]
 forbidden_modules = ["polyglotic_desktop.adapters.sqlite_history"]
+
+[[tool.importlinter.contracts]]
+id = "ui-no-direct-sqlite3"
+name = "UI modules do not import sqlite3 directly"
+type = "forbidden"
+source_modules = ["polyglotic_desktop.ui", "polyglotic_desktop.ui_next"]
+forbidden_modules = ["sqlite3"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+id = "ui-qt-free-modules-no-direct-qt"
+name = "Qt-free ui_next controller and helper modules do not import PySide6 or shiboken6 directly"
+type = "forbidden"
+source_modules = [
+    "polyglotic_desktop.ui_next.caption.pointer_state",
+    "polyglotic_desktop.ui_next.caption.selection",
+    "polyglotic_desktop.ui_next.caption_windows_parts.hints",
+    "polyglotic_desktop.ui_next.caption_windows_parts.layout",
+    "polyglotic_desktop.ui_next.caption_windows_parts.state",
+    "polyglotic_desktop.ui_next.exposure.source",
+    "polyglotic_desktop.ui_next.first_run",
+    "polyglotic_desktop.ui_next.history.page_ops",
+    "polyglotic_desktop.ui_next.history_groups",
+    "polyglotic_desktop.ui_next.kit.fonts",
+    "polyglotic_desktop.ui_next.render.caption_surface",
+    "polyglotic_desktop.ui_next.saved_parts.common",
+    "polyglotic_desktop.ui_next.saved_parts.readings_source",
+    "polyglotic_desktop.ui_next.saved_parts.sentence_state",
+    "polyglotic_desktop.ui_next.saved_sentence_history",
+    "polyglotic_desktop.ui_next.session_parts.playback",
+]
+forbidden_modules = ["PySide6", "shiboken6"]
+allow_indirect_imports = true
+# TYPE_CHECKING-only imports; tests/test_layout.py guards them against becoming runtime imports.
+ignore_imports = [
+    "polyglotic_desktop.ui_next.caption.pointer_state -> PySide6",
+    "polyglotic_desktop.ui_next.caption.selection -> PySide6",
+    "polyglotic_desktop.ui_next.caption_windows_parts.hints -> PySide6",
+    "polyglotic_desktop.ui_next.caption_windows_parts.state -> PySide6",
+    "polyglotic_desktop.ui_next.history.page_ops -> PySide6",
+    "polyglotic_desktop.ui_next.saved_parts.common -> PySide6",
+    "polyglotic_desktop.ui_next.saved_parts.readings_source -> PySide6",
+    "polyglotic_desktop.ui_next.session_parts.playback -> PySide6",
+]
 
 [[tool.importlinter.contracts]]
 id = "history-stays-local"
@@ -337,27 +383,68 @@ source_modules = [
 forbidden_modules = ["PySide6", "shiboken6"]
 
 [[tool.importlinter.contracts]]
+id = "ui-package-direction"
+name = "UI package direction"
+type = "layers"
+containers = ["polyglotic_desktop.ui_next"]
+exhaustive = true
+layers = [
+    # Flat modules and caption can depend on one another while moving into packages.
+    """\
+        account_page : alpha_notice : archive_canvas : archive_presentation : \
+        audio_clips : canvas_host : caption : caption_copy : caption_delay : \
+        caption_set_up : caption_window : caption_windows : caption_windows_parts : capture_status : \
+        collections : consent : \
+        crash_offer : dictation_sign : end_session : explain : exposure : first_run : \
+        first_window : follow_trace : heard_lines : help_page : \
+        history : history_groups : history_page : history_tile_actions : home : home_parts : hotkeys_card : \
+        joined_window : language_picker : language_tags : learning_page : learning_parts : level_picker : \
+        line_bookmarks : line_karaoke : live_strip : lookup_card : lookup_parts : main_window : \
+        no_tray : pack_row : panel_cards : panel_glass : panel_saved : panels : plan : \
+        progress : \
+        save_folder : save_strip : save_strip_hosts : saved_sentence_history : \
+        saved_sentence_readings : saved_sentence_row : saved_sentence_view : \
+        saved_sentences : saved_parts : selection_reading : sentence_card : session_chrome : \
+        session_page : session_parts : session_playback : session_recall : session_retention : \
+        session_review : session_review_panel : session_timeline : session_words : \
+        settings_accordion : settings_finder : settings_groups : settings_page : \
+        settings_parts : settings_popover : side_panel : side_panel_parts : side_panels : sound_card : spoken_list : \
+        strip_tips : study_page : surface_playback : surfaces : system_move : transcript_canvas : \
+        transcript_editing : \
+        transcript_window : transcript_window_parts : transcripts : unlock_spot : upgrade : upgrade_parts : upgrade_terms : \
+        usage : word_speech : word_table : words_page : words_parts""",
+    "render",
+    "kit",
+    "views",
+]
+
+[[tool.importlinter.contracts]]
 id = "one-renderer"
 name = "The caption renderer serves every surface, so it imports none of them"
 type = "forbidden"
 source_modules = [
-    "polyglotic_desktop.ui_next.caption_layout",
-    "polyglotic_desktop.ui_next.caption_surface",
-    "polyglotic_desktop.ui_next.caption_marks",
-    "polyglotic_desktop.ui_next.reading_lines",
-    "polyglotic_desktop.ui_next.caption_selection",
-    "polyglotic_desktop.ui_next.caption_paint",
-    "polyglotic_desktop.ui_next.caption_notices",
-    "polyglotic_desktop.ui_next.live_pill",
+    "polyglotic_desktop.ui_next.render.caption_layout",
+    "polyglotic_desktop.ui_next.render.caption_types",
+    "polyglotic_desktop.ui_next.render.caption_ink",
+    "polyglotic_desktop.ui_next.render.caption_flow",
+    "polyglotic_desktop.ui_next.render.caption_surface",
+    "polyglotic_desktop.ui_next.render.caption_marks",
+    "polyglotic_desktop.ui_next.render.reading_lines",
+    "polyglotic_desktop.ui_next.render.caption_selection",
+    "polyglotic_desktop.ui_next.render.caption_paint",
+    "polyglotic_desktop.ui_next.render.caption_notices",
+    "polyglotic_desktop.ui_next.render.live_pill",
     "polyglotic_desktop.ui_next.views.karaoke",
     "polyglotic_desktop.ui_next.views.scroll",
-    "polyglotic_desktop.ui_next.word_links_control",
+    "polyglotic_desktop.ui_next.render.word_links_control",
 ]
 forbidden_modules = [
     "polyglotic_desktop.ui_next.archive_canvas",
     "polyglotic_desktop.ui_next.caption.appearance",
     "polyglotic_desktop.ui_next.caption.band",
     "polyglotic_desktop.ui_next.caption.canvas",
+    "polyglotic_desktop.ui_next.caption.canvas_layout",
+    "polyglotic_desktop.ui_next.caption.canvas_paint",
     "polyglotic_desktop.ui_next.caption.frames",
     "polyglotic_desktop.ui_next.caption.gestures",
     "polyglotic_desktop.ui_next.caption.interactions",

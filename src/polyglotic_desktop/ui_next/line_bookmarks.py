@@ -11,14 +11,14 @@ from shiboken6 import isValid
 
 from polyglotic_desktop.core.learning.sentences import SentenceId
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
-from polyglotic_desktop.ui_next.copying import saved_feedback
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit.copying import saved_feedback
+from polyglotic_desktop.ui_next.kit.line_actions import (
     UNDO_TOAST_SEC,
     SavedOccurrences,
     UndoUnsave,
 )
+from polyglotic_desktop.ui_next.kit.toast import Toast, show_toast
 from polyglotic_desktop.ui_next.sentence_card import retry_sentence_save
-from polyglotic_desktop.ui_next.toast import Toast, show_toast
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.sentences import (
     SavedKey,
@@ -53,6 +53,7 @@ class LineBookmarkController(QObject):
         self._caption = caption
         self._undo = UndoUnsave()
         self._undo_keys: set[SavedKey] = set()
+        self.on_unsave_finalized: Callable[[str, SentenceId], None] | None = None
         self._toast: Toast | None = None
         bookmarks.changed.connect(self._refresh)
         parent.destroyed.connect(self._undo.clear)
@@ -102,6 +103,7 @@ class LineBookmarkController(QObject):
         sentence = vocabulary.sentence(sentence_id)
         vocabulary.unsave_sentence(sentence_id, keep_clip=sentence is not None)
         if sentence is not None:
+            language = sentence.spoken_language
 
             def restore() -> None:
                 vocabulary.restore_sentence(sentence)
@@ -109,11 +111,14 @@ class LineBookmarkController(QObject):
                     entries.setdefault(alias, entry)
                 self._bookmarks.changed.emit()
 
+            def finalize() -> None:
+                vocabulary.delete_sentence_clip(sentence_id)
+                if self.on_unsave_finalized is not None:
+                    self.on_unsave_finalized(language, sentence_id)
+
             self.dismiss_undo()
             self._undo_keys = keys
-            self._undo.offer(
-                restore, lambda: vocabulary.delete_sentence_clip(sentence_id)
-            )
+            self._undo.offer(restore, finalize)
             if isValid(self._surface):
                 self._offer_undo(at)
             else:
@@ -185,8 +190,10 @@ class LineBookmarkController(QObject):
         payload: StripSavePayload,
         *,
         at: QPoint | None = None,
+        after_saved: Callable[[Vocabulary, SentenceId], None] | None = None,
         same_session: Callable[[], bool] | None = None,
         owner: tuple[Vocabulary, SentenceId] | None = None,
+        toast_on_save: bool = False,
     ) -> None:
         from polyglotic_desktop.ui_next.save_strip import commit_strip_save
 
@@ -196,8 +203,10 @@ class LineBookmarkController(QObject):
             payload.language or None,
             lambda vocabulary: commit_strip_save(vocabulary, payload).id,
             at,
+            after_saved=after_saved,
             same_session=same_session,
             owner=owner,
+            toast_on_save=toast_on_save,
         )
 
     def _request(
@@ -210,8 +219,10 @@ class LineBookmarkController(QObject):
         *,
         whole_line: bool = False,
         on_saved: Callable[[Vocabulary, SentenceId], None] | None = None,
+        after_saved: Callable[[Vocabulary, SentenceId], None] | None = None,
         same_session: Callable[[], bool] | None = None,
         owner: tuple[Vocabulary, SentenceId] | None = None,
+        toast_on_save: bool = False,
     ) -> None:
         surface = self._surface
         bookmarks = self._bookmarks
@@ -266,6 +277,8 @@ class LineBookmarkController(QObject):
             bookmarks.changed.emit()
             if not current():
                 return
+            if after_saved is not None:
+                after_saved(vocabulary, sentence_id)
             if on_saved is not None:
                 on_saved(vocabulary, sentence_id)
             elif self._caption:
@@ -287,7 +300,7 @@ class LineBookmarkController(QObject):
                         at,
                         action=open_sentence,
                     )
-            elif whole_line:
+            elif whole_line or toast_on_save:
                 show_toast(saved_feedback(), surface, QCursor.pos())
 
         start()

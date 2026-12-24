@@ -1,59 +1,13 @@
-"""Lookup card content and actions.
+"""Pure-Python lookup card model (`Lookup`), facts (`Card`), clipboard text, and placement.
 
-`Lookup` is the card's model: the word looked up and
-its context, hover or pinned, the parts drilled into (Back returns), and
-the commands - Add to deck, Known, Save,
-Remove, a part, Back, Close. `card()` is what the card shows now, as
-facts (`Card`); the words around them are the card's, through Qt's
-translations. The card includes
-- **hover**: the headword, its reading, its status and its first sense -
-  no actions;
-- **pinned** (a click, or a drag across a phrase): up to `READINGS`
-  readings with up to `SENSES` senses each ("+N more readings"), measure
-  words, chengyu, whether it is saved, "heard in N captions", the actions,
-  the parts ("Inside this word", each a click away - Back returns) and
-  the context line: the caption's row and its translation;
-- **not in the dictionary**: for Chinese, a best-guess reading and the
-  words' meanings joined ("Not in the dictionary as a whole -..."), with
-  its words and characters; otherwise "Not in the dictionary";
-- **an English word in a Chinese learner's caption**: "Chinese for it";
-- **the learner's dictionary out** (missing or damaged on the PC): the word, and
-  what's wrong - the card says how to
-  fix it. A basic dictionary's words are still looked up.
-
-A word is looked up in its row's own full dictionary when that language
-is learned - main or added - and reported, put in the deck and saved in
-that language's learning data (decision 0095): a Chinese row in CC-CEDICT, an English
-one in ECDICT.
-
-A pinned word in a language not being learned, with a dictionary, asks
-once (`LanguagesOffer`): "Learn
-Japanese too" adds it to Learning's list; "Not now" isn't asked again.
-
-A word looked up in a finished caption line says what it is in the
-translation shown with that line - "Here: ngân hàng": first under the word, hovered or
-pinned, whatever kind
-of card; the main content where the row's language has no dictionary.
-From the line's word links (`with_counterpart`): nothing read, nothing
-sent, nothing kept - not with a saved word, not in Anki, not in the
-learning events.
-
-Every lookup shown is reported to Learning (`Vocabulary.looked_up`); a
-pinned one is evidence the learner doesn't know the word. A
-command returns the entry it changed, so the caption windows repaint only
-the captions holding it.
-
-`copy_text`: what the card's Copy puts on the clipboard - the word, its
-readings and senses.
-
-`place`: where the card goes - above the word, centred on it; below when
-there's no room above; never over the row being read; on the work area.
-
-Holds caption text (the context): never log it.
+`Lookup` manages hovered and pinned word lookups, part drill-down (`part`/`back`),
+language offers, counterpart lines ("Here:"), and dictionary commands (save,
+known, remove). Holds caption text (context): never log it.
 """
 
 import re
 import unicodedata
+from collections import deque
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
@@ -90,7 +44,7 @@ from polyglotic_desktop.core.shared import EntryFacts, WordInLine, WordStatus
 from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.core.shared.language_rules import ReadingLine, rules
 from polyglotic_desktop.ports.dictionary import DictionaryProblem, Gender
-from polyglotic_desktop.ui_next.display_language_data import CHINESE_FOR_ROWS
+from polyglotic_desktop.ui_next.views.display_language_data import CHINESE_FOR_ROWS
 from polyglotic_desktop.ui_next.views.placement import Rect, Size, fit_card_side
 
 READINGS = 3
@@ -126,11 +80,7 @@ def said(entry: DictionaryEntry) -> str:
 
 
 class Learner(Protocol):
-    """What the lookup and the caption windows' marks need of the learning
-    tools (`ui.learning.LearningTools`, handed over by `main`): the
-    learner's vocabulary, the dictionary and the word split - the main
-    language's, and through `of` each other full language's learned
-    (decision 0095)."""
+    """Learning tools contract for lookup cards and caption marks."""
 
     @property
     def vocabulary(self) -> Vocabulary: ...
@@ -141,106 +91,54 @@ class Learner(Protocol):
     ) -> ChineseDictionary | EnglishDictionary | BasicDictionary: ...
 
     @property
-    def choices(self) -> LanguageChoices:
-        """What the learner chose for this language: the learning
-        window's size, and which words are linked."""
-        ...
+    def choices(self) -> LanguageChoices: ...
 
-    def choices_of(self, language: str | None) -> LanguageChoices | None:
-        """What the learner chose for a row in `language`, whatever its
-        dictionary; None if it isn't a language they learn."""
-        ...
+    def choices_of(self, language: str | None) -> LanguageChoices | None: ...
 
     @property
-    def ready(self) -> bool:
-        """Whether the word split can answer without reading the dictionary
-        first (`ChineseDictionary.ready`): until then, marks that need it
-        wait for `dictionary_ready` rather than the interface thread."""
-        ...
+    def ready(self) -> bool: ...
 
-    def of(self, language: str | None) -> "Learner":
-        """The learner for a row in `language`: its own full language's
-        dictionary and learning data if it's learned too, else these."""
-        ...
+    def of(self, language: str | None) -> "Learner": ...
 
-    def word_language(self, word: str, language: str | None) -> str | None:
-        """The language `word`, in a row in `language`, is looked up in: the
-        full language its script says, where that's learned too - an
-        English word in a Chinese row - else the row's."""
-        ...
+    def word_language(self, word: str, language: str | None) -> str | None: ...
 
     def found_in(
         self, word: str, language: str | None, fallbacks: Sequence[str] = ()
-    ) -> str | None:
-        """The first language whose dictionary has `word`, of: its own
-        script's (learned), the row's (`language`), `fallbacks` (the
-        window's translation target and second language), then every other
-        learned one whose writing fits it - None if none has it."""
-        ...
+    ) -> str | None: ...
 
     def words_in(
         self,
         line: str,
         language: str | None = None,
         said: Iterable[tuple[int, int, str]] = (),
-    ) -> list[WordInLine]:
-        """The words of a line in `language`; `said`: what a translation
-        says for words of it - a word it writes by its sound is a name."""
-        ...
+    ) -> list[WordInLine]: ...
 
-    def has_dictionary(self, language: str | None) -> bool:
-        """Whether a word in `language` can be looked up here: its full
-        dictionary is open, or its basic pack is."""
-        ...
+    def has_dictionary(self, language: str | None) -> bool: ...
 
-    def learns(self, language: str | None) -> bool:
-        """Whether a row in `language` is in the language being learned -
-        the only rows Learning marks."""
-        ...
+    def learns(self, language: str | None) -> bool: ...
 
     def word_at(
         self, line: str, index: int, language: str | None = None
     ) -> tuple[int, int] | None: ...
 
-    def lookup(self, word: str, language: str | None = None) -> list[DictionaryEntry]:
-        """The entries for `word` from a row in `language` (None: the
-        learner's dictionary)."""
-        ...
+    def lookup(
+        self, word: str, language: str | None = None
+    ) -> list[DictionaryEntry]: ...
 
-    def is_basic(self, language: str | None) -> bool:
-        """Whether a row in `language` is looked up in a pack whose
-        language isn't learned: a lookup only, kept out of the learner's
-        data. A pack's language learned has its own learner (`of`;
-        decision 0175)."""
-        ...
+    def is_basic(self, language: str | None) -> bool: ...
 
-    def pack_of(self, language: str | None) -> BasicDictionary | None:
-        """The pack on this PC for a row in `language`, learned or not - its
-        own learner's once learned (`of`), else the one its lookups use -
-        or None: no pack of its language here. What its reading line is
-        read from (`reading_lines.reader`)."""
-        ...
+    def pack_of(self, language: str | None) -> BasicDictionary | None: ...
 
-    def knowledge_of(self, language: str | None) -> WordKnowledge | None:
-        """What the learner knows in a row's language, when it has a dictionary."""
-        ...
+    def knowledge_of(self, language: str | None) -> WordKnowledge | None: ...
 
-    def form_reading(self, word: str, language: str | None = None) -> str:
-        """How `word` itself is said, where a basic dictionary marks it
-        apart from its entry (Russian: "руку" is "ру́ку"), else ""."""
-        ...
+    def form_reading(self, word: str, language: str | None = None) -> str: ...
 
-    def parts(self, word: str, language: str | None = None) -> list[compounds.Part]:
-        """The words a word a basic dictionary hasn't got is made of
-        (Blog-Erfahrung; Internetmaterialien), else []."""
-        ...
+    def parts(self, word: str, language: str | None = None) -> list[compounds.Part]: ...
 
     def facts(self, entry: DictionaryEntry) -> EntryFacts: ...
 
     @property
-    def dictionary_problem(self) -> DictionaryProblem | None:
-        """Why the learner's dictionary is out (None: it answers)."""
-        ...
+    def dictionary_problem(self) -> DictionaryProblem | None: ...
 
 
 class LanguagesOffer(Protocol):
@@ -273,12 +171,7 @@ class Shows(StrEnum):
     DICTIONARY_OUT = "dictionary_out"
     """The learner's dictionary is out: what's wrong (`Card.problem`)."""
     NO_DICTIONARY = "no_dictionary"
-    """A word the learner's dictionary hasn't got, in a row whose language
-    has no dictionary on this PC yet (Thai; Japanese without its pack):
-    said so, not "not in the dictionary".
-    Also one in a row whose full dictionary isn't open (Chinese, not learned, while
-    English is - the first run asks no language): it
-    opens once that language is learned too."""
+    """Row language has no dictionary pack on this PC or is not yet open."""
 
 
 class PartsTitle(StrEnum):
@@ -289,9 +182,7 @@ class PartsTitle(StrEnum):
 
 @dataclass(frozen=True)
 class Reading:
-    """One dictionary entry's reading (pinyin, or IPA as "/.../" after the
-    entry's word when it isn't the word looked up), senses and measure
-    words."""
+    """One dictionary entry's reading, senses, measure words, and genders."""
 
     reading: str
     definitions: tuple[DictionarySense, ...]
@@ -305,9 +196,7 @@ class Reading:
 
 @dataclass(frozen=True)
 class Part:
-    """A word inside the one looked up (or a Chinese word for an English
-    one): a click looks it up. `reading` and `meaning` are "" when the
-    dictionary hasn't got it."""
+    """A component word (or Chinese word for an English one); empty if unknown."""
 
     word: str
     reading: str
@@ -322,74 +211,47 @@ class Card:
     shows: Shows
     pinned: bool
     traditional: bool = False
-    """The word is a traditional form (its headword font)."""
     other: str = ""
     """The word's other form: traditional or simplified."""
     simplified: tuple[str, ...] = ()
-    """Where a Chinese word that isn't written in Simplified is found in
-    Simplified, best first: its first entry's headword -
-    the reading the card shows first - then the Traditional converter's
-    form. A recorded word is kept under its Simplified form (decision
-    0197), so a Traditional learner's card plays that recording. () for a
-    word read as written (`Lookup._simplified`)."""
+    """Simplified lookup forms for a non-Simplified Chinese word (recording match)."""
     base: str = ""
     """An inflected word's dictionary form ("supe" counts for "saber")."""
     chengyu: bool = False
     status: WordStatus | None = None
     saved: bool = False
     note: str = ""
-    """The learner's own note on a saved word, shown above senses."""
     readings: tuple[Reading, ...] = ()
     more_readings: int = 0
     guess: str = ""
-    """Not in the dictionary (Chinese): a best-guess reading."""
+    """Not in the dictionary (Chinese): best-guess reading."""
     meaning: str = ""
-    """Not in the dictionary (Chinese): its words' meanings joined."""
+    """Not in the dictionary (Chinese): component meanings joined."""
     heard: int = 0
     parts_title: PartsTitle | None = None
     parts: tuple[Part, ...] = ()
     back_to: str = ""
-    """The word Back returns to; "" for none."""
     context: LookupContext | None = None
     found_at: tuple[int, int] | None = None
-    """Where the word is in the context's sentence."""
     basic: bool = False
-    """From a dictionary pack (decision 0035): marked so - open data, its
-    meanings checked by no person. Its language learned, the card has a
-    status and the actions like any entry (decision 0175); not learned,
-    Save alone (`saves_to`)."""
+    """From a dictionary pack (open data; Save alone until learned)."""
     language: str | None = None
-    """A pack's language (for its script's font); None for Chinese's and
-    English's own dictionaries."""
     problem: DictionaryProblem | None = None
-    """Why the learner's dictionary is out (`Shows.DICTIONARY_OUT`)."""
     offer: str = ""
-    """A language this word's row is in that isn't being learned: "Learn
-    it too?" (its code; "" for none)."""
+    """Unlearned language code to offer ("Learn it too?"), or ""."""
     added: str = ""
-    """The language just added from this card (its code): said once."""
     added_pack: int = 0
-    """Its dictionary's download, in bytes, offered on Learning (0: none)."""
     saves_to: str = ""
-    """A pinned pack word whose language isn't learned yet: its Save learns
-    that language too and keeps the word there (its code) - "" for none. Not now stops
-    the question, never the Save."""
+    """Unlearned pack language code that Save will learn too, or ""."""
     counterpart: str = ""
-    """What the word is in its line's translation - "Here: ngân hàng"
-     - hovered or pinned, whatever else the card
-    shows; "" for none, and for a part looked into (Back returns it)."""
+    """Translation counterpart shown as "Here: ...", or ""."""
     counterpart_language: str = ""
-    """The counterpart's language code, for its font ("" if unknown)."""
     answered_by: str = ""
-    """The language whose dictionary answered, when it isn't the row's -
-    "From the English dictionary"; "" when it is, and
-    for a part looked into."""
+    """Answering dictionary language code when it differs from the row's."""
 
     @property
     def actions(self) -> bool:
-        """The actions show: pinned, on an entry of a language learned -
-        one with a status - every one; on a pack's word in a language not
-        learned (no status), Save alone (`saves_to`)."""
+        """True when pinned on an entry that can be acted on (learned or `saves_to`)."""
         learned = self.status is not None or bool(self.saves_to)
         return self.pinned and self.shows is Shows.ENTRY and learned
 
@@ -403,10 +265,7 @@ class Card:
 
 
 def copy_text(card: Card) -> str:
-    """What the card's Copy puts on the clipboard: the
-    word (and its other form), then each reading the card shows with its
-    senses, one a line - "yín háng: bank; banking". Plain text to paste
-    anywhere, without the card's own words. Holds a word: never log it."""
+    """Plain-text clipboard summary (word, readings, senses). Never log it."""
     lines = [f"{card.word} {card.other}" if card.other else card.word]
     for reading in card.readings:
         tag = gender_tag(card.language, reading.genders) if reading.genders else ""
@@ -497,6 +356,7 @@ class Lookup:
         self.pinned = False
         self._shown: _Shown | None = None
         self._to_save: list[_Shown] = []  # Save's words, waiting (`save`)
+        self._pending_lookups: deque[tuple[Learner, EntryFacts, bool]] = deque()
 
     @property
     def word(self) -> str:
@@ -530,13 +390,7 @@ class Lookup:
         language: str | None = None,
         fallbacks: Sequence[str] = (),
     ) -> None:
-        """`word`, from a caption row (`context`; at `at` in its sentence;
-        in `language` if known), shown on hover or pinned - from the first
-        dictionary that has it (`Learner.found_in`): its own script's
-        language's if learned, the row's, the window's translation
-        languages (`fallbacks`), then any other learned one it fits. None has it: the
-        row's, or its script's
-        (`word_language`), says so."""
+        """Show `word` from the first matching dictionary (or its row/script language)."""
         found = self.learner.found_in(word, language, fallbacks)
         row = learned_code(language or "")
         answered = (
@@ -565,11 +419,7 @@ class Lookup:
         return self.basic or isinstance(self._tools().dictionary, BasicDictionary)
 
     def follow(self, context: LookupContext) -> bool:
-        """The word shown's line as its caption holds it now - finished,
-        translated, its word links come (the card's "Here:" line). Nothing is looked
-        up or reported again: the
-        same lookup, in its line as it stands. False if nothing's shown or
-        the line is as it was."""
+        """Update the shown word's context in place; False if unchanged or closed."""
         shown = self._shown
         if shown is None or shown.context == context:
             return False
@@ -608,7 +458,28 @@ class Lookup:
         entry = self.entry()
         if entry is not None:
             tools = self._tools()
-            tools.vocabulary.looked_up(tools.facts(entry), self.pinned)
+            facts = tools.facts(entry)
+            if getattr(tools.vocabulary, "has_status_owner", False):
+                self._pending_lookups.append((tools, facts, self.pinned))
+                self._drain_lookups()
+            else:
+                tools.vocabulary.looked_up(facts, self.pinned)
+
+    def _drain_lookups(self) -> None:
+        from polyglotic_desktop.core.learning.status_owner import NotAdmitted
+
+        while self._pending_lookups:
+            item = self._pending_lookups.popleft()
+            tools, facts, pinned = item
+            try:
+                tools.vocabulary.looked_up(
+                    facts, pinned, done=lambda _: self._drain_lookups()
+                )
+            except NotAdmitted:
+                if not getattr(tools.vocabulary, "status_owner_open", False):
+                    continue
+                self._pending_lookups.appendleft(item)
+                return
 
     def entry(self) -> DictionaryEntry | None:
         """The entry shown: the word's everyday reading. None from a pack
@@ -701,9 +572,9 @@ class Lookup:
         if entry is None:
             return None
         known = self._status(entry) is WordStatus.KNOWN
-        self._tools().vocabulary.set_status(
-            entry.entry_id, WordStatus.NEW if known else WordStatus.KNOWN
-        )
+        target = WordStatus.NEW if known else WordStatus.KNOWN
+        vocabulary = self._tools().vocabulary
+        vocabulary.run_admitted(lambda: vocabulary.set_status(entry.entry_id, target))
         return entry
 
     def _save_entry(self) -> DictionaryEntry | None:
@@ -715,13 +586,15 @@ class Lookup:
         if vocabulary.saved_word(entry.entry_id) is not None:
             return entry
         text = self._text(entry)
-        vocabulary.save(
-            entry.entry_id,
-            text.headword,
-            text.traditional,
-            text.reading,
-            text.meaning,
-            shown.context,
+        vocabulary.run_admitted(
+            lambda: vocabulary.save(
+                entry.entry_id,
+                text.headword,
+                text.traditional,
+                text.reading,
+                text.meaning,
+                shown.context,
+            )
         )
         return entry
 
@@ -730,7 +603,8 @@ class Lookup:
         entry = self.entry()
         if entry is None:
             return None
-        self._tools().vocabulary.unsave(entry.entry_id)
+        vocabulary = self._tools().vocabulary
+        vocabulary.run_admitted(lambda: vocabulary.unsave(entry.entry_id))
         return entry
 
     def _status(self, entry: DictionaryEntry) -> WordStatus:
@@ -792,12 +666,7 @@ class Lookup:
         return found
 
     def _no_dictionary(self, found: Card, language: str | None) -> bool:
-        """Nothing found for a word in a row whose language has no
-        dictionary here: neither a full one (the learner's, or the other one
-        - "Chinese for it" on an English row) nor its basic pack. Or not
-        found in a row whose full dictionary isn't open: a full language
-        not learned. Or a pack language learned whose pack was
-        removed: its learning data is open, its dictionary isn't here."""
+        """True when a missed lookup belongs to a language without an open dictionary."""
         nothing = found.shows is Shows.NOT_FOUND or (
             found.shows is Shows.CHINESE_FOR and not found.parts
         )
@@ -903,12 +772,11 @@ class Lookup:
                 reading = f"{entry.traditional}  {reading}".strip()
             if rules(language).reading is ReadingLine.FURIGANA and reading:
                 latin = romaji(reading)
-                if self.japanese_reading is JapaneseReading.ROMAJI:
-                    reading = latin
-                elif self.japanese_reading is JapaneseReading.BOTH:
-                    reading = f"{reading} · {latin}"
-                elif self.japanese_reading is JapaneseReading.OFF:
-                    reading = ""
+                reading = {
+                    JapaneseReading.ROMAJI: latin,
+                    JapaneseReading.BOTH: f"{reading} · {latin}",
+                    JapaneseReading.OFF: "",
+                }.get(self.japanese_reading, reading)
             if entry.headword != word:
                 # the form's own, where the pack marks it ("руку": "ру́ку")
                 own = self.learner.form_reading(word, language)
@@ -961,12 +829,7 @@ class Lookup:
     def _simplified(
         self, word: str, entries: Sequence[DictionaryEntry]
     ) -> tuple[str, ...]:
-        """`Card.simplified`: the dictionary's own pair first - the entry
-        the card shows first, so a Traditional form written for two words
-        (乾: 干 "dry", 乾 "heaven") is the word the card is about - then the
-        converter's (藉口: CC-CEDICT's own headword, then 借口). A word that
-        is a Simplified headword itself (乾 qián, 著 zhù) is read as written
-        unless Traditional is shown - the converter writes it."""
+        """Simplified forms for a Traditional Chinese word (entry headword first)."""
         dictionary = self._tools().dictionary
         if not isinstance(dictionary, ChineseDictionary) or not has_han(word):
             return ()
@@ -1059,17 +922,7 @@ def place(
     side: bool | None = None,
     lines: Sequence[Rect] = (),
 ) -> tuple[Rect, bool]:
-    """Where a card of `size` goes for `word` (on screen), in `row` - the
-    row being read - on the work area `area`; and whether it's above.
-
-    Above the row, centred on the word; below the row when there's no room
-    above; kept on the work area. When `lines` are given, places the card so
-    it never leaves a part-line showing: it covers whole lines or sits clear
-    of them. If it fits on neither side whole, the side with more room, held
-    on the area (it may then cover the row).
-    `side`: the side an open card is on (True above) - kept while it fits
-    there whole, so a card that grows in place doesn't jump across its
-    word."""
+    """Place a card of `size` above or below `row`, clamped to `area` (avoiding part-lines)."""
     x = min(
         max(word.x + word.width // 2 - size.width // 2, area.x + MARGIN),
         area.right - MARGIN - size.width,
@@ -1081,18 +934,13 @@ def place(
     )
     up = fit_card_side(row, h, GAP, min_y, overlapping, above=True)
     down = fit_card_side(row, h, GAP, max_bottom, overlapping, above=False)
-    if side is False and down is not None:
-        return Rect(x, down[0], size.width, down[1]), False
-    if up is not None:
-        return Rect(x, up[0], size.width, up[1]), True
-    if down is not None:
-        return Rect(x, down[0], size.width, down[1]), False
-    if side is False and below + h <= max_bottom:
-        return Rect(x, below, size.width, h), False
-    if above >= min_y:
-        return Rect(x, above, size.width, h), True
-    if below + h <= max_bottom:
-        return Rect(x, below, size.width, h), False
+    order = (False, True) if side is False else (True, False)
+    for is_above in order:
+        if (fit := up if is_above else down) is not None:
+            return Rect(x, fit[0], size.width, fit[1]), is_above
+    for is_above in order:
+        if (above >= min_y) if is_above else (below + h <= max_bottom):
+            return Rect(x, above if is_above else below, size.width, h), is_above
     if row.y - area.y >= area.bottom - row.bottom:
         return Rect(x, min_y, size.width, h), True
     return Rect(x, max(min_y, max_bottom - h), size.width, h), False

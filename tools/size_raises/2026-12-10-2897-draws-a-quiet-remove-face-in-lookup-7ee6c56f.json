@@ -1,8 +1,0 @@
-{
-  "by": 6,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 150675,
-  "prior_ceiling": 150669,
-  "reason": "draws a quiet Remove face in lookup and shared action faces in the Saved Words table"
-}

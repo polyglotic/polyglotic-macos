@@ -1,11 +1,15 @@
 """Pointer hits, text selection and drags in a caption window."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPointF
-
-from polyglotic_desktop.ui_next.caption_selection import CharacterHit, Marked
+from polyglotic_desktop.ui_next.render.caption_selection import CharacterHit, Marked
 from polyglotic_desktop.ui_next.views.placement import Edge, Preset, Rect
+
+if TYPE_CHECKING:
+    from PySide6.QtCore import QPointF
 
 
 @dataclass(frozen=True, slots=True)

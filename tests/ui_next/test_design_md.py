@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 
 from polyglotic_desktop.ui.theme import MARGIN
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 DESIGN = Path(__file__).resolve().parents[2] / "docs" / "design" / "DESIGN.md"
 FRONT = yaml.safe_load(DESIGN.read_text(encoding="utf-8").split("---")[1])

@@ -90,7 +90,7 @@ def test_locked_its_corner_is_a_window_that_takes_the_mouse(
     assert catcher is not None and catcher.isWindow() and catcher.isVisible()
     assert not catcher.windowFlags() & THROUGH  # it takes the mouse
     assert window.windowFlags() & THROUGH  # the rest lets clicks through
-    corner = window._lock_spot()
+    corner = window._layout.lock_spot()
     assert corner is not None
     assert catcher.geometry().contains(corner)
     assert catcher.width() >= CATCH_AT_LEAST[0]
@@ -110,7 +110,7 @@ def test_a_mouse_read_where_it_last_was_never_offers_unlock(
     desktop, windows = wired
     window = only(windows)
     desktop.lock_windows.setChecked(True)
-    corner = window._lock_spot()
+    corner = window._layout.lock_spot()
     assert corner is not None
     window.pointer = corner.center
     look(window, 3 * REST_LOOKS)
@@ -174,7 +174,7 @@ def test_the_setting_off_takes_the_corner_back(
     desktop.settings.update(unlock_spot=False)
     assert not windows.unlock_spot
     assert not window.unlock_spot.catcher.isVisible()
-    corner = window._lock_spot()
+    corner = window._layout.lock_spot()
     assert corner is not None
     window.pointer = lambda: QPoint(5, 5)
     look(window, 1)

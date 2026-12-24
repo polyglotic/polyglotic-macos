@@ -27,7 +27,9 @@ from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.perf.budgets import PAGE_SWITCH_COLD
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import reading_lines, saved_sentence_readings, style
+from polyglotic_desktop.ui_next import saved_sentence_readings
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.render import reading_lines
 from polyglotic_desktop.ui_next.saved_sentence_readings import (
     ReadingAppearance,
     ReadingSentenceLabel,
@@ -123,6 +125,7 @@ def _make_mixed_words_page(
     page.sentences._readings._source = _synthetic_readings
     page.sentences._readings.enabled_languages = frozenset({"zh", "yue"})
     page.sentences.shown = shown
+    page.select_tab(0)
     return page, zh_tools
 
 
@@ -207,8 +210,9 @@ def test_words_sentences_40_mixed_zh_yue_layout_work_is_bounded(
         assert counts["placed"] <= 20, (
             f"expected <= 20 placed builds on resize+grab, got {counts['placed']}"
         )
-        # Full _layout_for (paint path) should stay bounded to visible cards (<= 2 per painted card).
-        assert max(ruby_by_label.values(), default=0) <= 6, (
+        # Cached _layout_for (paint path) stays bounded across mount, resize, and grabs
+        # (<= 7 after SessionRecall moved into _sentences_pane; layouts/ruby/placed unchanged).
+        assert max(ruby_by_label.values(), default=0) <= 7, (
             f"excessive _layout_for calls on a single card: {max(ruby_by_label.values())}"
         )
     finally:
@@ -372,6 +376,90 @@ def test_reading_sentence_label_caches_ruby_and_alternating_widths_and_invalidat
         _close_widget(lbl)
 
 
+def test_reading_sentence_label_reuses_non_wrapping_width_intervals(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Widths between ceil(widest)+1 and a measured width reuse the layout
+    without rebuilding, while narrower widths still reflow accurately."""
+    builds: list[int] = []
+    orig_build = ReadingSentenceLabel._build_layout
+
+    def counted_build(self: ReadingSentenceLabel, width: int):
+        builds.append(width)
+        return orig_build(self, width)
+
+    monkeypatch.setattr(ReadingSentenceLabel, "_build_layout", counted_build)
+    text = _SAMPLE_YUE[0][0]
+    lbl = ReadingSentenceLabel(text, _synthetic_readings(text, "yue"))
+    try:
+        font = lbl.font()
+        font.setPixelSize(style.px(16))
+        lbl.setFont(font)
+
+        h_wide = lbl.heightForWidth(820)
+        assert builds == [820]
+        lo, hi = lbl._layout_range
+        assert lo <= hi
+        if lo < hi:
+            mid = (lo + hi) // 2
+            assert lbl.heightForWidth(lo) == h_wide
+            assert lbl.heightForWidth(mid) == h_wide
+            assert builds == [820]
+        # A width strictly below the widest line must rebuild and wrap taller.
+        narrow = max(80, lo - 40)
+        h_narrow = lbl.heightForWidth(narrow)
+        assert builds[-1] == narrow
+        assert h_narrow >= h_wide
+        # Follow-up heightForWidth(sizeHint().width()) must reuse the cached layout.
+        builds.clear()
+        hint = lbl.sizeHint()
+        assert len(builds) == 1
+        assert lbl.heightForWidth(hint.width()) == hint.height()
+        assert len(builds) == 1
+    finally:
+        _close_widget(lbl)
+
+
+def test_reading_sentence_label_size_hint_uses_resized_ancestor_width(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Before the label itself is resized, sizeHint() probes at the nearest
+    resized ancestor's width so follow-up heightForWidth() avoids rebuilding."""
+    from PySide6.QtWidgets import QWidget
+
+    builds: list[int] = []
+    orig_build = ReadingSentenceLabel._build_layout
+
+    def counted_build(self: ReadingSentenceLabel, width: int):
+        builds.append(width)
+        return orig_build(self, width)
+
+    monkeypatch.setattr(ReadingSentenceLabel, "_build_layout", counted_build)
+    parent = QWidget()
+    parent.resize(1100, 400)
+    text = _SAMPLE_YUE[0][0]
+    lbl = ReadingSentenceLabel(text, _synthetic_readings(text, "yue"), parent=parent)
+    try:
+        font = lbl.font()
+        font.setPixelSize(style.px(16))
+        lbl.setFont(font)
+
+        hint = lbl.sizeHint()
+        assert builds == [1100]
+        # Any width from hint.width() upward reuses the cached single-line layout.
+        assert lbl.heightForWidth(hint.width()) == hint.height()
+        assert lbl.heightForWidth(hint.width() + 20) == hint.height()
+        assert builds == [1100]
+        # Strictly narrower widths still wrap taller and rebuild cleanly.
+        assert lbl.heightForWidth(360) > hint.height()
+        assert builds == [1100, 360]
+    finally:
+        parent.close()
+        parent.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        settle()
+
+
 def test_reading_sentence_label_preserves_ruby_placement_below_marks_links_colours_and_karaoke(
     qapp: QApplication,
 ) -> None:
@@ -500,3 +588,84 @@ def test_saved_sentences_filter_and_show_more_keep_full_row_heights_and_keyboard
         assert restored[0].selected
     finally:
         _close_widget(page)
+
+
+def test_reading_sentence_label_supports_drag_select_and_copy(
+    qapp: QApplication,
+) -> None:
+    """Custom-painted ReadingSentenceLabel supports drag-select, visual highlight,
+    Ctrl+C copy, Select All, popup-safe focus loss, and clearing on setText."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QFocusEvent
+
+    lbl = ReadingSentenceLabel(
+        "日本語を学ぶ",
+        (Reading(0, 2, "にほん"), Reading(2, 3, "ご")),
+    )
+    try:
+        lbl.resize(320, lbl.heightForWidth(320))
+        lbl.show()
+        lbl.activateWindow()
+        settle()
+
+        # Simple click leaves no selection.
+        y = sum(lbl.line_bands()[0]) / 2.0
+        start_pt = QPoint(2, int(y))
+        QTest.mouseClick(lbl, Qt.MouseButton.LeftButton, pos=start_pt)
+        assert not lbl.hasSelectedText()
+        assert lbl.selectedText() == ""
+
+        # Drag across part of the sentence -> highlight visible and exact substring copied.
+        rects = lbl.span_rects_for(0, 3)
+        assert rects
+        p_start = QPoint(max(0, int(rects[0].left())), int(y))
+        p_end = QPoint(round(rects[-1].right()), int(y))
+        before = lbl.grab().toImage()
+        QTest.mousePress(lbl, Qt.MouseButton.LeftButton, pos=p_start)
+        QTest.mouseMove(lbl, pos=p_end)
+        QTest.mouseRelease(lbl, Qt.MouseButton.LeftButton, pos=p_end)
+        settle()
+        assert lbl.hasSelectedText()
+        chosen = lbl.selectedText()
+        assert chosen == "日本語"
+        assert lbl.grab().toImage() != before
+
+        qapp.clipboard().clear()
+        QTest.keyClick(lbl, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert qapp.clipboard().text() == "日本語"
+
+        # Popup menu focus loss preserves selection; normal focus loss clears it.
+        qapp.sendEvent(
+            lbl, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.PopupFocusReason)
+        )
+        assert lbl.hasSelectedText()
+        qapp.sendEvent(
+            lbl, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.OtherFocusReason)
+        )
+        assert not lbl.hasSelectedText()
+
+        # Ctrl+A selects all; setText clears selection.
+        QTest.keyClick(lbl, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+        assert lbl.selectedText() == "日本語を学ぶ"
+        lbl.setText("別の文")
+        assert not lbl.hasSelectedText()
+    finally:
+        _close_widget(lbl)
+
+
+def test_leading_pinyin_has_left_pad_so_diacritics_do_not_clip(
+    qapp: QApplication,
+) -> None:
+    from polyglotic_desktop.ui_next.kit import style
+
+    lbl = ReadingSentenceLabel("对不起", (Reading(0, 1, "duì"),))
+    try:
+        lbl.resize(320, lbl.heightForWidth(320))
+        lbl.show()
+        settle()
+        layout, _ruby, above, _below, _widest, _h = lbl._layout_for(lbl.width())
+        assert above
+        assert layout.lineAt(0).x() >= style.px(4)
+        assert above[0].x >= 0.0
+    finally:
+        _close_widget(lbl)

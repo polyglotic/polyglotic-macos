@@ -12,6 +12,7 @@ on:
       # Linux tests cover the caller in ci.yml (decision 0312).
       - ".github/workflows/windows.yml"
       - "tools/ci_lock.py"
+      - "tools/windows_checks.py"
       - "tools/timing_record.py"
       - "tools/start_record.py"
 
@@ -66,12 +67,12 @@ jobs:
 
       # Share the PC with other heavy steps. The lock in tools/ci_lock.py
       # keeps them clear of timed startup tests.
-      - name: Tests (pytest)
-        run: uv run --no-sync python -m tools.ci_lock shared -- uv run --no-sync pytest --deselect tests/ui/test_memory_over_an_evening.py::test_an_hour_of_captions_once_full_keeps_little
+      - name: Functional tests (pytest shards)
+        run: uv run --no-sync python -m tools.ci_lock shared --below-normal -- uv run --no-sync python -m tools.windows_checks parallel --deselect tests/ui/test_memory_over_an_evening.py::test_an_hour_of_captions_once_full_keeps_little
 
-      - name: Native crash trace
-        if: failure()
-        run: Get-Content build/faulthandler.log
+      - name: Timing, memory and startup tests (serial pytest)
+        if: ${{ !cancelled() && steps.qm.outcome == 'success' }}
+        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.windows_checks serial --deselect tests/ui/test_memory_over_an_evening.py::test_an_hour_of_captions_once_full_keeps_little
 
       # Earlier tests can push the measured growth over the 3 MB budget.
       # Run this check separately even if the suite fails.
@@ -100,7 +101,7 @@ jobs:
     # plus the server's headroom (ui_lab.min_free_gb in tools/ci_lock.py).
     env:
       POLYGLOTIC_CI_LOCK_MINUTES: 60
-      POLYGLOTIC_CI_LOCK_MIN_FREE_GB: 3.5
+      POLYGLOTIC_CI_LOCK_MIN_FREE_GB: 2.0
     # Allow time for the state checks, waits for an idle PC and the lock,
     # and up to an hour for two 30-minute memory waits.
     timeout-minutes: 150
@@ -120,36 +121,36 @@ jobs:
       # Require timings on main even for manual runs. A host that never
       # becomes quiet enough to judge a budget must fail the measurement.
       - name: Drive the states; gate the new parts' budgets
-        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab --gate ${{ github.ref == 'refs/heads/main' && '--require-timings' || '' }}
+        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab --gate --failed-only-images ${{ github.ref == 'refs/heads/main' && '--require-timings' || '' }}
 
       # Simulate 200 % Windows text size through Qt's system font.
       # Check clipping, horizontal scrolling and budgets. Goldens use 100 %.
       - name: The same at 200 % text size
         if: ${{ !cancelled() }}
-        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/text-200 --gate --text-size 200
+        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/text-200 --gate --failed-only-images --text-size 200
 
       # Check each language for clipping, missing glyphs and incorrect fonts.
       # Parallel runs distort timings and the golden images are in English.
       # Use below-normal priority only for these untimed checks.
-      # Four workers can use about 6 GB. Limit concurrency to two and check
-      # free memory before starting each worker.
+      # Four workers can use about 6 GB. On gpubox (no live server), run
+      # five at once and keep 1.5 GB free before starting each worker.
       - name: The same in every other language
         if: ${{ !cancelled() }}
-        run: uv run --no-sync python -m tools.ci_lock shared --below-normal -- uv run --no-sync python -m tools.ui_lab languages --out build/ui-lab/languages --jobs 2
+        run: uv run --no-sync python -m tools.ci_lock shared --below-normal -- uv run --no-sync python -m tools.ui_lab languages --out build/ui-lab/languages --jobs 5 --worker-min-free-gb 1.5 --failed-only-images
 
       # Check layout and budgets at the app's Largest text size (decision 0084)
       # in English, Simplified Chinese and Traditional Chinese.
       - name: The same at the app's Largest text size
         if: ${{ !cancelled() }}
-        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest --gate --app-text-size largest
+        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest --gate --failed-only-images --app-text-size largest
 
       - name: The same at Largest in Simplified Chinese
         if: ${{ !cancelled() }}
-        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest-zh_CN --gate --app-text-size largest --language zh_CN
+        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest-zh_CN --gate --failed-only-images --app-text-size largest --language zh_CN
 
       - name: The same at Largest in Traditional Chinese
         if: ${{ !cancelled() }}
-        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest-zh_TW --gate --app-text-size largest --language zh_TW
+        run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest-zh_TW --gate --failed-only-images --app-text-size largest --language zh_TW
 
       # Measure startup from main() to the window with 30,000 words met
       # and real CC-CEDICT data. --check-install uses an empty vocabulary.

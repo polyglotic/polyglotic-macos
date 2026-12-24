@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 475,
-  "prior_ceiling": 474,
-  "reason": "extract session_timeline.py from session_playback.py"
-}

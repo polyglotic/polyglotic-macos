@@ -24,9 +24,9 @@ from polyglotic_desktop.main.releases_and_notices import wire_maintenance
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import home as home_page
-from polyglotic_desktop.ui_next import maintenance as words
 from polyglotic_desktop.ui_next.caption_window import notice_text
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import maintenance as words
 from polyglotic_desktop.ui_next.views.caption_window import Notice
 from polyglotic_desktop.ui_next.views.placement import Rect
 

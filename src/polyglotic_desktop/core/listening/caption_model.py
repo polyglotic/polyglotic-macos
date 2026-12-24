@@ -263,7 +263,7 @@ def caption_model(
     last = len(caption.clauses) - 1
     clauses: list[ClauseModel] = []
     for n, clause in enumerate(caption.clauses):
-        settled = not (caption.live and n == last)
+        settled = not (caption.live and caption.live_tail and n == last)
         shown = translation_shown(clause, caption.language, target, second)
         language = shown.language if shown is not None else target
         translation = shown.text if shown is not None else None

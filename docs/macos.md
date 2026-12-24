@@ -22,7 +22,7 @@ See `src/polyglotic_desktop/platform/macos/not_yet.py` for gaps in Mac support.
   then stop naming it (`hotkeys_not_working`, `hotkey_works`). The menus
   write "⌃⌘L" (Qt's Meta is the Control key, its Ctrl Command); the
   translated texts that say "Ctrl+Alt+L" (German "Strg+Alt+L") are
-  rewritten "⌃⌘L" on a Mac (`ui_next.os_words.hotkeys_here`) - the
+  rewritten "⌃⌘L" on a Mac (`polyglotic_desktop.os_words.hotkeys_here`) - the
   symbols are the same in every language.
 - **Proven where:** the logic on any OS (`tests/test_macos_parity.py`,
   Carbon faked); on GitHub's Mac, the job's `parity` part

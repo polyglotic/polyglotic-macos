@@ -92,6 +92,7 @@ TIMER_NAMES: dict[int, str] = {
     600_000: "resending",
 }
 
+HISTORY_TEMPLATE_ENV = "POLYGLOTIC_SHELL_HISTORY_TEMPLATE"
 CONSENT_TEMPLATE_ENV = "POLYGLOTIC_SHELL_CONSENT_TEMPLATE"
 DICTIONARY_TEMPLATE_ENV = "POLYGLOTIC_SHELL_DICTIONARY_TEMPLATE"
 TICKS_ENV = "POLYGLOTIC_SHELL_TICKS"
@@ -244,16 +245,33 @@ def use_memory_stores(main_mod: Any) -> None:
         return outbox
 
     main_mod.boot.open_outbox = open_outbox
+    use_memory_learning(main_mod)
+
+
+def use_memory_learning(main_mod: Any) -> None:
     main_mod.open_learning_store = lambda path: SqliteLearningStore(":memory:")
 
 
-def recording_outputs(patch: pytest.MonkeyPatch, *, persist_settings: bool) -> None:
-    """Only for recording probes that never inspect or report logs."""
+def memory_capture(patch: pytest.MonkeyPatch) -> None:
+    """Encode in memory when the probe never reads or deletes the new Opus files."""
+    from tests.test_audio_clips import MemorySessions
+
+    from polyglotic_desktop.platform.session_audio import SessionAudio
+
+    # Leave recovery, playback and deletion on the real recording directory.
+    patch.setattr(SessionAudio, "open", MemorySessions().open)
+
+
+def recording_outputs(
+    patch: pytest.MonkeyPatch, *, persist_settings: bool, persist_logs: bool = False
+) -> None:
+    """Keep only outputs that the probe or a subsequent launch consumes."""
     # Keep the real handlers and privacy formatters, routing just their output
     # to per-handler streams. CrashTrace still needs a real file descriptor.
-    patch.setattr(
-        logging.handlers.RotatingFileHandler, "_open", lambda self: io.StringIO()
-    )
+    if not persist_logs:
+        patch.setattr(
+            logging.handlers.RotatingFileHandler, "_open", lambda self: io.StringIO()
+        )
     if not persist_settings:
         # Read the actual startup profile, but keep subsequent saves in the
         # production store's memory when no later launch consumes them.
@@ -359,15 +377,46 @@ class _FakeCapture:
         self._log = log
         self._label = label
         self._level = level
+        self._stopped: threading.Event | None = None
+        self._thread: threading.Thread | None = None
 
     def start(self, on_audio: AudioCallback) -> None:
+        self._stop_worker()
         self._log.record(f"capture.{self._label}.start")
         if self._level > 0:
-            import numpy as np
+            stopped = threading.Event()
+            thread = threading.Thread(
+                target=self._send_first_frame,
+                args=(on_audio, stopped),
+                name=f"fake-capture-{self._label}",
+                daemon=True,
+            )
+            self._stopped = stopped
+            self._thread = thread
+            thread.start()
 
-            on_audio(0.0, np.full(1600, self._level, dtype="<f4").tobytes())
+    def _send_first_frame(
+        self, on_audio: AudioCallback, stopped: threading.Event
+    ) -> None:
+        if stopped.is_set():
+            return
+        import numpy as np
+
+        frame = np.full(1600, self._level, dtype="<f4").tobytes()
+        if stopped.is_set():
+            return
+        on_audio(0.0, frame)
+
+    def _stop_worker(self) -> None:
+        stopped, self._stopped = self._stopped, None
+        thread, self._thread = self._thread, None
+        if stopped is not None:
+            stopped.set()
+        if thread is not None and thread is not threading.current_thread():
+            thread.join()
 
     def stop(self) -> None:
+        self._stop_worker()
         self._log.record(f"capture.{self._label}.stop", phase="stop")
 
     @property
@@ -543,7 +592,6 @@ def _make_os_adapters(
         app_capture=lambda _pid, _name, _trial: _FakeCapture(log, "app"),
         everything_else_capture=lambda _left, _trial: _FakeCapture(log, "other"),
         system_capture=lambda _dev: _FakeCapture(log, "system"),
-        speaker_capture=lambda _dev: _FakeCapture(log, "speaker"),
         mic_capture=lambda _dev: _FakeCapture(log, "mic"),
         outputs_playing=lambda: None,
         credentials=lambda _entry: creds,
@@ -567,7 +615,6 @@ def _make_os_adapters(
         hold_key=lambda _k, _d, _u, _o: _FakeHoldKey(),
         type_text=lambda _text: False,
         keyboard_window=lambda: 0,
-        type_text_for=lambda _text, _win: False,
         sound_devices=SoundDevices,
         translocation=(
             (lambda: _FakeTranslocation(log, data / "Applications" / "Polyglotic.app"))
@@ -707,15 +754,12 @@ def _wrap_deferred_modules(
 
     def dictating_init(self: Any, *args: Any, **kwargs: Any) -> None:
         orig_dictating_init(self, *args, **kwargs)
-        label = "typing_theirs" if kwargs.get("from_speakers") else "dictating"
-        self._shell_net_label = label
-        state[label] = self
-        log.record(f"{label}.init")
+        state["dictating"] = self
+        log.record("dictating.init")
 
     def dictating_stop(self: Any) -> None:
-        label = getattr(self, "_shell_net_label", "dictating")
         if log.phase == "stop":
-            log.record(f"{label}.stop", phase="stop")
+            log.record("dictating.stop", phase="stop")
         orig_dictating_stop(self)
 
     dictation.Dictating.__init__ = dictating_init  # type: ignore[method-assign]
@@ -723,18 +767,13 @@ def _wrap_deferred_modules(
 
     orig_dmic_init = dictation_mic.DictationMic.__init__
     orig_dmic_stop = dictation_mic.DictationMic.stop
-    dmic_count = [0]
 
     def dmic_init(self: Any, *args: Any, **kwargs: Any) -> None:
         orig_dmic_init(self, *args, **kwargs)
-        dmic_count[0] += 1
-        label = "dictation_mic"
-        self._shell_net_label = label
-        log.record(f"{label}.init")
+        log.record("dictation_mic.init")
 
     def dmic_stop(self: Any) -> None:
-        label = getattr(self, "_shell_net_label", "dictation_mic")
-        log.record(f"{label}.stop", phase="stop")
+        log.record("dictation_mic.stop", phase="stop")
         orig_dmic_stop(self)
 
     dictation_mic.DictationMic.__init__ = dmic_init  # type: ignore[method-assign]
@@ -846,7 +885,7 @@ def _install_main_wrappers(
     QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: tray_available)  # type: ignore[method-assign]
 
     if ticks := os.environ.get(TICKS_ENV):
-        from polyglotic_desktop.ui_next import style
+        from polyglotic_desktop.ui_next.kit import style
 
         # Qt requires files for stylesheet URLs. Reuse the parent's rendered
         # ticks and let the child render any additional colours as usual.
@@ -1036,7 +1075,6 @@ def _install_main_wrappers(
                     "packs": state.get("packs"),
                     "per_app": state.get("per_app"),
                     "dictating": state.get("dictating"),
-                    "typing_theirs": state.get("typing_theirs"),
                     **{
                         f"timer.{name}": timer
                         for name, timer in state.get("timers", {}).items()
@@ -1361,19 +1399,14 @@ def _install_main_wrappers(
 
     orig_dk_init = hotkeys_module.DictationKeyHeld.__init__
     orig_dk_stop = hotkeys_module.DictationKeyHeld.stop
-    dk_count = [0]
 
     def dk_init(self: Any, *args: Any, **kwargs: Any) -> None:
         orig_dk_init(self, *args, **kwargs)
-        dk_count[0] += 1
-        label = "dictation_key" if dk_count[0] == 1 else "respeak_key"
-        self._shell_net_label = label
-        log.record(f"{label}.init")
+        log.record("dictation_key.init")
 
     def dk_stop(self: Any) -> None:
-        label = getattr(self, "_shell_net_label", "dictation_key")
         if log.phase == "stop":
-            log.record(f"{label}.stop", phase="stop")
+            log.record("dictation_key.stop", phase="stop")
         orig_dk_stop(self)
 
     hotkeys_module.DictationKeyHeld.__init__ = dk_init  # type: ignore[method-assign]
@@ -1407,7 +1440,9 @@ def _install_main_wrappers(
     threading.Thread.start = recording_thread_start  # type: ignore[method-assign]
 
     # Pin OS locale language list so runs are independent of runner locale.
-    main_mod.interface_language.windows_languages = lambda: ["en"]
+    from polyglotic_desktop.ui import interface_language
+
+    interface_language.windows_languages = lambda: ["en"]
 
     # Deferred modules
     _wrap_deferred_modules(log, state)
@@ -1446,7 +1481,7 @@ def run_scenario(
     fault: str | None = None,
     hang: str | None = None,
     persistent_stores: bool = False,
-    record_quit: bool = True,
+    record_quit: bool = False,
     pack_feed: str | None = None,
 ) -> dict[str, Any]:
     """Run one named shell lifecycle scenario and return its recorded trace."""
@@ -1530,9 +1565,7 @@ def _dispatch_scenario(
     if scenario in (
         *WORDS_RESTART_SCENARIOS,
         *PACK_REOPEN_SCENARIOS,
-        *RUN_HEALTH_SCENARIOS,
         "legacy_profile_restart",
-        "quit_update_restart_forced",
         "check_install",
     ):
         persistent_stores = True
@@ -1573,6 +1606,12 @@ def _dispatch_scenario(
 
     def seed() -> None:
         seed_data_folder(data, settings=base_settings, with_consent=persistent_stores)
+        # The lifecycle net exercises both History connections, including the
+        # writer's file identity check. Only its first launch needs a copy.
+        template = os.environ.get(HISTORY_TEMPLATE_ENV)
+        if template and not scenario.startswith("early_exit_"):
+            with (data / "history.db").open("xb") as target:
+                target.write(Path(template).read_bytes())
 
     if scenario == "normal_tray_quit":
         seed()
@@ -1596,9 +1635,9 @@ def _dispatch_scenario(
                 starting_size = size.value()
                 assert size.isVisible()
                 size.buttons[2].click()
-                window.nav_buttons["history"].click()
+                window.go_to("history")
                 app.processEvents()
-                history = window.pages["history"]
+                history = state["interface"].history_page
                 sessions = {}
                 for row in range(history.list.count()):
                     session_id = history.list.item(row).data(Qt.ItemDataRole.UserRole)
@@ -1809,8 +1848,10 @@ def _dispatch_scenario(
                 font_language_seeded = True
                 state["interface"].hub.window.installEventFilter(repaint)
                 state["interface"].hub.window.go_to("learning")
+                from polyglotic_desktop.ui_next.views.panels import SessionLanguages
+
                 state["interface"].panels.languages.follow(
-                    main_mod.SessionLanguages(in_use=("ja",))
+                    SessionLanguages(in_use=("ja",))
                 )
             if not (
                 dictionary_waiting.is_set()
@@ -1927,7 +1968,9 @@ def _dispatch_scenario(
         main_mod.first_window.first_run = first_run_not_agreed
 
     elif scenario == "check_install":
-        seed()
+        # The diagnostic creates its own temporary settings and learners.
+        # --data is only the folder it inspects and uses for the pack check.
+        data.mkdir(parents=True, exist_ok=True)
         fake_updater = _FakeUpdater(log, available=None, installed=False)
         argv = [
             "--check-install",
@@ -2479,6 +2522,7 @@ def main() -> None:
     parser.add_argument("--pack-feed")
     parser.add_argument("--fault", choices=FAULTS, default=None)
     parser.add_argument("--hang", choices=HANGS, default=None)
+    parser.add_argument("--record-quit", action="store_true")
     parser.add_argument("--print-b64", action="store_true")
     parsed = parser.parse_args()
     if parsed.scenario == "all":
@@ -2515,13 +2559,24 @@ def main() -> None:
                 print(blob[i : i + 100])
             print("SHELL_NET_B64_END")
         return
-    result = run_scenario(
-        parsed.scenario,
-        parsed.work_dir,
-        fault=parsed.fault,
-        hang=parsed.hang,
-        pack_feed=parsed.pack_feed,
-    )
+    with pytest.MonkeyPatch.context() as patch:
+        # Crash offers read the preceding run's logs and running note. Hangs
+        # also need the real shutdown log after the deadline kills the app.
+        if parsed.scenario in ALL_SCENARIOS + RUN_HEALTH_SCENARIOS:
+            recording_outputs(
+                patch,
+                persist_settings=False,
+                persist_logs=parsed.hang is not None
+                or parsed.scenario in RUN_HEALTH_SCENARIOS,
+            )
+        result = run_scenario(
+            parsed.scenario,
+            parsed.work_dir,
+            fault=parsed.fault,
+            hang=parsed.hang,
+            record_quit=parsed.record_quit or parsed.hang is not None,
+            pack_feed=parsed.pack_feed,
+        )
     if parsed.out is None:
         send_result(result)
         return

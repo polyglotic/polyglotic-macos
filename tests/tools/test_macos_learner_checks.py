@@ -4,10 +4,14 @@ Gatekeeper's verdict, the quarantine a browser writes, what may be hidden.
 The checks themselves run on GitHub's Mac (the macOS job's learner part)."""
 
 import json
+import os
 import re
 import struct
+import subprocess
 import sys
+import time
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -137,6 +141,138 @@ def test_gatekeepers_verdict_tells_a_broken_seal_from_no_developer_id(
 def test_the_quarantine_is_a_browsers() -> None:
     value = learner.quarantine_value(at=0x6730A1B2)
     assert re.fullmatch(r"0083;6730a1b2;Safari;[0-9A-F-]{36}", value)
+
+
+def _download(
+    home: Path,
+    *,
+    fallback: bool = False,
+    failed_write: str = "",
+    read: tuple[int, str, str] = (0, "0183;6730a1b2;Safari;private-id\n", ""),
+    rejected: bool = False,
+) -> tuple[learner.Result, Path | None]:
+    # The real copy, extraction probe and cleanup need a disposable Downloads.
+    package = home / "release.zip"
+    package.write_bytes(b"synthetic package")
+    built = home / "Polyglotic.app"
+    built.mkdir()
+    downloads = home / "Downloads"
+    target = downloads / "Polyglotic-macos-arm64-alpha.zip"
+    app = downloads / "Polyglotic.app"
+    executable = app / "Contents/MacOS/Polyglotic"
+    writes: list[str] = []
+    signatures: list[Path] = []
+
+    def run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        code, out, err = 0, "", ""
+        match cmd:
+            case ["xattr", "-w", "com.apple.quarantine", _, path]:
+                assert Path(path) == target
+                writes.append("zip")
+                if failed_write == "zip":
+                    code, err = 1, "private-error"
+            case ["open", "-a", "Archive Utility", path]:
+                assert (
+                    Path(path) == target and target.read_bytes() == b"synthetic package"
+                )
+                if not fallback:
+                    executable.parent.mkdir(parents=True)
+                    executable.touch()
+            case ["pgrep", "-x", "Archive Utility"]:
+                code = 1
+            case ["ls", *_]:
+                out = "private-listing"
+            case ["chmod", "-R", "u+rwx", path]:
+                assert fallback and Path(path) == app
+            case ["ditto", "-x", "-k", source, dest]:
+                assert fallback and Path(source) == target and Path(dest) == downloads
+                executable.parent.mkdir(parents=True)
+                executable.touch()
+            case ["xattr", "-r", "-w", "com.apple.quarantine", _, path]:
+                assert fallback and Path(path) == app
+                writes.append("app")
+                if failed_write == "app":
+                    code, err = 1, "private-error"
+            case ["xattr", "-p", "com.apple.quarantine", path]:
+                assert Path(path) == app
+                code, out, err = read
+            case ["codesign", "--verify", "--deep", "--strict", "-vv", path]:
+                assert Path(path) == app
+                signatures.append(Path(path))
+            case ["codesign", "--display", "--requirements", "-", path]:
+                signatures.append(Path(path))
+                out = "designated => identifier example"
+            case ["spctl", "-a", "-vv", "-t", "exec", path]:
+                assert Path(path) == app
+                assert signatures == [app, built, app]
+                code, err = (1, "rejected") if rejected else (0, "accepted")
+            case _:
+                raise AssertionError(cmd)
+        return subprocess.CompletedProcess(cmd, code, out, err)
+
+    with (
+        patch.object(Path, "home", return_value=home),
+        patch.object(subprocess, "run", run),
+        patch.object(time, "sleep"),
+        patch.dict(os.environ, POLYGLOTIC_DEVELOPER_ID="1"),
+    ):
+        assert Path.home() == home
+        check = learner.Learner(home, built, package)
+        check.downloaded()
+    (result,) = check.results
+    assert result.check == "downloaded"
+    assert writes == (["zip", "app"] if fallback else ["zip"])
+    return result, check.unpacked
+
+
+@pytest.mark.parametrize(
+    "read",
+    [
+        pytest.param((1, "", "private-error"), id="error"),
+        pytest.param((1, "0183;partial", "private-error"), id="partial"),
+        pytest.param((0, "", ""), id="empty"),
+        pytest.param((0, " \n", ""), id="blank"),
+        pytest.param((0, "", "private-warning"), id="stderr-only"),
+    ],
+)
+def test_download_requires_quarantine_evidence(
+    tmp_path: Path, read: tuple[int, str, str]
+) -> None:
+    result, unpacked = _download(tmp_path, read=read)
+    assert result.outcome == "fail"
+    assert unpacked is None
+    assert "quarantine" in result.said
+    assert "private-" not in repr(result)
+
+
+@pytest.mark.parametrize("stage", ["zip", "app"])
+def test_failed_quarantine_write_blocks_download(tmp_path: Path, stage: str) -> None:
+    result, unpacked = _download(tmp_path, fallback=stage == "app", failed_write=stage)
+    assert result.outcome == "fail"
+    assert unpacked is None
+    assert "quarantine" in result.said and stage in result.said
+    assert "private-" not in repr(result)
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_quarantined_download_passes_on_either_route(
+    tmp_path: Path, fallback: bool
+) -> None:
+    result, unpacked = _download(tmp_path, fallback=fallback)
+    assert result.outcome == "pass"
+    assert unpacked == tmp_path / "Downloads/Polyglotic.app"
+    assert result.facts["unpacked_by"].startswith(
+        "ditto" if fallback else "Archive Utility"
+    )
+    assert result.facts["gatekeeper"] == "accepted"
+    assert result.facts["quarantine"] == "present"
+    assert "private-" not in repr(result)
+
+
+def test_quarantine_does_not_override_signed_rejection(tmp_path: Path) -> None:
+    result, _ = _download(tmp_path, rejected=True)
+    assert result.outcome == "fail"
+    assert "Gatekeeper rejected" in result.said
 
 
 def test_what_the_checks_run_on_is_never_hidden() -> None:

@@ -35,9 +35,9 @@ from tests.ui_next.test_transcript_lookup import (
 )
 
 from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, drag_distance
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 
@@ -159,7 +159,7 @@ def test_caption_selection_survives_change_then_real_inputs_clear_it(
     # deactivation route used while a game or another application owns focus.
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(
-            "polyglotic_desktop.ui_next.caption_selection.QCursor.pos",
+            "polyglotic_desktop.ui_next.render.caption_selection.QCursor.pos",
             lambda: shown.geometry().bottomRight() + QPointF(300, 300).toPoint(),
         )
         shown.held._look_at_keys()

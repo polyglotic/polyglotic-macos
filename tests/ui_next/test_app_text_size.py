@@ -14,8 +14,8 @@ from tools.recorded_captions import MIC
 from polyglotic_desktop.main import Panels
 from polyglotic_desktop.ui import settings as app_settings
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import ROOMY, MainWindow, roomy_size
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 

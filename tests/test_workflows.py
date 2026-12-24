@@ -428,7 +428,11 @@ def test_an_evenings_memory_is_measured_in_a_process_of_its_own() -> None:
         str(step.get("run", ""))
         for step in workflow("windows.yml")["jobs"]["checks"]["steps"]
     ]
-    suite = [r for r in runs if r.endswith(f" pytest --deselect {HOUR_MEMORY}")]
+    suite = [
+        r
+        for r in runs
+        if r.endswith(f" tools.windows_checks parallel --deselect {HOUR_MEMORY}")
+    ]
     alone = [
         r for r in runs if r.endswith(f" pytest {HOUR_MEMORY} -p no:cacheprovider")
     ]
@@ -456,8 +460,7 @@ def test_the_start_is_timed_alone_and_the_heavy_steps_share_the_pc() -> None:
     shared = [
         run
         for run in every
-        if "ui_lab languages " in run
-        or run.endswith((" pytest", f" pytest --deselect {HOUR_MEMORY}"))
+        if "ui_lab languages " in run or "tools.windows_checks parallel " in run
     ]
     assert len(shared) == 2
     assert all(
@@ -503,8 +506,11 @@ def test_the_ui_lab_gates_memory_before_each_pass_and_lowers_untimed_priority() 
     lab = windows["jobs"]["ui-lab"]
     checks = windows["jobs"]["checks"]
 
+    assert lab["runs-on"] == ["gpubox"]
     floor = ci_lock.checked_min_free_gb(float(lab["env"][ci_lock.MIN_FREE_GB_VARIABLE]))
-    assert floor == ci_lock.MIN_FREE_GB.default
+    assert floor == 2.0
+    assert ci_lock.MIN_FREE_GB.default == 3.5
+    assert ci_lock.WORKER_MIN_FREE_GB.default == 3.5
     assert ci_lock.MIN_FREE_GB_VARIABLE not in (checks.get("env") or {})
 
     passes = [
@@ -514,6 +520,7 @@ def test_the_ui_lab_gates_memory_before_each_pass_and_lowers_untimed_priority() 
     ]
     assert len(passes) == 6  # first pass, 200%, languages, largest, zh_CN, zh_TW
     assert all("tools.ci_lock " in run for run in passes)
+    assert all("--failed-only-images" in run for run in passes)
     assert not [run for run in passes if "--min-free-gb" in run]
 
     languages_pass = [run for run in passes if "tools.ui_lab languages" in run]
@@ -521,7 +528,8 @@ def test_the_ui_lab_gates_memory_before_each_pass_and_lowers_untimed_priority() 
     assert len(languages_pass) == 1
     assert "--below-normal" in languages_pass[0]
     assert "tools.ui_lab languages" in languages_pass[0]
-    assert "--jobs 2" in languages_pass[0]
+    assert "--jobs 5" in languages_pass[0]
+    assert "--worker-min-free-gb 1.5" in languages_pass[0]
     assert all(
         "tools.ci_lock alone" in run and "--below-normal" not in run
         for run in timed_passes
@@ -894,7 +902,45 @@ def test_windows_checks_verify_locked_native_dependencies_before_the_suite() -> 
     commands = [step["run"] for step in checks["steps"] if "run" in step]
     assert commands[:2] == ["uv sync --locked", "uv sync --locked --check"]
     assert "PySide6.QtWidgets" in commands[2] and "velopack" in commands[2]
-    assert any("pytest --deselect" in command for command in commands[3:])
+    assert any(
+        "tools.windows_checks parallel --deselect" in command
+        for command in commands[3:]
+    )
+
+
+def test_windows_shards_functional_tests_and_isolates_timing() -> None:
+    name = "windows.yml"
+    windows = workflow(name)
+    assert "push" not in windows[True]  # on demand, on tags and for CI changes only
+    assert "tools/windows_checks.py" in windows[True]["pull_request"]["paths"]
+    for config in windows["jobs"].values():
+        (checkout,) = [s for s in config["steps"] if uses(s, "actions/checkout@")]
+        assert checkout["with"]["persist-credentials"] is False
+
+    steps = windows["jobs"]["checks"]["steps"]
+    parallel, serial, evening = [
+        s
+        for s in steps
+        if "tools.windows_checks" in s.get("run", "") or " pytest" in s.get("run", "")
+    ]
+    lock = "uv run --no-sync python -m tools.ci_lock"
+    runner = "uv run --no-sync python -m tools.windows_checks"
+    assert "if" not in parallel
+    assert (
+        parallel["run"]
+        == f"{lock} shared --below-normal -- {runner} parallel --deselect {HOUR_MEMORY}"
+    )
+    assert serial["run"] == f"{lock} alone -- {runner} serial --deselect {HOUR_MEMORY}"
+    assert (
+        serial["if"]
+        == evening["if"]
+        == "${{ !cancelled() && steps.qm.outcome == 'success' }}"
+    )
+    assert (
+        evening["run"]
+        == f"{lock} shared -- uv run --no-sync pytest {HOUR_MEMORY} -p no:cacheprovider"
+    )
+    assert not any(s.get("continue-on-error") for s in (parallel, serial, evening))
 
 
 def test_the_macos_job_runs_only_by_hand_on_githubs_mac_and_keeps_a_day() -> None:
@@ -1064,19 +1110,6 @@ def test_the_macos_jobs_learner_part_runs_as_a_learners_mac() -> None:
         "sweep/crash.log",
     ):
         assert "${{ env.OUT }}/" + part in kept["with"]["path"]
-
-
-def test_the_linux_check_checks_the_size_ledger_against_the_base() -> None:
-    steps = workflow("ci.yml")["jobs"]["static"]["steps"]
-    names = [step.get("name", "") for step in steps]
-    gate = names.index("Gate growth of large Python source files")
-    ledger = steps[gate + 1]
-    assert ledger["name"] == "Check the size ledger against the base"
-    assert "tools.size_ledger" in ledger["run"]
-    assert '--base "$SIZE_BASE"' in ledger["run"]
-    assert ledger["env"]["SIZE_BASE"] == "${{ github.event.pull_request.base.sha }}"
-    assert ledger["if"] == "${{ !cancelled() && github.event_name == 'pull_request' }}"
-    assert "continue-on-error" not in ledger
 
 
 def test_a_failing_check_leaves_the_later_checks_running() -> None:

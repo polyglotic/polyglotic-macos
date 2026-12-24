@@ -1,8 +1,0 @@
-{
-  "by": 63,
-  "date": "2026-12-19",
-  "dimension": "physical_lines",
-  "new_ceiling": 180328,
-  "prior_ceiling": 180265,
-  "reason": "SemVer prerelease update comparison, delta plan check, and language-restart update coordination"
-}

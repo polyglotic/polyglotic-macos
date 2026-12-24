@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 487,
-  "prior_ceiling": 485,
-  "reason": "extract hotkeys and QtListener from main/__init__.py"
-}

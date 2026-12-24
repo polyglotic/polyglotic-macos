@@ -14,7 +14,7 @@ from xml.sax.saxutils import quoteattr
 import pytest
 from tests.tools.git_repo import commit_base, git
 from tests.tools.test_parity_evidence import SHA as EVIDENCE_SHA
-from tests.tools.test_parity_evidence import write_case, write_index
+from tests.tools.test_parity_evidence import make_case, policy_bytes, write_inputs
 
 from tools import row_verdicts
 
@@ -23,6 +23,13 @@ SHA = "abc123"
 
 # (classname, name, outcome) with outcome passed, failed, error or skipped.
 Case = tuple[str, str, str]
+
+
+@pytest.fixture(autouse=True)
+def _collect_without_bytecode(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The CLI starts fresh pytest processes to collect marked files. They
+    # don't inherit the parent's -B and would cache each disposable module.
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
 
 
 def write_tests(tmp_path: Path, files: dict[str, str]) -> Path:
@@ -495,19 +502,18 @@ def test_row_114_marks_in_this_checkout_are_found(
 
 
 def test_a_row_with_passing_tests_but_missing_pictures_is_not_pass(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    disposable_store_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    matrix, evidence, index = write_case(
-        tmp_path, [(3, "Save a sentence"), (5, "Another ordinary row")]
-    )
-    index["evidence"] = [
-        record
-        for record in index["evidence"]
-        if not (record["row"] == 5 and record["kind"] == "capture")
-    ]
-    write_index(evidence, index)
+    text, index = make_case([(3, "Save a sentence"), (5, "Another ordinary row")])
+    # Keep the behaviours and judgements intact. Only the missing captures
+    # and their unreferenced payloads stay out of the CLI evidence tree.
+    for record in index["evidence"].copy():
+        if record["row"] == 5 and record["kind"] == "capture":
+            index["evidence"].remove(record)
+            del index["artifacts"][Path(record["path"])]
+    matrix, evidence = write_inputs(disposable_store_dir, text, index)
     tests = write_tests(
-        tmp_path,
+        disposable_store_dir,
         {
             "test_a.py": """
                 import pytest
@@ -523,7 +529,7 @@ def test_a_row_with_passing_tests_but_missing_pictures_is_not_pass(
         },
     )
     report = write_junit(
-        tmp_path / "r.xml",
+        disposable_store_dir / "r.xml",
         [
             ("tests.test_a", "test_three", "passed"),
             ("tests.test_a", "test_five", "passed"),
@@ -534,7 +540,7 @@ def test_a_row_with_passing_tests_but_missing_pictures_is_not_pass(
 
     code, out, _ = run(
         capsys,
-        write_rows(tmp_path, [3, 5]),
+        write_rows(disposable_store_dir, [3, 5]),
         tests,
         [report],
         "--matrix",
@@ -586,19 +592,18 @@ def test_a_checkout_at_another_sha_is_refused(
 
 
 def test_retired_rows_are_reported_retired_never_pass_or_missing(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    disposable_store_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # Settings rows 43, 46 and 58 are retired.
     # no evidence is owed, and a passing marked test cannot make one PASS.
     retired = (43, 46, 58)
-    matrix, evidence, index = write_case(
-        tmp_path,
+    text, index = make_case(
         [(3, "Save a sentence"), *((row, f"Retired row {row}") for row in retired)],
         unmapped_rows=retired,
     )
-    write_index(evidence, index)
+    matrix, evidence = write_inputs(disposable_store_dir, text, index)
     tests = write_tests(
-        tmp_path,
+        disposable_store_dir,
         {
             "test_a.py": """
                 import pytest
@@ -614,14 +619,14 @@ def test_retired_rows_are_reported_retired_never_pass_or_missing(
         },
     )
     report = write_junit(
-        tmp_path / "r.xml",
+        disposable_store_dir / "r.xml",
         [
             ("tests.test_a", "test_three", "passed"),
             ("tests.test_a", "test_old_presets", "passed"),
         ],
         suite=EVIDENCE_SHA,
     )
-    rows = write_rows(tmp_path, [3, *retired])
+    rows = write_rows(disposable_store_dir, [3, *retired])
     pictures = ["--matrix", str(matrix), "--evidence", str(evidence)]
 
     for extra in ([], pictures):
@@ -639,7 +644,7 @@ def test_retired_rows_are_reported_retired_never_pass_or_missing(
 
     # A retired row still mapped as an as-today requirement is a contradiction.
     index["rows"]["46"] = {"as_today": True, "reference_844": True}
-    write_index(evidence, index)
+    (evidence / "policy.json").write_bytes(policy_bytes(index))
 
     code, out, _ = run(capsys, rows, tests, [report], *pictures)
 

@@ -59,11 +59,13 @@ def save_from_caption(
     QApplication.processEvents()
     lookup.repaint()
     assert lookup.pinned
-    save = next(rect for rect, hit in lookup._hits if hit == "save")
+    save = next(rect for rect, hit in lookup.card_layout.hits if hit == "save")
     QTest.mouseClick(lookup, Qt.MouseButton.LeftButton, pos=save.center().toPoint())
     QApplication.processEvents()
     lookup.repaint()
-    category = next((rect for rect, hit in lookup._hits if hit == "save"), None)
+    category = next(
+        (rect for rect, hit in lookup.card_layout.hits if hit == "save"), None
+    )
     if category is not None:
         QTest.mouseClick(
             lookup, Qt.MouseButton.LeftButton, pos=category.center().toPoint()
@@ -121,6 +123,7 @@ def reopen_in_words(interface: Interface, desktop: DesktopApp) -> dict[str, obje
     until(lambda: "yue" in tools.also, seconds=5)
     assert "yue" not in tools.basic
     until(lambda: any(l.language == "yue" for l in words.learners), seconds=5)
+    words.hide_collections()
     words_tab = words.tabs.tabRect(1).center()
     QTest.mouseClick(words.tabs, Qt.MouseButton.LeftButton, pos=words_tab)
     computer = tools.lookup("电脑")[0]
@@ -175,7 +178,7 @@ def reopen_in_words(interface: Interface, desktop: DesktopApp) -> dict[str, obje
         pos=row.menu.actionGeometry(row.show_in_transcript).center(),
     )
     assert pressed.count() == 1
-    history = shell.pages["history"]
+    history = interface.history_page
     assert isinstance(history, HistoryPage)
     assert words.sentences.transcript_opener is not None
     until(lambda: history.session is not None, seconds=5)

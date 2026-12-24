@@ -56,10 +56,10 @@ it does not read.
 <details><summary>For engineers</summary>
 
 - Rule id: `ink.a-link-is-one-colour`
-- Decided in `ui_next/caption_marks.py::CaptionMarks._marks` (outside the paint) - a link's colour by its number, both rows alike
+- Decided in `ui_next/render/caption_marks.py::CaptionMarks._marks` (outside the paint) - a link's colour by its number, both rows alike
 - Decided in `core/listening/display.py::numbered_links` (outside the paint) - links numbered in reading order across the whole caption
-- Decided in `ui_next/caption_layout.py::_coloured_words` (outside the paint) - the linked words in their link's colour
-- Decided in `ui_next/caption_layout.py::_underlines` (outside the paint) - the underline, below the descenders
+- Decided in `ui_next/render/caption_links.py::coloured_words` (outside the paint) - the linked words in their link's colour
+- Decided in `ui_next/render/caption_links.py::paint_underlines` (outside the paint) - the underline, below the descenders
 - Shaped by: underlines below the descenders; decision 0132: numbered across the whole caption, so no two links of a caption share a colour; the linked words themselves in their link's colour, what was said and the translation each switched on its own
 - Test: `tests/ui_next/rules/test_ink.py::test_a_link_is_one_colour_at_both_ends`
 - Test: `tests/ui_next/rules/test_ink.py::test_the_transcript_draws_no_word_links`
@@ -108,8 +108,8 @@ matching live caption colours.
 
 - Rule id: `ink.own-colours`
 - Decided in `ui_next/caption/appearance.py::toned` (outside the paint) - the colours moved to the contrast and vibrance sliders
-- Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (inside the paint) - picks each row's colour by its kind as it draws it
-- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - the transcript's own ink: the interface's text and grey
+- Decided in `ui_next/render/caption_links.py::paint_line` (inside the paint) - picks each row's colour by its kind as it draws it
+- Decided in `ui_next/surfaces/canvas_paint.py::CanvasPaint.paint` (inside the paint) - the transcript's own ink: the interface's text and grey
 - Shaped by: white for the original and yellow for the translation in caption_layout.Ink; the contrast and vibrance sliders
 - Test: `tests/ui_next/rules/test_ink.py::test_the_replays_colours_are_the_looks_own`
 - Test: `tests/ui_next/rules/test_ink.py::test_each_row_is_in_its_own_colour`
@@ -127,7 +127,7 @@ that the learner could not follow.
 **When.** Several captions arrive within a frame and together displace more than the
 height of the caption window.
 
-**Where.** In caption windows (Everyday, Conversation, Learning), the joined window. Not in the transcript window: a new line moves the page in one step.
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window, the transcript window.
 
 **Conflicts with.**
 
@@ -147,6 +147,7 @@ glide, and the made-up burst replay proves that the exception is reached.
 
 - Rule id: `movement.a-burst-settles-at-once`
 - Decided in `ui_next/views/caption_viewport.py::CaptionViewport._run_on` (outside the paint) - retains departing captions during a long glide
+- Decided in `ui_next/views/transcript_glide.py::TranscriptGlide.frame` (outside the paint) - routes live transcript arrivals through SceneOrchestrator
 - Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply` (outside the paint) - stops the glide and puts every row at rest
 - Shaped by: Decision 0068: catch up at once when a burst is too much to follow; the motion replay's made-up burst
 - Test: `tests/ui_next/rules/test_movement.py::test_a_burst_too_tall_to_follow_settles_at_once`
@@ -166,7 +167,7 @@ that comes while they are gliding joins the same glide.
 
 **When.** A new caption arrives, or a caption on screen gains a row.
 
-**Where.** In caption windows (Everyday, Conversation, Learning), the joined window. Not in the transcript window: the transcript does not glide: a new line moves the page in one step.
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window, the transcript window.
 
 **Conflicts with.**
 
@@ -179,7 +180,9 @@ that comes while they are gliding joins the same glide.
 - The replay counts a jump above 6 px in a frame at more than 360 px a second.
 
 **Recommendation.** Keep. A single glide carries the captions through successive revisions, including
-changes to line breaks in narrow windows.
+changes to line breaks in narrow windows. Live transcripts follow the same
+glide while following live (reduced motion respected); saved and historical
+lists remain static.
 
 **Your mark.** keep, 2026-11-27 - "Yes sounds good with display rules"
 
@@ -188,7 +191,8 @@ changes to line breaks in narrow windows.
 - Rule id: `movement.the-approved-glide`
 - Decided in `ui_next/views/cards.py::Glide.push` (outside the paint) - the spring, and its top speed
 - Decided in `ui_next/views/caption_viewport.py::CaptionViewport.prepare` (outside the paint) - turns a change in the rows into a glide
-- Decided in `ui_next/caption/canvas.py::Canvas._list_positions` (inside the paint) - reads how far the glide has got on every paint
+- Decided in `ui_next/views/transcript_glide.py::TranscriptGlide.frame` (outside the paint) - glides live transcript arrivals while following live (saved and historical lists stay static)
+- Decided in `ui_next/caption/canvas_layout.py::LayoutController.list_positions` (inside the paint) - reads how far the glide has got on every paint
 - Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply` (outside the paint) - more than the window's height at once: put in place with no glide
 - Shaped by: the glide and its top speed; the glide for every growth, and the motion replay
 - Test: `tests/ui_next/rules/test_movement.py::test_the_glides_top_speed_is_the_one_the_rulebook_states`
@@ -256,8 +260,8 @@ directly under that reading.
 <details><summary>For engineers</summary>
 
 - Rule id: `pointing.only-ink-is-a-word`
-- Decided in `ui_next/caption_layout.py::char_under` (outside the paint) - maps painted character and reading bounds to the character index, and rejects every gap
-- Decided in `ui_next/caption/canvas.py::Canvas.hit` (outside the paint) - searches only rows actually placed in the visible canvas
+- Decided in `ui_next/render/caption_compose.py::char_under` (outside the paint) - maps painted character and reading bounds to the character index, and rejects every gap
+- Decided in `ui_next/render/stream_canvas.py::StreamCanvas.hit` (outside the paint) - searches only rows actually placed in the visible canvas
 - Shaped by: a point on a reading belongs to its base character; one composed layout supplies painting and hit-testing
 - Test: `tests/ui_next/rules/test_pointing.py::test_a_word_hits_but_the_gap_beside_it_does_not`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_wordless_hit_test_is_seen`
@@ -290,7 +294,7 @@ headings may remain interface-faint because live captions have no headings.
 <details><summary>For engineers</summary>
 
 - Rule id: `transcript.interface-colours`
-- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - constructs transcript ink from text, dim and faint theme colours during every paint
+- Decided in `ui_next/surfaces/canvas_paint.py::CanvasPaint.paint` (inside the paint) - constructs transcript ink from text, dim and faint theme colours during every paint
 - Shaped by: the transcript's original page design and TranscriptColors theme
 - Test: `tests/ui_next/rules/test_transcript.py::test_the_transcript_assigns_interface_colours_to_its_two_rows`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_live_caption_colours_are_seen_as_a_break`
@@ -323,8 +327,8 @@ same links in both windows. Keep lookup and selection local to each window.
 <details><summary>For engineers</summary>
 
 - Rule id: `transcript.no-word-links`
-- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas.marks` (outside the paint) - returns only saved-word and search marks for a row
-- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - passes those marks, and no word-link marks, to the layout painter
+- Decided in `ui_next/surfaces/canvas_paint.py::CanvasPaint.marks` (outside the paint) - returns only saved-word and search marks for a row
+- Decided in `ui_next/surfaces/canvas_paint.py::CanvasPaint.paint` (inside the paint) - passes those marks, and no word-link marks, to the layout painter
 - Shaped by: the transcript's older independent drawing path
 - Test: `tests/ui_next/rules/test_transcript.py::test_transcript_marks_are_saved_words_or_searches_not_links`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_a_word_link_planted_among_transcript_marks_is_seen`
@@ -365,7 +369,7 @@ captions staying at that level. The transcript has no newest caption.
 <details><summary>For engineers</summary>
 
 - Rule id: `ink.older-captions-step-back`
-- Decided in `ui_next/caption/canvas.py::Canvas._paint_panel` (inside the paint) - works out each caption's step back as it draws it
+- Decided in `ui_next/caption/canvas_paint.py::PaintController.paint_panel` (inside the paint) - works out each caption's step back as it draws it
 - Decided in `ui_next/views/arrivals.py::older_alphas` (outside the paint) - how much contrast older captions keep: 85 %; none taken with Windows' high contrast or while you have scrolled back
 - Decided in `ui_next/views/lab.py::by_place` (outside the paint) - a step for each place back, over five captions
 - Decided in `ui_next/views/lab.py::newness` (outside the paint) - new for 3 seconds
@@ -402,7 +406,7 @@ cut off below the window.
 - Rule id: `movement.no-bottom-clip-at-rest`
 - Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._positions` (outside the paint) - reserves each slot from the foot up
 - Decided in `ui_next/views/caption_viewport.py::CaptionViewport.prepare` (outside the paint) - measures the page and its foot
-- Decided in `ui_next/caption/canvas.py::Canvas._list_positions` (inside the paint) - draws the page at its resting place
+- Decided in `ui_next/caption/canvas_layout.py::LayoutController.list_positions` (inside the paint) - draws the page at its resting place
 - Shaped by: the newest caption cut off at the bottom of the window
 - Test: `tests/ui_next/rules/test_movement.py::test_nothing_rests_past_the_foot`
 - Planted break: `tests/ui_next/rules/test_movement.py::test_rows_resting_past_the_foot_are_seen`
@@ -492,7 +496,7 @@ pointer's own background moves can never move or resize the caption window.
 <details><summary>For engineers</summary>
 
 - Rule id: `pointing.a-pointer-move-cannot-continue-a-lost-drag`
-- Decided in `ui_next/caption_window.py::CaptionWindow.mouseMoveEvent` (outside the paint) - synthesises the missing release before considering movement
+- Decided in `ui_next/caption/window_pointer.py::PointerController.mouse_move` (outside the paint) - synthesises the missing release before considering movement
 - Shaped by: macOS lost a release; the pointer watch moves independently while the app is in the background
 - Test: `tests/ui_next/rules/test_pointing.py::test_a_pointer_move_with_no_button_ends_a_lost_drag`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_the_old_lost_drag_fault_is_seen`
@@ -523,7 +527,7 @@ the window move.
 <details><summary>For engineers</summary>
 
 - Rule id: `pointing.blank-moves-edge-resizes`
-- Decided in `ui_next/caption_window.py::CaptionWindow.mousePressEvent` (outside the paint) - gives words, dividers and edges priority before creating a window drag
+- Decided in `ui_next/caption/window_pointer.py::PointerController.mouse_press` (outside the paint) - gives words, dividers and edges priority before creating a window drag
 - Shaped by: every corner takes the mouse; the caption window has no title bar, so its panel is its move handle
 - Test: `tests/ui_next/rules/test_pointing.py::test_blank_space_moves_the_window_and_its_edge_resizes_it`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_locked_window_takes_neither_drag`
@@ -553,7 +557,7 @@ The next blank-space move or edge resize starts normally.
 <details><summary>For engineers</summary>
 
 - Rule id: `pointing.completed-gestures-restore-the-pointer`
-- Decided in `ui_next/caption_window.py::CaptionWindow._restore_pointer_after_gesture` (outside the paint) - clears gesture ownership and re-tests hover and the cursor at the release point
+- Decided in `ui_next/caption/window_pointer.py::PointerController.restore_pointer_after_gesture` (outside the paint) - clears gesture ownership and re-tests hover and the cursor at the release point
 - Shaped by: a completed text drag left hover and the resize cursor at their previous positions
 - Test: `tests/ui_next/rules/test_pointing.py::test_every_gesture_restores_pointer_hit_testing`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_stale_release_cursor_is_seen`
@@ -583,9 +587,9 @@ unchanged; hover adds no fourth underline.
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.hover-keeps-the-words-own-mark`
-- Decided in `ui_next/caption/canvas.py::Canvas._paint_marked` (inside the paint) - chooses the hover tint and linked words
-- Decided in `ui_next/caption_paint.py::paint_marked_pill` (outside the paint) - paints a separate background behind the word and its reading
-- Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (outside the paint) - then paints the word's existing marks
+- Decided in `ui_next/caption/canvas_paint.py::PaintController.paint_marked` (inside the paint) - chooses the hover tint and linked words
+- Decided in `ui_next/render/caption_paint.py::paint_marked_pill` (outside the paint) - paints a separate background behind the word and its reading
+- Decided in `ui_next/render/caption_links.py::paint_line` (outside the paint) - then paints the word's existing marks
 - Shaped by: On hover links; the hover band also covers a reading
 - Test: `tests/ui_next/rules/test_readings.py::test_hover_does_not_replace_a_words_underline`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_hover_replacing_the_words_mark_is_seen`
@@ -615,8 +619,8 @@ mark; On hover keeps the hovered word and counterpart's own link mark.
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.linked-words-are-underlined`
-- Decided in `ui_next/caption_marks.py::CaptionMarks._format` (outside the paint) - makes a solid link mark and stores its link number
-- Decided in `ui_next/caption_layout.py::_underlines` (outside the paint) - draws the rounded bar below descenders
+- Decided in `ui_next/render/caption_marks.py::CaptionMarks._format` (outside the paint) - makes a solid link mark and stores its link number
+- Decided in `ui_next/render/caption_links.py::paint_underlines` (outside the paint) - draws the rounded bar below descenders
 - Shaped by: link bars below descenders; every-word, past-known and hover link choices
 - Test: `tests/ui_next/rules/test_readings.py::test_link_underlines_are_solid_and_carry_their_link_number`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_a_link_without_its_underline_is_seen`
@@ -646,8 +650,8 @@ do not show either. Learning load replaces both with knownness text colours.
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.new-and-deck-words-have-different-underlines`
-- Decided in `ui_next/caption_marks.py::CaptionMarks._learning` (outside the paint) - chooses unfamiliar dots, deck dashes, or knownness colours
-- Decided in `ui_next/caption_marks.py::CaptionMarks._format` (outside the paint) - makes the two underline shapes and colours
+- Decided in `ui_next/render/caption_marks.py::CaptionMarks._learning` (outside the paint) - chooses unfamiliar dots, deck dashes, or knownness colours
+- Decided in `ui_next/render/caption_marks.py::CaptionMarks._format` (outside the paint) - makes the two underline shapes and colours
 - Shaped by: deck dashes differ by shape for colour-blind learners; Learning load uses knownness colours instead
 - Test: `tests/ui_next/rules/test_readings.py::test_new_words_are_dotted_and_deck_words_dashed`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_two_identical_learning_underlines_are_seen`
@@ -768,7 +772,7 @@ The shared composer continues a long clause in new single-line rows.
 
 - Rule id: `transcript.reading-page-style`
 - Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas.__init__` (outside the paint) - creates the common layout engine with the Transcript page style
-- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - lays out and draws each visible transcript line at its current width
+- Decided in `ui_next/surfaces/canvas_paint.py::CanvasPaint.paint` (inside the paint) - lays out and draws each visible transcript line at its current width
 - Shaped by: the transcript has its own type, width and layout cache; the current transcript implementation: STYLE is 16 px regular with a 2 px row gap
 - Test: `tests/ui_next/rules/test_transcript.py::test_the_transcript_uses_its_quiet_reading_style`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_caption_overlay_type_is_seen_as_the_wrong_transcript_style`
@@ -799,8 +803,8 @@ finished.
 <details><summary>For engineers</summary>
 
 - Rule id: `ink.fainter-while-spoken`
-- Decided in `ui_next/caption_layout.py::_line_alpha` (outside the paint) - a live line at the live share
-- Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (inside the paint) - the words already settled keep their final ink
+- Decided in `ui_next/render/caption_links.py::line_alpha` (outside the paint) - a live line at the live share
+- Decided in `ui_next/render/caption_links.py::paint_line` (inside the paint) - the words already settled keep their final ink
 - Shaped by: the Lab's choice of how text still being spoken looks; decision 0228: words already settled keep their final ink
 - Test: `tests/ui_next/rules/test_ink.py::test_text_still_being_spoken_is_fainter`
 - Planted break: `tests/ui_next/rules/test_ink.py::test_a_live_caption_in_full_ink_is_seen`
@@ -838,7 +842,7 @@ try the other looks.
 <details><summary>For engineers</summary>
 
 - Rule id: `ink.links-clear-of-the-text`
-- Decided in `ui_next/caption_marks.py::_link_colours` (outside the paint) - drops each colour less than 22 apart (CIEDE2000) from either row's colour
+- Decided in `ui_next/render/caption_marks.py::_link_colours` (outside the paint) - drops each colour less than 22 apart (CIEDE2000) from either row's colour
 - Shaped by: three colours changed so every two read apart; link colours at least 22 CIEDE2000 from the text
 - Test: `tests/ui_next/rules/test_ink.py::test_plain_rows_and_arrow_links_read_in_both_themes`
 - Test: `tests/ui_next/rules/test_ink.py::test_link_bars_read_after_their_fade_in_both_themes`
@@ -987,7 +991,7 @@ lose their place.
 - Rule id: `movement.no-block-vanishes-on-join`
 - Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._merge` (outside the paint) - keeps a joined caption in the earliest replaced slot
 - Decided in `ui_next/views/caption_viewport.py::CaptionViewport._run_on` (outside the paint) - trims the page to the captions the scene holds
-- Decided in `ui_next/caption/canvas.py::Canvas._list_positions` (inside the paint) - draws every caption the scene places
+- Decided in `ui_next/caption/canvas_layout.py::LayoutController.list_positions` (inside the paint) - draws every caption the scene places
 - Shaped by: a caption cut from the page for a frame during a join
 - Test: `tests/ui_next/rules/test_movement.py::test_a_caption_on_screen_never_goes_and_comes_back`
 - Test: `tests/ui_next/rules/test_movement.py::test_a_caption_joined_into_another_goes_for_good`
@@ -1021,7 +1025,7 @@ rows already on screen do not travel left or right.
 <details><summary>For engineers</summary>
 
 - Rule id: `movement.no-sideways-slide`
-- Decided in `ui_next/caption/canvas.py::Canvas._paint_panel` (inside the paint) - every row is drawn from the same left edge; nothing moves a row sideways
+- Decided in `ui_next/caption/canvas_paint.py::PaintController.paint_panel` (inside the paint) - every row is drawn from the same left edge; nothing moves a row sideways
 - Shaped by: a new row sliding in from the right
 - Test: `tests/ui_next/rules/test_movement.py::test_no_row_slides_sideways`
 - Planted break: `tests/ui_next/rules/test_movement.py::test_a_row_sliding_in_from_the_right_is_seen`
@@ -1096,8 +1100,8 @@ not perform the click's lookup. A double-click is still one lookup, not two.
 <details><summary>For engineers</summary>
 
 - Rule id: `pointing.click-looks-up-drag-selects`
-- Decided in `ui_next/caption_window.py::CaptionWindow.mouseReleaseEvent` (outside the paint) - separates a click from the selection accumulated during a drag
-- Decided in `ui_next/caption_window.py::CaptionWindow.mouseDoubleClickEvent` (outside the paint) - does not repeat the lookup already made by the click
+- Decided in `ui_next/caption/window_pointer.py::PointerController.mouse_release` (outside the paint) - separates a click from the selection accumulated during a drag
+- Decided in `ui_next/caption/window_pointer.py::PointerController.mouse_double_click` (outside the paint) - does not repeat the lookup already made by the click
 - Shaped by: a double-click must not toggle a word twice; dragging a phrase pins the phrase card
 - Test: `tests/ui_next/rules/test_pointing.py::test_click_looks_up_the_word_while_drag_selects_the_phrase`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_missing_release_does_not_look_up`
@@ -1127,8 +1131,8 @@ marked New; other words keep theirs.
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.known-words-may-lose-readings`
-- Decided in `ui_next/reading_lines.py::past_only` (outside the paint) - filters reading units by vocabulary knowledge
-- Decided in `ui_next/caption_layout.py::CaptionLayout._ruby` (outside the paint) - lays out the filtered reading row
+- Decided in `ui_next/render/reading_lines.py::past_only` (outside the paint) - filters reading units by vocabulary knowledge
+- Decided in `ui_next/render/caption_layout.py::CaptionLayout._ruby` (outside the paint) - lays out the filtered reading row
 - Shaped by: readings past what the learner knows
 - Test: `tests/ui_next/rules/test_readings.py::test_past_what_i_know_is_an_explicit_choice`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_the_known_word_filter_being_ignored_is_seen`
@@ -1160,7 +1164,7 @@ today, so switching Chinese or Japanese readings on does not mark them.
 
 - Rule id: `readings.only-chosen-languages`
 - Decided in `ui_next/caption/appearance.py::caption_style` (outside the paint) - copies the saved language switches into every live layout
-- Decided in `ui_next/caption_layout.py::CaptionLayout._ruby` (outside the paint) - asks for a reading only for a switched-on row language
+- Decided in `ui_next/render/caption_layout.py::CaptionLayout._ruby` (outside the paint) - asks for a reading only for a switched-on row language
 - Shaped by: decision 0155: reading lines are a per-language switch; readings also belong on translations
 - Test: `tests/ui_next/rules/test_readings.py::test_readings_are_off_until_their_language_is_chosen`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_an_unchosen_language_becoming_chosen_is_seen`
@@ -1190,7 +1194,7 @@ faintness as the row; an unlinked reading in Link mode keeps the row colour.
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.reading-colour`
-- Decided in `ui_next/caption_layout.py::_reading_colours` (outside the paint) - chooses and tones the colour for every placed reading
+- Decided in `ui_next/render/caption_links.py::reading_colours` (outside the paint) - chooses and tones the colour for every placed reading
 - Shaped by: custom, link and muted-grey reading colours
 - Test: `tests/ui_next/rules/test_readings.py::test_a_reading_can_follow_its_row_link_or_custom_colour`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_a_custom_reading_forced_to_its_rows_colour_is_seen`
@@ -1220,8 +1224,8 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.travel-with-their-word`
-- Decided in `ui_next/reading_lines.py::placed` (outside the paint) - centres each reading over its indexed characters
-- Decided in `ui_next/caption_layout.py::_laid_text` (outside the paint) - reserves reading room while wrapping
+- Decided in `ui_next/render/reading_lines.py::placed` (outside the paint) - centres each reading over its indexed characters
+- Decided in `ui_next/render/caption_types.py::laid_text` (outside the paint) - reserves reading room while wrapping
 - Shaped by: readings reserve room and sit above their characters
 - Test: `tests/ui_next/rules/test_readings.py::test_a_reading_keeps_the_character_index_it_rides_with`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_a_reading_attached_to_the_next_character_is_seen`
@@ -1249,7 +1253,7 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.two-sizes`
-- Decided in `ui_next/reading_lines.py::reading_font` (outside the paint) - derives the reading font from the row font and chosen size
+- Decided in `ui_next/render/reading_lines.py::reading_font` (outside the paint) - derives the reading font from the row font and chosen size
 - Shaped by: one saved reading-size choice
 - Test: `tests/ui_next/rules/test_readings.py::test_reading_sizes_have_two_distinct_scales`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_equal_reading_sizes_are_seen`
@@ -1285,9 +1289,9 @@ where a long source or translation continues, preserving source offsets.
 <details><summary>For engineers</summary>
 
 - Rule id: `wrapping.every-row-is-a-single-line`
-- Decided in `ui_next/caption_layout.py::_single_line_rows` (outside the paint) - cuts a composed row into one item per line
-- Decided in `ui_next/caption_layout.py::CaptionLayout._flowed` (outside the paint) - the shared rows for Caption and Transcript
-- Decided in `ui_next/caption_layout.py::CaptionLayout._lay_out` (outside the paint) - which layout path a line takes
+- Decided in `ui_next/render/caption_compose.py::single_line_rows` (outside the paint) - cuts a composed row into one item per line
+- Decided in `ui_next/render/caption_compose.py::flowed_rows` (outside the paint) - the shared rows for Caption and Transcript
+- Decided in `ui_next/render/caption_layout.py::CaptionLayout._lay_out` (outside the paint) - which layout path a line takes
 - Shaped by: no line wraps; long translations become new rows; decision 0132: the one layout, the composer
 - Test: `tests/ui_next/rules/test_wrapping.py::test_every_row_is_a_single_line`
 - Test: `tests/ui_next/rules/test_wrapping.py::test_a_long_caption_carries_on_in_rows_of_its_own`
@@ -1323,7 +1327,7 @@ width, type size or style let the text fit the new space.
 <details><summary>For engineers</summary>
 
 - Rule id: `wrapping.live-breaks-follow-the-newest-text`
-- Decided in `ui_next/caption_layout.py::CaptionLayout._composed` (outside the paint) - passes the preceding breaks for this caption and layout
+- Decided in `ui_next/render/caption_layout.py::CaptionLayout._composed` (outside the paint) - passes the preceding breaks for this caption and layout
 - Decided in `ui_next/views/flow.py::Flow.compose` (outside the paint) - maps closed pairs onto the revised words and fits the growing pair
 - Shaped by: decision 0132: the one layout, the composer; optional frozen breaks in Flow.compose
 - Test: `tests/ui_next/rules/test_wrapping.py::test_a_live_captions_breaks_follow_its_newest_text`

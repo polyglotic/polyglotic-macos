@@ -474,64 +474,28 @@ def test_what_settled_is_forgotten_with_its_caption() -> None:
     assert set(history._heard) == set(history._stable)
 
 
-# -- how long a history keeps its captions -----------------------
-
-
-def test_with_a_time_limit_captions_older_than_it_drop_off_the_front() -> None:
-    """A transcript's "the last 3 hours": a caption that first appeared
-    longer ago than the limit goes at the next update - into `earlier`,
-    as text, so Copy all and Save still have it."""
+def test_a_join_keeps_settled_text_and_frees_a_place_in_a_full_history() -> None:
     clock = Clock()
-    history = CaptionHistory(
-        clock=clock, max_captions=1_000, keep_for=3600, keep_earlier=10
-    )
-    history.apply(finished("a", clause("一。")))
-    clock.advance(1800)
-    history.apply(finished("b", clause("二。")))
-    clock.advance(1800)  # "a" is exactly an hour old: kept
-    history.apply(finished("c", clause("三。")))
-    assert originals(history) == ["一。", "二。", "三。"]
-    clock.advance(1)
-    history.apply(finished("d", clause("四。")))
-    assert originals(history) == ["二。", "三。", "四。"]
-    assert [c.original for c in history.earlier] == ["一。"]
-
-
-def test_the_count_still_holds_under_a_time_limit() -> None:
-    clock = Clock()
-    history = CaptionHistory(clock=clock, max_captions=3, keep_for=3600)
-    for n in range(5):
-        history.apply(finished(str(n), clause(f"第{n}")))
-    assert originals(history) == ["第2", "第3", "第4"]
-
-
-def test_a_joined_caption_keeps_its_place_under_a_time_limit() -> None:
-    """A join takes the earliest caption's place and when it first
-    appeared: under the time limit it goes when that one would have."""
-    clock = Clock()
-    history = CaptionHistory(clock=clock, keep_for=60)
+    history = CaptionHistory(clock=clock, max_captions=2)
     history.apply(finished("a", clause("我去了超市。")))
+    started = clock.now
     clock.advance(30)
     history.apply(live("b", clause("买了水果")))
     history.apply(
         finished("a", clause("我去了超市，"), clause("买了水果。"), replaces=("b",))
     )
     assert originals(history) == ["我去了超市。买了水果。"]  # what stood, kept
-    clock.advance(31)
+    assert history.captions[0].started_at == started
     history.apply(finished("c", clause("好。")))
-    assert originals(history) == ["好。"]
+    assert originals(history) == ["我去了超市。买了水果。", "好。"]
 
 
 def test_lowered_limits_drop_captions_at_once_and_raised_ones_take_them_back() -> None:
-    """The learner's choice changes what's kept now, not only from the next
-    caption: lowered, the oldest go into `earlier`; raised, they come back
-    from it, as text (no word links), in their places and with their keys."""
+    """Restored captions keep their keys and positions but lose word links."""
     linked = Clause("第0", {EN: "zero"}, {EN: (WordLink((0, 2), (0, 4), True, 0.9),)})
-    clock = Clock()
-    history = CaptionHistory(clock=clock, max_captions=10, keep_earlier=10)
+    history = CaptionHistory(max_captions=10, keep_earlier=10)
     history.apply(finished("0", linked))
     for n in range(1, 5):
-        clock.advance(600)
         history.apply(finished(str(n), clause(f"第{n}")))
     keys = [c.key for c in history.captions]
     version = history.version
@@ -539,7 +503,7 @@ def test_lowered_limits_drop_captions_at_once_and_raised_ones_take_them_back() -
     assert originals(history) == ["第3", "第4"]
     assert [c.original for c in history.earlier] == ["第0", "第1", "第2"]
     assert history.version == version + 1
-    history.set_limits(10, keep_for=1500)  # the last 25 minutes: 第2 on
+    history.set_limits(3)
     assert originals(history) == ["第2", "第3", "第4"]
     assert [c.original for c in history.earlier] == ["第0", "第1"]
     history.set_limits(10)
@@ -550,7 +514,6 @@ def test_lowered_limits_drop_captions_at_once_and_raised_ones_take_them_back() -
     version = history.version
     history.set_limits(10)
     assert history.version == version  # unchanged: nothing to redraw
-    assert history.limits == (10, None)
 
 
 def test_what_comes_back_is_never_more_than_the_limit() -> None:
@@ -568,7 +531,7 @@ def test_settled_text_holds_past_the_old_limit_of_300() -> None:
     shown 3s, and a join reaches a caption past the old limit's front -
     keeping what both captions it joins had settled."""
     clock = Clock()
-    history = CaptionHistory(clock=clock, max_captions=4_000, keep_for=3 * 3600)
+    history = CaptionHistory(clock=clock, max_captions=4_000)
     for n in range(3_000):
         clock.advance(3)
         history.apply(finished(f"c{n}", clause(f"第{n}句。")))

@@ -1,8 +1,0 @@
-{
-  "by": 72,
-  "date": "2026-12-19",
-  "dimension": "physical_lines",
-  "new_ceiling": 180613,
-  "prior_ceiling": 180541,
-  "reason": "Stop active Qt timers, detach event filters, close joined columns, and bind single-shot receivers during caption/end-card/saved-sentence teardown (#2230)"
-}

@@ -12,13 +12,13 @@ from tests.ui_next.test_caption_window import window_of
 from tools.recorded_captions import APP, FRUIT, OKAY, WEEKEND, finished
 
 from polyglotic_desktop.core.listening.display import DisplayOptions, WordLinks
-from polyglotic_desktop.ui_next import caption_layout
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.render import caption_layout
+from polyglotic_desktop.ui_next.render.caption_layout import (
     CaptionLayout,
     CaptionStyle,
     LaidLine,
 )
-from polyglotic_desktop.ui_next.caption_surface import PAD
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.flow import FlowOptions
@@ -164,7 +164,10 @@ def test_flowed_clamps_height_and_last_break_when_fallback_line_exceeds_sample(
     base_single = CaptionLayout(style).laid(single_line, 640, 1.0)
     base_two = CaptionLayout(style).laid(two_clause, 640, 1.0)
 
+    from polyglotic_desktop.ui_next.render import caption_flow
+
     monkeypatch.setattr(caption_layout, "QTextLayout", _TallerFallbackLayout)
+    monkeypatch.setattr(caption_flow, "QTextLayout", _TallerFallbackLayout)
 
     for line, baseline in ((single_line, base_single), (two_clause, base_two)):
         laid = CaptionLayout(style).laid(line, 640, 1.0)

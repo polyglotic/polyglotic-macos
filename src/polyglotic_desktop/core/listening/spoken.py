@@ -23,7 +23,7 @@ SPOKEN_LANGUAGES: tuple[Language, ...] = tuple(
         "tl", "fa", "el", "hu", "mk", "ro",
     )
 )  # fmt: skip
-"""Every language a source's speech, or dictation, can be named as: the
+"""Every language the learner can name for a caption source. This is the
 speech model's own list (Qwen3-ASR's 30 - polyglotic-server's
 `adapters/qwen_asr.py`, `LANGUAGE_CODES`, read 2026-11-14). The server
 takes any language code (protocol.md, `spoken_language`); one its model

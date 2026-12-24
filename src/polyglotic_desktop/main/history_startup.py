@@ -1,4 +1,4 @@
-"""History's release decision before startup can save projected settings."""
+"""Resolve History from the profile before startup can save projected settings."""
 
 import contextlib
 import logging
@@ -19,7 +19,6 @@ from polyglotic_desktop.app.history_rollout import (
     is_supported_profile,
 )
 from polyglotic_desktop.core.history import KeepFor
-from polyglotic_desktop.core.releases.identity import HISTORY_NOTICE_REVISION
 from polyglotic_desktop.main.host import history_relocation_lock
 from polyglotic_desktop.ports.settings import SettingsFileState, SettingsRead
 
@@ -53,47 +52,30 @@ def _legacy_archive_for(
     return None
 
 
-def relocate_legacy_windows_history(
-    *,
-    platform: str | None = None,
-    environ: Mapping[str, str] | None = None,
-) -> bool:
-    """Move a pre-0.2.0 Windows archive out of Velopack's install folder once.
+def _relocate(legacy: Path, target: Path) -> None:
+    """Move pre-0.2.0 History out of Velopack's install folder under the target mutex.
 
-    Relocates `%LOCALAPPDATA%\\Polyglotic\\history.db` (plus `-wal` and `-shm`
-    sidecars if present) into `%LOCALAPPDATA%\\Polyglotic Data\\history.db`
-    only when the target does not already exist. Uses a zero-byte marker
-    (`.relocating-history`) so pre-existing orphan target sidecars are removed
-    before relocation while sidecars from an interrupted move are preserved.
-    Never touches other files in `Polyglotic\\`, never overwrites an existing
-    target, and logs and returns False on any OS error instead of failing
-    startup.
+    Under %LOCALAPPDATA%, move only history.db and its -wal and -shm files
+    from Polyglotic to Polyglotic Data. Never overwrite an existing archive.
+    A zero-byte .relocating-history marker means the target sidecars may
+    belong to an interrupted move. Without it, stale sidecars can be removed.
+    Move the DB last so its presence signals completion. On failure, try to
+    reunite the files at the legacy path. The caller checks for a split
+    before opening.
     """
-    legacy = legacy_windows_history_path(platform=platform, environ=environ)
-    if legacy is None:
-        return False
-    target = history_path(platform=platform, environ=environ)
-    if target == legacy:
-        return False
-    with history_relocation_lock(target) as owned:
-        return owned and _relocate(legacy, target)
-
-
-def _relocate(legacy: Path, target: Path) -> bool:
-    """Move or roll back the archive while holding the destination mutex."""
     marker = target.with_name(_RELOCATING_MARKER)
     try:
         if target.exists():
             with contextlib.suppress(OSError):
                 marker.unlink(missing_ok=True)
-            return False
+            return
         legacy_wal, legacy_shm = _sidecars(legacy)
         target_wal, target_shm = _sidecars(target)
         if not legacy.is_file():
             if not target_wal.exists():
                 with contextlib.suppress(OSError):
                     marker.unlink(missing_ok=True)
-            return False
+            return
         resumed = marker.exists()
         if not resumed:
             target_wal.unlink(missing_ok=True)
@@ -104,7 +86,7 @@ def _relocate(legacy: Path, target: Path) -> bool:
             log.warning(
                 "Skipped legacy Windows history relocation: target WAL already exists"
             )
-            return False
+            return
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
         moves: list[tuple[Path, Path]] = []
@@ -155,25 +137,6 @@ def _relocate(legacy: Path, target: Path) -> bool:
             "Could not relocate legacy Windows history archive (%s)",
             type(error).__name__,
         )
-        return False
-    return True
-
-
-def has_split_legacy_relocation(
-    archive: Path | None = None,
-    *,
-    platform: str | None = None,
-    environ: Mapping[str, str] | None = None,
-) -> bool:
-    """Treat a split archive or an unavailable relocation lock as unsafe to open."""
-    legacy = legacy_windows_history_path(platform=platform, environ=environ)
-    if legacy is None:
-        return False
-    target = history_path(platform=platform, environ=environ)
-    if target == legacy or (archive is not None and archive not in (legacy, target)):
-        return False
-    with history_relocation_lock(target) as owned:
-        return not owned or _split(target)
 
 
 def _split(target: Path) -> bool:
@@ -289,15 +252,11 @@ def prepare_history(
     first: SettingsRead,
     data: Path,
     archive_path: Path | None,
-    notice_revision: str | None,
     *,
     platform: str | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> KeepFor | HistoryHold:
     """Resolve the startup decision and preserve unresolved profiles across relaunch."""
-    if notice_revision != HISTORY_NOTICE_REVISION:
-        return HistoryHold.RELEASE_OFF
-
     raw = first.values or {}
     unreadable_copy = any(
         store.path.parent.glob(f"{store.path.stem}.unreadable-*.json")
@@ -307,7 +266,6 @@ def prepare_history(
         first = SettingsRead(first.state, {**raw, HISTORY_UPGRADE_HOLD: True})
     resolved = archive_path or history_path(platform=platform, environ=environ)
     planned = history_at_startup(
-        notice_revision,
         first,
         prior_local_data=missing
         and (

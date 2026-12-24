@@ -787,7 +787,9 @@ def a_word(window: Any) -> QPointF | None:
             marked = window._marked_at(at)
             if (
                 marked is not None
-                and canvas.shown_row(marked.key, marked.row, (marked.start, marked.end))
+                and canvas._layout.shown_row(
+                    marked.key, marked.row, (marked.start, marked.end)
+                )
                 and window.word_at(marked) is not None
             ):
                 return at

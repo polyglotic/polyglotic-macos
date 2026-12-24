@@ -3,12 +3,12 @@ one-frame fall; the rulebook's check passes as committed and fails on each of it
 planted faults."""
 
 import json
-import shutil
 import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import replace
 from functools import cache
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 
 import pytest
@@ -269,8 +269,8 @@ def test_every_display_file_is_scanned() -> None:
         "ui_next/caption/scrolling.py",
         "ui_next/caption/widgets.py",
         "ui_next/caption/wording.py",
-        "ui_next/caption_layout.py",
-        "ui_next/caption_marks.py",
+        "ui_next/render/caption_layout.py",
+        "ui_next/render/caption_marks.py",
         "ui_next/caption_window.py",
         "ui_next/joined_window.py",
         "ui_next/transcript_canvas.py",
@@ -292,56 +292,81 @@ def test_the_rulebook_as_committed_holds() -> None:
     )
 
 
-@pytest.fixture
-def book(tmp_path: Path) -> tuple[Path, Path]:
-    """A copy of the rules and the written book, to plant faults in."""
-    rules, written = tmp_path / "tests" / "ui_next" / "rules", tmp_path / "book"
-    shutil.copytree(rulebook.RULES, rules, ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copytree(rulebook.BOOK, written)
+def _problems(path: Path, replacement: str | None) -> list[str]:
+    """Plant one fault after checking the same paths clean. None hides a file."""
+    edits: dict[Path, str | None] = {}
+
+    # Path joins retain this subclass, so the checker still discovers the real
+    # family modules and pictures. Only this call sees the edited inputs.
+    class BookPath(Path):
+        def exists(self, *, follow_symlinks: bool = True) -> bool:
+            if self in edits and edits[self] is None:
+                return False
+            return super().exists(follow_symlinks=follow_symlinks)
+
+        def open(
+            self, mode="r", buffering=-1, encoding=None, errors=None, newline=None
+        ):
+            assert mode in ("r", "rt")
+            if self not in edits:
+                return super().open(mode, buffering, encoding, errors, newline)
+            text = edits[self]
+            if text is None:
+                raise FileNotFoundError(self)
+            return TextIOWrapper(
+                BytesIO(text.encode("utf-8")),
+                encoding=encoding,
+                errors=errors,
+                newline=newline,
+            )
+
+    rules, written = BookPath(rulebook.RULES), BookPath(rulebook.BOOK)
     assert list(rulebook.problems(rules, written)) == []
-    return rules, written
+    edits[path] = replacement
+    if path == rules / "rules.toml":
+        # Isolate the invalid rule from the separate stale-book check.
+        edits[written / "RULEBOOK.md"] = rulebook.render(rulebook.load(rules))
+    return list(rulebook.problems(rules, written))
 
 
-def _edit(path: Path, old: str, new: str) -> None:
+def _edit(path: Path, old: str, new: str, *, count: int = 1) -> list[str]:
     text = path.read_text("utf-8")
     assert old in text
-    path.write_text(text.replace(old, new, 1), "utf-8", newline="\n")
+    return _problems(path, text.replace(old, new, count))
 
 
-def test_a_rule_with_no_test_fails(book: tuple[Path, Path]) -> None:
-    rules, written = book
-    module = rules / "test_wrapping.py"
-    text = module.read_text("utf-8")
-    pinned = '@pins("wrapping.every-row-is-a-single-line")'
-    assert pinned in text
-    module.write_text(text.replace(pinned, '@pins("wrapping.another-rule")'), "utf-8")
-    found = list(rulebook.problems(rules, written))
+def test_a_rule_with_no_test_fails() -> None:
+    found = _edit(
+        rulebook.RULES / "test_wrapping.py",
+        '@pins("wrapping.every-row-is-a-single-line")',
+        '@pins("wrapping.another-rule")',
+        count=-1,
+    )
     assert any("a rule with no test" in each for each in found)
     assert any("which is not a rule" in each for each in found)
 
 
-def test_a_rule_with_no_planted_break_fails(book: tuple[Path, Path]) -> None:
-    rules, written = book
-    _edit(
-        rules / "test_wrapping.py", '@breaks("wrapping.every', '@pins("wrapping.every'
+def test_a_rule_with_no_planted_break_fails() -> None:
+    found = _edit(
+        rulebook.RULES / "test_wrapping.py",
+        '@breaks("wrapping.every',
+        '@pins("wrapping.every',
     )
-    assert any("no planted break" in each for each in rulebook.problems(rules, written))
+    assert any("no planted break" in each for each in found)
 
 
-def test_a_test_that_names_no_rule_fails(book: tuple[Path, Path]) -> None:
-    rules, written = book
-    with (rules / "test_movement.py").open("a", encoding="utf-8") as out:
-        out.write("\n\ndef test_something_nobody_ruled_on() -> None:\n    pass\n")
-    found = list(rulebook.problems(rules, written))
+def test_a_test_that_names_no_rule_fails() -> None:
+    module = rulebook.RULES / "test_movement.py"
+    extra = "\n\ndef test_something_nobody_ruled_on() -> None:\n    pass\n"
+    found = _problems(module, module.read_text("utf-8") + extra)
     assert any("a test that names no rule" in each for each in found)
 
 
-def test_a_stale_rulebook_fails(book: tuple[Path, Path]) -> None:
-    rules, written = book
-    _edit(written / "RULEBOOK.md", "Words never fall", "Words sometimes fall")
-    assert "RULEBOOK.md is stale: run rulebook --write" in rulebook.problems(
-        rules, written
+def test_a_stale_rulebook_fails() -> None:
+    found = _edit(
+        rulebook.BOOK / "RULEBOOK.md", "Words never fall", "Words sometimes fall"
     )
+    assert "RULEBOOK.md is stale: run rulebook --write" in found
 
 
 FIRST_UNCHANGED = {
@@ -395,14 +420,14 @@ def test_claudes_marks_on_the_ink_family_are_recorded() -> None:
         assert rule.marked_statement == rule.statement_digest()
 
 
-def test_a_marked_rule_whose_statement_changed_fails(book: tuple[Path, Path]) -> None:
-    rules, written = book
-    rule = next(r for r in rulebook.load(rules) if r.id == "movement.no-sideways-slide")
+def test_a_marked_rule_whose_statement_changed_fails() -> None:
+    rule = next(r for r in rulebook.load() if r.id == "movement.no-sideways-slide")
     assert rule.mark == "keep"
-    assert list(rulebook.problems(rules, written)) == []  # marked, and unchanged
-    _edit(rules / "rules.toml", "Text never slides in from the side.", "Text slides.")
-    (written / "RULEBOOK.md").write_text(rulebook.render(rulebook.load(rules)), "utf-8")
-    found = list(rulebook.problems(rules, written))
+    found = _edit(
+        rulebook.RULES / "rules.toml",
+        "Text never slides in from the side.",
+        "Text slides.",
+    )
     assert any("its statement changed after the founder marked it" in e for e in found)
 
 
@@ -430,17 +455,17 @@ def test_a_picture_that_no_longer_reproduces_fails(
     assert any("other.png" in error for error in found)
 
 
-def test_a_rule_decided_in_a_function_that_is_gone_fails(
-    book: tuple[Path, Path],
-) -> None:
-    rules, written = book
-    _edit(rules / "rules.toml", "Canvas._reveal_wraps", "Canvas._reveal_wrap")
-    (written / "RULEBOOK.md").write_text(rulebook.render(rulebook.load(rules)), "utf-8")
-    found = list(rulebook.problems(rules, written))
+def test_a_rule_decided_in_a_function_that_is_gone_fails() -> None:
+    found = _edit(
+        rulebook.RULES / "rules.toml", "Canvas._reveal_wraps", "Canvas._reveal_wrap"
+    )
     assert any("not on the list of deciding functions" in each for each in found)
 
 
-def test_a_missing_picture_fails(book: tuple[Path, Path]) -> None:
-    rules, written = book
-    (written / "pictures" / "movement.no-sideways-slide.png").unlink()
-    assert any("is missing" in each for each in rulebook.problems(rules, written))
+def test_a_missing_picture_fails() -> None:
+    found = _problems(
+        rulebook.BOOK / "pictures" / "movement.no-sideways-slide.png", None
+    )
+    assert found == [
+        "movement.no-sideways-slide: its picture movement.no-sideways-slide.png is missing"
+    ]

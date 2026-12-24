@@ -35,6 +35,13 @@ PANEL_GAP_PX = tunable(
     (0, 24),
     source="Join the caption window and docked panel with a hairline seam.",
 )
+PANEL_REVEAL_MS = tunable(
+    "side_panel.reveal",
+    140,
+    "ms",
+    (0, 250),
+    source="Briefly reveal the transcript from the caption edge. Zero disables motion.",
+)
 DOCKED_PANEL_MIN_OPACITY = tunable(
     "side_panel.min_opacity",
     0.88,
@@ -75,9 +82,15 @@ MAX_INLINE_MEANINGS = tunable(
 
 
 def panel_place(
-    caption: Rect, area: Rect, *, can_move: bool, preferred_width: int | None = None
+    caption: Rect,
+    area: Rect,
+    *,
+    can_move: bool,
+    preferred_width: int | None = None,
+    inset_top: int = 0,
+    inset_bottom: int = 0,
 ) -> Rect:
-    """Keep the caption fixed and put the panel on the edge with room."""
+    """Align side docks to the paint. Leave the shadow as the gutter on every edge."""
     gap = PANEL_GAP_PX.value
     wanted_width = PANEL_WIDTH_PX.value if preferred_width is None else preferred_width
     width = min(
@@ -85,22 +98,23 @@ def panel_place(
         PANEL_MAX_WIDTH_PX,
         area.width,
     )
-    height = min(max(caption.height, PANEL_HEIGHT_PX.value), area.height)
-    y = (
-        max(area.y, min(caption.bottom - height, area.bottom - height))
-        if can_move
-        else caption.y
-    )
-    if not can_move:
-        height = max(1, min(height, area.bottom - y))
     right = area.right - caption.right - gap
     left = caption.x - area.x - gap
-    if right >= PANEL_MIN_WIDTH_PX:
-        return Rect(caption.right + gap, y, min(width, right), height)
-    if can_move and left >= PANEL_MIN_WIDTH_PX:
+    on_right = right >= PANEL_MIN_WIDTH_PX
+    if on_right or (can_move and left >= PANEL_MIN_WIDTH_PX):
+        top, bottom = caption.y + inset_top, caption.bottom - inset_bottom
+        height = min(max(bottom - top, PANEL_HEIGHT_PX.value), area.height)
+        if can_move:
+            y = max(area.y, min(bottom, area.bottom) - height)
+        else:
+            y = top
+            height = max(1, min(height, area.bottom - y))
+        if on_right:
+            return Rect(caption.right + gap, y, min(width, right), height)
         width = min(width, left)
         return Rect(caption.x - gap - width, y, width, height)
 
+    height = min(max(caption.height, PANEL_HEIGHT_PX.value), area.height)
     below = area.bottom - caption.bottom - gap
     above = caption.y - area.y - gap if can_move else 0
     x = max(area.x, min(caption.x, area.right - width)) if can_move else caption.x

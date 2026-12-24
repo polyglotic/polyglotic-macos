@@ -20,7 +20,7 @@ from collections.abc import Callable
 
 from PySide6.QtWidgets import QApplication, QWidget
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from tools.ui_lab import caption_window, lookup, pages, qt_parts, transcript

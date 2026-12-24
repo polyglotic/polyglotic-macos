@@ -83,15 +83,18 @@ def probe(work: Path) -> None:
             finally:
                 on_exec(app)
 
+        # Inspect the real outbox on disk. No second launch needs the learner.
+        recorder.use_memory_learning(main_mod)
         wrap(main_mod, log, state, on_exec=open_and_report, **kwargs)
 
     with pytest.MonkeyPatch.context() as patches:
+        recorder.recording_outputs(patches, persist_settings=False, persist_logs=True)
         patches.setattr(recorder, "seed_data_folder", seed_history)
         patches.setattr(recorder, "_install_main_wrappers", install)
         patches.setattr(FeedbackSender, "_send_all", lambda self: None)
         patches.setattr(ProblemReportSender, "_send_all", lambda self: None)
         receipt = recorder.run_scenario(
-            "normal_tray_quit", work, persistent_stores=True
+            "normal_tray_quit", work, persistent_stores=True, record_quit=False
         )
     if errors:
         raise errors[0]
@@ -108,6 +111,7 @@ def probe(work: Path) -> None:
         assert files and all(marker.encode() not in path.read_bytes() for path in files)
 
 
+@pytest.mark.usefixtures("shell_consent")
 def test_history_text_stays_out_of_reports_logs_and_outbox(tmp_path: Path) -> None:
     result = run_probe(__file__, tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr

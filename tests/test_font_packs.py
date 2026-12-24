@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from tests.packs_server import StandIn
-from tests.packs_storage import KEY, PRIVATE, PUBLIC
+from tests.packs_storage import PRIVATE, PUBLIC, empty_list
 from tools.package import publish_packs
 
 from polyglotic_desktop.adapters.pack_downloads import PackDeliveries, PackFolder
@@ -24,7 +24,7 @@ from polyglotic_desktop.core.lexicon.packs import (
     read_pack_list,
     riders_wanted,
 )
-from polyglotic_desktop.ui_next import caption_faces
+from polyglotic_desktop.ui_next.kit import caption_faces
 
 LIST = "packs/v1/list.signed"
 READER = Reader(
@@ -56,19 +56,30 @@ def built_faces(folder: Path, pack: str = "notoserifsc") -> Path:
     return folder
 
 
-def publish(monkeypatch: pytest.MonkeyPatch, out: Path, faces: Path) -> int:
+def publish(
+    monkeypatch: pytest.MonkeyPatch,
+    out: Path,
+    faces: Path,
+    previous: Path | None = None,
+) -> int:
     monkeypatch.setenv(publish_packs.KEY_VARIABLE, PRIVATE)
-    previous = out.parent / "no-list.signed"
-    previous.write_bytes(publish_packs.sign_list(publish_packs.list_bytes([], 1), KEY))
+    # The standalone startup recorder has its own process and work directory.
+    if previous is None:
+        previous = empty_list(out.parent)
     return publish_packs.main(
         ["--fonts", str(faces), "--out", str(out), "--previous", str(previous)]
     )
 
 
 @pytest.fixture
-def bucket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def bucket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path) -> Path:
     out = tmp_path / "bucket"
-    assert publish(monkeypatch, out, built_faces(tmp_path / "built")) == 0
+    assert (
+        publish(
+            monkeypatch, out, built_faces(tmp_path / "built"), empty_list(test_profile)
+        )
+        == 0
+    )
     return out
 
 

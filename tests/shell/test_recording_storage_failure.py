@@ -32,7 +32,7 @@ from polyglotic_desktop.platform.session_audio import SessionAudio, SessionAudio
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ui.app import ConnectionState
-from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 
 NEIGHBOUR = "Synthetic neighbour.exe"
@@ -99,6 +99,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
     seed = recorder.seed_data_folder
     wrap = recorder._install_main_wrappers
     real_server = recorder.FakeServer
+    real_capture_init = recorder._FakeCapture.__init__
     real_init = ClipRecorder.__init__
     real_start = ClipRecorder.start
     open_recording = SessionAudio.open
@@ -137,6 +138,18 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
             PlayingApp(101, NEIGHBOUR, True, SourceCategory.BROWSER),
             PlayingApp(102, TARGET, True, SourceCategory.BROWSER),
         ]
+
+    def silent_capture(
+        self: recorder._FakeCapture,
+        log: recorder.EventLog,
+        label: str,
+        level: float = 0.0,
+    ) -> None:
+        # Drive every audio frame explicitly via capture.frame() so the async
+        # startup frame from fake-capture-app cannot race into a fault window
+        # for another source after clock[0] advances past the disk-check interval.
+        del level
+        real_capture_init(self, log, label, level=0.0)
 
     def observe_server() -> recorder.FakeServer:
         server = real_server()
@@ -317,17 +330,41 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     QApplication.sendEvent(
                         joined, QEnterEvent(local, local, global_point)
                     )
+
+                    def record_available(column) -> bool:
+                        return column.record_button.isVisible() or (
+                            column._band._record_folded
+                            and column._band.overflow_button.isVisible()
+                        )
+
+                    def click_record(column) -> None:
+                        if column.record_button.isVisible():
+                            QTest.mouseClick(
+                                column.record_button, Qt.MouseButton.LeftButton
+                            )
+                            return
+                        overflow = column._band.overflow_button
+                        assert overflow.isVisible()
+                        QTest.mouseClick(overflow, Qt.MouseButton.LeftButton)
+                        menu = column._band._overflow_menu
+                        assert menu is not None and menu.isVisible()
+                        action = next(
+                            act
+                            for act in menu.actions()
+                            if act.objectName() == "caption_window.band.more.record"
+                        )
+                        action.trigger()
+                        menu.close()
+
                     _wait_for(
-                        second.record_button.isVisible,
+                        lambda: record_available(second),
                         "the joined secondary Record control was hidden",
                     )
                     settings = state["desktop"].settings
                     assert not settings.value.audio_clip_notice_seen
                     if second.record_button.isChecked():
-                        QTest.mouseClick(
-                            second.record_button, Qt.MouseButton.LeftButton
-                        )
-                    QTest.mouseClick(second.record_button, Qt.MouseButton.LeftButton)
+                        click_record(second)
+                    click_record(second)
                     assert capture.mode(second.source) is ClipMode.SESSION
                     _wait_for(
                         lambda: (
@@ -341,9 +378,9 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         "the first local recording notice did not reach the joined window",
                     )
                     assert settings.value.audio_clip_notice_seen
-                    assert first.record_button.isVisible()
+                    assert record_available(first)
                     if not first.record_button.isChecked():
-                        QTest.mouseClick(first.record_button, Qt.MouseButton.LeftButton)
+                        click_record(first)
                     assert first.record_button.isChecked()
                     capture.drain()
                     clock[0] += 61
@@ -759,20 +796,33 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        # The other restarts inspect persisted rows, deletions and audio.
+        # Keep the actual notice, retention and language edits across Quit.
         recorder.recording_outputs(
             patch,
             persist_settings=not reopening
-            and case not in CHECK_AFTER_QUIT
-            and case != "write-race",
+            and case
+            in {
+                "joined-notice",
+                "discard-keep",
+                "discard-settings",
+                "discard-quit-recovered",
+            },
         )
         patch.setattr(recorder, "seed_data_folder", seed_profiles)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(recorder._FakeAppList, "playing_apps", fake_apps)
+        patch.setattr(recorder._FakeCapture, "__init__", silent_capture)
         patch.setattr(recorder, "FakeServer", observe_server)
         patch.setattr(ClipRecorder, "__init__", observe_recorder)
         patch.setattr(ClipRecorder, "start", immediate_failure)
         patch.setattr(SessionAudio, "free_gib", available_space)
-        patch.setattr(SessionAudio, "open", open_with_fault)
+        if reopening:
+            # Recovery retries deletion on the original files. The new
+            # listener's writer is unrelated to the injected failure.
+            recorder.memory_capture(patch)
+        else:
+            patch.setattr(SessionAudio, "open", open_with_fault)
         patch.setattr(SessionAudio, "delete", delete_with_fault)
         patch.setattr(SessionAudioWriter, "write", write_with_fault)
         receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)

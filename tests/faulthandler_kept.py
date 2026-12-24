@@ -5,6 +5,7 @@ from __future__ import annotations
 import faulthandler
 import sys
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from typing import IO
 
@@ -16,12 +17,24 @@ TRACE: IO[str] | None = None
 def pytest_configure(config: pytest.Config) -> None:
     """Keep a native-crash trace even when pytest's stderr is lost."""
     global TRACE
+    if TRACE is not None:
+        # In-process pytester runs share this module. Restore the outer log
+        # after pytest's own unconfigure hook has reset the handler to stderr.
+        config.add_cleanup(partial(_enable_trace, TRACE))
+        # Unconfigure also runs if opening the nested log fails.
+        TRACE = None
+
     # Parallel Linux batches replay their own crash trace with their output.
     folder = config.getoption("ci_batch", default=None) or Path("build")
     trace_path = folder / "faulthandler.log"
     trace_path.parent.mkdir(parents=True, exist_ok=True)
-    TRACE = trace_path.open("a", encoding="utf-8")
-    faulthandler.enable(TRACE, all_threads=True)
+    _enable_trace(trace_path.open("a", encoding="utf-8"))
+
+
+def _enable_trace(trace: IO[str]) -> None:
+    global TRACE
+    TRACE = trace
+    faulthandler.enable(trace, all_threads=True)
 
 
 def pytest_unconfigure() -> None:

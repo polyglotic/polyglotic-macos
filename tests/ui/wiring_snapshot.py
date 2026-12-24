@@ -29,7 +29,7 @@ from polyglotic_desktop import main
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next import languages
+from polyglotic_desktop.ui_next.kit import languages
 
 GOLDEN = Path(__file__).resolve().parents[1] / "facades" / "wiring.json"
 type Snapshot = dict[str, dict[str, object]]

@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 180523,
-  "prior_ceiling": 180520,
-  "reason": "Adjust for 3 shared import removals already in main"
-}

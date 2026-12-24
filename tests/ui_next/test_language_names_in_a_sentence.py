@@ -13,7 +13,7 @@ from tools.i18n import __main__ as i18n
 from tools.i18n import ts
 
 from polyglotic_desktop.ui.interface_language import ENGLISH, OFFERED
-from polyglotic_desktop.ui_next.languages import in_sentence
+from polyglotic_desktop.ui_next.kit.languages import in_sentence
 
 SRC = Path(__file__).parents[2] / "src" / "polyglotic_desktop"
 NAMED = re.compile(r"\{languages?\}")

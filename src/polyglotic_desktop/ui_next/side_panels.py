@@ -14,7 +14,7 @@ from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId
-from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
+from polyglotic_desktop.ui_next.kit.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.views.panel_placement import (
     PANEL_MAX_WIDTH_PX,
     PANEL_MIN_WIDTH_PX,
@@ -109,12 +109,10 @@ class SidePanels(QObject):
         self._watched_open = current
 
     def _live_study(self) -> StudyPage | None:
-        study = self._study
-        return study if study is not None and isValid(study) else None
+        return self._study if self._study is not None and isValid(self._study) else None
 
     def _live_hub(self) -> MainWindow | None:
-        hub = self._hub
-        return hub if hub is not None and isValid(hub) else None
+        return self._hub if self._hub is not None and isValid(self._hub) else None
 
     def _sync_host_panel_state(self, host: CaptionTopLevel) -> None:
         if not isValid(host):
@@ -190,9 +188,7 @@ class SidePanels(QObject):
             and (study_host := study.host) is not None
             and study_host in columns
         ):
-            study.set_source_names(
-                tuple(column.label.name for column in columns[study_host])
-            )
+            study.set_source_names(tuple(c.label.name for c in columns[study_host]))
         if self.last_used not in columns:
             self.last_used = None
         if columns.keys() - self.shown.keys() and not self._prepare.isActive():
@@ -219,13 +215,19 @@ class SidePanels(QObject):
             if isValid(panel):
                 panel.reset_session()
 
+    def _unmount_study(self, *, restore: bool) -> None:
+        study = self._live_study()
+        if study is not None:
+            study.unmount(restore=restore)
+        if (hub := self._live_hub()) is not None and hub.current == "study":
+            hub.go_to("home")
+
     def _discard(self, host: CaptionTopLevel) -> None:
         self._tab_picked.discard(host)
         panel = self.shown.pop(host)
         if isValid(host):
             host.close_side_panel()
-        study = self._live_study()
-        hub = self._live_hub()
+        study, hub = self._live_study(), self._live_hub()
         if study is not None and study.host is host:
             if (
                 hub is not None
@@ -235,19 +237,14 @@ class SidePanels(QObject):
             ):
                 study.mark_ended(panel)
                 return
-            study.unmount(restore=False)
-            if hub is not None and hub.current == "study":
-                hub.go_to("home")
+            self._unmount_study(restore=False)
         if isValid(panel):
             panel.shutdown()
             panel.deleteLater()
 
     def release_study(self) -> None:
         """Restore a docked overlay when the main window itself closes/hides."""
-        if (study := self._live_study()) is not None:
-            study.unmount(restore=True)
-        if (hub := self._live_hub()) is not None and hub.current == "study":
-            hub.go_to("home")
+        self._unmount_study(restore=True)
 
     def close(self) -> None:
         self._closing = True
@@ -320,12 +317,8 @@ class SidePanels(QObject):
             return False
         panel = self.shown.get(host)
         state = panel.view_state() if panel is not None else None
-        study = self._live_study()
-        hub = self._live_hub()
-        if study is not None and study.host is host:
-            study.unmount(restore=False)
-            if hub is not None and hub.current == "study":
-                hub.go_to("home")
+        if (study := self._live_study()) is not None and study.host is host:
+            self._unmount_study(restore=False)
         if not self.windows.out_of_sight and host.isWindow():
             host.show()
         use_default = host not in self._tab_picked
@@ -381,26 +374,23 @@ class SidePanels(QObject):
             for button in panel.tabs.values():
                 button.clicked.connect(self._on_panel_tab_picked)
             panel.canvas.card = self.windows.card
-            panel.canvas.line_for = lambda caption_id: self.windows.line_for(caption_id)
-            panel.canvas.archive_row_for = self.manager._archive_row_for
-            panel.canvas.sentence_vocabulary = lambda language, save: (
-                self.windows.sentence_vocabulary(language, save)
-            )
-            if panel.canvas.editing is not None:
-                panel.canvas.editing.persist = self.manager._persist_edit
-                panel.canvas.editing.changed = self.manager._line_edit_changed
+            self.manager.wire_canvas(panel.canvas)
+            panel.collections = self.manager.collections
             panel.hide()
             panel.set_theme(self.manager.theme)
             panel.ensurePolished()
         return panel
 
     def _host_for_panel(self, widget: QObject | None) -> CaptionTopLevel | None:
-        for host, panel in self.shown.items():
-            if widget is panel or (
-                isinstance(widget, QWidget) and panel.isAncestorOf(widget)
-            ):
-                return host
-        return None
+        return next(
+            (
+                h
+                for h, p in self.shown.items()
+                if widget is p
+                or (isinstance(widget, QWidget) and p.isAncestorOf(widget))
+            ),
+            None,
+        )
 
     def _on_panel_popout(self) -> None:
         if (host := self._host_for_panel(self.sender())) is not None:
@@ -416,7 +406,7 @@ class SidePanels(QObject):
 
     def _word_count(self, host: CaptionTopLevel, count: int) -> None:
         for column in self._columns().get(host, ()):
-            column.set_panel_word_count(count)
+            column._interactions.set_panel_word_count(count)
 
     def sync_recordings(self) -> None:
         for panel in self.shown.values():
@@ -425,18 +415,12 @@ class SidePanels(QObject):
 
     def _wire_recording(self, panel: SidePanel) -> None:
         manager = self.manager
-        if manager._recording_speaker is None or manager._recording_sounding is None:
+        if manager._make_playback is None:
             return
-        from polyglotic_desktop.ui_next.transcript_window import live_playback
-
         panel.recordings = manager._recordings
         panel.recording_sessions = manager._recording_sessions
         panel.read_recording = manager._read_recording
-        panel.make_playback = partial(
-            live_playback,
-            speaker=manager._recording_speaker,
-            sounding=manager._recording_sounding,
-        )
+        panel.make_playback = manager._make_playback
 
     def apply_archive_edit(self, ref: object, values: tuple[str, str] | None) -> None:
         from polyglotic_desktop.ui_next.views.sentences import saved_key
@@ -462,7 +446,7 @@ class SidePanels(QObject):
     def poll_recordings(self) -> None:
         for panel in self.shown.values():
             if panel.isVisible():
-                panel._poll_recording()
+                panel.recording.poll()
 
     def _show(
         self,
@@ -506,46 +490,41 @@ class SidePanels(QObject):
         self.manager.opened.emit()
         return panel
 
-    def review(self, key: str, caption_id: CaptionId | None) -> SidePanel | None:
-        """The end card's Review: caption window `key`'s panel opened (never
-        toggled shut) as the ended session's review, at `caption_id`."""
+    def _open_for(
+        self, key: str, caption_id: CaptionId | None, action: str
+    ) -> SidePanel | None:
         window = self.windows.windows.get(key)
         if window is None or (panel := self._show(self._host(window))) is None:
             return None
-        panel.review(caption_id)
+        getattr(panel, action)(caption_id)
         return panel
 
+    def review(self, key: str, caption_id: CaptionId | None) -> SidePanel | None:
+        """Open caption window `key`'s panel for ended-session review at `caption_id`."""
+        return self._open_for(key, caption_id, "review")
+
     def reveal(self, key: str, caption_id: CaptionId) -> None:
-        window = self.windows.windows.get(key)
-        if window is not None and (panel := self._show(self._host(window))) is not None:
-            panel.reveal(caption_id)
+        self._open_for(key, caption_id, "reveal")
 
     def edit_line(self, key: str, caption_id: CaptionId) -> None:
-        window = self.windows.windows.get(key)
-        if window is not None and (panel := self._show(self._host(window))) is not None:
-            panel.edit_line(caption_id)
+        self._open_for(key, caption_id, "edit_line")
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         kind = event.type()
+        if (
+            self.windows.locked
+            or not isinstance(watched, QWidget)
+            or kind not in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress)
+        ):
+            return False
+        action: WindowAction | None = None
         if kind == QEvent.Type.KeyPress:
-            if (
-                not isinstance(event, QKeyEvent)
-                or event.isAutoRepeat()
-                or self.windows.locked
-                or not isinstance(watched, QWidget)
-            ):
+            if not isinstance(event, QKeyEvent) or event.isAutoRepeat():
                 return False
             action = self.windows.local_keys.window_action(watched, event)
             if action not in (WindowAction.SIDE_PANEL, WindowAction.OPEN):
                 return False
-        elif (
-            kind != QEvent.Type.MouseButtonPress
-            or not isinstance(watched, QWidget)
-            or self.windows.locked
-        ):
-            return False
-        anchors = self._columns()
-        if not anchors:
+        if not (anchors := self._columns()):
             return False
         top, study = watched.window(), self._live_study()
         host = top if isinstance(top, CaptionTopLevel) else None
@@ -571,20 +550,21 @@ class SidePanels(QObject):
             return False
         pointer = QCursor.pos()
         eligible = [a for a in anchors if a.isVisible() and not a.isMinimized()]
-        target = next(
-            (a for a in eligible if a.rect().contains(a.mapFromGlobal(pointer))), None
+        target = (
+            next(
+                (a for a in eligible if a.rect().contains(a.mapFromGlobal(pointer))),
+                None,
+            )
+            or (self.last_used if self.last_used in eligible else host)
+            or (eligible[0] if eligible else None)
         )
-        if target is None:
-            target = self.last_used if self.last_used in eligible else host
-        if target is None and eligible:
-            target = eligible[0]
         if target is None or not (columns := anchors[target]):
             return False
         column = next(
             (c for c in columns if c.rect().contains(c.mapFromGlobal(pointer))),
             columns[0],
         )
-        # Reparent only after Qt has finished dispatching this key to the old host.
+        # Reparent only after Qt finishes dispatching this key to the old host.
         if action is WindowAction.OPEN:
             QTimer.singleShot(0, column, column.saved_sentences_wanted.emit)
         elif study is not None and study.host is target:

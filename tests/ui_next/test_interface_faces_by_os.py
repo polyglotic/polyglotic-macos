@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 
 def test_a_japanese_interface_names_linuxs_japanese_face_before_the_chinese() -> None:

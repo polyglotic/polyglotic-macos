@@ -37,43 +37,75 @@ def empty_clip_store() -> bytes:
 
 @pytest.fixture(scope="session")
 def shell_templates(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    from tests.shell.recorder import make_sample_dictionaries, save_seed_consent
+    from tests.test_sqlite_dictionary import sample_dictionary_bytes
 
     root = tmp_path_factory.mktemp("shell-templates")
-    samples = make_sample_dictionaries(root / "dictionaries")
-    for sample in samples.glob("*.sqlite"):
-        with closing(sqlite3.connect(sample)) as db:
+    samples = root / "dictionaries"
+    samples.mkdir()
+    # SQLite cannot change the page size of a populated in-memory database.
+    # Load each small dictionary into compact pages before writing it once.
+    for name, image in sample_dictionary_bytes():
+        with (
+            closing(sqlite3.connect(":memory:")) as source,
+            closing(sqlite3.connect(":memory:")) as db,
+        ):
+            source.deserialize(image)
             _compact_pages(db)
-    path = root / "outbox.sqlite"
-    path.write_bytes(_empty_database())
-    # Closing the only connection checkpoints the seed and preserves WAL mode.
-    save_seed_consent(path)
+            db.executescript("\n".join(source.iterdump()))
+            (samples / name).write_bytes(db.serialize())
     return root
 
 
-@pytest.fixture(scope="module", autouse=True)
-def share_shell_templates(shell_templates: Path) -> Iterator[None]:
+@pytest.fixture(scope="session")
+def consent_template(shell_templates: Path) -> Path:
+    from tests.shell.recorder import save_seed_consent
+
+    path = shell_templates / "outbox.sqlite"
+    path.write_bytes(_empty_database())
+    # Closing the only connection checkpoints the seed and preserves WAL mode.
+    save_seed_consent(path)
+    return path
+
+
+@pytest.fixture(scope="module")
+def shell_consent(consent_template: Path) -> Iterator[None]:
+    """Only batches reopening a real outbox need a file-backed seed."""
+    from tests.shell.recorder import CONSENT_TEMPLATE_ENV
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(CONSENT_TEMPLATE_ENV, str(consent_template))
+        yield
+
+
+@pytest.fixture(scope="session")
+def shell_environment(shell_templates: Path) -> dict[str, str]:
+    """Share immutable shell inputs with child processes, including UI probes."""
     from tests.shell.recorder import (
-        CONSENT_TEMPLATE_ENV,
         DICTIONARY_TEMPLATE_ENV,
         TICKS_ENV,
     )
 
     from polyglotic_desktop.ui.theme import MARGIN
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
 
     colours = (MARGIN.light.ACCENT_TEXT, MARGIN.dark.ACCENT_TEXT)
     ticks = {colour: style.tick(colour) for colour in colours}
 
+    # Offline speech detection otherwise opens a telemetry database per child.
+    return {
+        "ORT_DISABLE_TELEMETRY": "1",
+        TICKS_ENV: json.dumps(ticks),
+        DICTIONARY_TEMPLATE_ENV: str(shell_templates / "dictionaries"),
+    }
+
+
+@pytest.fixture(scope="module", autouse=True)
+def share_shell_templates(shell_environment: dict[str, str]) -> Iterator[None]:
     # Module fixtures such as _excluded_profile launch children before function
     # setup. Restore the environment before pytest enters a non-shell module.
     with pytest.MonkeyPatch.context() as patch:
-        # ONNX Runtime otherwise opens a telemetry SQLite database per child,
-        # even when speech detection runs entirely offline.
-        patch.setenv("ORT_DISABLE_TELEMETRY", "1")
-        patch.setenv(TICKS_ENV, json.dumps(ticks))
-        patch.setenv(CONSENT_TEMPLATE_ENV, str(shell_templates / "outbox.sqlite"))
-        patch.setenv(DICTIONARY_TEMPLATE_ENV, str(shell_templates / "dictionaries"))
+        for name, value in shell_environment.items():
+            patch.setenv(name, value)
         yield
 
 
@@ -98,29 +130,38 @@ def recording_work(tmp_path: Path, recording_seed: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def saved_profile(
-    tmp_path_factory: pytest.TempPathFactory,
-    recording_seed: Path,
-    empty_clip_store: bytes,
-) -> tuple[bytes, bytes]:
-    from tests.shell.recording_profile import OLD, add_old_session
+def older_history(
+    tmp_path_factory: pytest.TempPathFactory, recording_seed: Path
+) -> bytes:
+    from tests.shell.recording_profile import add_old_session
+
+    path = tmp_path_factory.mktemp("older-history")
+    history = path / "history.db"
+    shutil.copyfile(recording_seed / history.name, history)
+    add_old_session(path)
+    assert set(path.iterdir()) == {history}
+    return history.read_bytes()
+
+
+@pytest.fixture(scope="session")
+def saved_clips(
+    tmp_path_factory: pytest.TempPathFactory, empty_clip_store: bytes
+) -> bytes:
+    from tests.shell.recording_profile import OLD
     from tests.shell.test_recording_retention_quit import PCM
 
     from polyglotic_desktop.platform.clip_store import ClipStore, flac
     from polyglotic_desktop.ports.clips import ClipMode, Recording
 
-    path = tmp_path_factory.mktemp("saved-profile")
-    history = path / "history.db"
-    shutil.copyfile(recording_seed / history.name, history)
-    add_old_session(path)
+    path = tmp_path_factory.mktemp("saved-clips")
     clips = path / "audio-clips.sqlite"
     clips.write_bytes(empty_clip_store)
     ClipStore(clips).append(
         Recording("saved", OLD, 0, ClipMode.SENTENCE, "fixture", 0),
         [(0, flac(PCM))],
     )
-    assert set(path.iterdir()) == {history, clips}
-    return history.read_bytes(), clips.read_bytes()
+    assert set(path.iterdir()) == {clips}
+    return clips.read_bytes()
 
 
 @pytest.fixture(scope="session")
@@ -138,13 +179,13 @@ def saved_dictionaries(shell_templates: Path) -> Callable[[Path], None]:
 @pytest.fixture
 def saved_work(
     tmp_path: Path,
-    saved_profile: tuple[bytes, bytes],
+    older_history: bytes,
+    saved_clips: bytes,
 ) -> Path:
     # Faults and restarts must see the same private writable databases,
     # including any pending deletion from the first run.
-    history, clips = saved_profile
     data = tmp_path / "data"
     data.mkdir()
-    (data / "history.db").write_bytes(history)
-    (data / "audio-clips.sqlite").write_bytes(clips)
+    (data / "history.db").write_bytes(older_history)
+    (data / "audio-clips.sqlite").write_bytes(saved_clips)
     return tmp_path

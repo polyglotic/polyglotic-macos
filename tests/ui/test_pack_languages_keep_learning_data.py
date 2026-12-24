@@ -25,7 +25,7 @@ from polyglotic_desktop.core.lexicon.entries import ENGLISH_FREQUENCY
 from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE, InstalledPack
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 
 CASA = EntryId("wiktes:casa")

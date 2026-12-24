@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
+import sqlite3
 import tempfile
-from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import closing, contextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -102,12 +104,9 @@ Basic Multilingual Plane: spans are code points, and one shifted by a code
 point - or counted in UTF-16 - shows."""
 
 
-def _json(path: Path, value: Any) -> None:
-    path.write_text(
-        json.dumps(_plain(value), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
+def _json(value: Any) -> bytes:
+    text = json.dumps(_plain(value), ensure_ascii=False, indent=2, sort_keys=True)
+    return (text + "\n").encode()
 
 
 def _records(language: str) -> list[EntryRecord]:
@@ -125,7 +124,7 @@ def _records(language: str) -> list[EntryRecord]:
     ]
 
 
-def _write_dictionaries(out: Path) -> None:
+def _write_dictionaries(out: Path, made: dict[str, bytes]) -> None:
     folder = out / "dictionaries"
     folder.mkdir()
     for language in WORDS:
@@ -143,17 +142,42 @@ def _write_dictionaries(out: Path) -> None:
             {record.headword: [record.entry_id] for record in records},
             {},
         )
-    (folder / "CREDITS.md").write_text(
-        "# Credits\n\nThe words are common greetings and drink names used as public, synthetic test data.\n"
-        "Dictionary files are produced by the desktop app's pinned `write_dictionary` format writer; no upstream dictionary rows are redistributed.\n",
-        encoding="utf-8",
-        newline="\n",
+    made["dictionaries/CREDITS.md"] = (
+        b"# Credits\n\nThe words are common greetings and drink names used as public, synthetic test data.\n"
+        b"Dictionary files are produced by the desktop app's pinned `write_dictionary` format writer; no upstream dictionary rows are redistributed.\n"
     )
 
 
-def _write_profile(out: Path) -> None:
-    profile = out / "profile-v11.sqlite"
-    store = SqliteLearningStore(profile)
+def _write_profile(out: Path, made: dict[str, bytes]) -> None:
+    # The snapshot and level file come from today's writer. The database
+    # itself stays at the historical writer's schema, even after migrations.
+    name = "profile-v11.sqlite"
+    historical = DEFAULT_OUT / name
+    with closing(ladder.open_memory_store(out / name)) as store:
+        _populate_profile(store)
+        snapshot = store.load()
+        made[name] = (
+            historical.read_bytes() if historical.exists() else store._db.serialize()
+        )
+    made["profile-v11.json"] = _json(snapshot)
+    by_id = {status.entry_id: status for status in snapshot.statuses}
+    exposure = {item.entry_id: item for item in snapshot.exposures}
+    saved = {item.entry_id: item for item in snapshot.saved_words}
+    for language in WORDS:
+        made[f"words-view-{language}.json"] = _json(
+            [
+                {
+                    "entry": _plain(record),
+                    "status": _plain(by_id[record.entry_id]),
+                    "exposures": _plain(exposure[record.entry_id]),
+                    "saved": _plain(saved.get(record.entry_id)),
+                }
+                for record in _records(language)
+            ],
+        )
+
+
+def _populate_profile(store: SqliteLearningStore) -> None:
     store.save_level(StoredLevel("fixture", 1.5))
     for words in WORDS.values():
         first, second = words
@@ -182,25 +206,6 @@ def _write_profile(out: Path) -> None:
         store.save_exposures(
             [StoredExposures(first[0], 3, 1, 0), StoredExposures(second[0], 2, 0, 1)],
             {DAY: {first[0]: 2, second[0]: 1}},
-        )
-    snapshot = store.load()
-    store.close()
-    _json(out / "profile-v11.json", snapshot)
-    by_id = {status.entry_id: status for status in snapshot.statuses}
-    exposure = {item.entry_id: item for item in snapshot.exposures}
-    saved = {item.entry_id: item for item in snapshot.saved_words}
-    for language in WORDS:
-        _json(
-            out / f"words-view-{language}.json",
-            [
-                {
-                    "entry": _plain(record),
-                    "status": _plain(by_id[record.entry_id]),
-                    "exposures": _plain(exposure[record.entry_id]),
-                    "saved": _plain(saved.get(record.entry_id)),
-                }
-                for record in _records(language)
-            ],
         )
 
 
@@ -309,40 +314,45 @@ def _facts_of(dictionary: Any) -> Any:
 
 
 @contextmanager
-def _profile_copy(out: Path, name: str) -> Iterator[Path]:
-    """A copy of the recorded profile, removed with its level's copy after."""
-    path = out / f".{name}.sqlite"
-    shutil.copyfile(out / "profile-v11.sqlite", path)
-    try:
-        yield path
-    finally:
-        path.unlink(missing_ok=True)
-        (out / f".{name}-level.json").unlink(missing_ok=True)
+def _database(image: bytes) -> Iterator[sqlite3.Connection]:
+    # sqlite3_deserialize requires rollback mode (SQLite file format bytes
+    # 18 and 19). Only change the private copy of a closed WAL database.
+    if image[18:20] == b"\x02\x02":
+        image = image[:18] + b"\x01\x01" + image[20:]
+    with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+        db.deserialize(image)
+        yield db
 
 
-def _write_card_views(out: Path) -> None:
+@contextmanager
+def _profile_copy(image: bytes) -> Iterator[SqliteLearningStore]:
+    """Run the real migrations on a fresh copy, without a level sidecar."""
+    with (
+        _database(image) as db,
+        closing(ladder.open_memory_store(":memory:", db)) as store,
+    ):
+        yield store
+
+
+def _card_views(out: Path, profile: bytes) -> bytes:
     """Record the lookup card model, rather than its downstream Anki note."""
     views: dict[str, list[dict[str, Any]]] = {}
-    with _profile_copy(out, "cards-view") as card_profile:
+    with _profile_copy(profile) as store:
         for language, words in WORDS.items():
             with _dictionary(out, language) as dictionary:
-                store = SqliteLearningStore(card_profile)
-                try:
-                    vocabulary = Vocabulary(
-                        store,
-                        _facts_of(dictionary),
-                        SCHEMES.get(language, "fixture"),
-                        lambda: AT,
-                        day_of=learners_day,
-                    )
-                    lookup = Lookup(_CardLearner(dictionary, vocabulary, language))
-                    views[language] = [
-                        _card_view(lookup, language, entry_id, word)
-                        for entry_id, word, _reading, _meaning in words
-                    ]
-                finally:
-                    store.close()
-    _json(out / "cards-view.json", views)
+                vocabulary = Vocabulary(
+                    store,
+                    _facts_of(dictionary),
+                    SCHEMES.get(language, "fixture"),
+                    lambda: AT,
+                    day_of=learners_day,
+                )
+                lookup = Lookup(_CardLearner(dictionary, vocabulary, language))
+                views[language] = [
+                    _card_view(lookup, language, entry_id, word)
+                    for entry_id, word, _reading, _meaning in words
+                ]
+    return _json(views)
 
 
 def _card_view(lookup: Lookup, language: str, entry_id: str, word: str) -> Any:
@@ -363,7 +373,7 @@ def _card_view(lookup: Lookup, language: str, entry_id: str, word: str) -> Any:
     return row
 
 
-def _write_cards_and_exports(out: Path) -> None:
+def _write_cards_and_exports(made: dict[str, bytes]) -> None:
     cards: dict[str, list[dict[str, Any]]] = {}
     notes: list[AnkiNote] = []
     for language, words in WORDS.items():
@@ -384,8 +394,8 @@ def _write_cards_and_exports(out: Path) -> None:
             cards[language].append(
                 _plain(deck_notes([note], pack_language=language)[0])
             )
-    _json(out / "cards.json", cards)
-    (out / "anki.csv").write_text(anki_csv(notes), encoding="utf-8", newline="\n")
+    made["cards.json"] = _json(cards)
+    made["anki.csv"] = anki_csv(notes).encode()
     deck = deck_notes(notes[:2]) + tuple(
         item
         for language, language_notes in (
@@ -395,10 +405,10 @@ def _write_cards_and_exports(out: Path) -> None:
         for item in deck_notes(language_notes, pack_language=language)
     )
     GenankiDeckWriter().build(deck)  # exercise the real .apkg writer
-    _json(out / "anki-apkg-notes.json", deck)
+    made["anki-apkg-notes.json"] = _json(deck)
 
 
-def _write_learning_answers(out: Path) -> None:
+def _learning_answers() -> bytes:
     statuses = {
         "fixture:known": StatusRecord(WordStatus.KNOWN, StatusSource.LEARNER, AT)
     }
@@ -425,7 +435,7 @@ def _write_learning_answers(out: Path) -> None:
             "names_capitalised": False,
         }
         answers.append({"entry": entry, "answer": _plain(answer)})
-    _json(out / "knowledge-200.json", answers)
+    return _json(answers)
 
 
 def _describe(entry_id: EntryId) -> EntryText | None:
@@ -483,42 +493,38 @@ def _event(event: Any) -> dict[str, Any]:
     return {"kind": type(event).__name__, **_plain(event)}
 
 
-def _write_from_server(out: Path) -> None:
+def _from_server(profile: bytes) -> bytes:
     """What `apply_from_server` makes of each exchange: how many entries
     changed, and the words' statuses and saved words after it."""
     exchanges = []
-    with _profile_copy(out, "from-server") as path:
-        store = SqliteLearningStore(path)
-        try:
-            vocabulary = Vocabulary(
-                store,
-                lambda entry_id, scheme: None,
-                "fixture",
-                lambda: AT,
-                day_of=learners_day,
+    with _profile_copy(profile) as store:
+        vocabulary = Vocabulary(
+            store,
+            lambda entry_id, scheme: None,
+            "fixture",
+            lambda: AT,
+            day_of=learners_day,
+        )
+        for name, events in FROM_SERVER:
+            changed = vocabulary.apply_from_server(events, _describe)
+            ids = sorted({event.entry_id for event in events})
+            exchanges.append(
+                {
+                    "name": name,
+                    "events": [_event(event) for event in events],
+                    "changed": changed,
+                    "after": [
+                        {
+                            "entry_id": entry_id,
+                            "status": _plain(vocabulary.status_of_entry(entry_id)),
+                            "saved": _plain(vocabulary.saved_word(entry_id)),
+                        }
+                        for entry_id in ids
+                    ],
+                }
             )
-            for name, events in FROM_SERVER:
-                changed = vocabulary.apply_from_server(events, _describe)
-                ids = sorted({event.entry_id for event in events})
-                exchanges.append(
-                    {
-                        "name": name,
-                        "events": [_event(event) for event in events],
-                        "changed": changed,
-                        "after": [
-                            {
-                                "entry_id": entry_id,
-                                "status": _plain(vocabulary.status_of_entry(entry_id)),
-                                "saved": _plain(vocabulary.saved_word(entry_id)),
-                            }
-                            for entry_id in ids
-                        ],
-                    }
-                )
-            history = store.status_changes()
-        finally:
-            store.close()
-    _json(out / "from-server.json", {"exchanges": exchanges, "status_history": history})
+        history = store.status_changes()
+    return _json({"exchanges": exchanges, "status_history": history})
 
 
 def learners_day(at: datetime) -> date:
@@ -574,7 +580,7 @@ def _spans(text: str, words: Iterable[Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _write_replayed_sessions(out: Path) -> None:
+def _replayed_sessions(out: Path) -> bytes:
     """Two sessions replayed through the real counting into a new store:
     after each, the exposures, the daily counts and the coverage it keeps."""
     recorded: dict[str, Any] = {}
@@ -624,128 +630,132 @@ def _write_replayed_sessions(out: Path) -> None:
                 }
         finally:
             store.close()
-    _json(out / "replayed-sessions.json", recorded)
+    return _json(recorded)
 
 
-def _write_line_words(out: Path) -> None:
+def _line_words(out: Path, profile: bytes) -> bytes:
     """Each language's invented line: its words as the dictionary splits
     it, and what the line shows over the recorded profile - its saved words,
     new words and words in the deck - all spans in code points."""
     lines: dict[str, Any] = {}
-    with _profile_copy(out, "line-words") as path:
+    with _profile_copy(profile) as store:
         for language, text in LINES.items():
             with _dictionary(out, language) as dictionary:
-                store = SqliteLearningStore(path)
-                try:
-                    scheme = SCHEMES.get(language, "fixture")
-                    vocabulary = Vocabulary(
-                        store,
-                        _facts_of(dictionary),
-                        scheme,
-                        lambda: AT,
-                        day_of=learners_day,
-                    )
-                    words = _words(dictionary, text, scheme)
-                    answers = vocabulary.knowledge.each([word.entry for word in words])
-                    lines[language] = {
-                        "line": text,
-                        "words": _spans(text, words),
-                        "saved": _spans(text, vocabulary.saved_spans(text, words)),
-                        "unfamiliar": _spans(
-                            text,
-                            [
-                                word
-                                for word, answer in zip(words, answers, strict=True)
-                                if answer.status is WordStatus.NEW
-                            ],
-                        ),
-                        "in_deck": _spans(
-                            text,
-                            [
-                                word
-                                for word, answer in zip(words, answers, strict=True)
-                                if answer.status is WordStatus.LEARNING
-                            ],
-                        ),
-                    }
-                finally:
-                    store.close()
-    _json(out / "line-words.json", lines)
+                scheme = SCHEMES.get(language, "fixture")
+                vocabulary = Vocabulary(
+                    store,
+                    _facts_of(dictionary),
+                    scheme,
+                    lambda: AT,
+                    day_of=learners_day,
+                )
+                words = _words(dictionary, text, scheme)
+                answers = vocabulary.knowledge.each([word.entry for word in words])
+                lines[language] = {
+                    "line": text,
+                    "words": _spans(text, words),
+                    "saved": _spans(text, vocabulary.saved_spans(text, words)),
+                    "unfamiliar": _spans(
+                        text,
+                        [
+                            word
+                            for word, answer in zip(words, answers, strict=True)
+                            if answer.status is WordStatus.NEW
+                        ],
+                    ),
+                    "in_deck": _spans(
+                        text,
+                        [
+                            word
+                            for word, answer in zip(words, answers, strict=True)
+                            if answer.status is WordStatus.LEARNING
+                        ],
+                    ),
+                }
+    return _json(lines)
 
 
-def _record_into(out: Path) -> None:
-    out.mkdir(parents=True)
-    _write_dictionaries(out)
-    _write_profile(out)
-    # profile-v11 is a captured production profile, not a sample to rewrite
-    # with today's schema.  Keep its historical writer version; the remaining
-    # recordings open disposable copies of it through today's migrations.
-    historical_profile = DEFAULT_OUT / "profile-v11.sqlite"
-    if out != DEFAULT_OUT and historical_profile.exists():
-        shutil.copyfile(historical_profile, out / historical_profile.name)
-    _write_card_views(out)
-    _write_cards_and_exports(out)
-    _write_learning_answers(out)
-    _write_from_server(out)
-    _write_replayed_sessions(out)
-    _write_line_words(out)
-    ladder.record(out / "ladder")
-    readme = REPO / "tools/rebuild_fixtures/learning_README.md"
-    (out / "README.md").write_bytes(readme.read_bytes().replace(b"\r\n", b"\n"))
-    (out / ".gitattributes").write_text(GIT_ATTRIBUTES, encoding="utf-8", newline="\n")
+def _paths(folder: Path) -> Iterator[Path]:
+    # Directory entries already carry file types on common filesystems.
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if entry.is_dir(follow_symlinks=False):
+                yield from _paths(Path(entry.path))
+            elif entry.is_file():
+                yield Path(entry.path)
 
 
-def _files(folder: Path) -> dict[str, Path]:
+def read_files(folder: Path) -> dict[str, bytes]:
+    """Read a recording by its portable names, including any extra files."""
     return {
-        path.relative_to(folder).as_posix(): path
-        for path in sorted(folder.rglob("*"))
-        if path.is_file()
+        path.relative_to(folder).as_posix(): path.read_bytes()
+        for path in _paths(folder)
     }
 
 
-def same(a: Path, b: Path) -> bool:
-    """Whether two recorded files are the same: their bytes, or for a
-    SQLite file what it holds (`store_dump.dump`) - SQLite stamps its own
-    version in the header, so one recorded on Linux differs there from
-    Windows' and nowhere else."""
-    if a.suffix == ".sqlite":
+def files() -> dict[str, bytes]:
+    """Record every file afresh. Only the dictionary adapters and the
+    level sidecar need paths for the real writers and readers."""
+    made: dict[str, bytes] = {}
+    with tempfile.TemporaryDirectory() as folder:
+        out = Path(folder)
+        _write_dictionaries(out, made)
+        _write_profile(out, made)
+        profile = made["profile-v11.sqlite"]
+        made["cards-view.json"] = _card_views(out, profile)
+        _write_cards_and_exports(made)
+        made["knowledge-200.json"] = _learning_answers()
+        made["from-server.json"] = _from_server(profile)
+        made["replayed-sessions.json"] = _replayed_sessions(out)
+        made["line-words.json"] = _line_words(out, profile)
+        # Include unexpected files left by the writers in both comparisons.
+        made.update(read_files(out))
+    for name, text in ladder.files().items():
+        made[f"ladder/{name}"] = text.encode()
+    readme = REPO / "tools/rebuild_fixtures/learning_README.md"
+    made["README.md"] = readme.read_bytes().replace(b"\r\n", b"\n")
+    made[".gitattributes"] = GIT_ATTRIBUTES.encode()
+    return made
+
+
+def _same_database(old: bytes, new: bytes) -> bool:
+    # SQLite stamps its own version in the header, which differs across hosts.
+    with _database(old) as a, _database(new) as b:
         return dump(a) == dump(b)
-    return a.read_bytes() == b.read_bytes()
 
 
-def differences(expected: Path, made: Path) -> list[str]:
-    """The files that differ between two recordings, missing from either
-    included."""
-    old, new = _files(expected), _files(made)
-    return sorted(
-        name
-        for name in old.keys() | new.keys()
-        if name not in old or name not in new or not same(old[name], new[name])
-    )
+def differences(expected: Mapping[str, bytes], made: Mapping[str, bytes]) -> list[str]:
+    """The files that differ between two recordings, missing from either included."""
+    changed = set(expected.keys() ^ made.keys())
+    for name in expected.keys() & made.keys():
+        if name.endswith(".sqlite"):
+            if not _same_database(expected[name], made[name]):
+                changed.add(name)
+        elif expected[name] != made[name]:
+            changed.add(name)
+    return sorted(changed)
 
 
 def record(out: Path = DEFAULT_OUT) -> None:
-    """The corpus recorded into `out`, replacing it. A SQLite file that
-    holds the same as the one there keeps that one's bytes, so recording on
-    another system changes nothing."""
-    with tempfile.TemporaryDirectory() as folder:
-        made = Path(folder) / "learning"
-        _record_into(made)
-        if out.exists():
-            kept = _files(out)
-            for name, path in _files(made).items():
-                if name in kept and path.suffix == ".sqlite" and same(kept[name], path):
-                    shutil.copyfile(kept[name], path)
-            shutil.rmtree(out)
-        shutil.copytree(made, out)
+    """Replace the corpus, preserving equivalent SQLite files across hosts."""
+    made = files()
+    if out.exists():
+        for path in _paths(out):
+            name = path.relative_to(out).as_posix()
+            if name in made and path.suffix == ".sqlite":
+                old = path.read_bytes()
+                if _same_database(old, made[name]):
+                    made[name] = old
+        shutil.rmtree(out)
+    for folder in {(out / name).parent for name in made}:
+        folder.mkdir(parents=True, exist_ok=True)
+    for name, data in made.items():
+        (out / name).write_bytes(data)
 
 
 def check(out: Path = DEFAULT_OUT) -> list[str]:
     """The corpus's files that a recording now would change."""
-    with tempfile.TemporaryDirectory() as folder:
-        made = Path(folder) / "learning"
-        _record_into(made)
-        return differences(out, made)
+    return differences(read_files(out) if out.exists() else {}, files())
 
 
 def main() -> None:

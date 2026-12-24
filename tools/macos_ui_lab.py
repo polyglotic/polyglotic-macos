@@ -60,7 +60,7 @@ def main(language: str, state: str | None = None) -> int:
     if not hosted_mac():
         raise SystemExit("Requires a GitHub-hosted Mac")
     os.environ["QT_QPA_PLATFORM"] = "cocoa"
-    from polyglotic_desktop.ui_next import languages
+    from polyglotic_desktop.ui_next.kit import languages
     from tools.ui_lab import lab
     from tools.ui_lab.__main__ import new_states
 

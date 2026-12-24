@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 from tests.ui_next.test_lookup_view import learner, with_spanish
 
 from polyglotic_desktop.ports.speaker import RECORDED, Ended, Quality, Sounding, Voice
-from polyglotic_desktop.ui_next import glyphs
+from polyglotic_desktop.ui_next.kit import glyphs
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.lookup_card import LookupCard, better_voice_steps
 from polyglotic_desktop.ui_next.views.lookup import LookupContext, WordAt
@@ -118,11 +118,11 @@ def pin(card: LookupCard, word: str) -> None:
 
 
 def glyph(card: LookupCard) -> glyphs.Glyph | None:
-    return next((g for g, _, _ in card._painted.glyphs), None)
+    return next((g for g, _, _ in card.card_layout.painted.glyphs), None)
 
 
 def has(card: LookupCard, hit: str) -> bool:
-    return any(h == hit for _, h in card._hits)
+    return any(h == hit for _, h in card.card_layout.hits)
 
 
 def finish(qapp: QApplication, speaker: Speaker) -> None:
@@ -197,10 +197,12 @@ def test_the_card_labels_a_lemma_recording(qapp: QApplication) -> None:
         )
         card.do("say")
         assert speaker.said == [("saber", RECORDED_SPANISH.id, 1.0)]
-        assert "Saying saber" in [block.layout.text() for block in card._painted.blocks]
+        assert "Saying saber" in [
+            block.layout.text() for block in card.card_layout.painted.blocks
+        ]
         finish(qapp, speaker)
         assert "Saying saber" not in [
-            block.layout.text() for block in card._painted.blocks
+            block.layout.text() for block in card.card_layout.painted.blocks
         ]
     finally:
         card.close_card()
@@ -294,7 +296,7 @@ def test_no_voice_says_so_and_leads_to_windows_speech_settings(
         assert card.accessibleDescription() == "No Chinese voice on this PC"
         assert not has(card, "add_voice")
         card.do("say")  # never a dead button: how Windows adds one
-        texts = [b.layout.text() for b in card._painted.blocks]
+        texts = [b.layout.text() for b in card.card_layout.painted.blocks]
         assert any(
             "Settings > Time & language > Speech > Add voices" in t for t in texts
         )
@@ -323,7 +325,7 @@ def test_on_a_mac_no_voice_leads_to_spoken_content(
         pin(card, "电脑")
         assert card.tip("say") == "No Chinese voice on this Mac"
         card.do("say")
-        texts = [b.layout.text() for b in card._painted.blocks]
+        texts = [b.layout.text() for b in card.card_layout.painted.blocks]
         assert any("Spoken Content > System voice > Manage Voices" in t for t in texts)
         assert card.tip("add_voice") == "Opens System Settings, where voices are added"
         card.do("add_voice")
@@ -398,7 +400,7 @@ def test_without_speech_wired_the_card_is_as_it_was(qapp: QApplication) -> None:
     card = LookupCard(learner())
     try:
         pin(card, "电脑")
-        assert not has(card, "say") and card._painted.glyphs == []
+        assert not has(card, "say") and card.card_layout.painted.glyphs == []
         assert card.accessibleDescription() == ""
     finally:
         card.close_card()
@@ -430,7 +432,7 @@ def test_a_basic_voice_brings_the_better_voice_notice_until_silenced(
         card.do("say")
         assert speaker.said == [("电脑", TINGTING.id, 1.0)]
         assert has(card, "voice_never") and has(card, "voice_dismiss")
-        steps = [t.text for t in card._painted.texts]
+        steps = [t.text for t in card.card_layout.painted.texts]
         assert better_voice_steps("zh") in steps  # where a Mac adds a better one
         card.do("voice_dismiss")  # not ticked: gone for now only
         assert not has(card, "voice_dismiss") and quiet == []
@@ -438,7 +440,7 @@ def test_a_basic_voice_brings_the_better_voice_notice_until_silenced(
         card.do("say")  # every time it plays
         assert has(card, "voice_dismiss")
         card.do("voice_never")
-        assert any("☑" in run.text for run in card._painted.runs)
+        assert any("☑" in run.text for run in card.card_layout.painted.runs)
         card.do("voice_dismiss")
         assert quiet == ["zh"] and not has(card, "voice_dismiss")
         finish(qapp, speaker)
@@ -507,7 +509,7 @@ def test_on_linux_no_voice_says_why_and_opens_nothing(
         pin(card, "电脑")
         assert glyph(card) is glyphs.Glyph.NO_VOICE
         card.do("say")
-        texts = [b.layout.text() for b in card._painted.blocks]
+        texts = [b.layout.text() for b in card.card_layout.painted.blocks]
         assert any(why in t for t in texts), texts
         assert not any("Windows" in t for t in texts)
         assert not has(card, "add_voice")
@@ -538,7 +540,7 @@ def test_on_linux_the_basic_voice_says_so_and_that_recordings_are_natural(
         pin(card, "电脑")
         card.do("say")
         assert speaker.said == [("电脑", ESPEAK_MANDARIN.id, 1.0)]
-        steps = [t.text for t in card._painted.texts]
+        steps = [t.text for t in card.card_layout.painted.texts]
         linux = better_voice_steps("zh")
         assert linux in steps and "speech-dispatcher" in linux
         assert "macOS" not in linux and "a recording" in linux
@@ -583,7 +585,10 @@ def test_recorded_word_does_not_wake_system_voices_until_needed(
         pin(card, "电脑")
         assert asks == 0 and glyph(card) is glyphs.Glyph.SPEAKER
         qapp.processEvents()
-        assert any(text.text == "AI voice" for text in card._painted.texts) is generated
+        assert (
+            any(text.text == "AI voice" for text in card.card_layout.painted.texts)
+            is generated
+        )
         card.do("say")
         assert asks == 0 and speaker.said == [("电脑", recorded.id, 1.0)]
         # A word without a recording asks the OS speaker on demand

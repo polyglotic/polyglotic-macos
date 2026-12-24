@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 484,
-  "prior_ceiling": 481,
-  "reason": "extract exchange, feedback/reports, and sources from main/__init__.py"
-}

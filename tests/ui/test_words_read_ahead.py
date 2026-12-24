@@ -126,12 +126,12 @@ def test_words_first_search_makes_no_search_line_after_the_read_ahead(
         page.show_filter.buttons[3].click()  # All words
         until(qapp, page.search.isVisible)
         assert page.search.isVisible()
-        rows = page._rows_by_language[tools.language]
+        rows = page._table.rows_by_language[tools.language]
         for entry_id, line in tools.search_lines.items():
             text = rows.text(entry_id)
             assert text is not None and line == text.search_text
         page.search.setText("a")  # in some word of either sample
-        page._searching.timeout.emit()
+        page._table.searching.timeout.emit()
         assert page.words.words.items  # found some
         assert rows._searched == {}  # none made here
     finally:
@@ -156,7 +156,7 @@ def test_words_first_search_reads_nothing_after_the_read_ahead(
         until(qapp, page.search.isVisible)
         assert page.search.isVisible()
         page.search.setText("a")  # in some word of either sample
-        page._searching.timeout.emit()
+        page._table.searching.timeout.emit()
         assert page.words.words.items  # found some
         assert file.reads == []  # every word's text was read ahead
     finally:
@@ -185,7 +185,7 @@ def opened_at_once(qapp: QApplication, tools: LearningTools) -> WordsPage:
     page = WordsPage(tools)
     tools.read_ahead_done.connect(page.learning_changed)
     tools.prepare()
-    page.tabs.setCurrentIndex(1)
+    page.select_tab(1)
     page.show_filter.buttons[3].click()  # All words
     page.learning_changed()
     page.resize(900, 700)

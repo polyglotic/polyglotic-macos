@@ -17,7 +17,7 @@ from polyglotic_desktop.core.lexicon.word_gaps import allowed_lookup_gap
 from polyglotic_desktop.core.listening.display import READING_LANGUAGES
 from polyglotic_desktop.core.shared.language_rules import primary, rules
 from polyglotic_desktop.ports.dictionary import EntryRecord
-from polyglotic_desktop.ui_next import fonts
+from polyglotic_desktop.ui_next.kit import fonts
 
 KEY = ("en", "ja", "es", "ru", "ko", "zh", "fr", "de", "pt", "it", "vi", "ar")
 """The 12 key learning languages."""

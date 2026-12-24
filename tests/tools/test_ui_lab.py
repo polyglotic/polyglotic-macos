@@ -30,7 +30,7 @@ from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import caption_windows as caption_windows_module
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.views.caption_window import StoredWindows
 from polyglotic_desktop.ui_next.words_page import WordsPage
@@ -151,8 +151,7 @@ def test_words_full_finishes_on_progress_without_a_word_filter(
         assert isinstance(window, MainWindow)
         page = window.pages["words"]
         assert isinstance(page, WordsPage)
-        assert page.tabs.currentIndex() == 2
-        assert not page.first_progress.reading.isVisible()
+        assert page.tabs.currentIndex() == 1
         assert page.sentences._opened_word is None
         title = page.sentences.title
         assert title is not None
@@ -172,6 +171,9 @@ def test_words_tab_saved_returns_once_export_is_shown(test_profile: Path) -> Non
     page = window.pages["words"]
     assert isinstance(page, WordsPage)
     try:
+        assert page.sentences.isVisible() or not page.export_anki.isVisible()
+        page.show_collections()
+        app.processEvents()
         assert page.export_anki.isVisible()
     finally:
         lab._close(app, state_lab, window)
@@ -204,16 +206,18 @@ def test_a_state_waits_for_a_search_s_clear_button_to_finish_fading(
 
 
 def test_words_minimum_waits_for_cold_progress_detail(test_profile: Path) -> None:
-    """The minimum state returns only once both deferred cards are shown."""
+    """The minimum state shows ExposurePage and the compact level card."""
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
     app = lab.application()
     state_lab = lab.Lab(app, test_profile)
     window = pages.words_minimum(state_lab)
     assert isinstance(window, MainWindow)
-    page = window.pages["words"]
-    assert isinstance(page, WordsPage)
+    page = window.pages["progress"]
+    assert isinstance(page, ProgressPage)
     try:
-        assert page.first_progress.heard.isVisible()
-        assert page.first_progress.level_card.isVisible()
+        assert page.exposure_body is not None and page.exposure_body.isVisible()
+        assert page.level_card.isVisible()
     finally:
         lab._close(app, state_lab, window)
 
@@ -915,6 +919,28 @@ def test_language_worker_waits_logs_then_starts_at_memory_floor(
     assert "memory ok after 2 wait(s)" in said
 
 
+def test_language_worker_respects_explicit_floor_override(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """GPUbox passes --worker-min-free-gb 2.0 without changing the 3.5 GB default."""
+    sleeps: list[float] = []
+    monkeypatch.setattr(ci_lock, "free_gb", lambda: 2.2)
+    monkeypatch.setattr(ci_lock.time, "monotonic", lambda: 0.0)
+    monkeypatch.setattr(ci_lock.time, "sleep", sleeps.append)
+    monkeypatch.setattr(cli.subprocess, "Popen", lambda *_a, **_kw: _Worker())
+
+    assert ci_lock.WORKER_MIN_FREE_GB.default == 3.5
+    assert cli.language_worker("fr", tmp_path, "normal", worker_min_free_gb=2.0) == (
+        "fr",
+        0,
+        [],
+    )
+    assert sleeps == [ci_lock.WORKER_SETTLE_SECONDS.default]
+    assert "memory ok: 2.20 GB free (floor 2 GB)" in capsys.readouterr().out
+
+
 def test_language_worker_times_out_without_starting(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1027,3 +1053,79 @@ def test_no_state_shows_a_retired_timing_or_preset() -> None:
     )
     names = [state.name for state in cli.new_states()]
     assert [n for n in names if any(word in n for word in retired)] == []
+
+
+def test_failed_only_images_skips_passing_outputs_and_keeps_failed_and_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Default writes per-state PNG and JSON; save_passing_images=False skips
+    passing per-state PNG/JSON while keeping failed/ PNGs and summary.{json,md}."""
+    from tools.ui_lab import checks
+
+    monkeypatch.setattr(lab.design, "inspect", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(
+        lab.checks,
+        "inspect",
+        lambda name, *_args, **_kwargs: checks.Inspection(
+            findings=[checks.Finding("clipped", "w", "detail")]
+            if name == "ui_next.bad"
+            else [],
+            notes=[],
+            words=[],
+        ),
+    )
+
+    def make_state(run_lab: lab.Lab) -> QWidget:
+        widget = QLabel("ok")
+        widget.resize(80, 30)
+        return widget
+
+    default_out = tmp_path / "default"
+    lab.run([lab.State("ui_next.good", make_state, gated=True)], default_out)
+    assert (default_out / "ui_next.good.png").is_file()
+    assert (default_out / "ui_next.good.json").is_file()
+
+    slim_out = tmp_path / "slim"
+    results = lab.run(
+        [
+            lab.State("ui_next.good", make_state, gated=True),
+            lab.State("ui_next.bad", make_state, gated=True),
+        ],
+        slim_out,
+        timed=False,
+        save_passing_images=False,
+    )
+    assert len(results) == 2
+    assert not (slim_out / "ui_next.good.png").exists()
+    assert not (slim_out / "ui_next.good.json").exists()
+    assert not (slim_out / "ui_next.bad.png").exists()
+    assert not (slim_out / "ui_next.bad.json").exists()
+    assert (slim_out / "failed" / "ui_next.bad.png").is_file()
+    assert not (slim_out / "failed" / "ui_next.good.png").exists()
+    assert (slim_out / "summary.json").is_file()
+    assert (slim_out / "summary.md").is_file()
+
+
+def test_language_worker_forwards_failed_only_images(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """languages forwards --failed-only-images to worker subprocesses only when set."""
+    commands: list[list[str]] = []
+
+    def start(command: list[str], **_kwargs: object) -> _Worker:
+        commands.append(command)
+        return _Worker()
+
+    monkeypatch.setattr(ci_lock, "free_gb", lambda: 10.0)
+    monkeypatch.setattr(ci_lock.time, "monotonic", lambda: 0.0)
+    monkeypatch.setattr(ci_lock.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(cli.subprocess, "Popen", start)
+
+    assert cli.language_worker("fr", tmp_path, "normal") == ("fr", 0, [])
+    assert cli.language_worker("es", tmp_path, "normal", failed_only_images=True) == (
+        "es",
+        0,
+        [],
+    )
+    assert "--failed-only-images" not in commands[0]
+    assert "--failed-only-images" in commands[1]

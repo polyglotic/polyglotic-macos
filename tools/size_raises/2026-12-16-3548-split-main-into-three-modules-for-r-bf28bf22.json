@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 495,
-  "prior_ceiling": 492,
-  "reason": "Split main into three modules for releases and notices, window wiring, and panels and offers."
-}

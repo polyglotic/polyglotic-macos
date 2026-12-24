@@ -1,8 +1,0 @@
-{
-  "by": 204,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 180453,
-  "prior_ceiling": 180249,
-  "reason": "Explicit dependencies, callbacks and types for learning sync, voices and pack startup."
-}

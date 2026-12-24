@@ -18,8 +18,8 @@ from polyglotic_desktop.core.shared import EntryId, Level, WordStatus
 from polyglotic_desktop.ports.word_classes import WordClass
 from polyglotic_desktop.ui.interface_language import install
 from polyglotic_desktop.ui.learning import LearningTools
+from polyglotic_desktop.ui_next.kit.style import px
 from polyglotic_desktop.ui_next.lookup_card import HOVER_WIDTHS, LookupCard
-from polyglotic_desktop.ui_next.style import px
 from polyglotic_desktop.ui_next.views.words import WordSort
 from polyglotic_desktop.ui_next.word_table import Column, WordTable
 from polyglotic_desktop.ui_next.words_page import WordsPage
@@ -190,7 +190,7 @@ def test_keyboard_lookup_shows_and_reads_the_sense_classes(qapp: QApplication) -
     sense = "Noun / Verb · (academia) a detailed investigation"
     assert sense in card.accessibleDescription()
     assert "Verb · to investigate" in card.accessibleDescription()
-    narrow = card._lay_out(card.model.card(), px(HOVER_WIDTHS[0]))
+    narrow = card.card_layout.lay_out(card.model.card(), px(HOVER_WIDTHS[0]))
     block = next(block for block in narrow.blocks if sense in block.layout.text())
     assert block.layout.lineCount() > 1
 
@@ -201,7 +201,9 @@ def test_keyboard_lookup_shows_and_reads_the_sense_classes(qapp: QApplication) -
             "名詞 / 動詞 · (academia) a detailed investigation"
             in card.accessibleDescription()
         )
-        assert "名詞 / 動詞" in " ".join(item.text for item in card._painted.texts)
+        assert "名詞 / 動詞" in " ".join(
+            item.text for item in card.card_layout.painted.texts
+        )
     finally:
         for translator in translators:
             qapp.removeTranslator(translator)

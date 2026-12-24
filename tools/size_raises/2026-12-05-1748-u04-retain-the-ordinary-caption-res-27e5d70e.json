@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-05",
-  "dimension": "physical_lines",
-  "new_ceiling": 169104,
-  "prior_ceiling": 169102,
-  "reason": "U04: retain the ordinary-caption resize fallback after merging placements"
-}

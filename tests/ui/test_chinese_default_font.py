@@ -11,9 +11,10 @@ from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind
 from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next import caption_faces, fonts, reading_lines
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout
 from polyglotic_desktop.ui_next.caption_window import caption_style
+from polyglotic_desktop.ui_next.kit import caption_faces, fonts
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout
 from polyglotic_desktop.ui_next.views.caption_window import face_chosen
 
 SETTINGS_FILES = Path(__file__).resolve().parent / "settings_files"

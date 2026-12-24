@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests import budget_judge
+from tests.learning.closed_store import read_closed_store
 from tests.sqlite_files import MemoryDatabase
 from tools.rebuild_fixtures import ladder
 from tools.rebuild_fixtures.learning import DEFAULT_OUT
@@ -99,7 +100,7 @@ def test_every_historical_store_upgrades_and_reopens_without_losing_data(
     assert upgraded["user_version"] == VERSION
     found = {"from_version": before["user_version"], "to_version": VERSION, **opened}
     assert ladder._text(found) == _recorded(f"v{version:02d}.json")
-    with closing(sqlite3.connect(path)) as db:
+    with read_closed_store(path) as db:
         assert _migration_digest(db, columns) == digest
 
     for table, garbled in ladder.UNREADABLE.items():
@@ -124,7 +125,8 @@ def test_every_historical_store_upgrades_and_reopens_without_losing_data(
 
     level = level_file(path).read_bytes()
     SqliteLearningStore(path).close()
-    assert dump(path) == upgraded
+    with read_closed_store(path) as db:
+        assert dump(db) == upgraded
     assert level_file(path).read_bytes() == level
 
 
@@ -194,17 +196,20 @@ def test_a_digest_check_at_30000_words_is_within_one_upgrades_budget(
     """The budget judge holds the median of nine complete before/after checks."""
     qapp = QApplication.instance() or QApplication([])
     assert isinstance(qapp, QApplication)
-    source = _rung_file(10, tmp_path)
-    db = sqlite3.connect(source)
-    db.execute("DELETE FROM exposures")
-    db.executemany(
-        "INSERT INTO exposures "
-        "(entry_id, heard, heard_by_you, heard_in_deck, first_heard) "
-        "VALUES (?, 1, 0, 0, '2026-01-01')",
-        ((f"made-up:{number}",) for number in range(MIGRATION_DIGEST_WORDS)),
-    )
-    db.commit()
-    db.close()
+    # The timed reads need a freshly opened file. Prepare the large input
+    # before writing it so setup doesn't journal 30,000 disposable rows.
+    source = tmp_path / "learning.sqlite"
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(_rung_image(10))
+        db.execute("DELETE FROM exposures")
+        db.executemany(
+            "INSERT INTO exposures "
+            "(entry_id, heard, heard_by_you, heard_in_deck, first_heard) "
+            "VALUES (?, 1, 0, 0, '2026-01-01')",
+            ((f"made-up:{number}",) for number in range(MIGRATION_DIGEST_WORDS)),
+        )
+        db.commit()
+        source.write_bytes(db.serialize())
 
     db = sqlite3.connect(source)
     columns = _MIGRATION_DIGEST_COLUMNS[10]
@@ -267,12 +272,15 @@ def test_the_recorded_v11_profile_upgrades_without_changing_logical_rows(
     path = tmp_path / "profile-v11.sqlite"
     shutil.copyfile(DEFAULT_OUT / "profile-v11.sqlite", path)
     shutil.copyfile(DEFAULT_OUT / "profile-v11-level.json", level_file(path))
-    before, copy = dump(path), level_file(path).read_bytes()
+    with read_closed_store(path) as db:
+        before = dump(db)
+    copy = level_file(path).read_bytes()
     # This fixture was written by the app called v11, whose learning schema was
     # 13.  The fixture recorder must not silently rewrite it with today's schema.
     assert before["user_version"] == 13
     SqliteLearningStore(path).close()
-    after = dump(path)
+    with read_closed_store(path) as db:
+        after = dump(db)
     assert after["user_version"] == VERSION
     assert {
         table: facts["rows"]

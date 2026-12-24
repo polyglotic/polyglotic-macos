@@ -11,8 +11,8 @@ from PySide6.QtWidgets import QScrollArea, QScrollBar, QVBoxLayout, QWidget
 from shiboken6 import isValid
 
 from polyglotic_desktop.core.learning.sentences import SentenceId
-from polyglotic_desktop.ui_next.controls import Combo
-from polyglotic_desktop.ui_next.list_keys import (
+from polyglotic_desktop.ui_next.kit.controls import Combo
+from polyglotic_desktop.ui_next.kit.list_keys import (
     ListSelection,
     apply_row_selection,
     capture_selection,

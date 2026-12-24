@@ -16,8 +16,8 @@ from polyglotic_desktop.app.session_recall import session_recall
 from polyglotic_desktop.main import Interface
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.history_page import HistoryPage
+from polyglotic_desktop.ui_next.kit import style
 
 __all__ = ["app", "local_data"]
 
@@ -76,8 +76,8 @@ def test_history_recall_skips_reveals_and_returns_to_exact_source(
     assert style.current().dark is (theme == "dark")
 
     shell = built.hub.window
-    QTest.mouseClick(shell.nav_buttons["history"], Qt.MouseButton.LeftButton)
-    history = shell.pages["history"]
+    shell.go_to("history")
+    history = built.history_page
     assert isinstance(history, HistoryPage)
     QTest.keyClicks(history.search, "Market")
 
@@ -100,7 +100,7 @@ def test_history_recall_skips_reveals_and_returns_to_exact_source(
     session = history.session
     assert session is not None and session.isVisible()
     recall = session.quick_recall
-    if session._split_review():
+    if session._layout.split_review():
         # wide sessions show the Review column side-by-side with recall collapsed.
         assert recall.isVisible() and not recall.body.isVisible()
     else:

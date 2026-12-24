@@ -18,8 +18,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import label
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import label
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -432,5 +432,124 @@ def test_settings_first_shown_is_laid_out_at_once(qapp: QApplication) -> None:
             qapp.processEvents()
         assert (inner.height(), bar.maximum()) == first
     finally:
+        _close(window)
+        style.use(style.Theme())
+
+
+def test_settings_restyling_skips_collapsed_bodies_until_revealed(
+    qapp: QApplication,
+) -> None:
+    """Theme switches style only Settings' visible parts; collapsed bodies and
+    the hidden finder stay untouched until opened."""
+    window = _with_settings(LIGHT)
+    changes = StyleChanges()
+    try:
+        settings = window.pages["settings"]
+        assert isinstance(settings, SettingsPage)
+        assert settings.styleSheet() == ""
+        qapp.installEventFilter(changes)
+        window.set_theme(DARK)
+        qapp.processEvents()
+
+        assert settings._heading.styleSheet() == window.sheet
+        assert settings._finder.search_box.styleSheet() == window.sheet
+        for section in settings._sections.values():
+            assert section.header.styleSheet() == window.sheet
+            assert not section.is_expanded()
+            assert section.body.styleSheet() != window.sheet
+            assert not _widgets(section.body) & changes.restyled
+
+        settings.show_section("light_dark")
+        qapp.processEvents()
+        assert settings._sections["look"].body.styleSheet() == window.sheet
+        for key, section in settings._sections.items():
+            if key != "look":
+                assert section.body.styleSheet() != window.sheet
+
+        settings._finder.field.setText("theme")
+        qapp.processEvents()
+        assert not settings._finder.isHidden()
+        assert settings._finder.styleSheet() == window.sheet
+    finally:
+        qapp.removeEventFilter(changes)
+        _close(window)
+        style.use(style.Theme())
+
+
+def test_home_restyling_skips_hidden_cards_until_revealed(
+    qapp: QApplication,
+) -> None:
+    """Theme switches style only Home's visible parts; hidden cards stay
+    untouched until shown."""
+    from datetime import UTC, datetime
+
+    from tests.ui_next.test_home import home as make_home
+
+    from polyglotic_desktop.ui_next.views.exposure import (
+        HomeExposurePulse,
+        MilestoneProgress,
+    )
+    from polyglotic_desktop.ui_next.views.home import HomeState, ListeningState, Picker
+
+    style.use(LIGHT)
+    window = MainWindow(QAction("Quit"))
+    page, _ = make_home(Picker())
+    window.add_page("home", "Home", page)
+    window.resize(1100, 740)
+    window.show()
+    qapp.processEvents()
+    changes = StyleChanges()
+    hidden_cards = (
+        page.exposure_card,
+        page.alpha_notice,
+        page.level_line,
+        page.update_card,
+        page.not_writable_card,
+        page.moved,
+    )
+    try:
+        assert page.styleSheet() == ""
+        qapp.installEventFilter(changes)
+        window.set_theme(DARK)
+        qapp.processEvents()
+
+        assert page.picker_card.styleSheet() == window.sheet
+        for card in hidden_cards:
+            assert card.isHidden()
+            assert card.styleSheet() != window.sheet
+            assert not _widgets(card) & changes.restyled
+
+        page.show_level_line(True)
+        page.show_update("0.3.0")
+        page.show_update_not_writable(True)
+        page.show_state(HomeState(connection=ListeningState.MOVED))
+        page.set_exposure_pulse(
+            HomeExposurePulse(
+                language="zh",
+                week_seconds=3600.0,
+                words_heard_week=100,
+                new_words_week=10,
+                current_streak=3,
+                milestone=MilestoneProgress(0, 10, 3600.0, 32400.0, 0.1),
+            ),
+            language_name="Chinese",
+        )
+        now = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
+        page.alpha_notice.show_alpha(
+            datetime(2026, 12, 31, 12, 0, tzinfo=UTC),
+            datetime(2026, 12, 20, 12, 0, tzinfo=UTC),
+            signed_in=False,
+            plus=False,
+            dismissed_until=None,
+            now=now,
+            end_key="2026-12-31",
+        )
+        qapp.processEvents()
+
+        for card in hidden_cards:
+            assert not card.isHidden()
+            assert card.styleSheet() == window.sheet
+    finally:
+        qapp.removeEventFilter(changes)
         _close(window)
         style.use(style.Theme())

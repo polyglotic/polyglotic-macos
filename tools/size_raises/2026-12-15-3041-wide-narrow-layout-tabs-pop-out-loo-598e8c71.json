@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-15",
-  "file": "src/polyglotic_desktop/ui_next/session_page.py",
-  "new_ceiling": 1802,
-  "reason": "wide/narrow layout tabs, Pop out, LookupCard wiring, Space playback, detail chips, and Review stats/sort"
-}

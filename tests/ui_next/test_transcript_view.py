@@ -47,7 +47,7 @@ def height(line: object) -> float:
 # -- what it collects ----------------------------------------------------------------
 
 
-def test_only_finished_captions_make_lines() -> None:
+def test_live_lines_count_and_export_only_after_finishing() -> None:
     """Live captions stream in place, but only finished captions count and export."""
     found = filled(3)
     before = found.captions_kept()

@@ -29,7 +29,7 @@ from polyglotic_desktop.ui_next.views import placement
 from polyglotic_desktop.ui_next.views.placement import Preset, Rect
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.caption_window import _Drag
+    from polyglotic_desktop.ui_next.caption.pointer_state import _Drag
 
 log = logging.getLogger(__name__)
 
@@ -303,7 +303,7 @@ class SystemMove:
             return
         drag.moved = True
         if not self.joined:
-            window._clicked_line = None
+            window._interactions.clicked_line = None
         if (not drag.edges and self.begin()) or self.moving:
             return
         label = "joined_window.drag_step" if self.joined else "caption_window.drag_step"
@@ -369,7 +369,7 @@ class SystemMove:
 
     def _snap(self, drag: "_Drag", preset: Preset) -> None:
         if preset is not Preset.CUSTOM and preset is not drag.snapped:
-            from polyglotic_desktop.ui_next.caption_window import preset_name
+            from polyglotic_desktop.ui_next.caption.wording import preset_name
 
             window = self.window
             target = next(iter(window.columns), None) if self.joined else window
@@ -386,9 +386,13 @@ class SystemMove:
                 return
             drag, self.window._drag = self.window._drag, None
             if drag is not None:
-                self.window._save_drag(drag)
+                self.window._pointer.save_drag(drag)
             pointer = getattr(self.window, "pointer", None)
-            restore = getattr(self.window, "_restore_pointer_after_gesture", None)
+            restore = getattr(
+                getattr(self.window, "_pointer", None),
+                "restore_pointer_after_gesture",
+                None,
+            )
             if callable(pointer) and callable(restore):
                 restore(QPointF(self.window.mapFromGlobal(pointer())))
 

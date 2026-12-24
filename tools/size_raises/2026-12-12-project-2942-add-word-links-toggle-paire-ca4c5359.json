@@ -1,8 +1,0 @@
-{
-  "by": 1021,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 161983,
-  "prior_ceiling": 160962,
-  "reason": "add word-links toggle, paired link rendering, and karaoke link syncing across every transcript surface and saved sentences."
-}

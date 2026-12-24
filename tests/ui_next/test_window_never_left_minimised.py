@@ -94,7 +94,7 @@ def test_fading_out_with_fading_off_is_logged(
     monkeypatch.setattr(caption_window_module, "time", clock)
     shown = window_of(qapp, captions=3, look=CaptionLook(fade_after=None))
     try:
-        monkeypatch.setattr(caption_window_module, "shows", lambda **_: False)
+        monkeypatch.setattr(shown._layout, "_shows_fn", lambda **_: False)
         with caplog.at_level(logging.INFO):
             _settle(shown, clock)
         assert shown.alpha == 0.0

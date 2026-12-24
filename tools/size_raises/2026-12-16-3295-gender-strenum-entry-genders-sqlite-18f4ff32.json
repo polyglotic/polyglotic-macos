@@ -1,8 +1,0 @@
-{
-  "by": 68,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 174300,
-  "prior_ceiling": 174232,
-  "reason": "Gender StrEnum, entry_genders SQLite table and query decoding"
-}

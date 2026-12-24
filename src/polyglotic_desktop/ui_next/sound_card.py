@@ -25,10 +25,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.capture import SoundDevice
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Card, Combo, Row, SwitchRow, label
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import Card, Combo, Row, SwitchRow, label
 from polyglotic_desktop.ui_next.views.sound import Sound, SoundView
 
 LEVEL_MS = 100

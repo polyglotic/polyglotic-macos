@@ -21,7 +21,7 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import new_interface, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next.caption_surface import PAD
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 
 
 def _visible_pairs(window: object) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:

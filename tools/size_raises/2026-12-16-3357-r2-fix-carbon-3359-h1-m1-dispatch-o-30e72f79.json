@@ -1,8 +1,0 @@
-{
-  "by": 39,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 174375,
-  "prior_ceiling": 174336,
-  "reason": "R2: fix H1/M1 dispatch, open-window restart end-card, parked connection, and cross-source closing flush"
-}

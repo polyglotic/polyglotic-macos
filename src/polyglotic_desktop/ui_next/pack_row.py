@@ -33,10 +33,10 @@ from polyglotic_desktop.core.lexicon.pack_download import (
     Problem,
     Step,
 )
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.copying import Text
-from polyglotic_desktop.ui_next.languages import in_sentence, learned_name
-from polyglotic_desktop.ui_next.os_words import on_linux, pc_or_mac
+from polyglotic_desktop.os_words import on_linux, pc_or_mac
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.copying import Text
+from polyglotic_desktop.ui_next.kit.languages import in_sentence, learned_name
 from polyglotic_desktop.ui_next.views.learning import PackLine
 
 

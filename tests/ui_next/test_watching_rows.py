@@ -25,20 +25,20 @@ from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import GLYPH_PX, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.glyphs import Glyph, icon
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph, icon
+from polyglotic_desktop.ui_next.kit.line_actions import (
     UNDO_TOAST_SEC,
     LineActionKey,
     actions,
     by_key,
     pc_voice_notice,
 )
+from polyglotic_desktop.ui_next.kit.toast import current_toast, hide_toast
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
-from polyglotic_desktop.ui_next.toast import current_toast, hide_toast
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.captions import line_time
 
 windows = cards.windows
@@ -99,16 +99,16 @@ def test_row2_hover_shows_save_listen_copy_in_that_order(
 
     shown_buttons = _shown_buttons(shown)
     assert shown_buttons == [
-        shown.line_save_button,
         shown.line_listen_button,
         shown.line_copy_button,
         shown.line_edit_button,
+        shown.line_save_button,
     ]
     assert [button.objectName() for button in shown_buttons] == [
-        "caption_window.line_actions.save",
         "caption_window.line_actions.listen",
         "caption_window.line_actions.copy",
         "caption_window.line_actions.edit",
+        "caption_window.line_actions.save",
     ]
 
 
@@ -452,7 +452,7 @@ def test_row4_s_with_nothing_hovered_or_clicked_saves_nothing(
     shown = window(windows)
     vocabulary = cards.tools(windows).vocabulary
     _rest(shown, qapp)
-    assert shown.hovered_line is None and shown._clicked_line is None
+    assert shown.hovered_line is None and shown._interactions.clicked_line is None
     _press_s(shown, qapp)
     assert vocabulary.sentences == []
     assert not any(shown._saved_line(line.key) for line in shown.view.lines)
@@ -586,7 +586,10 @@ def test_l_key_listens_on_hovered_and_clicked_line_and_bare_c_copies(
     _rest(shown, qapp)
     shown.setFocus()
     qapp.processEvents()
-    assert shown.hovered_line is None and shown._clicked_line == first_line.key
+    assert (
+        shown.hovered_line is None
+        and shown._interactions.clicked_line == first_line.key
+    )
 
     QTest.keyClick(shown, Qt.Key.Key_L)
     qapp.processEvents()
@@ -680,7 +683,10 @@ def test_rebound_listen_uses_clicked_line_and_disabling_line_keys_stops_bare_c(
         _rest(shown, qapp)
         shown.setFocus()
         qapp.processEvents()
-        assert shown.hovered_line is None and shown._clicked_line == first_line.key
+        assert (
+            shown.hovered_line is None
+            and shown._interactions.clicked_line == first_line.key
+        )
 
         built.desktop.settings.update(line_keys={"listen": "f3"})
         QTest.keyClick(shown, Qt.Key.Key_L)

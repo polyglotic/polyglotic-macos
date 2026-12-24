@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-15",
-  "file": "src/polyglotic_desktop/main/__init__.py",
-  "new_ceiling": 10251,
-  "reason": "wire live_span for M2 and cancel_pending_spans for H2 excluded apps"
-}

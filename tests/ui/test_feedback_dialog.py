@@ -22,7 +22,7 @@ from polyglotic_desktop.main import (
     window_theme,
 )
 from polyglotic_desktop.ui.feedback import FeedbackDialog, can_send
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 LOG = "2026-11-05 10:01:12 INFO connection: session opened\n"
 

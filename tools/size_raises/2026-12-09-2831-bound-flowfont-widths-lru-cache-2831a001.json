@@ -1,8 +1,0 @@
-{
-  "by": 10,
-  "date": "2026-12-09",
-  "dimension": "physical_lines",
-  "new_ceiling": 142024,
-  "prior_ceiling": 142014,
-  "reason": "bound _FlowFont._widths as an LRU cache across caption windows and transcripts"
-}

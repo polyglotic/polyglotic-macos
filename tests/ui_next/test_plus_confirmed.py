@@ -6,7 +6,7 @@ out of reach: only what the change asks for reads the account. Nothing is paid a
 nothing leaves the PC."""
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +16,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication
 from tests.shell.offscreen import OffscreenApp, run_journey
 from tests.shell.probe import send_result
+from tests.sqlite_files import disposable_directory
 from tests.ui_next.test_open_beta import ACCOUNT, PLUS, billing
 
 from polyglotic_desktop.core.shared.open_beta import Offer, PriceList
@@ -39,7 +40,7 @@ def _account(plan: str) -> dict[str, object]:
     return found
 
 
-def drive(work_dir: str, case: str) -> None:
+def drive(work_dir: str, case: str, dictionaries: str) -> None:
     """Run in the subprocess: start the app signed in to an open-beta account
     on `case`'s first plan, show the main window, then each step: the server's
     account plan set, and a `plan` message with those words said. Reports the
@@ -53,17 +54,32 @@ def drive(work_dir: str, case: str) -> None:
     from tests.shell import recorder as r
 
     import polyglotic_desktop.main.account_status as polling
+    from polyglotic_desktop.app.history_rollout import HISTORY_UPGRADE_HOLD
     from polyglotic_desktop.connection import tls
-    from polyglotic_desktop.ui_next import toast
+    from polyglotic_desktop.ui_next.kit import toast
     from polyglotic_desktop.ui_next.views.plan import PlanLine, PlanWords
 
     plan_at_start, steps = CASES[case]
     polling.BETA_ACCOUNT_REFRESH_MS = 10**9  # the 30 s poll never comes
-    journey = OffscreenApp(
-        work_dir,
-        {"learning": "zh", "whole_system": False, "apps": [], "first_run_step": "done"},
-        updates_exist_ok=True,
-    )
+
+    def link_dictionaries(folder: Path) -> Path:
+        r.link_sample_dictionaries(folder, Path(dictionaries))
+        return folder
+
+    # Start with History awaiting a choice. The account poll needs no archive.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(r, "make_sample_dictionaries", link_dictionaries)
+        journey = OffscreenApp(
+            work_dir,
+            {
+                "learning": "zh",
+                "whole_system": False,
+                "apps": [],
+                "first_run_step": "done",
+                HISTORY_UPGRADE_HOLD: True,
+            },
+            updates_exist_ok=True,
+        )
     state = journey.state
     server_plan = [plan_at_start]
     reads: list[str] = []
@@ -129,7 +145,10 @@ def drive(work_dir: str, case: str) -> None:
 
         ready()
 
-    journey.run(run, signed_in=True)
+    # No later launch reads this profile. Keep the real startup settings read.
+    with pytest.MonkeyPatch.context() as patch:
+        r.recording_outputs(patch, persist_settings=False)
+        journey.run(run, signed_in=True)
     send_result(seen)
 
 
@@ -155,16 +174,30 @@ WINDOW: dict[str, str] = {
 """How a case leaves the main window before its steps (else shown)."""
 
 
-def run_app(case: str, tmp_path: Path) -> dict[str, Any]:
+@pytest.fixture(scope="module")
+def dictionaries() -> Iterator[Path]:
+    """The real app opens immutable built-ins from each child's private folder."""
+    from tests.shell.recorder import make_sample_dictionaries
+
+    # Use the same scratch volume as the children so hard links can succeed.
+    with disposable_directory() as folder:
+        yield make_sample_dictionaries(folder)
+
+
+Journey = Callable[[str], dict[str, Any]]
+
+
+@pytest.fixture
+def run_app(disposable_store_dir: Path, dictionaries: Path) -> Journey:
     code = (
         "import sys; from tests.ui_next.test_plus_confirmed import drive; "
-        "drive(sys.argv[1], sys.argv[2])"
+        "drive(*sys.argv[1:])"
     )
-    return run_journey(tmp_path, code, case)
+    return lambda case: run_journey(disposable_store_dir, code, case, str(dictionaries))
 
 
-def test_paying_refreshes_the_account_and_announces_plus_once(tmp_path: Path) -> None:
-    seen = run_app("pays", tmp_path)
+def test_paying_refreshes_the_account_and_announces_plus_once(run_app: Journey) -> None:
+    seen = run_app("pays")
     assert "Plus" not in seen["plan_at_start"]
     assert seen["reads_after_start"] == 1  # the first push read it; the second didn't
     assert seen["plan_at_end"].startswith("Plus"), seen
@@ -172,16 +205,16 @@ def test_paying_refreshes_the_account_and_announces_plus_once(tmp_path: Path) ->
 
 
 def test_starting_on_plus_neither_refreshes_nor_announces_the_same_plan(
-    tmp_path: Path,
+    run_app: Journey,
 ) -> None:
-    seen = run_app("already_plus", tmp_path)
+    seen = run_app("already_plus")
     assert seen["plan_at_start"].startswith("Plus"), seen
     assert seen["reads_after_start"] == 0
     assert seen["toasts"] == []
 
 
-def test_a_refresh_with_the_same_plan_shows_nothing(tmp_path: Path) -> None:
-    seen = run_app("same_plan_refresh", tmp_path)
+def test_a_refresh_with_the_same_plan_shows_nothing(run_app: Journey) -> None:
+    seen = run_app("same_plan_refresh")
     assert seen["reads_after_start"] == 1  # it was read again
     assert seen["toasts"] == []
 
@@ -229,19 +262,19 @@ def test_an_opened_browser_shows_no_qr(
 
 @pytest.mark.parametrize("case", ["pays_while_hidden", "pays_while_minimised"])
 def test_a_hidden_or_minimised_main_window_gets_no_notice_over_other_apps(
-    tmp_path: Path, case: str
+    run_app: Journey, case: str
 ) -> None:
     """The toast has its own window so it can appear while the main window is
     hidden."""
-    seen = run_app(case, tmp_path)
+    seen = run_app(case)
     assert seen["plan_at_end"].startswith("Plus")
     assert seen["toasts_shown_while_hidden"] == []
     assert seen["toasts"] == []
 
 
-def test_a_plan_the_app_cannot_name_is_not_announced(tmp_path: Path) -> None:
+def test_a_plan_the_app_cannot_name_is_not_announced(run_app: Journey) -> None:
     """A newer server's plan code this app can't name is read (the Account page says
     what it can) but not announced as on."""
-    seen = run_app("unknown_plan", tmp_path)
+    seen = run_app("unknown_plan")
     assert seen["reads_after_start"] == 1
     assert seen["toasts"] == []

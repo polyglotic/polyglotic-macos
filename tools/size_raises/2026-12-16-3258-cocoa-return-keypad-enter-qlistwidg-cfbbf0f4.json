@@ -1,8 +1,0 @@
-{
-  "by": 25,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 173966,
-  "prior_ceiling": 173941,
-  "reason": "Cocoa Return/Keypad Enter QListWidget activation in SpokenLanguageList and SessionPage.new_words"
-}

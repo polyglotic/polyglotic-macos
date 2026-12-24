@@ -1,16 +1,18 @@
 """Exercise Words, Account, Settings and Help through the main window's commands."""
 
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+import shiboken6
 from PySide6.QtCore import QEvent, QRect, Qt, QTranslator
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from tests.lexicon.sample import chinese_sample
-from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_for
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools, tools_for
 from tests.ui.test_cantonese_cards import tools_with
 
 from polyglotic_desktop.connection.session import SessionState, Status
@@ -18,16 +20,17 @@ from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem, Step
 from polyglotic_desktop.core.listening.display import ReadingSystem
+from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.core.shared import Level
 from polyglotic_desktop.main import Hub, PackDelivery, Panels, pack_reader
 from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.account_page import AccountPage
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.help_page import HelpPage
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.learning_page import LearningPage
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.placement import Rect
@@ -61,6 +64,58 @@ def _build_hub(
         windows.close()
         desktop.close()
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@contextmanager
+def _no_slot_errors() -> Iterator[None]:
+    errors: list[BaseException] = []
+    previous = sys.excepthook
+    try:
+        sys.excepthook = lambda _type, error, _tb: errors.append(error)
+        yield
+    finally:
+        sys.excepthook = previous
+    assert errors == []
+
+
+def test_settings_source_can_close_before_the_shortcuts_card(
+    qapp: QApplication,
+) -> None:
+    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    with _no_slot_errors():
+        with _build_hub(chinese_tools(), MemorySettingsStore()) as (desktop, built):
+            settings = desktop.settings
+            card = built.settings.hotkeys_card
+            settings.deleteLater()
+            qapp.sendPostedEvents(settings, QEvent.Type.DeferredDelete)
+            assert not shiboken6.isValid(settings)
+            assert shiboken6.isValid(card)
+        assert not shiboken6.isValid(built.window)
+        assert not shiboken6.isValid(card)
+
+
+def test_shortcuts_card_detaches_while_settings_remain_live(
+    qapp: QApplication, hub: tuple[DesktopApp, Hub]
+) -> None:
+    desktop, built = hub
+    settings = desktop.settings
+    card = built.settings.hotkeys_card
+    keys = built.windows.local_keys
+    with _no_slot_errors():
+        assert card.line_switch.switch.isChecked()
+        assert keys.line_key_label(LineKey.SAVE)
+        settings.update(line_keys_on=False)
+        assert not card.line_switch.switch.isChecked()
+        assert keys.line_key_label(LineKey.SAVE) == ""
+
+        card.deleteLater()
+        qapp.sendPostedEvents(card, QEvent.Type.DeferredDelete)
+        assert not shiboken6.isValid(card)
+        assert shiboken6.isValid(settings)
+        settings.update(line_keys_on=True)
+        assert settings.value.line_keys_on
+    # A stale subscriber would refresh the bindings before touching the dead card.
+    assert keys.line_key_label(LineKey.SAVE) == ""
 
 
 class LanguagesTranslator(QTranslator):
@@ -323,9 +378,12 @@ def test_the_visible_languages_card_aligns_level_and_dictionary_when_roomy(
 
 
 def test_the_new_pages_stand_in_for_todays(hub: tuple[DesktopApp, Hub]) -> None:
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
     _desktop, built = hub
     pages = built.window.pages
     assert isinstance(pages["words"], WordsPage)
+    assert isinstance(pages["progress"], ProgressPage)
     assert isinstance(pages["learning"], LearningPage)
     assert isinstance(pages["account"], AccountPage)
     assert isinstance(pages["settings"], SettingsPage)
@@ -335,10 +393,12 @@ def test_the_new_pages_stand_in_for_todays(hub: tuple[DesktopApp, Hub]) -> None:
     assert [key_of[b] for b in built.window.top_buttons] == [
         "home",
         "words",
+        "progress",
         "learning",
         "account",
     ]  # as shown (row 41); `learning` is named Languages, History is off
     assert pages["words"] is built.words
+    assert pages["progress"] is built.progress
 
 
 def test_the_theme_is_todays_setting_both_ways(hub: tuple[DesktopApp, Hub]) -> None:

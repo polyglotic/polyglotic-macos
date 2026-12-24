@@ -38,20 +38,20 @@ from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared.tunables import install
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption.canvas import (
     HIT_TESTED,
     draw_panel,
     panel_picture,
 )
-from polyglotic_desktop.ui_next.caption.large_glyphs import _GLYPHS, draw_glyph_runs
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import (
     CaptionLayout,
     CaptionStyle,
     Ink,
 )
-from polyglotic_desktop.ui_next.caption_window import CaptionWindow
-from polyglotic_desktop.ui_next.reading_lines import Placed
+from polyglotic_desktop.ui_next.render.large_glyphs import _GLYPHS, draw_glyph_runs
+from polyglotic_desktop.ui_next.render.reading_lines import Placed
 from polyglotic_desktop.ui_next.views.caption_window import (
     CaptionLook,
     TextEdge,

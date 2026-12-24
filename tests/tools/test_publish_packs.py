@@ -9,7 +9,17 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from tests.packs_storage import PUBLIC, publish, tiny_pack
+from tests import packs_storage
+from tests.packs_storage import (
+    PUBLIC,
+    Bucket,
+    empty_list,
+    plain_publication,
+    publish,
+    russian_packs,
+    tiny_pack,
+    tree_hash,
+)
 from tools.package import publish_packs
 
 from polyglotic_desktop.adapters.pack_list import PackList, split_signed_list
@@ -22,26 +32,25 @@ from polyglotic_desktop.core.lexicon.packs import (
     read_pack_list,
 )
 
+plain_bucket = packs_storage.plain_bucket
 
-def served(out: Path) -> PackList:
+
+def served(out: Path, tmp_path: Path) -> PackList:
     """The list as an app would read it from `out`, a stand-in bucket."""
     return PackList(
         "https://stand-in/",
         public_keys([PUBLIC]),
-        out / "kept",
+        tmp_path / "kept",
         get=lambda url: (out / url.removeprefix("https://stand-in/")).read_bytes(),
     )
 
 
 def test_a_dry_run_lays_out_the_bucket_and_signs_the_list(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, test_profile: Path
 ) -> None:
-    built = tmp_path / "built"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
-    out = tmp_path / "bucket"
-    assert publish(monkeypatch, out, built) == 0
-    offers = served(out).fetch()
+    bucket, said = plain_publication(test_profile)
+    out = bucket.unchanged()
+    offers = served(out, tmp_path).fetch()
     assert {(o.language, o.meanings, o.download) for o in offers} == {
         ("ru", "en", "wiktru-en-2026.11.14.sqlite.gz"),
         ("ru", "zh", "wiktru-zh-2026.11.14.sqlite.gz"),
@@ -62,7 +71,6 @@ def test_a_dry_run_lays_out_the_bucket_and_signs_the_list(
         file = SqliteDictionary(unpacked)
         assert file.info["pack_version"] == "2026.11.14"
         file.close()
-    said = capsys.readouterr().out
     # files first, the list last; nothing uploaded
     assert said.index("packs/files/wiktru-en") < said.index("packs/v1/list.signed  <-")
     assert "list.json" not in said  # one file: the list and its signature
@@ -72,7 +80,7 @@ def test_a_dry_run_lays_out_the_bucket_and_signs_the_list(
 
 
 def test_vietnamese_goes_up_in_english_only_for_apps_with_its_split(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
     """Vietnamese's pack is written in English only,
     and splits by its own words: an app without that split - one from
@@ -80,8 +88,10 @@ def test_vietnamese_goes_up_in_english_only_for_apps_with_its_split(
     built = tmp_path / "built"
     tiny_pack(built, language="vi", dictionary="wiktvi")
     out = tmp_path / "bucket"
-    assert publish(monkeypatch, out, built, language="vi") == 0
-    (offer,) = served(out).fetch()
+    assert (
+        publish(monkeypatch, out, built, empty_list(test_profile), language="vi") == 0
+    )
+    (offer,) = served(out, tmp_path).fetch()
     assert (offer.language, offer.meanings, offer.download) == (
         "vi",
         "en",
@@ -99,7 +109,7 @@ def test_vietnamese_goes_up_in_english_only_for_apps_with_its_split(
 
 
 def test_thai_goes_up_in_english_only_for_apps_with_its_split(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
     """Thai's pack is cut by its own words (decision 0173): an app from
     before that split would take a phrase written without spaces for one
@@ -107,8 +117,10 @@ def test_thai_goes_up_in_english_only_for_apps_with_its_split(
     built = tmp_path / "built"
     tiny_pack(built, language="th", dictionary="wiktth")
     out = tmp_path / "bucket"
-    assert publish(monkeypatch, out, built, language="th") == 0
-    (offer,) = served(out).fetch()
+    assert (
+        publish(monkeypatch, out, built, empty_list(test_profile), language="th") == 0
+    )
+    (offer,) = served(out, tmp_path).fetch()
     assert (offer.language, offer.meanings, offer.split) == ("th", "en", "thai")
     assert "Common Voice" in offer.credits and "CC0" in offer.credits
     with_split = Reader(
@@ -120,11 +132,9 @@ def test_thai_goes_up_in_english_only_for_apps_with_its_split(
 
 
 def test_without_the_key_nothing_is_written(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
-    built = tmp_path / "built"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
+    built = russian_packs(test_profile)
     monkeypatch.delenv(publish_packs.KEY_VARIABLE, raising=False)
     out = tmp_path / "bucket"
     code = publish_packs.main(
@@ -135,13 +145,11 @@ def test_without_the_key_nothing_is_written(
 
 
 def test_a_version_published_with_other_bytes_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, plain_bucket: Bucket
 ) -> None:
+    first = plain_bucket.unchanged()
     built = tmp_path / "built"
-    tiny_pack(built)
     tiny_pack(built, meanings="zh")
-    first = tmp_path / "first"
-    assert publish(monkeypatch, first, built) == 0
     tiny_pack(built, padding=3)  # rebuilt, different, same version
     again = tmp_path / "again"
     previous = first / "packs" / "v1" / "list.signed"
@@ -155,18 +163,23 @@ def offers_of(out: Path) -> list[str]:
     )
 
 
+@pytest.fixture(scope="module")
+def next_publication(plain_bucket: Bucket, test_profile: Path) -> Bucket:
+    built = russian_packs(test_profile)
+    second = built.parent / "second"
+    previous = plain_bucket.unchanged() / "packs" / "v1" / "list.signed"
+    with pytest.MonkeyPatch.context() as patch:
+        assert publish(patch, second, built, previous, "2026.12.1") == 0
+    return Bucket(second, tree_hash(second))
+
+
 def test_a_new_version_replaces_the_old_one_an_old_app_reads_too(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    next_publication: Bucket,
 ) -> None:
-    built = tmp_path / "built"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
-    first = tmp_path / "first"
-    assert publish(monkeypatch, first, built) == 0
-    second = tmp_path / "second"
-    previous = first / "packs" / "v1" / "list.signed"
-    assert publish(monkeypatch, second, built, "2026.12.1", previous) == 0
-    assert offers_of(second) == ["en 2026.12.1 1", "zh 2026.12.1 1"]
+    assert offers_of(next_publication.unchanged()) == [
+        "en 2026.12.1 1",
+        "zh 2026.12.1 1",
+    ]
 
 
 def test_an_old_format_stays_listed_for_the_apps_that_read_only_it() -> None:
@@ -240,15 +253,9 @@ def test_only_a_missing_live_list_starts_a_new_one() -> None:
 
 
 def test_each_publish_numbers_the_list_one_more(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    plain_bucket: Bucket, next_publication: Bucket
 ) -> None:
-    built = tmp_path / "built"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
-    first, second = tmp_path / "first", tmp_path / "second"
-    assert publish(monkeypatch, first, built) == 0
-    previous = first / "packs" / "v1" / "list.signed"
-    assert publish(monkeypatch, second, built, "2026.12.1", previous) == 0
+    first, second = plain_bucket.unchanged(), next_publication.unchanged()
     serials = [
         list_serial(split_signed_list((o / "packs/v1/list.signed").read_bytes())[1])
         for o in (first, second)
@@ -265,19 +272,20 @@ def test_wrangler_never_sees_the_signing_key(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_an_out_folder_not_its_own_is_never_emptied(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
-    built = tmp_path / "built"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
+    built = russian_packs(test_profile)
+    previous = empty_list(test_profile)
     elsewhere = tmp_path / "someones-folder"
     elsewhere.mkdir()
     (elsewhere / "keep.txt").write_text("mine")
-    assert publish(monkeypatch, elsewhere, built) == 1
+    assert publish(monkeypatch, elsewhere, built, previous) == 1
     assert (elsewhere / "keep.txt").read_text() == "mine"
     ours = tmp_path / "ours"
-    assert publish(monkeypatch, ours, built) == 0
-    assert publish(monkeypatch, ours, built) == 0  # an earlier run's: emptied, again
+    assert publish(monkeypatch, ours, built, previous) == 0
+    assert (
+        publish(monkeypatch, ours, built, previous) == 0
+    )  # an earlier run's: emptied, again
 
 
 def test_pack_keys_are_read_without_qt_imports() -> None:

@@ -23,10 +23,14 @@ from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.ports.history import SessionLine
-from polyglotic_desktop.ui_next.caption_layout import cursor_x, painted_char_under
-from polyglotic_desktop.ui_next.caption_selection import Marked, marked_from_hit
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
+from polyglotic_desktop.ui_next.render.caption_layout import (
+    cursor_x,
+    painted_char_under,
+)
+from polyglotic_desktop.ui_next.render.caption_selection import Marked, marked_from_hit
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.save_strip_hosts import (
     open_session_page_strip,
     open_side_panel_strip,
@@ -60,7 +64,8 @@ def _any_visible_word(
                 y = at.y() + row.top + text_line.y() + text_line.height() / 2
                 point = QPointF(x, y)
                 if not (
-                    0 <= point.x() < canvas.width() and 0 <= point.y() < canvas.height()
+                    0 <= point.x() < canvas.width()
+                    and PAD <= point.y() < canvas.height() - PAD
                 ):
                     continue
                 word = marked_from_hit(learner, painted_char_under(canvas.drawn, point))
@@ -162,11 +167,11 @@ def test_transcript_window_hover_pauses_live_updates_and_catches_up(
         assert window.pill.isVisible() and "3 new" in window.pill.text()
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
-        assert canvas.hover_hold_pending
+        assert canvas._state.hover_hold.pending
         assert not window.transcript.scroll.following
 
-        canvas.flush_hover_hold()
-        assert not canvas.hover_hold_pending
+        canvas._state.flush_hover_hold()
+        assert not canvas._state.hover_hold.pending
         qapp.processEvents()
         canvas.repaint()
 
@@ -199,7 +204,7 @@ def test_transcript_pinned_lookup_card_holds_live_until_closed(
 
         # Moving the cursor off the canvas onto the pinned card must keep holding.
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
-        assert not canvas.hover_hold_pending
+        assert not canvas._state.hover_hold.pending
 
         arrivals = finished_updates(2, start=60)
         for update in arrivals:
@@ -212,9 +217,9 @@ def test_transcript_pinned_lookup_card_holds_live_until_closed(
         assert not window.transcript.scroll.following
 
         shared.close_card()
-        assert canvas.hover_hold_pending
-        canvas.flush_hover_hold()
-        assert not canvas.hover_hold_pending
+        assert canvas._state.hover_hold.pending
+        canvas._state.flush_hover_hold()
+        assert not canvas._state.hover_hold.pending
         qapp.processEvents()
         canvas.repaint()
 
@@ -258,9 +263,9 @@ def test_side_panel_transcript_hover_pauses_live_and_preserves_manual_scroll(
         assert panel.live.isVisible() and "3 new" in panel.live.text()
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
-        assert canvas.hover_hold_pending
-        canvas.flush_hover_hold()
-        assert not canvas.hover_hold_pending
+        assert canvas._state.hover_hold.pending
+        canvas._state.flush_hover_hold()
+        assert not canvas._state.hover_hold.pending
         qapp.processEvents()
         canvas.repaint()
 
@@ -278,7 +283,7 @@ def test_side_panel_transcript_hover_pauses_live_and_preserves_manual_scroll(
         assert anchor_after_scroll is not None
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
-        assert not canvas.hover_hold_pending
+        assert not canvas._state.hover_hold.pending
         assert panel.model.scroll.anchor == anchor_after_scroll
         assert not panel.model.scroll.following and panel.live.isVisible()
 
@@ -309,7 +314,7 @@ def test_transcript_save_strip_takes_over_hover_pause_and_resumes_live(
         last_key = window.transcript.all_lines[-1].key
         strip = open_transcript_window_strip(window, line_key=last_key)
         assert strip is not None and strip.isVisible()
-        assert not canvas.hover_hold_pending
+        assert not canvas._state.hover_hold.pending
 
         (newer,) = finished_updates(1, start=100)
         windows.apply(newer)
@@ -359,7 +364,7 @@ def test_caption_window_save_strip_suppresses_and_clears_background_hover(
         assert not shared.isVisible() and not shared._hover.isActive()
         assert win.line_actions.isHidden()
 
-        win._track_passive_pointer(point)
+        win._pointer.track_passive_pointer(point)
         assert win.canvas.hovered is None
         assert not shared.isVisible() and not shared._hover.isActive()
 
@@ -421,7 +426,7 @@ def test_transcript_save_strip_suppresses_background_hover(
         assert canvas.hovered is None
         assert canvas.hovered_line is None
         assert not shared.isVisible() and not shared._hover.isActive()
-        assert canvas._pill is None or not canvas._pill.isVisible()
+        assert canvas._actions.pill is None or not canvas._actions.pill.isVisible()
 
         strip.cancel_button.click()
         qapp.processEvents()
@@ -541,10 +546,10 @@ def test_action_pill_hover_holds_live_transcript(qapp: QApplication) -> None:
         assert painted_char_under(canvas.drawn, blank_on_line) is None
         _send_mouse(canvas, QEvent.Type.MouseMove, blank_on_line)
         assert canvas.hovered_line == line.key
-        assert canvas._pill is not None and canvas._pill.isVisible()
+        assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
         assert window.transcript.scroll.following
 
-        QApplication.sendEvent(canvas._pill, QEvent(QEvent.Type.Enter))
+        QApplication.sendEvent(canvas._actions.pill, QEvent(QEvent.Type.Enter))
         assert not window.transcript.scroll.following
         before = _snapshot(canvas)
 
@@ -559,8 +564,8 @@ def test_action_pill_hover_holds_live_transcript(qapp: QApplication) -> None:
         assert window.pill.isVisible() and "2 new" in window.pill.text()
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
-        assert canvas.hover_hold_pending
-        canvas.flush_hover_hold()
+        assert canvas._state.hover_hold.pending
+        canvas._state.flush_hover_hold()
         qapp.processEvents()
         canvas.repaint()
 
@@ -601,8 +606,8 @@ def test_press_on_word_holds_live_transcript(qapp: QApplication) -> None:
         _send_mouse(canvas, QEvent.Type.MouseButtonRelease, point)
         shared.close_card()
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
-        assert canvas.hover_hold_pending
-        canvas.flush_hover_hold()
+        assert canvas._state.hover_hold.pending
+        canvas._state.flush_hover_hold()
         qapp.processEvents()
         canvas.repaint()
 
@@ -639,7 +644,7 @@ def test_scrollbar_drag_cancels_hover_hold(qapp: QApplication) -> None:
         assert anchor_after_drag.key == canvas.lines[0].key
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
-        assert not canvas.hover_hold_pending
+        assert not canvas._state.hover_hold.pending
         assert window.transcript.scroll.anchor == anchor_after_drag
         assert not window.transcript.scroll.following
 
@@ -664,7 +669,7 @@ def test_transcript_save_strip_keeps_saved_line_visible_from_hover_hold(
         canvas.repaint()
 
         assert len(canvas.drawn) >= 3
-        top_key = canvas.drawn[0][0].key
+        top_key = next(line.key for line, rect in canvas.placed if rect.bottom() > PAD)
         last_key = window.transcript.all_lines[-1].key
         assert top_key != last_key
 

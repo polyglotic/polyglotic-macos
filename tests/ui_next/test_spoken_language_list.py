@@ -13,7 +13,6 @@ from PySide6.QtWidgets import QApplication, QListWidgetItem, QWidget
 from tests.ui.fakes import WindowStore
 from tools.recorded_captions import APP, MIC
 
-from polyglotic_desktop.core.listening.dictation import DICTATION_LANGUAGES
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.spoken import (
     RECENT_KEPT,
@@ -22,7 +21,7 @@ from polyglotic_desktop.core.listening.spoken import (
 )
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.languages import (
+from polyglotic_desktop.ui_next.kit.languages import (
     detect_short,
     own_name,
     spoken_choice_text,
@@ -64,9 +63,9 @@ def window(qapp: QApplication) -> Iterator[CaptionWindow]:
 # -- the languages ------------------------------------------------------------------------
 
 
-def test_the_spoken_languages_are_the_speech_models_thirty_and_dictations() -> None:
+def test_the_spoken_languages_are_the_speech_models_thirty() -> None:
     assert len(SPOKEN_LANGUAGES) == 30 == len(set(SPOKEN_LANGUAGES))
-    assert DICTATION_LANGUAGES == SPOKEN_LANGUAGES  # one list
+    assert SPOKEN_LANGUAGES[:3] == ("en", "zh", "yue")
     assert "uk" not in SPOKEN_LANGUAGES  # a caption language it can't be told
     assert "zh-hant" not in SPOKEN_LANGUAGES  # a script, not something it hears
 

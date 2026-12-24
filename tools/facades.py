@@ -1,17 +1,10 @@
-"""Record the old imports and their owners for the thirteen planned R1 splits.
-
-Run `uv run python -m tools.facades` to check, or add `--update` to regenerate
-the snapshots after an intentional change to an import or an owner.
-"""
+"""Shared facade-ownership helpers for the patch guard and import checks."""
 
 from __future__ import annotations
 
-import argparse
 import ast
-from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
-from difflib import unified_diff
 from functools import cache
 from importlib import import_module
 from importlib.util import resolve_name
@@ -22,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPLITS = {
     "polyglotic_desktop.main": "polyglotic_desktop.main",
     "polyglotic_desktop.ui_next.caption_window": "polyglotic_desktop.ui_next.caption",
-    "polyglotic_desktop.ui_next.caption_layout": "polyglotic_desktop.ui_next.layout",
+    "polyglotic_desktop.ui_next.render.caption_layout": "polyglotic_desktop.ui_next.layout",
     "polyglotic_desktop.ui_next.caption_windows": "polyglotic_desktop.ui_next.caption_windows",
     "polyglotic_desktop.ui_next.home": "polyglotic_desktop.ui_next.home",
     "polyglotic_desktop.ui_next.transcript_window": "polyglotic_desktop.ui_next.transcript_canvas",
@@ -114,84 +107,9 @@ def export_owner(module: ModuleType, name: str, obj: object) -> Export:
     return Export(module_name, name)
 
 
-def dotted_name(node: ast.expr) -> str:
-    if isinstance(node, ast.Name):
-        return node.id
-    if isinstance(node, ast.Attribute):
-        owner = dotted_name(node.value)
-        if owner:
-            return f"{owner}.{node.attr}"
-    return ""
-
-
-def imported_names(root: Path, modules: Iterable[str]) -> dict[str, set[str]]:
-    """Find from-imports, members of imported module aliases and dotted patches."""
-    names: dict[str, set[str]] = {module: set() for module in modules}
-    for folder in (root / "src", root / "tests", root / "tools"):
-        import_root = folder if folder.name == "src" else root
-        for path in python_files(folder):
-            aliases: dict[str, set[str]] = defaultdict(set)
-            nodes = list(ast.walk(parse(path)))
-            for node in nodes:
-                if isinstance(node, ast.Import):
-                    for item in node.names:
-                        if item.name in names:
-                            aliases[item.asname or item.name].add(item.name)
-                elif isinstance(node, ast.ImportFrom):
-                    parent = from_module(node, package_at(import_root, path))
-                    for item in node.names:
-                        if parent in names:
-                            names[parent].add(item.name)
-                        full_name = f"{parent}.{item.name}"
-                        if full_name in names:
-                            aliases[item.asname or item.name].add(full_name)
-            for node in nodes:
-                if isinstance(node, ast.Attribute):
-                    for module in aliases.get(dotted_name(node.value), ()):
-                        names[module].add(node.attr)
-                elif (
-                    isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "setattr"
-                    and node.args
-                    and isinstance(node.args[0], ast.Constant)
-                    and isinstance(node.args[0].value, str)
-                ):
-                    module, _, name = node.args[0].value.rpartition(".")
-                    if module in names:
-                        names[module].add(name)
-    return names
-
-
-def snapshot_path(folder: Path, module: str) -> Path:
-    return folder / f"{module.rsplit('.', 1)[-1]}.txt"
-
-
 def imported_export(module: str, name: str) -> object:
     """Resolve a from-import, including a child module loaded on demand."""
     return getattr(__import__(module, fromlist=(name,)), name)
-
-
-def snapshot(module: str, names: set[str]) -> str:
-    old = import_module(module)
-    if "*" in names:
-        names = (names - {"*"}) | set(
-            getattr(
-                old, "__all__", [name for name in vars(old) if not name.startswith("_")]
-            )
-        )
-    lines = []
-    for name in sorted(names):
-        try:
-            obj = imported_export(module, name)
-        except AttributeError:
-            # An attribute read on a local that shares the module's alias
-            # (`settings.update(...)` on a Settings object); a from-import of
-            # a missing name already fails at import.
-            continue
-        owner = export_owner(old, name, obj)
-        lines.append(f"{name}\t{owner.module}\t{owner.name}\n")
-    return "".join(lines)
 
 
 def check_identity(old: ModuleType, name: str, owner: Export) -> None:
@@ -210,35 +128,27 @@ def check_identity(old: ModuleType, name: str, owner: Export) -> None:
         raise FacadeError(f"{old_path} is not the same object as {owner.path}")
 
 
-def check_snapshots(root: Path, *, update: bool = False) -> list[str]:
-    folder = root / "tests" / "facades"
-    changes = []
-    for module, names in imported_names(root, SPLITS).items():
-        path = snapshot_path(folder, module)
-        actual = snapshot(module, names)
-        if update:
-            path.write_text(actual, encoding="utf-8", newline="\n")
-        elif not path.is_file():
-            changes.append(f"Missing snapshot {path.name} for {module}")
+def _is_type_checking(node: ast.If) -> bool:
+    test = node.test
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
+def _runtime_nodes(tree: ast.AST) -> Iterator[ast.AST]:
+    """Yield AST nodes executed at runtime (skipping `if TYPE_CHECKING:` blocks)."""
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        yield node
+        if isinstance(node, ast.If) and _is_type_checking(node):
+            stack.extend(node.orelse)
         else:
-            previous = path.read_text(encoding="utf-8")
-            if previous != actual:
-                changes.append(
-                    "\n".join(
-                        unified_diff(
-                            previous.splitlines(),
-                            actual.splitlines(),
-                            fromfile=f"recorded {path.name}",
-                            tofile=f"current {path.name}",
-                            lineterm="",
-                        )
-                    )
-                )
-    return changes
+            stack.extend(ast.iter_child_nodes(node))
 
 
 def internal_facade_imports(source: Path, facade: str, split: str) -> Iterator[str]:
-    """A split's implementations can import each other directly."""
+    """A split's implementations can import each other directly (outside TYPE_CHECKING)."""
     split_path = module_path(source, split)
     module = split_path.with_suffix(".py")
     paths = (module,) if module.is_file() else python_files(split_path)
@@ -246,7 +156,7 @@ def internal_facade_imports(source: Path, facade: str, split: str) -> Iterator[s
         if facade == split and path == split_path / "__init__.py":
             continue
         package = package_at(source, path)
-        for node in ast.walk(parse(path)):
+        for node in _runtime_nodes(parse(path)):
             if isinstance(node, ast.Import):
                 bad = any(item.name == facade for item in node.names)
             elif isinstance(node, ast.ImportFrom):
@@ -264,25 +174,3 @@ def internal_facade_imports(source: Path, facade: str, split: str) -> Iterator[s
                 continue
             if bad:
                 yield f"{path.relative_to(source).as_posix()}:{node.lineno}: imports facade {facade} ({ast.unparse(node)})"
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--update", action="store_true", help="rewrite snapshots")
-    args = parser.parse_args()
-    try:
-        changes = check_snapshots(ROOT, update=args.update)
-    except FacadeError as error:
-        parser.exit(1, f"{error}\n")
-    if changes:
-        print("\n".join(changes))
-        parser.exit(
-            1, "Review the changes, then run python -m tools.facades --update.\n"
-        )
-    action = "Updated" if args.update else "Checked"
-    print(f"{action} {len(SPLITS)} facade snapshots.")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

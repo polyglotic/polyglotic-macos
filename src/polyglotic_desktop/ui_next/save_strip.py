@@ -10,27 +10,20 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
-from typing import Literal
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
     QCoreApplication,
-    QEvent,
-    QPointF,
     QRectF,
-    QSize,
     Qt,
     Signal,
 )
 from PySide6.QtGui import (
     QColor,
-    QFont,
-    QFontMetricsF,
     QKeyEvent,
-    QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
-    QTouchEvent,
 )
 from PySide6.QtWidgets import (
     QFrame,
@@ -47,29 +40,40 @@ from shiboken6 import isValid
 from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.ports.history import LineRef
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Flow
+from polyglotic_desktop.ui_next.kit import form, style
+from polyglotic_desktop.ui_next.kit.controls import Flow
+from polyglotic_desktop.ui_next.kit.word_strip_bar import (
+    _HANDLE_COLOR_DARK,
+    _HANDLE_COLOR_LIGHT,
+    _WordStripBar,
+    edge_autoscroll_step,
+)
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.transcript_editing import _InlineEditKeys
 from polyglotic_desktop.ui_next.views.save_strip import (
     SaveStripState,
     StripSavePayload,
-    StripWord,
 )
 from polyglotic_desktop.ui_next.views.sentence_playback import PlaybackTarget
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.core.collections import CollectionStore
+    from polyglotic_desktop.ui_next.collections.picker import (
+        CollectionPickerRow,
+        PromptCollectionName,
+    )
 
 ExactTranslator = Callable[[str, str, str, Callable[[str | None], None]], None]
 """Optional server-backed transient translation hook `(text, src, tgt, done)`."""
 
-_HANDLE_COLOR_DARK = "#ff6fa5"
-_HANDLE_COLOR_LIGHT = "#c2185b"
-_WORD_GAP_X = 7.0
-_ROW_GAP_Y = 8.0
-_VISIBLE_ROWS = 3  # One row for the selection and one for each neighbour.
-_HANDLE_WIDTH = 4.0
-_HANDLE_GRAB_PAD = 14.0
-_BREAK_WIDTH = 1.0
-_BREAK_PAD = 6.0
+__all__ = [
+    "ExactTranslator",
+    "SaveStripWidget",
+    "_WordStripBar",
+    "commit_strip_save",
+    "edge_autoscroll_step",
+]
+
 _LABEL_STYLES: dict[tuple[str, str, str], tuple[str, str, str]] = {}
 
 
@@ -90,28 +94,24 @@ def commit_strip_save(
         if payload.editing_sentence_id is not None
         else vocabulary.save_sentence
     )
+    p = payload
     return save(
-        payload.parts,
-        payload.original,
-        payload.translation,
-        translation_language=payload.translation_language,
-        session_id=payload.session_id,
-        line_number=payload.line_number,
-        spoken_language=payload.language,
-        start_line_id=payload.start_line_id,
-        start_word_index=payload.start_word_index,
-        end_line_id=payload.end_line_id,
-        end_word_index=payload.end_word_index,
-        clip_start_ms=payload.clip_start_ms,
-        clip_end_ms=payload.clip_end_ms,
-        edited_text=payload.edited_text,
-        captions=payload.captions,
+        p.parts,
+        p.original,
+        p.translation,
+        translation_language=p.translation_language,
+        session_id=p.session_id,
+        line_number=p.line_number,
+        spoken_language=p.language,
+        start_line_id=p.start_line_id,
+        start_word_index=p.start_word_index,
+        end_line_id=p.end_line_id,
+        end_word_index=p.end_word_index,
+        clip_start_ms=p.clip_start_ms,
+        clip_end_ms=p.clip_end_ms,
+        edited_text=p.edited_text,
+        captions=p.captions,
     )
-
-
-def _bounds_key(state: SaveStripState) -> tuple[int, int, int, int]:
-    s, e = state.start_word, state.end_word
-    return (s.line_key, s.word_index, e.line_key, e.word_index)
 
 
 def _set_text(widget: QLabel | QPushButton, text: str) -> bool:
@@ -128,6 +128,23 @@ def _set_shown(widget: QWidget, shown: bool) -> bool:
     return True
 
 
+def _make_label(
+    text: str,
+    name: str,
+    parent: QWidget,
+    *,
+    role: str | None = None,
+    wrap: bool = False,
+) -> QLabel:
+    label = form.named(QLabel(text, parent), name)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    if role is not None:
+        label.setProperty("role", role)
+    if wrap:
+        label.setWordWrap(True)
+    return label
+
+
 def _viewport(parent: QWidget) -> QScrollArea:
     scroll = QScrollArea(parent)
     scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -136,300 +153,6 @@ def _viewport(parent: QWidget) -> QScrollArea:
     scroll.setWidgetResizable(True)
     scroll.viewport().setAutoFillBackground(False)
     return scroll
-
-
-class _WordStripBar(QWidget):
-    """Painted word strip with 1-caption context, caption breaks, and drag handles."""
-
-    range_changed = Signal()
-    drag_finished = Signal()
-
-    def __init__(self, state: SaveStripState, scroll: QScrollArea) -> None:
-        super().__init__(scroll)
-        self._scroll = scroll
-        self.state = state
-        self.setObjectName("save_strip.words")
-        self.setAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents, True)
-        self.setMouseTracking(True)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-        self._word_rects: list[tuple[StripWord, QRectF]] = []
-        self._break_rects: list[QRectF] = []
-        self._start_handle = QRectF()
-        self._end_handle = QRectF()
-        self._dragging: Literal["start", "end"] | None = None
-        self._drag_context_range: tuple[int, int] | None = None
-        self._bounds = _bounds_key(state)
-        self._focus_start = False
-        self._font_cache: (
-            tuple[tuple[str, int, int], QFont, QFontMetricsF, float] | None
-        ) = None
-        self._word_widths: dict[str, float] = {}
-        self._layout_key: tuple[int, int, int, tuple[str, int, int], int] | None = None
-
-    def _font_metrics(
-        self,
-    ) -> tuple[tuple[str, int, int], QFont, QFontMetricsF, float]:
-        font, px = self.font(), style.px(16)
-        key = (font.family(), px, int(QFont.Weight.Medium))
-        if self._font_cache is not None and self._font_cache[0] == key:
-            return self._font_cache
-        word_font = QFont(font)
-        word_font.setPixelSize(px)
-        word_font.setWeight(QFont.Weight.Medium)
-        fm = QFontMetricsF(word_font)
-        self._font_cache = (
-            key,
-            word_font,
-            fm,
-            max(float(style.px(28)), fm.height() + 8.0),
-        )
-        self._word_widths.clear()
-        return self._font_cache
-
-    def _word_font(self) -> QFont:
-        return self._font_metrics()[1]
-
-    def _update_handles(self, ctx_start: int) -> None:
-        self._start_handle = self._end_handle = QRectF()
-        rects = self._word_rects
-        for attr, idx, offset in (
-            ("_start_handle", self.state.start, -_WORD_GAP_X),
-            ("_end_handle", self.state.end, 3.0),
-        ):
-            pos = idx - ctx_start
-            if 0 <= pos < len(rects) and rects[pos][0].index == idx:
-                r = rects[pos][1]
-                hx = r.left() + offset if offset < 0 else r.right() + offset
-                setattr(
-                    self,
-                    attr,
-                    QRectF(hx, r.top() - 2.0, _HANDLE_WIDTH, r.height() + 4.0),
-                )
-
-    def _relayout(self) -> bool:
-        ctx_start, ctx_end = self._drag_context_range or self.state.context_range()
-        font_key, _, fm, line_h = self._font_metrics()
-        layout_key = (ctx_start, ctx_end, self.width(), font_key, self.state.version)
-        height_changed = False
-        if layout_key != self._layout_key or not self._word_rects:
-            self._word_rects.clear()
-            self._break_rects.clear()
-            words = self.state.words[ctx_start : ctx_end + 1]
-            min_h = round(26 + line_h)
-            max_h = round(26 + line_h + (_VISIBLE_ROWS - 1) * (line_h + _ROW_GAP_Y))
-            if self._scroll.minimumHeight() != min_h:
-                self._scroll.setMinimumHeight(min_h)
-                height_changed = True
-            if self._scroll.maximumHeight() != max_h:
-                self._scroll.setMaximumHeight(max_h)
-                height_changed = True
-            widths = self._word_widths
-            x, y, max_x = 12.0, 12.0, self.width() - 12.0
-            for pos, word in enumerate(words):
-                if pos > 0 and word.line_index != words[pos - 1].line_index:
-                    if x + _BREAK_PAD * 2 + _BREAK_WIDTH > max_x:
-                        x, y = 12.0, y + line_h + _ROW_GAP_Y
-                    self._break_rects.append(
-                        QRectF(x + _BREAK_PAD, y + 4.0, _BREAK_WIDTH, line_h - 8.0)
-                    )
-                    x += _BREAK_PAD * 2 + _BREAK_WIDTH
-                w_width = widths.get(word.text)
-                if w_width is None:
-                    w_width = widths[word.text] = max(
-                        14.0, fm.horizontalAdvance(word.text) + 8.0
-                    )
-                if x + w_width > max_x and x > 12.0:
-                    x, y = 12.0, y + line_h + _ROW_GAP_Y
-                # Handles occupy the gaps so moving either one never rewraps a word.
-                self._word_rects.append((word, QRectF(x, y, w_width, line_h)))
-                x += w_width + _WORD_GAP_X
-            new_min_h = round(y + line_h + 14.0)
-            if self.minimumHeight() != new_min_h:
-                self.setMinimumHeight(new_min_h)
-                height_changed = True
-            self._layout_key = layout_key
-        self._update_handles(ctx_start)
-        bounds = _bounds_key(self.state)
-        if bounds != self._bounds:
-            self._focus_start = bounds[:2] != self._bounds[:2]
-            self._bounds = bounds
-        if self._dragging is None:
-            focus = self._start_handle.united(self._end_handle)
-            if focus.height() + _ROW_GAP_Y > self._scroll.viewport().height():
-                focus = self._start_handle if self._focus_start else self._end_handle
-            self._scroll.ensureVisible(
-                0,
-                round(focus.center().y()),
-                0,
-                round((focus.height() + _ROW_GAP_Y) / 2),
-            )
-        self.update()
-        return height_changed
-
-    def sizeHint(self) -> QSize:
-        return QSize(320, self._scroll.maximumHeight())
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        self._relayout()
-
-    def _hit_handle(self, pos: QPointF) -> Literal["start", "end"] | None:
-        start_zone = self._start_handle.adjusted(
-            -_HANDLE_GRAB_PAD, -10.0, _HANDLE_GRAB_PAD, 10.0
-        )
-        end_zone = self._end_handle.adjusted(
-            -_HANDLE_GRAB_PAD, -10.0, _HANDLE_GRAB_PAD, 10.0
-        )
-        in_start = start_zone.contains(pos)
-        in_end = end_zone.contains(pos)
-        if in_start and in_end:
-            d_s = abs(pos.x() - self._start_handle.center().x())
-            d_e = abs(pos.x() - self._end_handle.center().x())
-            return "start" if d_s <= d_e else "end"
-        if in_start:
-            return "start"
-        if in_end:
-            return "end"
-        return None
-
-    def _nearest_word(self, pos: QPointF) -> StripWord | None:
-        if not self._word_rects:
-            return None
-        best: tuple[float, StripWord] | None = None
-        for word, rect in self._word_rects:
-            if rect.contains(pos):
-                return word
-            dy = max(rect.top() - pos.y(), 0.0, pos.y() - rect.bottom())
-            dx = max(rect.left() - pos.x(), 0.0, pos.x() - rect.right())
-            dist = dy * 1000.0 + dx
-            if best is None or dist < best[0]:
-                best = (dist, word)
-        return best[1] if best is not None else None
-
-    def _begin_drag(self, pos: QPointF) -> bool:
-        self._dragging = self._hit_handle(pos)
-        if self._dragging is None:
-            return False
-        self._drag_context_range = self.state.context_range()
-        return True
-
-    def _end_drag(self) -> None:
-        self._dragging = self._drag_context_range = None
-        self.state.ensure_context()
-        self.drag_finished.emit()
-
-    def _apply_drag(self, pos: QPointF) -> None:
-        word = self._nearest_word(pos)
-        if word is None:
-            return
-        changed = (
-            self.state.set_start(word.index)
-            if self._dragging == "start"
-            else self.state.set_end(word.index)
-        )
-        if changed:
-            self.range_changed.emit()
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() != Qt.MouseButton.LeftButton:
-            super().mousePressEvent(event)
-            return
-        pos = event.position()
-        if self._begin_drag(pos):
-            self.setCursor(Qt.CursorShape.SizeHorCursor)
-            event.accept()
-            return
-        word = self._nearest_word(pos)
-        if word is not None:
-            if (
-                word.index < self.state.start
-                and self.state.set_start(word.index)
-                or word.index > self.state.end
-                and self.state.set_end(word.index)
-            ):
-                self.state.ensure_context()
-                self.range_changed.emit()
-            event.accept()
-            return
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event: QMouseEvent) -> None:
-        pos = event.position()
-        if self._dragging is not None:
-            self._apply_drag(pos)
-            event.accept()
-            return
-        if self._hit_handle(pos) is not None:
-            self.setCursor(Qt.CursorShape.SizeHorCursor)
-        else:
-            self.setCursor(Qt.CursorShape.ArrowCursor)
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        if self._dragging is not None and event.button() == Qt.MouseButton.LeftButton:
-            self._end_drag()
-            self.unsetCursor()
-            event.accept()
-            return
-        super().mouseReleaseEvent(event)
-
-    def event(self, event: QEvent) -> bool:
-        if isinstance(event, QTouchEvent):
-            if event.type() in (QEvent.Type.TouchEnd, QEvent.Type.TouchCancel):
-                if self._dragging:
-                    self._end_drag()
-            elif event.points():
-                pos = event.points()[0].position()
-                if event.type() == QEvent.Type.TouchBegin:
-                    self._begin_drag(pos)
-                elif self._dragging:
-                    self._apply_drag(pos)
-            event.accept()
-            return True
-        return super().event(event)
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        theme = style.current()
-        dark = QColor(theme["SURFACE"]).lightness() < 128
-        text_color = QColor(theme["TEXT"])
-        out_color = QColor(text_color)
-        out_color.setAlphaF(0.38)
-        in_bg = QColor(255, 255, 255, 34) if dark else QColor(0, 0, 0, 20)
-        brk_color = QColor(255, 255, 255, 90) if dark else QColor(0, 0, 0, 64)
-        handle_color = QColor(_HANDLE_COLOR_DARK if dark else _HANDLE_COLOR_LIGHT)
-        ring_color = QColor(theme["SURFACE"])
-
-        painter.setFont(self._word_font())
-        for brk in self._break_rects:
-            painter.fillRect(brk, brk_color)
-
-        for word, rect in self._word_rects:
-            selected = self.state.start <= word.index <= self.state.end
-            if selected:
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(in_bg)
-                painter.drawRoundedRect(rect, 5.0, 5.0)
-                painter.setPen(text_color)
-            else:
-                painter.setPen(out_color)
-            painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, word.text)
-
-        for handle, is_start in (
-            (self._start_handle, True),
-            (self._end_handle, False),
-        ):
-            if handle.isNull():
-                continue
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(handle_color)
-            painter.drawRoundedRect(handle, 2.0, 2.0)
-            cx = handle.center().x()
-            cy = handle.top() - 3.0 if is_start else handle.bottom() + 3.0
-            painter.setPen(QPen(ring_color, 2.0))
-            painter.drawEllipse(QPointF(cx, cy), 5.5, 5.5)
-        painter.end()
 
 
 class SaveStripWidget(QFrame):
@@ -452,11 +175,15 @@ class SaveStripWidget(QFrame):
         *,
         line_speaker: LineSpeaker | None = None,
         exact_translator: ExactTranslator | None = None,
+        collections: CollectionStore | None = None,
+        prompt_collection_name: PromptCollectionName | None = None,
     ) -> None:
         super().__init__(parent)
         self.state = state
         self._line_speaker = line_speaker
         self._exact_translator = exact_translator
+        self._collections = collections
+        self.collection_picker: CollectionPickerRow | None = None
         self._is_closed = False
 
         self.setObjectName("save_strip")
@@ -466,141 +193,32 @@ class SaveStripWidget(QFrame):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
 
-        root = QVBoxLayout(self)
-        root.setContentsMargins(12, 10, 12, 10)
-        root.setSpacing(6)
+        root = form.column(self, margins=(12, 10, 12, 10), spacing=6)
 
-        self.note_label = QLabel("", self)
-        self.note_label.setObjectName("save_strip.note")
-        self.note_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.note_label = _make_label("", "save_strip.note", self)
         root.addWidget(self.note_label)
 
         scroll = _viewport(self)
         self.word_bar = _WordStripBar(self.state, scroll)
-        self.word_bar.range_changed.connect(self._on_range_changed)
-        self.word_bar.drag_finished.connect(self._on_drag_finished)
+        self.word_bar.range_changed.connect(
+            partial(self._sync_ui, request_translation=True)
+        )
+        self.word_bar.drag_finished.connect(self._sync_ui)
         scroll.setWidget(self.word_bar)
         self.word_bar.setAutoFillBackground(False)
         root.addWidget(scroll)
 
-        # Inline editor (reuses transcript_editing._InlineEditKeys; hidden until Edit clicked).
-        self.editor_frame = QFrame(self)
-        self.editor_frame.setObjectName("save_strip.editor")
-        self.editor_frame.setVisible(False)
-        ed_layout = QVBoxLayout(self.editor_frame)
-        ed_layout.setContentsMargins(0, 4, 0, 4)
-        ed_layout.setSpacing(4)
-        self.edit_original = QLineEdit(self.editor_frame)
-        self.edit_original.setObjectName("save_strip.editor.original")
-        self.edit_original.setAccessibleName(_tr("Sentence"))
-        self.edit_original.setPlaceholderText(_tr("Sentence"))
-        self.edit_translation = QLineEdit(self.editor_frame)
-        self.edit_translation.setObjectName("save_strip.editor.translation")
-        self.edit_translation.setAccessibleName(_tr("Translation"))
-        self.edit_translation.setPlaceholderText(_tr("Translation"))
-        self.edit_heard = QLabel("", self.editor_frame)
-        self.edit_heard.setObjectName("save_strip.editor.heard")
-        self.edit_heard.setProperty("role", "Faint")
-        self.edit_heard.setWordWrap(True)
-        self.edit_heard.setTextFormat(Qt.TextFormat.PlainText)
-        ed_layout.addWidget(self.edit_original)
-        ed_layout.addWidget(self.edit_translation)
-        ed_layout.addWidget(self.edit_heard)
-        ed_btns = Flow(spacing=6)
-        self.edit_apply_button = QPushButton(_tr("Apply"), self.editor_frame)
-        self.edit_apply_button.setObjectName("save_strip.editor.apply")
-        self.edit_apply_button.setProperty("kind", "primary")
-        self.edit_apply_button.clicked.connect(self._apply_inline_edit)
-        self.edit_cancel_button = QPushButton(_tr("Cancel"), self.editor_frame)
-        self.edit_cancel_button.setObjectName("save_strip.editor.cancel")
-        self.edit_cancel_button.setProperty("kind", "quiet")
-        self.edit_cancel_button.clicked.connect(self._close_inline_edit)
-        self.edit_undo_button = QPushButton(_tr("Undo"), self.editor_frame)
-        self.edit_undo_button.setObjectName("save_strip.editor.undo")
-        self.edit_undo_button.setProperty("kind", "quiet")
-        self.edit_undo_button.clicked.connect(self.undo_edit)
-        self.edit_undo_button.setVisible(False)
-        ed_btns.addWidget(self.edit_apply_button)
-        ed_btns.addWidget(self.edit_cancel_button)
-        ed_btns.addWidget(self.edit_undo_button)
-        ed_layout.addLayout(ed_btns)
-        self._edit_keys = _InlineEditKeys(
-            self.editor_frame, self._apply_inline_edit, self._close_inline_edit
-        )
-        for widget in (self.editor_frame, self.edit_original, self.edit_translation):
-            widget.installEventFilter(self._edit_keys)
-        root.addWidget(self.editor_frame)
+        self._build_inline_editor(root)
+        self._build_translation_view(root, exact_translator is not None)
+        self._build_controls(root, collections, prompt_collection_name)
 
-        self.translation_view = _viewport(self)
-        preview = QWidget()
-        translations = QVBoxLayout(preview)
-        translations.setContentsMargins(0, 0, 0, 0)
-        translations.setSpacing(0)
-        self.translation_label = QLabel("", preview)
-        self.translation_label.setObjectName("save_strip.translation")
-        self.translation_label.setWordWrap(True)
-        self.translation_label.setTextFormat(Qt.TextFormat.PlainText)
-        translations.addWidget(self.translation_label)
-
-        self.translation_note_label = QLabel(
-            _tr("Translation of the full captions"), preview
+        hint = _tr(
+            "Drag the handles · Shift+←/→ moves the end · "
+            "Alt+Shift+←/→ the start · Enter saves"
         )
-        self.translation_note_label.setObjectName("save_strip.translation_note")
-        self.translation_note_label.setProperty("role", "Faint")
-        self.translation_note_label.setTextFormat(Qt.TextFormat.PlainText)
-        self.translation_note_label.setVisible(False)
-        translations.addWidget(self.translation_note_label)
-        self.translation_view.setWidget(preview)
-        preview.setAutoFillBackground(False)
-        self.translation_view.setVisible(
-            exact_translator is not None
-            or any(line.translation for line in state.lines)
+        self.hint_label = _make_label(
+            hint, "save_strip.hint", self, role="Faint", wrap=True
         )
-        root.addWidget(self.translation_view)
-
-        controls = Flow(spacing=6, line_spacing=4)
-
-        def button(name: str, text: str, action: Callable[[], object]) -> QPushButton:
-            widget = QPushButton(text, self)
-            widget.setObjectName("save_strip." + name)
-            widget.setProperty("kind", "primary" if name == "save" else "quiet")
-            widget.setCursor(Qt.CursorShape.PointingHandCursor)
-            widget.clicked.connect(action)
-            controls.addWidget(widget)
-            return widget
-
-        self.prev_line_button = button(
-            "prev_line", _tr("‹ + line"), self._add_prev_line
-        )
-        self.play_button = button("play", "", self.play_selection)
-        self.next_line_button = button(
-            "next_line", _tr("line + ›"), self._add_next_line
-        )
-        root.addLayout(controls)
-        controls = Flow(spacing=6, line_spacing=4)
-        self.edit_button = button("edit", _tr("Edit"), self.open_inline_edit)
-        controls.add_stretch()
-        self.cancel_button = button("cancel", _tr("Cancel"), self.cancel)
-        self.save_button = button(
-            "save",
-            _tr("Save changes")
-            if state.editing_sentence_id is not None
-            else _tr("Save"),
-            self.confirm_save,
-        )
-        root.addLayout(controls)
-
-        self.hint_label = QLabel(
-            _tr(
-                "Drag the handles · Shift+←/→ moves the end · "
-                "Alt+Shift+←/→ the start · Enter saves"
-            ),
-            self,
-        )
-        self.hint_label.setObjectName("save_strip.hint")
-        self.hint_label.setProperty("role", "Faint")
-        self.hint_label.setWordWrap(True)
-        self.hint_label.setTextFormat(Qt.TextFormat.PlainText)
         root.addWidget(self.hint_label)
 
         self._apply_theme()
@@ -610,6 +228,124 @@ class SaveStripWidget(QFrame):
         )
         self.translation_view.setFixedHeight(self.translation_height)
         self._sync_ui(request_translation=True)
+
+    def _make_button(
+        self,
+        row: Flow,
+        name: str,
+        text: str,
+        action: Callable[[], object],
+        parent: QWidget | None = None,
+        kind: str = "quiet",
+    ) -> QPushButton:
+        widget = form.named(
+            QPushButton(text, parent or self), "save_strip." + name, kind=kind
+        )
+        widget.setCursor(Qt.CursorShape.PointingHandCursor)
+        widget.clicked.connect(action)
+        row.addWidget(widget)
+        return widget
+
+    def _build_inline_editor(self, root: QVBoxLayout) -> None:
+        # Hidden until Edit is clicked; reuses transcript_editing._InlineEditKeys.
+        frame = self.editor_frame = form.named(QFrame(self), "save_strip.editor")
+        frame.setVisible(False)
+        ed = form.column(frame, margins=(0, 4, 0, 4), spacing=4)
+        self.edit_original = self._make_field(ed, frame, "original", _tr("Sentence"))
+        self.edit_translation = self._make_field(
+            ed, frame, "translation", _tr("Translation")
+        )
+        self.edit_heard = _make_label(
+            "", "save_strip.editor.heard", frame, role="Faint", wrap=True
+        )
+        ed.addWidget(self.edit_heard)
+        row = Flow(spacing=6)
+        b = partial(self._make_button, row, parent=frame)
+        self.edit_apply_button = b(
+            "editor.apply", _tr("Apply"), self._apply_inline_edit, kind="primary"
+        )
+        self.edit_cancel_button = b(
+            "editor.cancel", _tr("Cancel"), self._close_inline_edit
+        )
+        self.edit_undo_button = b("editor.undo", _tr("Undo"), self.undo_edit)
+        self.edit_undo_button.setVisible(False)
+        ed.addLayout(row)
+        self._edit_keys = _InlineEditKeys(
+            frame, self._apply_inline_edit, self._close_inline_edit
+        )
+        for widget in (frame, self.edit_original, self.edit_translation):
+            widget.installEventFilter(self._edit_keys)
+        root.addWidget(frame)
+
+    @staticmethod
+    def _make_field(
+        layout: QVBoxLayout, parent: QWidget, name: str, label: str
+    ) -> QLineEdit:
+        edit = form.named(QLineEdit(parent), "save_strip.editor." + name, label)
+        edit.setPlaceholderText(label)
+        layout.addWidget(edit)
+        return edit
+
+    def _build_translation_view(self, root: QVBoxLayout, has_translator: bool) -> None:
+        self.translation_view = _viewport(self)
+        preview = QWidget()
+        box = form.column(preview, spacing=0)
+        self.translation_label = _make_label(
+            "", "save_strip.translation", preview, wrap=True
+        )
+        self.translation_note_label = _make_label(
+            _tr("Translation of the full captions"),
+            "save_strip.translation_note",
+            preview,
+            role="Faint",
+        )
+        self.translation_note_label.setVisible(False)
+        box.addWidget(self.translation_label)
+        box.addWidget(self.translation_note_label)
+        self.translation_view.setWidget(preview)
+        preview.setAutoFillBackground(False)
+        self.translation_view.setVisible(
+            has_translator or any(ln.translation for ln in self.state.lines)
+        )
+        root.addWidget(self.translation_view)
+
+    def _build_controls(
+        self,
+        root: QVBoxLayout,
+        collections: CollectionStore | None,
+        prompt_collection_name: PromptCollectionName | None,
+    ) -> None:
+        nav = Flow(spacing=6, line_spacing=4)
+        nb = partial(self._make_button, nav)
+        self.prev_line_button = nb("prev_line", _tr("‹ + line"), self._add_prev_line)
+        self.play_button = nb("play", "", self.play_selection)
+        self.next_line_button = nb("next_line", _tr("line + ›"), self._add_next_line)
+        root.addLayout(nav)
+        if collections is not None:
+            from polyglotic_desktop.ui_next.collections.picker import (
+                CollectionPickerRow,
+            )
+
+            lang = self.state.lines[0].language if self.state.lines else ""
+            self.collection_picker = CollectionPickerRow(
+                collections,
+                language=str(lang or ""),
+                parent=self,
+                prompt_name=prompt_collection_name,
+            )
+            root.addWidget(self.collection_picker)
+        actions = Flow(spacing=6, line_spacing=4)
+        ab = partial(self._make_button, actions)
+        self.edit_button = ab("edit", _tr("Edit"), self.open_inline_edit)
+        actions.add_stretch()
+        self.cancel_button = ab("cancel", _tr("Cancel"), self.cancel)
+        save_label = (
+            _tr("Save changes")
+            if self.state.editing_sentence_id is not None
+            else _tr("Save")
+        )
+        self.save_button = ab("save", save_label, self.confirm_save, kind="primary")
+        root.addLayout(actions)
 
     def isModal(self) -> bool:
         return False
@@ -721,12 +457,6 @@ class SaveStripWidget(QFrame):
 
         translator(exact_text, src_lang, tgt_lang, on_translated)
 
-    def _on_range_changed(self) -> None:
-        self._sync_ui(request_translation=True)
-
-    def _on_drag_finished(self) -> None:
-        self._sync_ui(request_translation=False)
-
     def _add_prev_line(self) -> None:
         if self.state.add_prev_line():
             self._sync_ui(request_translation=True)
@@ -735,14 +465,28 @@ class SaveStripWidget(QFrame):
         if self.state.add_next_line():
             self._sync_ui(request_translation=True)
 
+    def _explain_play_unavailable(self, language: str) -> None:
+        from polyglotic_desktop.ui_next.kit.toast import show_toast
+        from polyglotic_desktop.ui_next.lookup_parts.copy import no_voice_steps
+
+        has_voices = bool(
+            self._line_speaker is not None and self._line_speaker.speaker.voices()
+        )
+        message = no_voice_steps(language, system_voice=has_voices)
+        self.play_button.setToolTip(message)
+        show_toast(message, self, duration=5.0)
+
     def play_selection(self) -> bool:
         """Play exact recording word-time cut if available, else read-aloud exact text."""
+        touched = self.state.touched_lines()
         if self._line_speaker is None:
+            if touched:
+                self._explain_play_unavailable(touched[0].language)
             return False
         text = self.state.selected_original()
         if not text:
             return False
-        first = self.state.touched_lines()[0]
+        first = touched[0]
         span = self.state.clip_span()
         line_ref = (
             LineRef(first.session_id, first.line_number)
@@ -767,7 +511,13 @@ class SaveStripWidget(QFrame):
             clip_start_ms=span[0] if span is not None else None,
             clip_end_ms=span[1] if span is not None else None,
         )
-        return self._line_speaker.listen_target(target, over=self)
+        was_playing = self._line_speaker.playing_target(target)
+        started = self._line_speaker.listen_target(target, over=self)
+        if not started and not was_playing:
+            self._explain_play_unavailable(first.language)
+        elif self.play_button.toolTip():
+            self.play_button.setToolTip("")
+        return started
 
     def open_inline_edit(self) -> None:
         self.edit_original.setText(self.state.selected_original())
@@ -810,11 +560,49 @@ class SaveStripWidget(QFrame):
             self.lines_edited.emit(restored)
         return bool(restored)
 
+    def selected_collection_id(self) -> str | None:
+        """Selected custom collection ID for this save, or None for All Saved."""
+        return (
+            self.collection_picker.selected_collection_id()
+            if self.collection_picker is not None
+            else None
+        )
+
+    def capture_collection_save(
+        self, *, language: str | None = None
+    ) -> Callable[[str], None] | None:
+        """Snapshot the chosen collection before close_strip()/deleteLater()."""
+        store = self._collections
+        picker = self.collection_picker
+        if store is None or picker is None:
+            return None
+        selected = picker.selected_collection_id()
+        keep_default = picker.keep_as_default()
+        lang = picker._language if language is None else language
+
+        def apply(item_id: str) -> None:
+            if selected is None:
+                return
+            from polyglotic_desktop.core.collections import CollectionKind
+
+            if keep_default:
+                store.set_quick_save_default(selected)
+            store.add_item(selected, CollectionKind.SENTENCE, lang, item_id)
+
+        return apply
+
     def confirm_save(self) -> None:
         if self._is_closed:
             return
-        payload = self.state.build_save_payload()
-        self.saved.emit(payload)
+        picker, store = self.collection_picker, self._collections
+        if (
+            picker is not None
+            and store is not None
+            and picker.keep_as_default()
+            and (chosen := picker.selected_collection_id()) is not None
+        ):
+            store.set_quick_save_default(chosen)
+        self.saved.emit(self.state.build_save_payload())
         self.close_strip()
 
     def cancel(self) -> None:
@@ -827,6 +615,7 @@ class SaveStripWidget(QFrame):
         if self._is_closed:
             return
         self._is_closed = True
+        self.word_bar._stop_autoscroll()
         if self._line_speaker is not None:
             self._line_speaker.stop_for(self)
         self.hide()
@@ -835,24 +624,20 @@ class SaveStripWidget(QFrame):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
         mods = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-        if key == Qt.Key.Key_Escape:
-            if self.editor_frame.isVisible():
+        if self.editor_frame.isVisible():
+            if key == Qt.Key.Key_Escape:
                 self._close_inline_edit()
-            else:
-                self.cancel()
-            event.accept()
+                event.accept()
+                return
+            super().keyPressEvent(event)
             return
-        if (
-            key in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
-            and not self.editor_frame.isVisible()
-        ):
+        if key == Qt.Key.Key_Escape:
+            self.cancel()
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self.confirm_save()
-            event.accept()
-            return
-        if (
-            mods & Qt.KeyboardModifier.ShiftModifier
-            and key in (Qt.Key.Key_Left, Qt.Key.Key_Right)
-            and not self.editor_frame.isVisible()
+        elif mods & Qt.KeyboardModifier.ShiftModifier and key in (
+            Qt.Key.Key_Left,
+            Qt.Key.Key_Right,
         ):
             delta = -1 if key == Qt.Key.Key_Left else 1
             moved = (
@@ -862,14 +647,13 @@ class SaveStripWidget(QFrame):
             )
             if moved:
                 self._sync_ui(request_translation=True)
-            event.accept()
-            return
-        if (
+        elif (
             mods == Qt.KeyboardModifier.ControlModifier
             and key == Qt.Key.Key_Z
-            and not self.editor_frame.isVisible()
             and self.undo_edit()
         ):
-            event.accept()
+            pass
+        else:
+            super().keyPressEvent(event)
             return
-        super().keyPressEvent(event)
+        event.accept()

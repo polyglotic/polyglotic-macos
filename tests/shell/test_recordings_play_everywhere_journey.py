@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+import shutil
 import sqlite3
 import sys
 import time
@@ -20,6 +21,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.shell import recorder
 from tests.shell.probe import read_result, run_probe, send_result
+from tests.shell.recording_schemas import clip_schema, learning_schema
 from tests.shell.test_recording_retention_quit import SOURCE, _wait_for
 
 from polyglotic_desktop.core.listening.clip_limits import MARGIN
@@ -131,7 +133,7 @@ def probe(work: Path) -> None:
 
                 speech = _public_speech()
                 start = capture.clock()
-                _feed_frames(capture, start, speech)
+                _feed_recording(capture, start, speech)
 
                 # Simulate CaptionTiming's 0.5 s LEAD_IN starting slightly before
                 # capture opened (start - 0.25 < ring.first) to cover the ring bug.
@@ -241,6 +243,7 @@ def probe(work: Path) -> None:
                 interface.hub.window.go_to("words")
                 words = interface.hub.words
                 assert words is not None
+                words.select_tab(0)
                 words.refresh()
                 app.processEvents()
                 rows = words.sentences._row_list
@@ -260,6 +263,7 @@ def probe(work: Path) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install_probe)
         patch.setattr(recorder, "FakeServer", observe_server)
@@ -267,7 +271,7 @@ def probe(work: Path) -> None:
             recorder._FakeSpeaker, "play_clip", observe_play_clip, raising=False
         )
         patch.setattr(clip_recorder.ClipRecorder, "__init__", observe_recorder)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
         if failures:
             print(f"2941 journey failure: {failures[0]}", file=sys.stderr)
             raise failures[0]
@@ -275,6 +279,7 @@ def probe(work: Path) -> None:
 
 
 def test_recordings_play_everywhere_under_defaults(tmp_path: Path) -> None:
+    # First launch must start recording before any prior History or clips exist.
     result = run_probe(__file__, tmp_path, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
 
@@ -298,12 +303,11 @@ def _synthetic_two_tone() -> np.ndarray:
     return np.concatenate((g1, tone1, g2, tone2, g3))
 
 
-def _feed_frames(
+def _feed_recording(
     capture: clip_recorder.ClipRecorder, start: float, pcm: np.ndarray
 ) -> None:
-    step = VAD_SAMPLE_RATE // 4
-    for idx in range(0, len(pcm), step):
-        capture.frame(SOURCE, start + idx / VAD_SAMPLE_RATE, pcm[idx : idx + step])
+    # No caption or playback intervenes. Each separate write flushes Opus.
+    capture.frame(SOURCE, start, pcm)
     capture.drain()
 
 
@@ -324,7 +328,7 @@ def _record_tones(
 ) -> tuple[np.ndarray, float]:
     pcm = _synthetic_two_tone()
     start = capture.clock()
-    _feed_frames(capture, start, pcm)
+    _feed_recording(capture, start, pcm)
     listening = state["connection"].listening
     assert listening is not None
 
@@ -435,6 +439,7 @@ def _run_shell_case(
     work: Path,
     *,
     seed: bool,
+    persistent_stores: bool = True,
     exercise_fn,
     offline: bool = False,
     welcome_epoch: str | None = None,
@@ -520,6 +525,10 @@ def _run_shell_case(
         wrap(main_mod, log, state, on_exec=run, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
+        if not seed:
+            # Verification launches play or inspect the previous launch's clips.
+            recorder.memory_capture(patch)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install_probe)
         patch.setattr(recorder, "FakeServer", observe_server)
@@ -529,7 +538,10 @@ def _run_shell_case(
         patch.setattr(recorder._FakeSpeaker, "speak", observe_speak, raising=False)
         patch.setattr(clip_recorder.ClipRecorder, "__init__", observe_recorder)
         receipt = recorder.run_scenario(
-            "normal_tray_quit", work, persistent_stores=True
+            "normal_tray_quit",
+            work,
+            persistent_stores=persistent_stores,
+            record_quit=False,
         )
         if failures:
             traceback.print_exception(failures[0])
@@ -604,16 +616,12 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 )
                 c2_end_f = round((row2.end_ms + margin_ms) * VAD_SAMPLE_RATE / 1000)
                 opus_path = sidecar.with_suffix(".opus")
-                opus_info = sf.info(opus_path)
-                eff_a = max(c2_start_f, st_start_f)
-                eff_b = min(c2_end_f, st_start_f + opus_info.frames)
-                o2_f32, o2_rate = sf.read(
-                    opus_path,
-                    start=eff_a - st_start_f,
-                    frames=eff_b - eff_a,
-                    dtype="float32",
-                )
-                assert o2_rate == VAD_SAMPLE_RATE
+                with sf.SoundFile(opus_path) as opus:
+                    assert opus.samplerate == VAD_SAMPLE_RATE
+                    eff_a = max(c2_start_f, st_start_f)
+                    eff_b = min(c2_end_f, st_start_f + opus.frames)
+                    opus.seek(eff_a - st_start_f)
+                    o2_f32 = opus.read(eff_b - eff_a, dtype="float32")
                 oracle_post = np.rint(
                     np.clip(o2_f32, -1, 32767 / 32768) * 32768
                 ).astype("<i2")
@@ -671,6 +679,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 interface.hub.window.go_to("words")
                 words = interface.hub.words
                 assert words is not None
+                words.select_tab(0)
                 words.refresh()
                 app.processEvents()
                 rows = words.sentences._row_list
@@ -878,7 +887,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
             app.processEvents()
             assert b"".join(b for b, _r in played[-1]) == baseline_pcm
 
-        _run_shell_case(work, seed=True, exercise_fn=exercise)
+        _run_shell_case(work, seed=True, exercise_fn=exercise, persistent_stores=False)
 
     elif case == "erasure":
         if stage == "erase":
@@ -998,7 +1007,9 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 ] == before_rows
                 assert capture.has(sentence_id)
 
-            _run_shell_case(work, seed=True, exercise_fn=exercise)
+            _run_shell_case(
+                work, seed=True, exercise_fn=exercise, persistent_stores=False
+            )
         else:
             # Reopen offline, then resync: zero owned bytes or entries remain.
             def verify(app, state, capture, server, played, spoken) -> None:
@@ -1057,6 +1068,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 interface.hub.window.go_to("words")
                 words = interface.hub.words
                 assert words is not None
+                words.select_tab(0)
                 words.refresh()
                 app.processEvents()
                 (row,) = words.sentences._row_list
@@ -1102,6 +1114,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 interface.hub.window.go_to("words")
                 words = interface.hub.words
                 assert words is not None
+                words.select_tab(0)
                 words.refresh()
                 app.processEvents()
                 (row,) = words.sentences._row_list
@@ -1125,34 +1138,58 @@ def _run_subprocess(work: Path, case: str, stage: str, expected: str = "{}") -> 
     return expected
 
 
-def test_saved_span_survives_recording_delete(tmp_path: Path) -> None:
-    expected = _run_subprocess(tmp_path, "survives", "save")
-    _run_subprocess(tmp_path, "survives", "verify", expected)
+@pytest.fixture
+def clip_work(recording_work: Path, empty_clip_store: bytes) -> Path:
+    # Playback crosses connections even when Learning lasts just one launch.
+    (recording_work / "data" / "audio-clips.sqlite").write_bytes(
+        clip_schema(empty_clip_store)
+    )
+    return recording_work
 
 
-def test_deleted_sentence_stays_silent_after_resync(tmp_path: Path) -> None:
-    expected = _run_subprocess(tmp_path, "deleted_resync", "delete")
-    _run_subprocess(tmp_path, "deleted_resync", "restart-1", expected)
-    _run_subprocess(tmp_path, "deleted_resync", "restart-2", expected)
+@pytest.fixture
+def playback_work(
+    clip_work: Path, shell_consent: None, empty_learning_store: bytes
+) -> Path:
+    # Restarts also need the saved sentences and sync cursor.
+    (clip_work / "data" / "learning.sqlite").write_bytes(
+        learning_schema(empty_learning_store)
+    )
+    return clip_work
 
 
-def test_recording_undo_keeps_owned_file(tmp_path: Path) -> None:
-    _run_subprocess(tmp_path, "undo", "run")
+def test_saved_span_survives_recording_delete(playback_work: Path) -> None:
+    expected = _run_subprocess(playback_work, "survives", "save")
+    _run_subprocess(playback_work, "survives", "verify", expected)
 
 
-def test_learning_data_deletion_respects_owned_audio(tmp_path: Path) -> None:
-    _run_subprocess(tmp_path / "signout", "erasure", "signout_keeps")
-    erasure_work = tmp_path / "erase"
-    expected = _run_subprocess(erasure_work, "erasure", "erase")
-    _run_subprocess(erasure_work, "erasure", "offline", expected)
-    _run_subprocess(erasure_work, "erasure", "resync", expected)
+def test_deleted_sentence_stays_silent_after_resync(playback_work: Path) -> None:
+    expected = _run_subprocess(playback_work, "deleted_resync", "delete")
+    _run_subprocess(playback_work, "deleted_resync", "restart-1", expected)
+    _run_subprocess(playback_work, "deleted_resync", "restart-2", expected)
+
+
+def test_recording_undo_keeps_owned_file(clip_work: Path) -> None:
+    _run_subprocess(clip_work, "undo", "run")
+
+
+def test_learning_data_deletion_respects_owned_audio(
+    playback_work: Path, recording_seed: Path, empty_clip_store: bytes
+) -> None:
+    signout = playback_work / "signout"
+    shutil.copytree(recording_seed, signout / "data")
+    (signout / "data" / "audio-clips.sqlite").write_bytes(clip_schema(empty_clip_store))
+    _run_subprocess(signout, "erasure", "signout_keeps")
+    expected = _run_subprocess(playback_work, "erasure", "erase")
+    _run_subprocess(playback_work, "erasure", "offline", expected)
+    _run_subprocess(playback_work, "erasure", "resync", expected)
 
 
 def test_live_unflushed_save_with_clipping_off_survives_recording_delete_and_plays(
-    tmp_path: Path,
+    playback_work: Path,
 ) -> None:
-    expected = _run_subprocess(tmp_path, "live_clipping_off", "save")
-    _run_subprocess(tmp_path, "live_clipping_off", "verify", expected)
+    expected = _run_subprocess(playback_work, "live_clipping_off", "save")
+    _run_subprocess(playback_work, "live_clipping_off", "verify", expected)
 
 
 if __name__ == "__main__":

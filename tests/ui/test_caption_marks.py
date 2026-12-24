@@ -31,8 +31,8 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.caption_layout import LINK_MARK, SAVED_MARK
-from polyglotic_desktop.ui_next.caption_marks import (
+from polyglotic_desktop.ui_next.render.caption_layout import LINK_MARK, SAVED_MARK
+from polyglotic_desktop.ui_next.render.caption_marks import (
     LINK_COLORS,
     CaptionMarks,
     Panel,
@@ -440,3 +440,51 @@ def test_saving_first_word_marks_already_shown_live_line(qapp: QApplication) -> 
     saved_in(tools, "电脑")
     assert line.key in marks.forget(entry.entry_id, ("电脑",))
     assert [(s, e) for s, e, _, _ in colours(marks(line, 0))] == [(2, 4)]
+
+
+def test_panel_polarity_flip_recolours_without_retokenizing(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Dark <-> Light panel changes keep cached raw marks and recolour only."""
+    tools = chinese_tools()
+    view = CaptionLines((APP,), EN, keep=10)
+    view.apply(finished("polarity", clause("电脑", "computer")))
+    line = view.lines[0]
+    saved_in(tools, "电脑")
+    marks = CaptionMarks(tools)
+    dark = Panel(background="#0a0c10", original="#ffffff", translation="#ffd76e")
+    light = Panel(background="#faf6ee", original="#1c222d", translation="#2f4b7c")
+    marks.set_look(WordLinks.COLOURS, dark)
+    dark_formats = [
+        (s, e, fmt.foreground().color().name(), fmt.underlineColor().name())
+        for s, e, fmt in marks(line, 0)
+    ]
+    assert dark_formats
+
+    calls = 0
+    orig_marks = marks._marks
+
+    def count_marks(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return orig_marks(*args, **kwargs)
+
+    monkeypatch.setattr(marks, "_marks", count_marks)
+    before = marks.revision
+
+    marks.set_look(WordLinks.COLOURS, light)
+    light_formats = [
+        (s, e, fmt.foreground().color().name(), fmt.underlineColor().name())
+        for s, e, fmt in marks(line, 0)
+    ]
+    assert marks.revision > before
+    assert calls == 0
+    assert light_formats != dark_formats
+
+    marks.set_look(WordLinks.COLOURS, dark)
+    round_trip = [
+        (s, e, fmt.foreground().color().name(), fmt.underlineColor().name())
+        for s, e, fmt in marks(line, 0)
+    ]
+    assert calls == 0
+    assert round_trip == dark_formats

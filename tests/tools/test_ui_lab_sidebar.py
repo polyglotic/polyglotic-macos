@@ -51,7 +51,8 @@ def test_sidebar_states_cover_the_required_visual_variants() -> None:
 def test_history_lab_sidebar_matches_the_apps_learning_group(lab: Lab) -> None:
     window = pages.window_with(lab, "history", QWidget())
 
-    assert [button.text() for button in window.top_buttons] == ["Home", "History"]
+    assert [button.text() for button in window.top_buttons] == ["Home"]
+    assert "history" in window.pages and "history" not in window.nav_buttons
     assert not window.foot_buttons
 
 

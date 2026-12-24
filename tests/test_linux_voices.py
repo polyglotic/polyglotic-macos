@@ -8,6 +8,7 @@ The real one, heard at the sound server's monitor, is
 import contextlib
 import socket
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -283,6 +284,9 @@ def test_a_voice_not_its_own_is_refused(dispatcher: Dispatcher) -> None:
         voices.synthesize("x", Voice("zh-1", "Microsoft Huihui", "zh-CN"), 1.0)
 
 
+@pytest.mark.skipif(
+    sys.platform != "linux", reason="Linux paths: /run/user is not absolute on Windows"
+)
 def test_the_socket_is_where_its_own_library_looks() -> None:
     run = "/run/user/1000"
     assert (

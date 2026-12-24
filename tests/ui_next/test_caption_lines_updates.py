@@ -47,6 +47,7 @@ LABELS = (
         spoken=_spoken,
     ),
     Labels(sources=SOURCES, show_source=True, show_time=True),
+    Labels(language_once=False),  # transcript rows draw their own headings
 )
 
 
@@ -74,9 +75,7 @@ operations = st.lists(
 )
 
 
-def _views(
-    labels: Labels, finished_only: bool, clock: Clock
-) -> tuple[CaptionLines, CaptionLines]:
+def _views(labels: Labels, clock: Clock) -> tuple[CaptionLines, CaptionLines]:
     views = tuple(
         CaptionLines(
             (APP, OTHER_APP),
@@ -84,7 +83,6 @@ def _views(
             keep=8,
             keep_earlier=8,
             labels=labels,
-            finished_only=finished_only,
             clock=clock,
         )
         for _ in range(2)
@@ -147,18 +145,17 @@ def _update(op: Operation, step: int, known: list[CaptionId]) -> CaptionUpdate |
     )
 
 
-def _run(stream: list[Operation], labels: Labels, finished_only: bool) -> None:
+def _run(stream: list[Operation], labels: Labels) -> None:
     clock = Clock()
-    incremental, reference = _views(labels, finished_only, clock)
+    incremental, reference = _views(labels, clock)
     known: list[CaptionId] = []
     for step, op in enumerate(stream):
-        action, a, b, _variant = op
+        action, a, _b, _variant = op
         clock.move((a % 4) + 1)
         if action == 6:
             keep = (2, 4, 8)[a % 3]
-            keep_for = None if b % 2 else float((b % 8) + 1)
             for view in (incremental, reference):
-                view.set_limits(keep, keep_for)
+                view.set_limits(keep)
         else:
             update = _update(op, step, known)
             assert update is not None
@@ -178,7 +175,6 @@ def test_a_join_relabels_the_lines_after_both_joined_positions() -> None:
             (5, 2, 0, 0),  # App joins the first and third captions
         ],
         LABELS[3],
-        finished_only=False,
     )
 
 
@@ -192,16 +188,15 @@ def test_a_finished_update_from_a_new_source_relabels_the_line_below() -> None:
             (5, 0, 8, 0),  # the first finishes, now from App
         ],
         LABELS[3],
-        finished_only=False,
     )
 
 
-@given(operations, st.sampled_from(LABELS), st.booleans())
+@given(operations, st.sampled_from(LABELS))
 @settings(max_examples=500, deadline=None)
 def test_generated_updates_match_the_old_production_path(
-    stream: list[Operation], labels: Labels, finished_only: bool
+    stream: list[Operation], labels: Labels
 ) -> None:
-    _run(stream, labels, finished_only)
+    _run(stream, labels)
 
 
 def test_the_oracle_catches_a_skipped_relabel_of_the_next_line(
@@ -219,5 +214,4 @@ def test_the_oracle_catches_a_skipped_relabel_of_the_next_line(
                 (5, 0, 8, 0),  # the first finishes, now from App
             ],
             LABELS[3],
-            finished_only=False,
         )

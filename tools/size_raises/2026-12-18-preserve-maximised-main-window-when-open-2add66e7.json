@@ -1,8 +1,0 @@
-{
-  "by": 4,
-  "date": "2026-12-18",
-  "dimension": "physical_lines",
-  "new_ceiling": 179049,
-  "prior_ceiling": 179045,
-  "reason": "Preserve maximised main window when opening Settings root."
-}

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sqlite3
 import subprocess
@@ -20,8 +19,10 @@ from tests.shell import test_recording_retention_quit as live
 from tests.shell.probe import read_result, run_probe, send_result
 from tools.settings_corpus.reopen import (
     RELEASE_WRITERS,
+    release_command,
 )
 
+from polyglotic_desktop.adapters.run_health import hard_exit
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
@@ -43,7 +44,7 @@ def _start(work: Path, stage: str, action: str) -> None:
             # Exit at the deletion boundary without running shutdown handlers.
             # Only this exit code proves we reached it, even on a slow startup.
             send_result({"session": session})
-            os._exit(INTERRUPTED_DELETE)
+            hard_exit(INTERRUPTED_DELETE)
         if stage == "blocked-recording" and session == identity:
             raise PermissionError("synthetic temporarily unavailable recording")
         real_delete(audio, session)
@@ -64,8 +65,9 @@ def _start(work: Path, stage: str, action: str) -> None:
             else:
                 live.probe(work, "ask-discard", stop_first=False)
         else:
+            recorder.recording_outputs(patch, persist_settings=False)
             patch.setattr(recorder, "seed_data_folder", lambda *_args, **_kwargs: None)
-            result = recorder.run_scenario("normal_tray_quit", work)
+            result = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
             assert result["exit_code"] == 0 and not result["running_note_left"]
 
 
@@ -178,6 +180,7 @@ def test_pending_deletion_table_upgrades_the_actual_old_writer_database(
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from polyglotic_desktop.adapters.run_health import hard_exit
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
@@ -190,8 +193,7 @@ archive.add_lines(header, [SessionLine("legacy", 1, at, sys.argv[2], "")])
 archive.close()
 """
     result = subprocess.run(
-        [sys.executable, "-B", "-c", setup, str(database), original],
-        env=dict(os.environ, PYTHONPATH=str(source), PYTHONDONTWRITEBYTECODE="1"),
+        release_command(source, setup, str(database), original),
         cwd=tmp_path,
         capture_output=True,
         text=True,

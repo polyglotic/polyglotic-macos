@@ -1,8 +1,0 @@
-{
-  "by": 17,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 169380,
-  "prior_ceiling": 169363,
-  "reason": "guard recording_failed against auto-record race and use WAL synchronous=NORMAL"
-}

@@ -53,15 +53,12 @@ def sample(**info: str) -> tuple[dict[str, str], bytes, list[tuple[str, bytes]]]
     return {**facts, **info}, head, clips
 
 
-def built(folder: Path, name: str = "wiktfr.audio", **info: str) -> Path:
-    audio.write_audio(folder / name, *sample(**info))
-    return folder / name
-
-
 @pytest.fixture(scope="module")
 def audio_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Keep a real file to check that independent readers can reopen the writer's output."""
-    return built(tmp_path_factory.mktemp("recorded-words"))
+    path = tmp_path_factory.mktemp("recorded-words") / "wiktfr.audio"
+    audio.write_audio(path, *sample())
+    return path
 
 
 @contextmanager
@@ -176,24 +173,61 @@ def test_the_file_is_about_the_size_of_its_sound() -> None:
         assert file.clip("w02999") == b"head" + bytes([2999 % 251]) * 2600
 
 
-def test_another_kind_of_file_isnt_read_and_the_newest_is(tmp_path: Path) -> None:
-    packs, installer = tmp_path / "packs", tmp_path / "installer"
+def test_another_kind_of_file_isnt_read_and_the_newest_is(
+    disposable_store_dir: Path,
+) -> None:
+    """Discovery needs real directories and must reopen a replaced file at the same path."""
+    packs = disposable_store_dir / "packs"
+    installer = disposable_store_dir / "installer"
+    facts, head, clips = sample()
+
+    def build(path: Path, recordings: list[tuple[str, bytes]], **info: str) -> None:
+        # Tiny candidates waste a 64 KiB page per table and index. Keep the
+        # production page size for the shared audio pack and the size budget.
+        with patch.object(audio_file, "PAGE_SIZE", 512):
+            audio.write_audio(path, {**facts, **info}, head, recordings)
+
     packs.mkdir()
     (packs / "wiktfr-junk.audio").write_bytes(b"junk" * 500)
     with pytest.raises(NotAnAudioFile):
         SqliteAudio(packs / "wiktfr-junk.audio")
-    built(packs, "wiktfr-2026.11.15.audio", version="2026.11.15")
-    winning = built(packs, "wiktfr-2026.11.20.audio", version="2026.11.20")
-    built(installer, "wiktfr-2026.11.20.audio", version="2026.11.20")
-    built(packs, "wiktfr-other.audio", version="2027.1.1", dictionary="wiktes")
+    build(packs / "wiktfr-other.audio", clips, version="2027.1.1", dictionary="wiktes")
+    assert audio_beside([packs], "wiktfr") is None
+
+    winning = packs / "wiktfr-2026.11.20.audio"
+    # Dotted versions compare numerically, even when 9 sorts after 20.
+    build(packs / "wiktfr-2026.11.09.audio", clips, version="2026.11.9")
+    build(winning, clips, version="2026.11.20", voice="packs")
+    build(installer / winning.name, clips, version="2026.11.20", voice="installer")
     found = audio_beside([packs, installer], "wiktfr")
-    assert isinstance(found, SqliteAudio) and found.info["version"] == "2026.11.20"
-    found.close()
+    assert isinstance(found, SqliteAudio)
+    with closing(found):
+        assert found.info["version"] == "2026.11.20"
+        assert found.info["voice"] == "packs"  # First folder wins a tie.
+        original = found.clip("homme")
+        assert original == head + dict(clips)["homme"]
+
     winning.unlink()
-    built(packs, "wiktfr-2026.11.20.audio", version="2026.11.20")
+    fallback = audio_beside([packs, installer], "wiktfr")
+    assert isinstance(fallback, SqliteAudio)
+    with closing(fallback):
+        assert fallback.info["version"] == "2026.11.20"
+        assert fallback.info["voice"] == "installer"
+
+    # A different pitch exposes stale audio even if the metadata was refreshed.
+    new_head, replacement, _ = audio.record(
+        ["homme", "Paris"], lambda word: tone(word + "!")
+    )
+    assert new_head == head
+    build(winning, replacement, version="2026.11.20", voice="replacement")
     reopened = audio_beside([packs, installer], "wiktfr")
-    assert isinstance(reopened, SqliteAudio) and reopened.clip("homme") is not None
-    reopened.close()
+    assert isinstance(reopened, SqliteAudio)
+    with closing(reopened):
+        assert reopened.info["voice"] == "replacement"
+        updated = reopened.clip("homme")
+        assert updated == head + dict(replacement)["homme"]
+        assert updated != original
+        assert clip_of_ogg(updated).rate == RATE
     assert audio_beside([packs], "wiktru") is None
 
 

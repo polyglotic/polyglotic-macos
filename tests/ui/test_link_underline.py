@@ -18,7 +18,8 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import caption_style
+from polyglotic_desktop.ui_next.render.caption_layout import (
     LINK_GAP_PX,
     LINK_PX,
     CaptionLayout,
@@ -26,8 +27,7 @@ from polyglotic_desktop.ui_next.caption_layout import (
     Ink,
     Mark,
 )
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
-from polyglotic_desktop.ui_next.caption_window import caption_style
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 

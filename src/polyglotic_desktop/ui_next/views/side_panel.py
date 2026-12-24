@@ -25,7 +25,7 @@ from polyglotic_desktop.ui_next.views.contrast import (
 )
 from polyglotic_desktop.ui_next.views.panel_placement import docked_panel_opacity
 from polyglotic_desktop.ui_next.views.scroll import Scroll
-from polyglotic_desktop.ui_next.views.sentences import saved_key
+from polyglotic_desktop.ui_next.views.sentences import SavedKey, saved_key
 from polyglotic_desktop.ui_next.views.transcript import (
     Transcript,
     TranscriptEdit,
@@ -82,8 +82,6 @@ def docked_glass_palette(look: CaptionLook) -> DockedGlassPalette:
 
 
 type PanelSources = dict[SourceId, tuple[SourceLabel, Transcript]]
-
-
 type Coverage = dict[SourceId, tuple[tuple[float, float], ...]]
 
 
@@ -238,6 +236,10 @@ def _with_change_only_labels(
     return tuple(result)
 
 
+_RANK_SHIFT = 128
+_MICROS_SHIFT = 144
+
+
 class PanelTranscript:
     """A caption window's view of existing transcript lines and occurrences."""
 
@@ -297,13 +299,13 @@ class PanelTranscript:
                 origin = view, original.key
                 cached = previous.get(origin)
                 micros = (
-                    cached[1].key >> 64
+                    cached[1].key >> _MICROS_SHIFT
                     if cached is not None
                     else round(original.started_at.timestamp() * 1_000_000)
                 )
                 if block:
-                    micros = max(micros, block[-1].key >> 64)
-                key = (micros << 64) + (rank << 48) + original.key
+                    micros = max(micros, block[-1].key >> _MICROS_SHIFT)
+                key = (micros << _MICROS_SHIFT) + (rank << _RANK_SHIFT) + original.key
                 if (
                     cached is not None
                     and cached[0] is original
@@ -352,30 +354,33 @@ class PanelTranscript:
         origin = self.origin_transcript(line.key)
         return origin is not None and saved_key(line) in origin.showing_heard
 
-    def toggle_showing_heard(self, line: Line) -> None:
+    def _mutate_origin(
+        self, line: Line, change: Callable[[Transcript, SavedKey], None]
+    ) -> None:
         origin = self.origin_transcript(line.key)
         if origin is None:
             return
-        key = saved_key(line)
-        if key in origin.showing_heard:
-            origin.showing_heard.remove(key)
-        else:
-            origin.showing_heard.add(key)
+        change(origin, saved_key(line))
         origin.edits_changed()
         self.edits_changed()
 
+    def toggle_showing_heard(self, line: Line) -> None:
+        self._mutate_origin(
+            line,
+            lambda origin, key: origin.showing_heard.symmetric_difference_update(
+                (key,)
+            ),
+        )
+
     def set_edit(self, line: Line, edit: TranscriptEdit | None) -> None:
-        origin = self.origin_transcript(line.key)
-        if origin is None:
-            return
-        key = saved_key(line)
-        if edit is not None:
-            origin.edits[key] = edit
-        else:
-            origin.edits.pop(key, None)
-        origin.showing_heard.discard(key)
-        origin.edits_changed()
-        self.edits_changed()
+        def apply(origin: Transcript, key: SavedKey) -> None:
+            if edit is not None:
+                origin.edits[key] = edit
+            else:
+                origin.edits.pop(key, None)
+            origin.showing_heard.discard(key)
+
+        self._mutate_origin(line, apply)
 
     def target_for(self, line: Line) -> Language | None:
         origin = self.origin_transcript(line.key)
@@ -424,8 +429,7 @@ class PanelTranscript:
         if self._matching is not None and self._matching[0] == self.revision:
             return self._matching[1], self._matching[2], self._matching[3]
         found: list[Line] = []
-        heard_match = False
-        edited_match = False
+        heard_match = edited_match = False
         for line in self.all_lines:
             raw = self.raw_line(line.key) or line
             edit = self.edit_for(line)

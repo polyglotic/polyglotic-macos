@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tools.ui_lab import __main__ as cli
 from tools.ui_lab import goldens, lab, machines, new_parts
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 
 @pytest.fixture

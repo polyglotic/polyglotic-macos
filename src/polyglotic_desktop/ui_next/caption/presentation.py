@@ -3,23 +3,17 @@
 The window owns the settings and publishes each change after applying it.
 """
 
+from __future__ import annotations
+
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import replace
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from PySide6.QtCore import SignalInstance
-from PySide6.QtGui import QAction, QColor
+from PySide6.QtGui import QColor
 
-from polyglotic_desktop.core.lexicon.readings import Readings
-from polyglotic_desktop.core.listening.captions import Language
-from polyglotic_desktop.core.listening.display import (
-    DisplayOptions,
-    JapaneseReading,
-    LanguageLabel,
-)
-from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.core.shared import EntryId
-from polyglotic_desktop.ui_next import reading_lines
+from polyglotic_desktop.core.listening.display import DisplayOptions, LanguageLabel
+from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.ui_next.caption.appearance import (
     caption_style,
     look_ink,
@@ -27,15 +21,19 @@ from polyglotic_desktop.ui_next.caption.appearance import (
 )
 from polyglotic_desktop.ui_next.caption.canvas import (
     LABEL_CONTRAST,
-    BarInk,
     Canvas,
     shown_links,
 )
-from polyglotic_desktop.ui_next.caption.widgets import _OverlayScrollBar
+from polyglotic_desktop.ui_next.caption.view_menu import LocalView
 from polyglotic_desktop.ui_next.caption.wording import spoken_in
 from polyglotic_desktop.ui_next.caption_delay import delay_text
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, CaptionStyle, Ink
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import (
+    CaptionLayout,
+    CaptionStyle,
+    Ink,
+)
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views.caption_window import (
     TRANSLATION_SIZES,
     CaptionLook,
@@ -53,6 +51,18 @@ from polyglotic_desktop.ui_next.views.captions import (
 )
 from polyglotic_desktop.ui_next.views.contrast import readable_on
 from polyglotic_desktop.ui_next.views.lookup import Learner
+from polyglotic_desktop.ui_next.views.surface_display import SurfaceDisplay
+
+if TYPE_CHECKING:
+    from PySide6.QtCore import SignalInstance
+    from PySide6.QtGui import QAction
+
+    from polyglotic_desktop.core.lexicon.readings import Readings
+    from polyglotic_desktop.core.listening.captions import Language
+    from polyglotic_desktop.core.listening.display import JapaneseReading
+    from polyglotic_desktop.core.listening.sources import SourceId
+    from polyglotic_desktop.core.shared import EntryId
+    from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 
 
 class _Settings(Protocol):
@@ -60,6 +70,7 @@ class _Settings(Protocol):
     mic: SourceId | None
     choices: WindowChoices
     look: CaptionLook
+    local_view: LocalView
     second_languages: Mapping[Language, Language]
 
 
@@ -67,17 +78,66 @@ class _Layout(_Settings, Protocol):
     canvas: Canvas
     line_choices: LineChoices
     language_sizes: dict[Language, float] | None
-    _readings: Callable[[bool, bool, JapaneseReading], Readings] | None
+    _presentation: PresentationController
 
 
-class _Appearance(_Layout, Protocol):
-    marks: CaptionMarks
-    scroll_bar: _OverlayScrollBar
+class PresentationController:
+    """Owns reading-source and sticky size-language state for one `CaptionWindow`."""
 
-    @property
-    def bar(self) -> BarInk: ...
-    def restyle(self) -> None: ...
-    def _style_line_actions(self) -> None: ...
+    def __init__(self, window: CaptionWindow, learner: Learner | None) -> None:
+        self.window = window
+        self.readings: Callable[[bool, bool, JapaneseReading], Readings] | None = (
+            reading_lines.sources(learner) if learner else None
+        )
+        self.size_languages_cache: tuple[Language, ...] = ()
+        self.last_heard_language: Language | None = None
+        self.last_heard_at: float | None = None
+
+    def engine(self, wanted: CaptionStyle) -> CaptionLayout:
+        w = self.window
+        found = (
+            self.readings(
+                wanted.reading_past, wanted.respelling_past, wanted.japanese_reading
+            )
+            if self.readings
+            else None
+        )
+        return CaptionLayout(wanted, lines_kept=w.canvas.view.keep, readings=found)
+
+    def initial_layout(self) -> None:
+        w = self.window
+        initial = caption_style(
+            w.local_view.look, w.choices.translation_size, mine_only(w)
+        )
+        w.canvas.engine = self.engine(initial)
+        w.canvas.ink = ink(w.local_view.look)
+
+    def update_layout(self) -> None:
+        wanted = style(self.window)
+        if wanted != self.window.canvas.engine.style:
+            self.window.canvas.engine = self.engine(wanted)
+
+    def refresh_line_layout(self) -> None:
+        self.update_layout()
+        self.window._refresh()
+
+    def dictionary_ready(self, refresh: Callable[[], None]) -> None:
+        canvas = self.window.canvas
+        if canvas.engine.style.reading_lines and self.readings is not None:
+            canvas.engine = self.engine(canvas.engine.style)
+            refresh()
+        canvas.update()
+
+    def learning_changed(
+        self, marks: CaptionMarks, what: str, refresh: Callable[[], None]
+    ) -> None:
+        if marks.learning_changed(what):
+            canvas = self.window.canvas
+            if canvas.engine.style.follows_known:
+                # A word becoming known can remove its reading line.
+                canvas.engine = self.engine(canvas.engine.style)
+                refresh()
+            canvas.update()
 
 
 class _Sizes(Protocol):
@@ -88,12 +148,11 @@ class _Sizes(Protocol):
 
 
 class _SizeDisplay(_Sizes, Protocol):
-    _size_languages: tuple[Language, ...]
+    _presentation: PresentationController
 
     @property
     def size_languages_changed(self) -> SignalInstance: ...
-    def _sync_translation_size(self) -> None: ...
-    def _refresh_popovers(self) -> None: ...
+    def heard_language(self) -> Language | None: ...
 
 
 class _SizeControls(_Sizes, Protocol):
@@ -142,16 +201,18 @@ def options(look: CaptionLook) -> DisplayOptions:
 def new_view(window: _Settings) -> CaptionLines:
     choices = window.choices
     mic = window.mic
-    return CaptionLines(
+    view = CaptionLines(
         sources(window),
         choices.target,
         keep=CAPTION_WINDOW_LINES,
         second=second(window),
-        options=options(window.look),
+        options=options(window.local_view.look),
         yours=(mic,) if mic else (),
         text_size=choices.text_size,
         sizes=CAPTION_TEXT_SIZES,
     )
+    view.set_models(True)
+    return view
 
 
 def source_labels(
@@ -178,7 +239,7 @@ def configure_view(window: _Layout, labels: Labels, respoken: str) -> None:
     display = LineDisplay(
         window.choices.target,
         second(window),
-        options(window.look),
+        options(window.local_view.look),
         replace(
             labels,
             sources={key: readable(each) for key, each in labels.sources.items()},
@@ -195,7 +256,7 @@ def configure_view(window: _Layout, labels: Labels, respoken: str) -> None:
             delay=delay_text if window.look.show_delay else None,
             respoken=respoken,
         ),
-        models=window.canvas.engine.style.flow is not None,
+        models=True,
     )
     window.canvas.view.set_display(display)
 
@@ -208,7 +269,7 @@ def ink(look: CaptionLook) -> Ink:
 
 def style(window: _Layout, look: CaptionLook | None = None) -> CaptionStyle:
     """The canvas's style for `look` (the window's)."""
-    look = window.look if look is None else look
+    look = window.local_view.look if look is None else look
     translation = (
         None
         if window.choices.translation_size == window.choices.text_size
@@ -226,48 +287,29 @@ def style(window: _Layout, look: CaptionLook | None = None) -> CaptionStyle:
     return style
 
 
-def engine(window: _Layout, style: CaptionStyle) -> CaptionLayout:
-    readings = (
-        window._readings(
-            style.reading_past, style.respelling_past, style.japanese_reading
-        )
-        if window._readings
-        else None
-    )
-    return CaptionLayout(style, lines_kept=window.canvas.view.keep, readings=readings)
-
-
-def initial_layout(window: _Layout) -> None:
-    initial = caption_style(
-        window.look, window.choices.translation_size, mine_only(window)
-    )
-    window.canvas.engine = engine(window, initial)
-    window.canvas.ink = ink(window.look)
-
-
-def update_layout(window: _Layout) -> None:
-    wanted = style(window)
-    if wanted != window.canvas.engine.style:
-        window.canvas.engine = engine(window, wanted)
-
-
-def apply_marks(marks: CaptionMarks, look: CaptionLook) -> None:
+def apply_marks(marks: CaptionMarks, source: SurfaceDisplay | CaptionLook) -> None:
+    if isinstance(source, SurfaceDisplay):
+        marks.set_look(source, marks_panel(source.look))
+        return
     marks.set_look(
-        shown_links(look), marks_panel(look), coverage=look.word_link_coverage
+        shown_links(source), marks_panel(source), coverage=source.word_link_coverage
     )
 
 
-def apply_look(window: _Appearance, previous: CaptionLook) -> None:
-    update_layout(window)
-    window.canvas.ink = ink(window.look)
-    apply_marks(window.marks, window.look)
-    look = window.look
+def apply_look(window: CaptionWindow, previous: CaptionLook) -> bool:
+    """Apply layout, ink, and marks; return True if ``restyle()`` ran."""
+    window._presentation.update_layout()
+    look = window.local_view.look
+    window.canvas.ink = ink(look)
+    apply_marks(window.marks, window.local_view.display)
     if look.background != previous.background:
         window.restyle()
-    elif look.opacity != previous.opacity:
+        return True
+    if look.opacity != previous.opacity:
         # Opacity affects the panel and hover pill, leaving toolbar geometry intact.
         window.scroll_bar.set_ink(window.bar, transparent_panel=look.opacity < 0.25)
-        window._style_line_actions()
+        window._interactions.style_line_actions()
+    return False
 
 
 def readings(window: _Layout) -> tuple[str, ...]:
@@ -284,14 +326,6 @@ def reads(learner: Learner | None, language: str | None) -> bool:
     return found is not None and found.ready
 
 
-def dictionary_ready(window: _Layout, refresh: Callable[[], None]) -> None:
-    canvas = window.canvas
-    if canvas.engine.style.reading_lines and window._readings is not None:
-        canvas.engine = engine(window, canvas.engine.style)
-        refresh()
-    canvas.update()
-
-
 def entry_changed(
     canvas: Canvas, marks: CaptionMarks, entry_id: EntryId, texts: tuple[str, ...]
 ) -> None:
@@ -300,18 +334,6 @@ def entry_changed(
     for line, _, rect in canvas.placed:
         if line.key in forgotten:
             canvas.update(rect.toAlignedRect().adjusted(-4, -4, 4, 6))
-
-
-def learning_changed(
-    window: _Layout, marks: CaptionMarks, what: str, refresh: Callable[[], None]
-) -> None:
-    if marks.learning_changed(what):
-        canvas = window.canvas
-        if canvas.engine.style.follows_known:
-            # A word becoming known can remove its reading line.
-            canvas.engine = engine(window, canvas.engine.style)
-            refresh()
-        canvas.update()
 
 
 def heard_language(window: _Layout) -> Language | None:
@@ -325,9 +347,43 @@ def heard_language(window: _Layout) -> Language | None:
     )
 
 
+SIZE_LANGUAGE_HOLD_SEC = 15.0
+
+
+def resolve_spoken_language(
+    explicit: Language | None,
+    heard: Language | None,
+    previous: Language | None,
+    previous_at: float | None,
+    now: float,
+    *,
+    hold: bool = False,
+    hold_sec: float = SIZE_LANGUAGE_HOLD_SEC,
+) -> tuple[Language | None, Language | None, float | None]:
+    """Keep the last heard spoken language briefly or while Settings is open."""
+    if explicit is not None:
+        return explicit, explicit, now
+    if heard is not None:
+        return heard, heard, now
+    if previous is not None and (
+        hold or (previous_at is not None and now - previous_at < hold_sec)
+    ):
+        return previous, previous, previous_at
+    return None, None, None
+
+
 def size_languages(window: _Layout) -> tuple[Language, ...]:
     """The current original and translation languages, in display order."""
-    spoken = window.choices.spoken or heard_language(window)
+    owner = window._presentation
+    clock = getattr(window, "clock", time.monotonic)
+    spoken, _, _ = resolve_spoken_language(
+        window.choices.spoken,
+        heard_language(window),
+        owner.last_heard_language,
+        owner.last_heard_at,
+        clock(),
+        hold=bool(getattr(window, "settings_open", False)),
+    )
     target = window.choices.target
     if spoken == target:
         target = second(window)
@@ -337,12 +393,26 @@ def size_languages(window: _Layout) -> tuple[Language, ...]:
 def sync_size_languages(window: _SizeDisplay) -> None:
     if window.language_sizes is None:
         return
+    owner = window._presentation
+    clock = getattr(window, "clock", time.monotonic)
+    _, owner.last_heard_language, owner.last_heard_at = resolve_spoken_language(
+        window.choices.spoken,
+        window.heard_language(),
+        owner.last_heard_language,
+        owner.last_heard_at,
+        clock(),
+        hold=bool(getattr(window, "settings_open", False)),
+    )
     languages = window.size_languages()
-    if languages == window._size_languages:
+    if languages == owner.size_languages_cache:
         return
-    window._size_languages = languages
-    window._sync_translation_size()
-    window._refresh_popovers()
+    owner.size_languages_cache = languages
+    controls = getattr(window, "controls", None)
+    if controls is not None:
+        sync_size_controls(window, controls)
+    popovers = getattr(window, "_popovers", None)
+    if popovers is not None:
+        popovers.refresh()
     window.size_languages_changed.emit()
 
 

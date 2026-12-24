@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 
 class ClipMode(StrEnum):
@@ -15,6 +15,21 @@ class ClipMode(StrEnum):
 
 # Local source and caption ids, in the order selected on screen.
 type CaptionRefs = Sequence[tuple[str, str]]
+# History session, source, speech start and exclusive end (ms), local label.
+type SentenceSpan = tuple[str, str, int, int, str]
+
+
+class ClipTiming(NamedTuple):
+    """Map [start, end) to clip_start in 16 kHz frames.
+
+    Input is relative to history_session, or on the app capture clock if None.
+    """
+
+    source: str
+    start: int
+    end: int
+    clip_start: int
+    history_session: str | None
 
 
 @dataclass(frozen=True, slots=True)

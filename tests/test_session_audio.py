@@ -18,6 +18,8 @@ from uuid import uuid4
 import numpy as np
 import pytest
 import soundfile as sf
+from tests.test_audio_clips import audio as _audio
+from tests.test_audio_clips import public_flac, seed_clip_file
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import (
@@ -44,17 +46,10 @@ from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE as RATE
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
-from polyglotic_desktop.platform.session_audio import SessionAudio
+from polyglotic_desktop.platform.opus import opus_compression_level
+from polyglotic_desktop.platform.session_audio import FLUSH_EVERY_FRAMES, SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
-
-PUBLIC = Path(__file__).parent / "audio" / "fleurs-en-10098964113747380446.flac"
-
-
-def _audio() -> np.ndarray:
-    samples, rate = sf.read(PUBLIC, dtype="float32")
-    assert rate == RATE
-    return samples
 
 
 def test_a_whole_session_stretch_is_one_growing_opus_file_with_its_sidecar(
@@ -85,7 +80,7 @@ def test_a_whole_session_stretch_is_one_growing_opus_file_with_its_sidecar(
         pcm16_rounding.assert_not_called()
         metadata = json.loads(opus.with_suffix(".json").read_text(encoding="utf-8"))
         assert metadata == {
-            "bitrate_kbps": 48,
+            "bitrate_kbps": 64,
             "channels": 1,
             "end_ms": 3000,
             "label": "Public fixture",
@@ -186,29 +181,31 @@ def test_a_writer_killed_mid_stretch_leaves_a_playable_file_kept_at_next_start(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "recordings"
+    # Keep the 55 s stretch and a final write to the growing stream. Wait
+    # for the kill with the encoder open so no extra packets race recovery.
     code = """
-import sys, time
+import sys
 import numpy as np
 from pathlib import Path
 from polyglotic_desktop.platform.session_audio import SessionAudio
 w = SessionAudio(Path(sys.argv[1])).open('history', 'app', 'Public', int(sys.argv[2]))
-while True:
-    w.write(np.zeros(16000, dtype='float32'))
-    print('written', flush=True)
-    time.sleep(.05)
+for seconds in (54, 1):
+    w.write(np.zeros(seconds * 16000, dtype='float32'))
+print('written', flush=True)
+sys.stdin.read()
 """
     folder = root / "history"
     protected: dict[Path, bytes] = {}
     for start in (0, 60_000):
         process = subprocess.Popen(
-            [sys.executable, "-c", code, str(root), str(start)],
+            [sys.executable, "-B", "-c", code, str(root), str(start)],
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
         )
         try:
             assert process.stdout is not None
-            for _ in range(55):
-                assert process.stdout.readline() == "written\n"
+            assert process.stdout.readline() == "written\n"
         finally:
             process.kill()
             process.communicate(timeout=3)
@@ -218,7 +215,19 @@ while True:
         assert sf.info(opus).frames >= RATE
         assert json.loads(sidecar.read_text(encoding="utf-8"))["end_ms"] >= start + 1000
         assert {path: path.read_bytes() for path in protected} == protected
-        protected.update((path, path.read_bytes()) for path in (opus, sidecar))
+        if not protected:
+            protected = {path: path.read_bytes() for path in (opus, sidecar)}
+
+
+def saved_clip_store(folder: Path, target: str, saved: np.ndarray) -> ClipStore:
+    """The saved sentence must remain playable from disk after session cleanup."""
+    path = folder / "clips.sqlite"
+    with seed_clip_file(path) as clips:
+        clips.append(
+            Recording("saved", target, 0, ClipMode.SENTENCE, "Synthetic", 0),
+            [(0, flac(saved))],
+        )
+    return ClipStore(path)
 
 
 @pytest.mark.parametrize("choice", ["never-locked", "never-rejected", "ask"])
@@ -239,11 +248,7 @@ def test_interrupted_history_recording_respects_its_durable_disposition(
     target, neighbour = str(uuid4()), str(uuid4())
     synthetic = np.full(4000, 0.1, dtype=np.float32)
     saved = (synthetic * 32768).astype(np.int16)
-    clips = ClipStore(tmp_path / "clips.sqlite")
-    clips.append(
-        Recording("saved", target, 0, ClipMode.SENTENCE, "Synthetic", 0),
-        [(0, flac(saved))],
-    )
+    clips = saved_clip_store(tmp_path, target, saved)
     delete = SessionAudio.delete
 
     def locked(store: SessionAudio, session: str) -> None:
@@ -327,13 +332,9 @@ def test_history_row_undo_retains_owned_recording_and_prior_delete_intent(
     stamp = datetime.now(UTC).isoformat()
     target, neighbour = str(uuid4()), str(uuid4())
     audio = SessionAudio(root)
-    clips = ClipStore(tmp_path / "clips.sqlite")
     synthetic = np.full(4000, 0.1, dtype=np.float32)
     saved = (synthetic * 32768).astype(np.int16)
-    clips.append(
-        Recording("saved", target, 0, ClipMode.SENTENCE, "Synthetic", 0),
-        [(0, flac(saved))],
-    )
+    clips = saved_clip_store(tmp_path, target, saved)
     with closing(SqliteHistory(history_file, rules=Retention())) as archive:
         for identity in (target, neighbour):
             header = SessionHeader(
@@ -618,11 +619,13 @@ def test_recording_stops_with_the_notice_below_the_free_disk_floor(
 
 
 def test_old_sqlite_recordings_still_play(tmp_path: Path) -> None:
-    store = ClipStore(tmp_path / "audio-clips.sqlite")
-    store.append(
-        Recording("old", "session", 1, ClipMode.SENTENCE, "app", 0),
-        [(0, PUBLIC.read_bytes())],
-    )
+    path = tmp_path / "audio-clips.sqlite"
+    with seed_clip_file(path) as seed:
+        seed.append(
+            Recording("old", "session", 1, ClipMode.SENTENCE, "app", 0),
+            [(0, public_flac())],
+        )
+    store = ClipStore(path)
     assert sum(len(pcm) for pcm, _rate in store.playback("old")) > 0
 
 
@@ -790,3 +793,40 @@ def test_an_empty_stretch_that_cannot_be_removed_does_not_stop_the_start(
     monkeypatch.setattr(Path, "unlink", real_unlink)
     SessionAudio(root)
     assert not crashed.path.exists() and not crashed.sidecar.exists()
+
+
+def test_session_audio_writer_uses_exact_64kbps_opus_mapping_and_batches_flushes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[float] = []
+    flushes = 0
+    real_sf = sf.SoundFile
+
+    class SpySoundFile(real_sf):  # type: ignore[misc, valid-type]
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            seen.append(kwargs["compression_level"])
+            super().__init__(*args, **kwargs)
+
+        def flush(self) -> None:
+            nonlocal flushes
+            flushes += 1
+            super().flush()
+
+    monkeypatch.setattr(sf, "SoundFile", SpySoundFile)
+    writer = SessionAudio(tmp_path / "recordings").open("history", "app", "Public", 0)
+    try:
+        assert seen == [pytest.approx(opus_compression_level(64_000))]
+        assert seen[0] == pytest.approx(0.768)
+        packet = np.zeros(320, dtype=np.float32)  # 20 ms
+        packets_before_flush = FLUSH_EVERY_FRAMES // len(packet)
+        for _ in range(packets_before_flush - 1):
+            writer.write(packet)
+        assert flushes == 0
+        writer.write(packet)
+        assert flushes == 1
+        writer.write(packet)
+        assert flushes == 1
+        writer.seal()
+        assert flushes == 2
+    finally:
+        writer.close()

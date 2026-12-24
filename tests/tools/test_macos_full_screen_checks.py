@@ -2,7 +2,8 @@
 against a full-screen app, judged from the window list's order; the plan;
 and the macOS job running them and keeping what they found."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from itertools import count
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -84,57 +85,152 @@ def test_the_plan_names_each_check() -> None:
         assert check in names
 
 
+class _ExternalClick:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.run = Run(Path("full-screen.json"))
+        self.window = Mock()
+        self.popover = self.window.popover
+        self.popover.isVisible.return_value = True
+        self.popover.frameGeometry.return_value = QRect(0, 0, 20, 20)
+        self.popover.close.side_effect = self.close
+        self.window.toggle_settings.side_effect = lambda: self.window.keys("mouse")
+        self.mac = Mock()
+        self.mac.button_held.return_value = False
+        mac_keys = keys.MacKeys(self.mac, clock=lambda: 0.0)
+        self.adapter = keys._AppKit.__new__(keys._AppKit)
+        self.app = Mock()
+        clock = Mock()
+        clock.monotonic.side_effect = count(0.0, 0.1)
+        monkeypatch.setattr(macos_full_screen_checks, "time", clock)
+        monkeypatch.setattr(keys, "MacKeys", lambda: mac_keys)
+        monkeypatch.setattr(keys.objc, "send", lambda event, *_a, **_kw: event)
+        monkeypatch.setattr(QCursor, "pos", lambda: QPoint(175, 175))
+        monkeypatch.setattr(macos_full_screen_checks, "_cliclick", lambda: "cliclick")
+        monkeypatch.setattr(self.run, "window", self.window, raising=False)
+        monkeypatch.setattr(self.run, "qapp", self.app, raising=False)
+        monkeypatch.setattr(self.run, "full_screen", Mock())
+        monkeypatch.setattr(self.run, "to_front", Mock())
+        self.script = Mock(return_value=(True, "100,100,100,100"))
+        monkeypatch.setattr(self.run, "script", self.script)
+        self.command = Mock()
+        monkeypatch.setattr(self.run, "run_quietly", self.command)
+        self.until = Mock(wraps=self.run.until)
+        monkeypatch.setattr(self.run, "until", self.until)
+
+    def close(self) -> None:
+        self.popover.isVisible.return_value = False
+
+    def deliver(self, kind: int = keys.LEFT_DOWN) -> None:
+        self.adapter._heard = self.mac.add.call_args.args[0]
+        self.adapter._event(kind)
+
+    def poll(self) -> None:
+        if self.window.keys("mouse"):
+            self.popover.close()
+
+    def held(self) -> None:
+        self.mac.button_held.return_value = True
+        self.poll()
+        self.mac.button_held.return_value = False
+
+    def check(
+        self,
+        click: Callable[[], None],
+        *ticks: Callable[[], None],
+        clicked: bool = True,
+    ) -> Result:
+        def invoke(_args: list[str]) -> tuple[bool, str]:
+            click()
+            events = iter(ticks)
+            self.app.processEvents.side_effect = lambda: next(events, lambda: None)()
+            return clicked, ""
+
+        self.command.side_effect = invoke
+        self.run.click_elsewhere()
+        self.command.assert_called_once_with(["cliclick", "c:175,175"])
+        assert [call.args[1] for call in self.until.call_args_list] == [2, 2]
+        (result,) = self.run.results
+        return result
+
+
 @pytest.mark.parametrize("monitored", [True, False])
 def test_click_elsewhere_requires_the_appkit_mouse_down(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, monitored: bool
+    monkeypatch: pytest.MonkeyPatch, monitored: bool
 ) -> None:
-    run = Run(tmp_path / "full-screen.json")
-    window = Mock()
-    popover = window.popover
-    popover.isVisible.return_value = True
-    popover.frameGeometry.return_value = QRect(0, 0, 20, 20)
+    attempt = _ExternalClick(monkeypatch)
 
-    def close_popover() -> None:
-        popover.isVisible.return_value = False
-
-    popover.close.side_effect = close_popover
-    window.toggle_settings.side_effect = lambda: window.keys("mouse")
-
-    mac = Mock()
-    mac.button_held.return_value = False
-    mac_keys = keys.MacKeys(mac, clock=lambda: 0.0)
-    adapter = keys._AppKit.__new__(keys._AppKit)
-
-    def click(_args: list[str]) -> tuple[bool, str]:
+    def click() -> None:
         if monitored:
-            adapter._heard = mac.add.call_args.args[0]
-            adapter._event(1)
+            attempt.deliver()
+            attempt.poll()
         else:
-            mac.button_held.return_value = True
-        if window.keys("mouse"):
-            popover.close()
-        return True, ""
+            attempt.held()
 
-    monkeypatch.setattr(keys, "MacKeys", lambda: mac_keys)
-    monkeypatch.setattr(keys.objc, "send", lambda *_args, **_kwargs: keys.LEFT_DOWN)
-    monkeypatch.setattr(QCursor, "pos", lambda: QPoint(175, 175))
-    monkeypatch.setattr(macos_full_screen_checks, "_cliclick", lambda: "cliclick")
-    monkeypatch.setattr(run, "window", window, raising=False)
-    monkeypatch.setattr(run, "full_screen", Mock())
-    monkeypatch.setattr(run, "to_front", Mock())
-    monkeypatch.setattr(run, "wait", Mock())
-    monkeypatch.setattr(run, "until", lambda done, _seconds: done())
-    monkeypatch.setattr(run, "script", lambda *_args: (True, "100,100,100,100"))
-    monkeypatch.setattr(run, "run_quietly", click)
-
-    run.click_elsewhere()
-
-    (result,) = run.results
+    result = attempt.check(click)
     assert result.facts["monitor_heard_types"] == (
         [keys.LEFT_DOWN] if monitored else []
     )
     assert result.facts["asked_and_true"] == ["mouse"]
     assert result.outcome == (PASS if monitored else FAIL)
+
+
+def test_dismissal_before_monitor_delivery_still_requires_the_original_click(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempt = _ExternalClick(monkeypatch)
+    result = attempt.check(attempt.held, lambda: None, attempt.deliver)
+    assert result.outcome == PASS
+    assert result.facts["monitor_heard_types"] == [keys.LEFT_DOWN]
+    assert result.facts["asked_and_true"] == ["mouse"]
+
+
+def test_monitor_delivery_without_dismissal_still_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempt = _ExternalClick(monkeypatch)
+    result = attempt.check(attempt.deliver)
+    assert result.outcome == FAIL
+    assert result.said == "the popover stayed open"
+    assert result.facts["monitor_heard_types"] == [keys.LEFT_DOWN]
+    attempt.popover.close.assert_called_once_with()
+
+
+def test_monitor_delivery_before_dismissal_waits_for_both(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempt = _ExternalClick(monkeypatch)
+    result = attempt.check(attempt.deliver, lambda: None, attempt.poll)
+    assert result.outcome == PASS
+    assert result.facts["asked_and_true"] == ["mouse"]
+
+
+def test_prior_left_down_and_unrelated_click_do_not_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempt = _ExternalClick(monkeypatch)
+
+    def locate_window(*_args: str) -> tuple[bool, str]:
+        attempt.deliver()
+        return True, "100,100,100,100"
+
+    attempt.script.side_effect = locate_window
+    result = attempt.check(lambda: attempt.deliver(keys.RIGHT_DOWN), attempt.poll)
+    assert result.outcome == FAIL
+    assert result.said == "the global monitor missed the left mouse-down"
+    assert result.facts["monitor_heard_types"] == [keys.RIGHT_DOWN]
+
+
+@pytest.mark.parametrize("clicked", [False, True])
+def test_failed_click_or_target_in_popover_is_inconclusive(
+    monkeypatch: pytest.MonkeyPatch, clicked: bool
+) -> None:
+    attempt = _ExternalClick(monkeypatch)
+    if clicked:
+        attempt.popover.frameGeometry.return_value = QRect(100, 100, 100, 100)
+    result = attempt.check(attempt.deliver, attempt.poll, clicked=clicked)
+    assert result.outcome == UNKNOWN
+    assert result.facts["target_in_popover"] is clicked
+    assert result.facts["monitor_heard_types"] == [keys.LEFT_DOWN]
 
 
 def test_the_macos_job_runs_them_by_default_and_keeps_what_they_found() -> None:

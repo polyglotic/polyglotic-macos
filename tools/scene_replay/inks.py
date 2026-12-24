@@ -75,6 +75,8 @@ class Shape:
     """Its caption's state (`frames.Row.state`), kept with the ink."""
     speaking: bool = False
     """It is a row of the clause still being spoken (`frames.Row.speaking`)."""
+    clip_bottom: float | None = None
+    """Bottom edge of the surface's own text clip, in photographed widget px."""
 
 
 def rgb(colour: int) -> tuple[int, int, int]:
@@ -140,10 +142,15 @@ def _bars(
     glyphs: np.ndarray,
 ) -> tuple[tuple[int, int, int], ...]:
     height, width = packed.shape
+    limit = (
+        height
+        if shape.clip_bottom is None
+        else min(height, max(0, int(np.floor(shape.clip_bottom))))
+    )
     found = []
     band = BAND_PX * max(0.5, shape.font_px / FONT_PX)
     for left, right, bottom in shape.unders:
-        y0, y1 = _span(bottom, bottom + band, height)
+        y0, y1 = _span(bottom, bottom + band, limit)
         x0, x1 = _span(left, right, width)
         if y1 <= y0 or x1 <= x0:
             continue

@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-17",
-  "dimension": "files",
-  "new_ceiling": 526,
-  "prior_ceiling": 523,
-  "reason": "Share the line action pill, bookmark controller and playback binder across caption surfaces."
-}

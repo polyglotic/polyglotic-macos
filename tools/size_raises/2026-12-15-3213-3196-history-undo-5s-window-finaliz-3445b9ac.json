@@ -1,8 +1,0 @@
-{
-  "by": 35,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 170971,
-  "prior_ceiling": 170936,
-  "reason": "History Undo 5s window, finalize Undo before KeepFor.NEVER delete, and archive fallback in delete_sessions"
-}

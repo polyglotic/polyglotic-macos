@@ -1,23 +1,11 @@
 """The consent screen used during first run and from Settings.
 
-One plain screen is used everywhere. It
-reports the data necessary to provide the service: the account, minutes
-listened, connection data, and learning data as dictionary entries and times.
-Those are explained rather than offered as choices. The learner separately
-chooses whether to share usage statistics, crash reports, word exposure counts,
-and dictionary gaps.
-
-Before continuing, the same screen asks for agreement to the tester agreement. Both
-papers are a button away in the browser and are never
-copied into this screen. The papers, not the dialog, state any minimum age. First run
-asks for agreement, and startup asks again when the
-agreement version changes. Continue waits for the tick; closing instead quits.
-From Settings, the screen reports when agreement was given.
-
-On a short screen, the reported necessary data and local sharing choices
-scroll, while the agreement and Continue remain visible.
-The dialog only returns choices and agreement. ``main`` owns their persistence
-and sends them through the connection's consent port.
+Reports necessary service data (account, minutes listened, connection data, and
+dictionary learning data) and lets the learner toggle usage statistics, crash
+reports, word exposure counts, and dictionary gaps. Requires accepting the
+current tester agreement version before continuing; closing otherwise quits.
+On short screens, explanations and choices scroll while agreement and Continue
+remain visible. Persistence belongs to ``main``.
 """
 
 from collections.abc import Callable
@@ -49,9 +37,10 @@ from polyglotic_desktop.dialog_widgets import (
     set_scrolls,
     wrapped_height,
 )
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ui_next.first_run import add_back, add_step
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.form import column, fill, named
 
 WIDEST = 1100
 """Maximum fit width in px at text factor 1.0 (range 1000-1200).
@@ -109,15 +98,7 @@ class ConsentDialog(TextDialog):
         country: str | None = None,
         history_enabled: bool = False,
     ) -> None:
-        """Build the screen from persisted choices or fresh-profile defaults.
-
-        ``current`` contains Settings choices; when absent, ``country`` selects
-        the regional usage default. ``clock`` records when agreement is given.
-        Alpha testers have usage and crashes fixed on; ``None`` means tester
-        status is not known yet because first run precedes sign-in.
-        ``history_enabled`` controls whether locally kept
-        sessions need to be explained.
-        """
+        """Build from persisted choices, or country defaults on fresh first run."""
         super().__init__(parent)
         self.asks = agreement_needed(current)
         """Whether the screen asks for the yes (else it says when it was given)."""
@@ -127,38 +108,28 @@ class ConsentDialog(TextDialog):
         self.setObjectName("ConsentDialog")
         self.setWindowTitle(self.tr("Your data"))
         self.set_least_width(520)
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(24, 20, 24, 20)
-        outer.setSpacing(10)
+        outer = column(self, margins=(24, 20, 24, 20), spacing=10)
         # what's explained and the three choices scroll on a screen too short
         # for them all; the yes and Continue below stay in view (`_fit`)
-        self.body = QWidget()
-        self.body.setObjectName("consent.body")
-        layout = QVBoxLayout(self.body)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(10)
+        self.body = named(QWidget(), "consent.body")
+        layout = column(self.body, spacing=10)
 
         self.step = add_step(layout, 2)
-
-        title = QLabel(self.tr("What Polyglotic sends, and what you choose"))
-        title.setObjectName("PageTitle")
+        title = named(
+            QLabel(self.tr("What Polyglotic sends, and what you choose")), "PageTitle"
+        )
         title.setWordWrap(True)
         layout.addWidget(title)
-        self._block(
-            self.tr("Sent to caption"),
-            self._needed(),
-            "needed",
-            layout,
-        )
-        notice = QHBoxLayout()
-        notice.addWidget(
+        self._block(self.tr("Sent to caption"), self._needed(), "needed", layout)
+        notice = fill(
+            QHBoxLayout(),
             page_button(
                 self.tr("Read the privacy notice"),
                 PRIVACY_NOTICE,
                 "consent.privacy_notice",
-            )
+            ),
+            1,
         )
-        notice.addStretch(1)
         layout.addLayout(notice)
 
         self._block(
@@ -188,8 +159,7 @@ class ConsentDialog(TextDialog):
                 "kept_here",
                 layout,
             )
-        choose = QLabel(self.tr("You choose what to share"))
-        choose.setObjectName("BlockTitle")
+        choose = named(QLabel(self.tr("You choose what to share")), "BlockTitle")
         choose.setWordWrap(True)
         layout.addWidget(choose)
         self.usage = self._choice(
@@ -230,32 +200,32 @@ class ConsentDialog(TextDialog):
             layout,
         )
         if current is not None:
-            self.usage.setChecked(current.usage)
-            self.crashes.setChecked(current.crashes)
-            self.exposures.setChecked(current.exposures)
-            self.word_gaps.setChecked(current.word_gaps)
+            for box, on in zip(
+                (self.usage, self.crashes, self.exposures, self.word_gaps),
+                (current.usage, current.crashes, current.exposures, current.word_gaps),
+                strict=True,
+            ):
+                box.setChecked(on)
         else:
-            self.usage.setChecked(usage_on_by_default(country))
-            self.word_gaps.setChecked(usage_on_by_default(country))
+            default = usage_on_by_default(country)
+            self.usage.setChecked(default)
+            self.word_gaps.setChecked(default)
         self.tester = tester
         if tester:
             for box in (self.usage, self.crashes):
                 box.setChecked(True)
                 box.setEnabled(False)
         if tester is not False:
-            layout.addWidget(
-                self._text(
-                    self.tr(
-                        "You're testing the alpha: usage statistics and crash reports are on while you test, so we can find and fix problems."
-                    )
-                    if tester
-                    else self.tr(
-                        "Testing the alpha? Then usage statistics and crash reports are on while you test, so we can find and fix problems."
-                    ),
-                    "testers",
+            note = (
+                self.tr(
+                    "You're testing the alpha: usage statistics and crash reports are on while you test, so we can find and fix problems."
+                )
+                if tester
+                else self.tr(
+                    "Testing the alpha? Then usage statistics and crash reports are on while you test, so we can find and fix problems."
                 )
             )
-
+            layout.addWidget(self._text(note, "testers"))
         layout.addWidget(
             self._text(
                 self.tr(
@@ -276,10 +246,12 @@ class ConsentDialog(TextDialog):
         self.ok.setText(self.tr("Continue"))
         buttons.accepted.connect(self.accept)
         if self.asks:  # no yes, no further: closing the screen is Quit
-            self.quit = buttons.addButton(
-                self.tr("Quit Polyglotic"), QDialogButtonBox.ButtonRole.RejectRole
+            self.quit = named(
+                buttons.addButton(
+                    self.tr("Quit Polyglotic"), QDialogButtonBox.ButtonRole.RejectRole
+                ),
+                "consent.quit",
             )
-            self.quit.setObjectName("consent.quit")
             buttons.rejected.connect(self.reject)
             self.ok.setEnabled(False)
         self.back = add_back(self, buttons)
@@ -428,39 +400,28 @@ class ConsentDialog(TextDialog):
         return self._agreed
 
     def _needed(self) -> str:
-        return pc_or_mac(
-            self.tr(
-                "To caption what you hear, Polyglotic sends the speech it detects to our server. It is used only to make captions and translations for you, and is never stored there."
-            ),
-            self.tr(
-                "To caption what you hear, Polyglotic sends the speech it detects to our server. It is used only to make captions and translations for you, and is never stored there."
-            ),
+        return self.tr(
+            "To caption what you hear, Polyglotic sends the speech it detects to our server. It is used only to make captions and translations for you, and is never stored there."
         )
 
     def _text(self, text: str, name: str) -> QLabel:
-        label = QLabel(text)
-        label.setObjectName("Dim")
-        label.setAccessibleName(name)
+        label = named(QLabel(text), "Dim", name)
         label.setWordWrap(True)
         return label
 
     def _block(self, title: str, text: str, name: str, layout: QVBoxLayout) -> None:
-        heading = QLabel(title)
-        heading.setObjectName("BlockTitle")
+        heading = named(QLabel(title), "BlockTitle")
         heading.setWordWrap(True)
-        layout.addWidget(heading)
-        layout.addWidget(self._text(text, name))
+        fill(layout, heading, self._text(text, name))
 
     def _choice(
         self, name: str, title: str, explanation: str, layout: QVBoxLayout
     ) -> QCheckBox:
-        box = QCheckBox(title)
-        box.setObjectName(f"consent.{name}")
+        box = named(QCheckBox(title), f"consent.{name}")
         box.setChecked(False)
-        layout.addWidget(box)
         detail = self._text(explanation, f"{name}.detail")
         detail.setContentsMargins(24, 0, 0, 6)
-        layout.addWidget(detail)
+        fill(layout, box, detail)
         return box
 
     def choices(self) -> tuple[bool, bool, bool, bool]:

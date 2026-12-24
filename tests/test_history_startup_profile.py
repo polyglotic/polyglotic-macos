@@ -1,6 +1,7 @@
-"""First-read provenance and History's authorized profile transition."""
+"""First-read provenance and History's profile transition."""
 
 import json
+from contextlib import closing
 from pathlib import Path
 from typing import Never
 
@@ -9,12 +10,15 @@ import pytest
 from polyglotic_desktop.adapters import json_settings
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.app.history_rollout import (
-    HISTORY_NOTICE_REVISION,
     HistoryHold,
     history_at_startup,
 )
+from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.core.history.retention import KeepFor
-from polyglotic_desktop.core.releases.identity import from_stamp
+from polyglotic_desktop.core.releases.identity import (
+    HISTORY_NOTICE_REVISION,
+    from_stamp,
+)
 from polyglotic_desktop.ports.settings import SettingsFileState, SettingsRead
 
 OLD_PROFILE = {
@@ -28,9 +32,43 @@ OLD_PROFILE = {
 def decision(
     read: SettingsRead, *, prior_local_data: bool = False
 ) -> KeepFor | HistoryHold:
-    return history_at_startup(
-        HISTORY_NOTICE_REVISION, read, prior_local_data=prior_local_data
+    return history_at_startup(read, prior_local_data=prior_local_data)
+
+
+def test_profile_alone_resolves_history_at_boot(tmp_path: Path) -> None:
+    # Reopen the profile to check that an unrelated save cannot release a hold.
+    path = tmp_path / "settings.json"
+    with closing(JsonSettingsStore(path)) as store:
+        missing = store.load_at_startup()
+        assert history_at_startup(missing, prior_local_data=False) is KeepFor.FOREVER
+        assert (
+            history_at_startup(missing, prior_local_data=True)
+            is HistoryHold.NEEDS_CHOICE
+        )
+        store.save({**OLD_PROFILE, "history_upgrade_hold": True})
+        SettingsSection(store).save(lambda: {"interface_text_size": "larger"})
+
+    with closing(JsonSettingsStore(path)) as reopened:
+        held = reopened.load_at_startup()
+        assert held.values == {
+            **OLD_PROFILE,
+            "history_upgrade_hold": True,
+            "interface_text_size": "larger",
+        }
+        assert (
+            history_at_startup(held, prior_local_data=True) is HistoryHold.NEEDS_CHOICE
+        )
+
+    never = SettingsRead(
+        SettingsFileState.READABLE,
+        {
+            **OLD_PROFILE,
+            "changed": ["history_enabled"],
+            "history_keep_for": 0,
+            "history_choice_notice": "3.5",
+        },
     )
+    assert history_at_startup(never, prior_local_data=True) is KeepFor.NEVER
 
 
 def test_startup_missing_and_empty_documents_have_distinct_provenance(
@@ -100,14 +138,21 @@ def test_denied_or_vanished_existing_settings_are_uncertain(
 def test_unapproved_builds_do_not_infer_rollout_from_the_profile(
     revision: str | None,
 ) -> None:
+    assert from_stamp({"history_notice": revision}) == from_stamp({})
     reading = SettingsRead(
         SettingsFileState.READABLE,
         {**OLD_PROFILE, "history_choice_notice": HISTORY_NOTICE_REVISION},
     )
-    assert (
-        history_at_startup(revision, reading, prior_local_data=False)
-        is HistoryHold.RELEASE_OFF
+    assert decision(reading) is KeepFor.FOREVER
+    held = SettingsRead(
+        SettingsFileState.READABLE,
+        {
+            **OLD_PROFILE,
+            "history_upgrade_hold": True,
+            "history_choice_notice": revision,
+        },
     )
+    assert decision(held) is HistoryHold.NEEDS_CHOICE
 
 
 @pytest.mark.parametrize("flavour", ["release", "preview", "rehearsal"])
@@ -120,11 +165,13 @@ def test_every_build_keeps_history_as_a_preview_does(
     stamp: dict[str, object] = {"flavour": flavour}
     if notice is not None:
         stamp["history_notice"] = notice
-    assert from_stamp(stamp).history_notice == HISTORY_NOTICE_REVISION
-    assert (
-        from_stamp({}).history_notice
-        == from_stamp({"flavour": "preview"}).history_notice
-    )
+    assert from_stamp(stamp) == from_stamp({"flavour": flavour})
+    for build in (
+        from_stamp(stamp),
+        from_stamp({}),
+        from_stamp({"flavour": "preview"}),
+    ):
+        assert not hasattr(build, "history_notice")
 
 
 def test_unsafe_settings_file_can_keep_changes_in_memory(tmp_path: Path) -> None:

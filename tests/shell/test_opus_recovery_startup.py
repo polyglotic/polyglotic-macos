@@ -335,12 +335,13 @@ def probe(work: Path, case: str) -> None:
         wrap(main_mod, log, state, on_exec=start, **kwargs)
 
     with pytest.MonkeyPatch.context() as patches:
+        recorder.recording_outputs(patches, persist_settings=False)
         patches.setattr(recorder, "seed_data_folder", seed_recovery)
         patches.setattr(recorder, "_install_main_wrappers", install_probe)
         patches.setattr(recorder._FakeSpeaker, "play_clip", play_clip, raising=False)
         if case == "future-schema":
             patches.setattr(sqlite3, "connect", observe_connection)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
 
     if rejected:
         raise rejected[0]

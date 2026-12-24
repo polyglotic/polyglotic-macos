@@ -67,7 +67,7 @@ def caption_connection(
     from polyglotic_desktop.connection.client import Connection
 
     count_words = pace_word_counter(tools) if tools is not None else count_spoken_words
-    connection = Connection(
+    return Connection(
         server,
         credentials,
         app,
@@ -78,7 +78,6 @@ def caption_connection(
         time_zone=system_time_zone(),
         count_words=count_words,
     )
-    return connection
 
 
 def _wire_window_updates(
@@ -267,7 +266,7 @@ def show_history_session_end(
             notify_closed()
             return
         if isinstance(windows, CaptionWindows):
-            windows._closed_end_notify = notify_closed
+            windows._layout.closed_end_notify = notify_closed
         windows.show_session_end(
             kept={
                 source: (count, history.end_card_discard(session_id))

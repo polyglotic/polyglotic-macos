@@ -23,6 +23,8 @@ from tests.sandbox.dictation_journey import (
 )
 from tests.shell.probe import read_result
 
+JOURNEY_TIMEOUT_SEC = 180
+
 STAND_IN = "Stand-in caption, finished. "
 """What `tests.fake_server.caption_for` answers a finished speech frame
 with, as typed: dictation's text needs no change."""
@@ -53,7 +55,7 @@ def journey(
         env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
         capture_output=True,
         text=True,
-        timeout=180,
+        timeout=JOURNEY_TIMEOUT_SEC,
         check=False,
     )
     assert done.returncode == 0, (
@@ -70,9 +72,20 @@ def test_the_app_starts_and_quits_on_the_old_file(journey: dict[str, Any]) -> No
     assert journey["exit_code"] in (0, None), journey["steps"]
     assert journey["steps"][-1] == "quit"
     gave_up = [s for s in journey["steps"] if s.startswith("gave up")]
-    assert not gave_up, (journey["why"], journey.get("log"))
+    assert not gave_up, (journey["hold_timing"], journey["why"], journey.get("log"))
     assert DICTATION_KEY in journey["keys"]
     assert {THEIRS_KEY, THEIRS_V2_KEY}.isdisjoint(journey["keys"])
+
+
+def test_hold_reports_mic_and_session_timing(journey: dict[str, Any]) -> None:
+    timing = journey["hold_timing"]
+    if "dictation" in journey["why"]:
+        assert journey["why"]["dictation"]["hold_timing"] == timing
+    assert set(timing) == {"key_down_ms", "mic_start_ms", "listening_ms", "key_up_ms"}
+    for value in timing.values():
+        assert type(value) is int and 0 <= value <= JOURNEY_TIMEOUT_SEC * 1000, timing
+    assert timing["key_down_ms"] == 0 < timing["key_up_ms"]
+    assert timing["mic_start_ms"] <= timing["key_up_ms"]
 
 
 def test_the_dictation_key_records_and_types_what_was_heard(

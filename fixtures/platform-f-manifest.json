@@ -68,8 +68,8 @@
     {
       "path": "fixtures/rebuild/learning/README.md",
       "kind": "learning_rebuild",
-      "sha256": "2f2c6c6ddc1626d2df0afb6f0078433ba40114e71e1954fd954ecf74033ac01a",
-      "commit": "3b3266272579373dd0a2180eb47ef65067395f37",
+      "sha256": "7700b91c2742c201560a62a8c16a9ad7117c3b8ccc1def7b4d0ea5e4b5720b3d",
+      "commit": "97e40be79bb1c83c5d9fb7c3358e3a33c2db689b",
       "held_out": true
     },
     {

@@ -117,16 +117,14 @@ def connect() -> Server:
     return pulse.PulseServer()
 
 
-def output_monitor(
-    server: Server, chosen: str | None, *, strict_device: bool = False
-) -> tuple[str, str] | None:
+def output_monitor(server: Server, chosen: str | None) -> tuple[str, str] | None:
     """The monitor to record for everything an output plays, with the
     output's description: the output `chosen` (by name) while it's there,
     else the default output; None if there's no output at all."""
     outputs = server.sinks()
     by_name = {sink.name: sink for sink in outputs}
     sink = by_name.get(chosen or "")
-    if sink is None and (chosen is None or not strict_device):
+    if sink is None:
         sink = by_name.get(server.server_info().output or "")
     if sink is None:
         return None
@@ -364,18 +362,8 @@ class SystemCapture(_Capture):
     KIND = "speaker monitor"
     MISSING = CaptureIssue.OUTPUT
 
-    def __init__(
-        self,
-        device_id: str | None = None,
-        connect: Callable[[], Server] = connect,
-        *,
-        strict_device: bool = False,
-    ) -> None:
-        super().__init__(device_id, connect)
-        self._strict_device = strict_device
-
     def _wanted(self, server: Server) -> tuple[str, str] | None:
-        return output_monitor(server, self.device_id, strict_device=self._strict_device)
+        return output_monitor(server, self.device_id)
 
 
 class MicCapture(_Capture):

@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMenu, QToolButton, QVBoxLayout, QWidget
 
 from polyglotic_desktop.core.history import KeepFor
-from polyglotic_desktop.ui_next.controls import Flow, label
+from polyglotic_desktop.ui_next.kit.controls import Flow, label
 
 
 def _tr(text: str) -> str:

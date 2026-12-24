@@ -204,11 +204,12 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
         wrap(main_mod, log, state, on_exec=start, **kwargs)
 
     with pytest.MonkeyPatch.context() as patches:
+        recorder.recording_outputs(patches, persist_settings=True)
         patches.setattr(recorder, "seed_data_folder", seed_history)
         patches.setattr(recorder, "_install_main_wrappers", install_probe)
         patches.setattr(recorder, "FakeServer", observe_server)
         patches.setattr(clip_recorder.ClipRecorder, "__init__", observe_clips)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
 
     if rejected:
         raise rejected[0]

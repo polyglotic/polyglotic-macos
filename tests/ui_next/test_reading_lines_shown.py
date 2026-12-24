@@ -44,17 +44,7 @@ from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.main import caption_look, settings_after_look
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import reading_lines, style
-from polyglotic_desktop.ui_next.caption_layout import (
-    CaptionLayout,
-    CaptionStyle,
-    Ink,
-    char_under,
-    cursor_x,
-)
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.caption_window import (
-    Canvas,
     CaptionWindow,
     Marked,
     caption_style,
@@ -62,7 +52,17 @@ from polyglotic_desktop.ui_next.caption_window import (
     reading_hint,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import (
+    CaptionLayout,
+    CaptionStyle,
+    Ink,
+    char_under,
+    cursor_x,
+)
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
@@ -358,13 +358,13 @@ def test_a_resize_step_lays_no_made_up_card_out_with_every_translation_in(
     none of that."""
     window = read_window(qapp, 150)
     probed: list[int] = []
-    measure = window.canvas._probe_room
+    measure = window.canvas._layout.probe_room
 
-    def probe_room() -> float:
+    def probe_room(options: object) -> float:
         probed.append(window.width())
-        return measure()
+        return measure(options)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(window.canvas, "_probe_room", probe_room)
+    monkeypatch.setattr(window.canvas._layout, "probe_room", probe_room)
     width, height = window.width(), window.height()
     for n in range(5):
         window.resize(width - 150 + n * 9, height + n)
@@ -620,7 +620,9 @@ def test_a_hovered_words_highlight_covers_its_pinyin(qapp: QApplication) -> None
     image = QImage(640, int(laid.height) + 20, QImage.Format.Format_ARGB32)
     image.fill(QColor("#000000"))
     painter = QPainter(image)
-    Canvas._fill(
+    from polyglotic_desktop.ui_next.caption.canvas_paint import PaintController
+
+    PaintController.fill(
         painter, laid, QPointF(0, 0), Marked(0, said.index, 2, 4), QColor("#ff0000")
     )
     painter.end()
@@ -642,11 +644,11 @@ def test_a_transcript_shows_pinyin_with_the_caption_windows(
     )  # fmt: skip
     kept_widgets.append(window)
     shown = window.list
-    shown.set_reading(PINYIN)
+    shown._state.set_reading(PINYIN)
     assert shown.engine.style.reading_lines == frozenset({"zh"})
     laid = shown._laid(transcript.lines[-1])
     assert any(row.above for row in laid.rows)
-    shown.set_reading(CaptionLook())
+    shown._state.set_reading(CaptionLook())
     laid = shown._laid(transcript.lines[-1])
     assert not any(row.above for row in laid.rows)
 

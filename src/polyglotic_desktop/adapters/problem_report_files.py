@@ -14,27 +14,20 @@ out and deleting listening data.
 """
 
 import logging
-import os
 from collections.abc import Sequence
-from pathlib import Path
+
+from polyglotic_desktop.adapters.feedback_files import ReportFolder
 
 KEEP = 5
 log = logging.getLogger(__name__)
 
 
-class ProblemReportFolder:
-    def __init__(self, folder: Path) -> None:
-        self.folder = folder
+class ProblemReportFolder(ReportFolder):
+    KEEP = KEEP
+    LABEL = "problem report"
 
     def add(self, report_id: str, body: bytes) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        path = self.folder / f"{report_id}.json"
-        part = path.with_suffix(".part")
-        part.write_bytes(body)
-        os.replace(part, path)
-        for old in self._files()[:-KEEP]:
-            old.unlink(missing_ok=True)
-            log.info("a waiting problem report was dropped for room")
+        self._write(report_id, body)
 
     def waiting(self) -> Sequence[tuple[str, bytes]]:
         found = []
@@ -46,17 +39,3 @@ class ProblemReportFolder:
                     "a waiting problem report couldn't be read (%s)", type(e).__name__
                 )
         return found
-
-    def remove(self, report_id: str) -> None:
-        (self.folder / f"{report_id}.json").unlink(missing_ok=True)
-
-    def clear(self) -> int:
-        files = self._files()
-        for path in files:
-            path.unlink(missing_ok=True)
-        return len(files)
-
-    def _files(self) -> list[Path]:
-        if not self.folder.is_dir():
-            return []
-        return sorted(self.folder.glob("*.json"), key=lambda p: p.stat().st_mtime_ns)

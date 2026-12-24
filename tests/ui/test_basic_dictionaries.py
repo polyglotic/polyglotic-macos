@@ -3,13 +3,14 @@ dictionary (decision 0035, decision 0122)."""
 
 import shutil
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 from pytest import MonkeyPatch
 from tests.lexicon.test_basic import SPANISH, FakeSplit
-from tests.tools.test_packs import sources
+from tests.packs_storage import tree_hash
+from tests.tools import test_packs
 from tests.ui.fakes import chinese_tools
 from tools.dictionaries import packs
 
@@ -19,40 +20,8 @@ from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE
 from polyglotic_desktop.ports.word_split import SplitWord
 from polyglotic_desktop.ui.learning import LearningTools
 
-
-@pytest.fixture(scope="module", autouse=True)
-def count_builds() -> Iterator[list[str]]:
-    """Count each real packs.build for this module only."""
-    names: list[str] = []
-    real = packs.build
-
-    def build(
-        pack: packs.Pack,
-        paths: Mapping[str, Path],
-        out: Path,
-        reviews: Path | None = None,
-    ) -> dict[str, object]:
-        names.append(pack.name)
-        return real(pack, paths, out, reviews)
-
-    with MonkeyPatch.context() as patch:
-        patch.setattr(packs, "build", build)
-        yield names
-
-
-@pytest.fixture(scope="module")
-def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    """Build each pack once for all lookup cases. Keep the files intact."""
-    root = tmp_path_factory.mktemp("built")
-    with MonkeyPatch.context() as patch:
-        patch.setattr(packs, "REGISTRY", root / "registry")
-        (root / "registry").mkdir()
-        paths = sources(root / "upstream")
-        out = root / "packs"
-        out.mkdir()
-        for pack in packs.PACKS.values():
-            packs.build(pack, paths, out)
-        yield out
+builds = test_packs.builds
+built = test_packs.built
 
 
 def test_main_opens_each_basic_pack_by_its_language(
@@ -219,12 +188,12 @@ def test_a_basic_dictionarys_word_split_loads_off_the_interface_thread() -> None
 
 
 def test_an_installed_copys_packs_are_kept_with_its_data_not_the_app(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    test_profile: Path, monkeypatch: MonkeyPatch
 ) -> None:
     """Updates replace the installation folder and Store installs are read-only
     (decision 0089)."""
-    install = tmp_path / "Local" / "Polyglotic" / "current"
-    data = tmp_path / "Roaming" / "Polyglotic"
+    install = test_profile / "Local" / "Polyglotic" / "current"
+    data = test_profile / "Roaming" / "Polyglotic"
     monkeypatch.setattr(main.sys, "frozen", True, raising=False)
     monkeypatch.setattr(main.sys, "executable", str(install / "Polyglotic.exe"))
     folder = main.packs_folder(main.dictionaries_folder(), data)
@@ -236,6 +205,10 @@ def test_an_installed_copys_packs_are_kept_with_its_data_not_the_app(
     assert main.packs_folder(built, data) == built / "packs"
 
 
-@pytest.mark.usefixtures("built")
-def test_the_basic_packs_are_built_once_for_the_file(count_builds: list[str]) -> None:
-    assert sorted(count_builds) == sorted(pack.name for pack in packs.PACKS.values())
+def test_the_basic_packs_are_built_once_for_the_file(
+    builds: test_packs.PackBuilds,
+) -> None:
+    assert sorted(name for name, _ in builds.rank_checks) == sorted(
+        pack.name for pack in packs.PACKS.values()
+    )
+    assert tree_hash(builds.output.parent) == builds.digest

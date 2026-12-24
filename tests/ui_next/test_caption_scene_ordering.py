@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from dataclasses import replace
-from itertools import pairwise
+from itertools import groupby, pairwise
 from unittest.mock import patch
 
 import pytest
@@ -17,12 +17,18 @@ from polyglotic_desktop.core.listening.continuations import CaptionGroups
 from polyglotic_desktop.core.listening.display import LongLines, RowKind
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.scene_orchestrator import (
     Block,
     Layout,
     Reveal,
     SceneOrchestrator,
 )
+
+
+def _parent_id(view: CaptionLines, line: Line) -> str:
+    parents = view.parent_captions_of([line])
+    return str(parents[0].caption_id if parents else line.caption_id)
 
 
 def test_simultaneous_arrivals_follow_history_even_with_unordered_keys() -> None:
@@ -79,7 +85,10 @@ def frames(
         window._tick()
         window.canvas.repaint()
         placed = window.canvas.placed
-        ids = [line.caption_id for line, _, _ in placed]
+        ids = [
+            cid
+            for cid, _ in groupby(_parent_id(window.view, ln) for ln, _, _ in placed)
+        ]
         assert ids == [cid for cid in expected if cid in ids]
         seen = set()
         boxes = []
@@ -97,7 +106,10 @@ def frames(
         for above, below in pairwise(boxes):
             assert above.top() <= below.top()
             assert above.intersected(below).height() <= 1 / 32
-    assert [line.caption_id for line in window.view.lines] == expected
+    assert [
+        cid
+        for cid, _ in groupby(_parent_id(window.view, ln) for ln in window.view.lines)
+    ] == expected
 
 
 @pytest.mark.parametrize("mode", LongLines)
@@ -225,7 +237,12 @@ def test_continuation_releases_child_once_across_you(
     assert all(carried not in b.replaces for b in window.canvas._scene.blocks)
     assert window.view.lines[-1].key not in initial
     frames(window, clock, ["first", "you", "child"], 150)
-    assert [line.caption_id for line, _, _ in window.canvas.placed] == [
+    assert [
+        cid
+        for cid, _ in groupby(
+            _parent_id(window.view, line) for line, _, _ in window.canvas.placed
+        )
+    ] == [
         "first",
         "you",
         "child",

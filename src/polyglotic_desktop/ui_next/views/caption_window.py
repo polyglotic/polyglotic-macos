@@ -1,21 +1,15 @@
-"""Caption window preferences, appearance and notices.
+"""Caption window preferences, appearance, and notices.
 
-Store each source's choices separately from the joined window's geometry
-so separating restores the individual placements. `views.migration` seeds
-profiles that lack per-source settings.
-
-When reading saved choices, distinguish missing values from explicit
-choices. In particular, older settings files can describe a window
-without saying whether the learner chose to keep it separate.
-
-Translation sizes are independent of the caption text size. Older
-files express the translation size as a share of the original, so
-convert that share using the saved text size before applying changes.
+Each source's choices stay separate from the joined window's geometry so
+separating restores individual placements. Missing values are kept distinct
+from explicit choices; legacy relative translation shares convert to
+independent sizes when loaded.
 """
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
+from typing import TypeGuard
 
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.listening.captions import Language
@@ -58,10 +52,7 @@ TRANSLATION_SIZES = CAPTION_TEXT_SIZES
 what was said (`CAPTION_TEXT_SIZES`). Changing one never
 changes the other."""
 
-LEGACY_TRANSLATION_SHARES = (
-    0.5,
-    2.0,
-)  # constant: legacy relative translation_size bounds
+LEGACY_TRANSLATION_SHARES = (0.5, 2.0)
 """Range of legacy relative `translation_size` shares, kept for migrating
 old settings files and writing rollback-safe legacy shares."""
 
@@ -151,56 +142,58 @@ class WindowChoices:
         lack an independent `translation_text_size`."""
         if not isinstance(stored, Mapping):
             return base
-        found: dict[str, object] = {}
-        language = stored.get("translate_into")
-        if isinstance(language, str):
-            found["translate_into"] = language
         size = text_size(stored.get("text_size"))
-        if size is not None:
-            found["text_size"] = size
-        # a stored "mode" is left: every window is a panel, one saved as a
-        # Strip too
-        # Preserve show_pace for rollback without loading the retired window UI.
-        if isinstance(stored.get("show_pace"), bool):
-            found["_retired_show_pace"] = stored["show_pace"]
-        if isinstance(stored.get("show_mic"), bool):
-            found["show_mic"] = stored["show_mic"]
-        # Preserve the retired switch literally for rollback without loading its UI.
-        if "show_caption_info" in stored:
-            found["_retired_show_caption_info"] = stored["show_caption_info"]
-        else:
-            found["_retired_show_caption_info"] = _ABSENT
-        if stored.get("position") in {p.value for p in Preset}:
-            found["preset"] = Preset(stored["position"])
-        geometry = rect_from(stored.get("geometry"))
-        if geometry is not None and stored.get("mode") == STRIP:
-            geometry = as_panel(geometry)
-        if geometry is not None or stored.get("geometry", 0) is None:
-            found["geometry"] = geometry
+        new_text_size = size if size is not None else base.text_size
+        # Preserve retired fields for rollback without loading their UI.
+        raw_pace, raw_mic, raw_pos = (
+            stored.get("show_pace"),
+            stored.get("show_mic"),
+            stored.get("position"),
+        )
+        geometry = _stored_geometry(stored)
         spoken = stored.get("spoken_language")
-        if spoken == DETECT or spoken in SPOKEN_LANGUAGES:
-            found["spoken_language"] = None if spoken == DETECT else spoken
+        new_translation_size = base.translation_size
         if "translation_text_size" in stored:
             independent = translation_size(stored.get("translation_text_size"))
             if independent is not None:
-                found["translation_size"] = independent
+                new_translation_size = independent
         else:
             legacy = _legacy_translation_share(stored.get("translation_size"))
             if size is not None or legacy is not None:
-                caption = size if size is not None else base.text_size
-                share = legacy if legacy is not None else 1.0
-                low, high = TRANSLATION_SIZES
-                found["translation_size"] = round(
-                    min(high, max(low, caption * share)), 2
+                new_translation_size = (
+                    _bounded(new_text_size * (legacy or 1.0), TRANSLATION_SIZES)
+                    or base.translation_size
                 )
         opacity = panel_opacity(stored.get("opacity"))
-        if opacity is not None:
-            found["opacity"] = opacity
-        found["language_sizes"] = {
-            Language(code): size
-            for code, size in _sizes(stored.get("language_sizes")).items()
-        }
-        return replace(base, **found)  # type: ignore[arg-type]
+        lang = stored.get("translate_into")
+        return replace(
+            base,
+            translate_into=lang if isinstance(lang, str) else base.translate_into,
+            text_size=new_text_size,
+            show_mic=raw_mic if isinstance(raw_mic, bool) else base.show_mic,
+            _retired_show_pace=(
+                raw_pace if isinstance(raw_pace, bool) else base._retired_show_pace
+            ),
+            _retired_show_caption_info=stored.get("show_caption_info", _ABSENT),
+            preset=_stored_preset(raw_pos, base.preset),
+            geometry=(
+                geometry
+                if geometry is not None or stored.get("geometry", 0) is None
+                else base.geometry
+            ),
+            spoken_language=(
+                None
+                if spoken == DETECT
+                else spoken
+                if isinstance(spoken, str) and spoken in SPOKEN_LANGUAGES
+                else base.spoken_language
+            ),
+            translation_size=new_translation_size,
+            opacity=opacity if opacity is not None else base.opacity,
+            language_sizes={
+                Language(c): s for c, s in _sizes(stored.get("language_sizes")).items()
+            },
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,12 +220,9 @@ class JoinedChoices:
     preset: Preset = Preset.BOTTOM_CENTRE
     geometry: Rect | None = None
     shares: tuple[float, ...] = ()
-    """Each column's share of its width, as the dividers were dragged; ()
-    or another
-    number of columns: equal."""
+    """Column width shares as dragged; empty or wrong count means equal."""
     chosen: bool = False
-    """The learner joined or separated the windows: `on` is theirs, kept.
-    Until then it follows the default."""
+    """True once the learner explicitly joined or separated the windows."""
 
     def to_stored(self) -> dict[str, object]:
         return {
@@ -250,29 +240,24 @@ class JoinedChoices:
         Use saved geometry or column widths as evidence of a previous join."""
         if not isinstance(stored, Mapping):
             return cls()
-        found: dict[str, object] = {}
-        if stored.get("position") in {p.value for p in Preset}:
-            found["preset"] = Preset(stored["position"])
-        geometry = rect_from(stored.get("geometry"))
-        if geometry is not None and stored.get("mode") == STRIP:
-            geometry = as_panel(geometry)
-        found["geometry"] = geometry
-        shares = stored.get("shares")
+        preset = _stored_preset(stored.get("position"), Preset.BOTTOM_CENTRE)
+        geometry = _stored_geometry(stored)
+        raw_shares = stored.get("shares")
+        shares: tuple[float, ...] = ()
         if (
-            isinstance(shares, list)
-            and 2 <= len(shares) <= LIMIT
-            and all(
-                isinstance(s, int | float) and not isinstance(s, bool) for s in shares
-            )
-            and all(0 < s < 1 for s in shares)
+            isinstance(raw_shares, list)
+            and 2 <= len(raw_shares) <= LIMIT
+            and all(_is_number(s) and 0 < s < 1 for s in raw_shares)
         ):
-            found["shares"] = tuple(float(s) for s in shares)
+            shares = tuple(float(s) for s in raw_shares)
         on, chosen = stored.get("on"), stored.get("chosen")
         if not isinstance(chosen, bool):  # before 554
-            chosen = on is True or geometry is not None or "shares" in found
+            chosen = on is True or geometry is not None or bool(shares)
         if chosen and isinstance(on, bool):
-            found["on"], found["chosen"] = on, True
-        return cls(**found)  # type: ignore[arg-type]
+            return cls(
+                on=on, preset=preset, geometry=geometry, shares=shares, chosen=True
+            )
+        return cls(preset=preset, geometry=geometry, shares=shares)
 
 
 @dataclass
@@ -299,10 +284,7 @@ class StoredWindows:
     set_up: bool = False
     start_like_this: bool = False
     kept_languages: dict[str, str] = field(default_factory=dict)
-    """While every window shows the original only (`set_original_only`):
-    each window's
-    translation language from before, by
-    its key, given back when translations show again."""
+    """Saved per-window target languages while Original only is active."""
     pending_spoken_sizes: dict[str, float] = field(default_factory=dict)
     """Legacy original sizes waiting for the first detected language in a window."""
 
@@ -313,8 +295,8 @@ class StoredWindows:
                 (choices.spoken, choices.text_size),
                 (choices.target, choices.translation_size),
             ):
-                if code:
-                    choices.language_sizes.setdefault(code, size)  # type: ignore[attr-defined]
+                if code and isinstance(choices.language_sizes, dict):
+                    choices.language_sizes.setdefault(code, size)
         self.pending_spoken_sizes = {
             key: choices.text_size
             for key, choices in self.by_key.items()
@@ -404,12 +386,9 @@ class StoredWindows:
         }
         if self.pending_spoken_sizes:
             stored["pending_spoken_sizes"] = dict(self.pending_spoken_sizes)
-        if self.saved_line:
-            stored["saved_line"] = True
-        if self.opened_panel:
-            stored["opened_panel"] = True
-        if self.pc_voice_noticed:
-            stored["pc_voice_noticed"] = True
+        for flag in ("saved_line", "opened_panel", "pc_voice_noticed"):
+            if getattr(self, flag):
+                stored[flag] = True
         return stored
 
     @classmethod
@@ -493,57 +472,54 @@ def _kept_languages(value: object) -> dict[str, str]:
     }
 
 
-def text_size(value: object) -> float | None:
-    """A caption window's stored text size, if it is one
-    (CAPTION_TEXT_SIZES: 60 to 400 %), to two places."""
-    if (
-        isinstance(value, int | float)
-        and not isinstance(value, bool)
-        and CAPTION_TEXT_SIZES[0] <= value <= CAPTION_TEXT_SIZES[1]
-    ):
+_PRESET_VALUES = frozenset(p.value for p in Preset)
+
+
+def _is_number(value: object) -> TypeGuard[int | float]:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _stored_geometry(stored: Mapping[str, object]) -> Rect | None:
+    geometry = rect_from(stored.get("geometry"))
+    if geometry is not None and stored.get("mode") == STRIP:
+        return as_panel(geometry)
+    return geometry
+
+
+def _stored_preset(raw: object, default: Preset) -> Preset:
+    return Preset(raw) if raw in _PRESET_VALUES else default
+
+
+def _bounded(value: object, bounds: tuple[float, float]) -> float | None:
+    if _is_number(value) and bounds[0] <= value <= bounds[1]:
         return round(float(value), 2)
     return None
+
+
+def text_size(value: object) -> float | None:
+    """Stored caption text size (`CAPTION_TEXT_SIZES`), rounded to two places."""
+    return _bounded(value, CAPTION_TEXT_SIZES)
 
 
 def _legacy_translation_share(value: object) -> float | None:
     """A pre-655 stored relative translation share (50 to 200 %), if valid."""
-    if (
-        isinstance(value, int | float)
-        and not isinstance(value, bool)
-        and LEGACY_TRANSLATION_SHARES[0] <= value <= LEGACY_TRANSLATION_SHARES[1]
-    ):
-        return round(float(value), 2)
-    return None
+    return _bounded(value, LEGACY_TRANSLATION_SHARES)
 
 
 def translation_size(value: object) -> float | None:
-    """A stored independent translation size, if it is one (TRANSLATION_SIZES),
-    to two places."""
-    if (
-        isinstance(value, int | float)
-        and not isinstance(value, bool)
-        and TRANSLATION_SIZES[0] <= value <= TRANSLATION_SIZES[1]
-    ):
-        return round(float(value), 2)
-    return None
+    """Stored independent translation size (`TRANSLATION_SIZES`), rounded to two places."""
+    return _bounded(value, TRANSLATION_SIZES)
 
 
 def panel_opacity(value: object) -> float | None:
     """A caption panel's stored opacity, from transparent to solid."""
-    if (
-        isinstance(value, int | float)
-        and not isinstance(value, bool)
-        and 0 <= value <= 1
-    ):
-        return round(float(value), 2)
-    return None
+    return _bounded(value, (0.0, 1.0))
 
 
 def stepped_translation(size: float, steps: int) -> float:
     """A translation size `steps` steps of TEXT_STEP up (or down), kept
     within TRANSLATION_SIZES."""
-    low, high = TRANSLATION_SIZES
-    return round(min(high, max(low, size + steps * TEXT_STEP)), 2)
+    return stepped(size, steps, TRANSLATION_SIZES)
 
 
 STRIP = "strip"
@@ -608,9 +584,7 @@ class CaptionLook:
     font: str | None = None
     """Shared fallback font for languages without their own entry in `faces`."""
     faces: tuple[tuple[str, str], ...] = ()
-    """Each captioned language's face, by its code ("zh", "zh-hant" for
-    Mandarin shown in Traditional): a family, or "" for the language's
-    default (Look's rows, `face_chosen`)."""
+    """Per-language font family pairs `(code, family)`; empty string means default."""
     show_original: bool = True
     show_language: bool = True
     language_label: LanguageLabel = LanguageLabel.ON_CHANGE
@@ -623,65 +597,38 @@ class CaptionLook:
     link_detail: LinkDetail = LinkDetail.MOST
     link_line: LinkLine = LinkLine.MEDIUM
     link_gap: LinkGap = LinkGap.MEDIUM
-    """A word link's underline: how thick, and how far below the text's
-    descenders."""
     preview: bool = False
-    """Quick preview: live captions are a provisional line."""
+    """Quick preview: live captions appear as a provisional line."""
     arrival: Arrival = Arrival.STEP_AND_SLIDE
-    """How a new caption arrives: step and slide (D), the older ones a step
-    back and the text rising into place - or the step alone (B), which is
-    also what D becomes with Windows' animations off (`views.arrivals`)."""
+    """Arrival motion (step-and-slide or step-only when animations are off)."""
     pause_hidden_after: int | None = PAUSE_AFTER_MIN
-    """Minutes a hidden window still listens before its listening pauses;
-    None: never (`core.listening.hidden`)."""
+    """Minutes a hidden window listens before pausing; None means never."""
     show_on_speech: bool = False
-    """A hidden window comes back when its app's speech starts."""
+    """Reveal a hidden window when its app's speech starts."""
     reading_lines: tuple[str, ...] = ()
-    """Languages with readings on either side of a caption. The app
-    resolves defaults and explicit choices in `reading_lines_of`."""
+    """Languages with readings enabled (resolved by `reading_lines_of`)."""
     reading_size: ReadingSize = ReadingSize.SMALL
-    """How big a reading is beside its text."""
     reading_past: bool = False
-    """Readings only over the words past what the learner knows (the
-    words word links "past what I know" would link, decision 0130)."""
+    """Show readings only over words past what the learner knows."""
     respelling_past: bool = True
-    """English's respelling the same way - its own choice, on at first."""
+    """Apply the same past-known filter to English respelling."""
     reading_system: ReadingSystem = ReadingSystem.PINYIN
-    """Chinese's reading line in pinyin or zhuyin."""
+    """Chinese reading system: pinyin or zhuyin."""
     japanese_reading: JapaneseReading = JapaneseReading.BOTH
-    """Japanese readings as kana, romaji, both, or off."""
+    """Japanese reading mode: kana, romaji, both, or off."""
     reading_colour: ReadingColour = ReadingColour.GREY
-    """What colour a reading is drawn in: a muted grey
-    by default, its word link's where one joins it, so word links on show
-    a word and its pinyin alike and the rest sit behind their text."""
     reading_custom: str = "#9ad0ff"
-    """The colour picked for readings, with `reading_colour` CUSTOM (kept
-    while another is chosen, so Custom brings it back)."""
     said_in_link_colours: bool = True
-    """Linked words in what was said take their link's colour, as their
-    underline has."""
     translation_in_link_colours: bool = True
-    """Colour linked words in the translation.
-
-    The original and translated rows have independent switches.
-    Both default to on and have no effect when word links are off.
-    """
     readings_in_link_colours: bool = True
-    """A reading takes its word link's colour where `reading_colour` gives
-    it one; off, it's drawn as with no links shown."""
     contrast: int = 0
-    """How strongly captions stand out from their panel: soft (-100,
-    towards Quick preview's faintness) to crisp (100, full ink).
-    Zero keeps the original contrast (`views.tone`)."""
+    """Contrast adjustment from soft (-100) to crisp (100)."""
     vibrance: int = 0
-    """How vivid captions' colours are: muted (-100) to vivid (100); 0 is
-    the look as it was (`views.tone.vibrant`)."""
+    """Colour vibrance from muted (-100) to vivid (100)."""
     thickness: int = 500
-    """The captions' font weight (`views.tone.THICKNESSES`): Medium, 500,
-    as they've always asked for."""
+    """Caption font weight (default Medium, 500)."""
     edge: TextEdge = TextEdge.NONE
-    """What's drawn around the letters (Visibility, `views.tone.TextEdge`):
-    nothing, as always."""
+    """Letter edge treatment for readability (none, shadow, or outline)."""
 
     panel: str = "dark"
 
@@ -733,17 +680,8 @@ def shows(
     quiet: float,
     fade_after: float | None,
 ) -> bool:
-    """Whether a caption window shows, or fades out. It shows while it's
-    `awake` (hovered, its band or a notice showing, paused, scrolled back,
-    the listening mark), while `introducing` itself somewhere new
-     and while it's `empty`: its app is chosen and it
-    waits for audio, saying so, until its first captions. With
-    captions, it fades
-    after `fade_after`
-    seconds of `quiet` (None: never)."""
-    if awake or introducing or empty:
-        return True
-    return not fade_after or quiet <= fade_after
+    """Stay visible while awake, introducing, empty, or before `fade_after` quiet seconds."""
+    return awake or introducing or empty or not fade_after or quiet <= fade_after
 
 
 class Notice(StrEnum):
@@ -850,8 +788,7 @@ class Notices:
         self._brief = (text, now + seconds)
 
     def showing(self, now: float) -> tuple[Notice | None, str | None]:
-        """What shows now: a brief notice's text, or the state (or
-        neither)."""
+        """Return the active brief notice text, or the current state notice."""
         if self._brief is not None:
             if now < self._brief[1]:
                 return None, self._brief[0]

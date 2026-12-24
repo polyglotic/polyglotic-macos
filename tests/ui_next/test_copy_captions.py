@@ -24,7 +24,7 @@ from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.languages import show_mandarin_in_traditional
+from polyglotic_desktop.ui_next.kit.languages import show_mandarin_in_traditional
 from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.captions import Line

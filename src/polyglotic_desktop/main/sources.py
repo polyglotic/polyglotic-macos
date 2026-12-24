@@ -21,6 +21,7 @@ from polyglotic_desktop.core.listening.sources import (
     capture_of,
 )
 from polyglotic_desktop.main.hub_pickers import capturing_apps
+from polyglotic_desktop.os_words import pc_mac_or_linux
 from polyglotic_desktop.ports.capture import (
     AppCaptureSupport,
     AppCaptureTrial,
@@ -31,7 +32,6 @@ from polyglotic_desktop.ports.capture import (
     TrialOutcome,
 )
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui_next.views.caption_window import LIMIT
 
 if TYPE_CHECKING:

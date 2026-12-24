@@ -7,7 +7,8 @@ import hashlib
 import io
 import time
 import urllib.request
-from collections.abc import Callable, Iterator
+from collections.abc import Buffer, Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
@@ -17,6 +18,26 @@ import pytest
 from tests.http_server import LocalHTTPServer, QuietHandler
 from tests.tools.test_packs import BATCH, FREQ, wordfreq_wheel
 from tools.dictionaries import packs, sources
+
+
+class SparsePart(io.FileIO):
+    """Leave whole blocks of gzip padding as holes in the real partial file."""
+
+    def write(self, data: Buffer, /) -> int:
+        with memoryview(data) as block:
+            if any(block):
+                written = super().write(block)
+                assert written is not None  # A regular file is blocking.
+                return written
+            self.truncate(self.seek(block.nbytes, io.SEEK_CUR))
+            return block.nbytes
+
+
+class PacedCache(Path):
+    def open(self, mode="r", buffering=-1, encoding=None, errors=None, newline=None):
+        if self.name == "it.gz.part" and mode in ("wb", "ab"):
+            return io.BufferedWriter(SparsePart(self, mode), buffer_size=64 << 10)
+        return super().open(mode, buffering, encoding, errors, newline)
 
 
 class Italian:
@@ -54,13 +75,25 @@ class Italian:
         (self.cache / freq.filename).write_bytes(wheel)
         packs.PACKS["it"] = replace(pack, sources=(pack.sources[0], freq))
 
-    def pace(self, seconds: int, *, rate: int) -> None:
+    @contextmanager
+    def pace(self, seconds: int, *, rate: int) -> Iterator[None]:
         # Gzip permits trailing zero padding. Keep a valid, pinned pack input.
         self.body = self.body.ljust(seconds * rate, b"\0")
         pack = packs.PACKS["it"]
         pin = replace(pack.sources[0], sha256=hashlib.sha256(self.body).hexdigest())
         packs.PACKS["it"] = replace(pack, sources=(pin, pack.sources[1]))
         self.bytes_per_second = rate
+
+        # Keep every loopback byte and the CLI's real resume, checksum and
+        # rename. Only the padded source needs a sparse output stream.
+        def path(value: str) -> Path:
+            return PacedCache(value) if value == str(self.cache) else Path(value)
+
+        with (
+            patch.object(packs, "Path", path),
+            patch.object(sources, "monotonic", self.clock),
+        ):
+            yield
 
     def clock(self) -> float:
         return self.received / self.bytes_per_second
@@ -134,6 +167,9 @@ def italian(
             if request.full_url != url + "?private=query":
                 unexpected.append(request.full_url)
                 raise AssertionError("unexpected source request")
+            if request.has_header("Range"):
+                # The retry must see the entire prefix, including any sparse tail.
+                assert job.path.with_suffix(".gz.part").stat().st_size == job.cut
             job.timeouts.append(timeout)
             assert len(job.timeouts) <= 2
             response = opener.open(request, timeout=0.4)
@@ -160,9 +196,8 @@ def test_slow_steady_download_finishes(italian: Italian) -> None:
     italian.cache_wordfreq()
     # Cross the default 1 MiB checksum block and verify a short final block.
     rate = 2200
-    italian.pace(480, rate=rate)
     italian.replies = ["ok"]
-    with patch.object(sources, "monotonic", italian.clock):
+    with italian.pace(480, rate=rate):
         packs.main(italian.args)
     assert italian.received == 480 * rate
     assert italian.path.read_bytes() == italian.body
@@ -172,10 +207,9 @@ def test_slow_steady_download_finishes(italian: Italian) -> None:
 def test_download_stall_names_reason(
     italian: Italian, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    italian.pace(180, rate=16)
     italian.replies = ["ok", "ok"]
     with (
-        patch.object(sources, "monotonic", italian.clock),
+        italian.pace(180, rate=16),
         pytest.raises(TimeoutError) as failure,
     ):
         packs.main(italian.args)
@@ -191,7 +225,12 @@ def test_cut_download_resumes_verified_bytes(italian: Italian) -> None:
     italian.cache_wordfreq()
     italian.path.with_suffix(".gz.part").write_bytes(b"stale")
     italian.replies = ["cut", "resume"]
-    packs.main(italian.args)
+    # Keep the cut inside the gzip member. With 72 KiB total and reads
+    # capped at 8 KiB, the 64 KiB append buffer flushes the rest of the
+    # member before closing with a short, all-zero tail.
+    with italian.pace(36, rate=2048):
+        packs.main(italian.args)
+    assert italian.received == len(italian.body)
     assert italian.ranges == [None, f"bytes={italian.cut}-"]
     assert italian.path.read_bytes() == italian.body
     assert not italian.path.with_suffix(".gz.part").exists()
@@ -212,11 +251,10 @@ def test_source_budget_spans_retries(italian: Italian) -> None:
     # Even with a four-second read crossing the 64 KiB checkpoint, progress
     # takes under 59 seconds regardless of how the socket splits reads.
     rate = 1200
-    italian.pace(1280, rate=rate)
     italian.cut = 1180 * rate
     italian.replies = ["cut", "resume"]
     with (
-        patch.object(sources, "monotonic", italian.clock),
+        italian.pace(1280, rate=rate),
         pytest.raises(TimeoutError, match="budget"),
     ):
         packs.main(italian.args)

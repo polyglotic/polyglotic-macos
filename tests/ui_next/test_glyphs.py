@@ -15,10 +15,11 @@ from tests.ui_next.test_joined_window import THREE, areas
 from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui_next import caption_layout, fonts, style
 from polyglotic_desktop.ui_next.caption_window import GLYPH_PX
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.glyphs import Glyph, icon, paint, text_width
+from polyglotic_desktop.ui_next.kit import fonts, style
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph, icon, paint, text_width
+from polyglotic_desktop.ui_next.render import caption_layout
 
 SOURCE = Path(__file__).resolve().parents[2] / "src" / "polyglotic_desktop"
 PRIVATE_USE = range(0xE000, 0xF900)
@@ -65,7 +66,7 @@ def test_an_icon_is_sharp_at_twice_the_size(qapp: QApplication) -> None:
 def test_identical_icon_requests_reuse_cached_pixmaps(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from polyglotic_desktop.ui_next import glyphs
+    from polyglotic_desktop.ui_next.kit import glyphs
 
     glyphs._clear_icon_cache()
     draws = 0

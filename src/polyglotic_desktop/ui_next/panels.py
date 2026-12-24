@@ -48,8 +48,9 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.perf import spans
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import (
+from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import (
     INSET,
     Card,
     Combo,
@@ -61,8 +62,7 @@ from polyglotic_desktop.ui_next.controls import (
     WrapCheckBox,
     label,
 )
-from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
-from polyglotic_desktop.ui_next.languages import (
+from polyglotic_desktop.ui_next.kit.languages import (
     in_sentence,
     language_name,
     not_offered_note,

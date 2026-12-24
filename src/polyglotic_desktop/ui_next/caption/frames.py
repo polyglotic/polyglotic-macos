@@ -1,10 +1,12 @@
 """Frame progress and the next wake-up for a live caption canvas."""
 
-import math
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from __future__ import annotations
 
-from PySide6.QtCore import QTimer
+import math
+from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
 from PySide6.QtGui import QColor
 
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind, WordLinks
@@ -20,6 +22,9 @@ from polyglotic_desktop.ui_next.views.card_window_defaults import (
 )
 from polyglotic_desktop.ui_next.views.contrast import readable_on
 from polyglotic_desktop.ui_next.views.lab import changes_at, newness
+
+if TYPE_CHECKING:
+    from PySide6.QtCore import QTimer
 
 FADE_SEC = 0.375
 
@@ -119,6 +124,15 @@ class FrameSchedule:
             }
             self._link_fades_pending.intersection_update(self._link_fades)
 
+    def clear_retired(self, retired: Collection[int]) -> None:
+        """Drop arrival age and quiet-correction state for retired keys."""
+        if not retired:
+            return
+        for key in retired:
+            if self._arrived is not None:
+                self._arrived.pop(key, None)
+            self._corrections.pop(key, None)
+
     def note_corrections(self, now: float) -> None:
         """The lines whose words a quiet correction recolours, and since
         when: from when their caption's update came, once each."""
@@ -209,7 +223,7 @@ class FrameSchedule:
             for key in sorted(set(before) | set(after)):
                 if before.get(key) == after.get(key):
                     continue
-                area = self.canvas.line_area(key)
+                area = self.canvas._layout.line_area(key)
                 if area is None:  # not drawn where it was: all of it, to be sure
                     self.canvas.update()
                     break
@@ -265,7 +279,7 @@ class FrameSchedule:
             if now - self._link_fades[identity] >= duration:
                 self._link_fades_pending.remove(identity)
         for key, links in active.items():
-            dirty_area = self.canvas.link_area(key, links)
+            dirty_area = self.canvas._layout.link_area(key, links)
             if dirty_area is not None:
                 self.canvas.update(dirty_area)
         return bool(self._link_fades_pending)

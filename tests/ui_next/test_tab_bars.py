@@ -3,7 +3,7 @@
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QStyleFactory, QTabBar, QWidget
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 
 def _luminance(colour: QColor) -> float:
@@ -27,11 +27,15 @@ def test_every_theme_styles_the_tab_bar_and_each_tab_transparently() -> None:
         for selector in (
             "QTabBar::tab {",
             "QTabBar::tab:selected {",
-            "QTabBar::tab:hover {",
         ):
             rule = sheet.split(selector, 1)[1].split("}", 1)[0]
             assert "background: transparent" in rule
             assert "border: none" in rule
+        hover_rule = sheet.split("QTabBar::tab:hover:!selected {", 1)[1].split("}", 1)[
+            0
+        ]
+        assert "background: rgba(" in hover_rule
+        assert "border-top-left-radius: 8px" in hover_rule
 
 
 def test_the_words_tabs_draw_the_page_background_under_every_style(

@@ -1,8 +1,0 @@
-{
-  "by": 256,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 150942,
-  "prior_ceiling": 150686,
-  "reason": "add large-glyph bitmap cache for >64px caption text"
-}

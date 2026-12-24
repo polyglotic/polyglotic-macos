@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "DisplayRule": {
+      "additionalProperties": false,
+      "properties": {
+        "applies": {
+          "items": {
+            "enum": [
+              "panel",
+              "joined",
+              "transcript"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Applies",
+          "type": "array"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{12}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "statement": {
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "statement",
+        "digest",
+        "applies"
+      ],
+      "title": "DisplayRule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "colour_encoding": {
+      "const": "sRGB #RRGGBB",
+      "title": "Colour Encoding",
+      "type": "string"
+    },
+    "dark": {
+      "additionalProperties": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "type": "string"
+      },
+      "minProperties": 1,
+      "title": "Dark",
+      "type": "object"
+    },
+    "heading_family": {
+      "minLength": 1,
+      "title": "Heading Family",
+      "type": "string"
+    },
+    "light": {
+      "additionalProperties": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "type": "string"
+      },
+      "minProperties": 1,
+      "title": "Light",
+      "type": "object"
+    },
+    "minimum_text_px": {
+      "exclusiveMinimum": 0,
+      "title": "Minimum Text Px",
+      "type": "integer"
+    },
+    "rules": {
+      "additionalProperties": {
+        "$ref": "#/$defs/DisplayRule"
+      },
+      "minProperties": 1,
+      "title": "Rules",
+      "type": "object"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "colour_encoding",
+    "light",
+    "dark",
+    "heading_family",
+    "minimum_text_px",
+    "rules"
+  ],
+  "title": "Snapshot",
+  "type": "object"
+}

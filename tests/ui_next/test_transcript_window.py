@@ -29,13 +29,13 @@ from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared import Level
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.languages import show_mandarin_in_traditional
-from polyglotic_desktop.ui_next.line_actions import LocalKeys
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.languages import show_mandarin_in_traditional
+from polyglotic_desktop.ui_next.kit.line_actions import LocalKeys
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
+from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_window import (
@@ -162,7 +162,7 @@ def test_clicking_a_saved_line_jumps_to_it_in_the_transcript(
 ) -> None:
     first, saved = window.transcript.lines[:2]
     window.list._saved_occurrences = {saved_key(saved): (object(), object())}  # type: ignore[dict-item]
-    window._sync_tabs()
+    window._navigation.sync_tabs()
 
     window.saved_tab.click()
     assert window.list.lines == (saved,)
@@ -467,7 +467,7 @@ def test_scrolled_back_new_lines_are_counted_until_back_to_live(
 ) -> None:
     window.list.scroll_by(400)
     window.list.repaint()
-    window.list.select_all()
+    window.list._input.select_all()
     anchor = window.transcript.scroll.anchor
     selection = window.list.anchor, window.list.head
     first = window.list.placed[0]
@@ -514,13 +514,13 @@ def test_back_to_live_keycap_fits_or_drops_at_the_least_width(
         shown.refresh()
         shown.resize(shown.minimumWidth(), shown.height())
         shown.set_live_keys("Space")
-        shown._place_overlays()
+        shown._navigation.place_overlays()
         qapp.processEvents()
         assert shown.pill.keycap.isVisible()
         assert shown.pill.words.text() == "Back to live"
         assert shown.pill.words.width() >= shown.pill.words.sizeHint().width()
         shown.set_live_keys("Control+" * 20 + "Page Down")
-        shown._place_overlays()
+        shown._navigation.place_overlays()
         qapp.processEvents()
         assert shown.pill.keycap.isHidden()
         assert shown.pill.words.text() == "Back to live"
@@ -744,9 +744,9 @@ def test_the_rail_s_panels_are_made_a_turn_at_a_time_once_it_shows(
 def test_the_rail_opening_first_makes_its_panels_at_once(
     window: TranscriptWindow,
 ) -> None:
-    window._makers = [partial(QLabel, "one"), partial(QLabel, "two")]
+    window._rail.makers = [partial(QLabel, "one"), partial(QLabel, "two")]
     window.toggle_rail()
-    assert len(window.rail.panels) == 2 and window._makers == []
+    assert len(window.rail.panels) == 2 and window._rail.makers == []
 
 
 def test_it_takes_the_window_theme(window: TranscriptWindow) -> None:
@@ -865,7 +865,7 @@ def test_copied_and_saved_times_are_the_ones_shown(
     """Copy all, Save as text and the CSV give each line's time as the list shows it -
     this PC's time, not UTC. On a PC set to UTC this can't tell the two apart."""
     line = window.transcript.lines[0]
-    shown = window.list._heading(line).layout.text()[:8]
+    shown = window.list._paint.heading(line).layout.text()[:8]
     assert shown == f"{line.started_at.astimezone():%H:%M:%S}"
     assert window.text().startswith(f"[{shown}]")
     window.save_to(tmp_path / "t.txt")
@@ -920,7 +920,7 @@ def test_a_second_language_line_is_saved_and_copied_under_its_language(
         shown.save_to(tmp_path / "t.srt")
         srt = (tmp_path / "t.srt").read_text(encoding="utf-8")
         assert "See you tomorrow.\n明天见。" in srt
-        shown._copy_line(shown.transcript.lines[0].key, "translation")
+        shown._rail.copy_line(shown.transcript.lines[0].key, "translation")
         assert QGuiApplication.clipboard().text() == "明天见。"
     finally:
         shown.close()
@@ -1287,7 +1287,7 @@ def test_it_keeps_layouts_for_a_few_screens_not_every_line(
         window.list.repaint()
     assert len(window.transcript.lines) == TRANSCRIPT_LINES
     assert window.list.engine.held <= LINES_LAID_OUT
-    assert len(window.list._headings) <= LINES_LAID_OUT
+    assert len(window.list._paint.headings) <= LINES_LAID_OUT
     window.list.go_to_oldest()
     window.list.repaint()
     assert window.list.placed[0][0].key == window.transcript.lines[0].key
@@ -1314,3 +1314,48 @@ def test_its_notice_and_back_to_live_are_measured_again_at_a_new_text_size(
             assert shown.width() >= shown.sizeHint().width(), shown.objectName()
     finally:
         style.use_text_scale(1.0)
+
+
+def test_transcript_window_public_api_reset_search_label_attach_editor_theme(
+    window: TranscriptWindow, qapp: QApplication
+) -> None:
+    """Covers TranscriptWindow public APIs: reset epoch, search, attach, label, editor, theme."""
+    window.show()
+    qapp.processEvents()
+
+    # close_save_strip_for_reset advances the session epoch cleanly.
+    before_epoch = window._session_epoch
+    window.close_save_strip_for_reset()
+    assert window._session_epoch == before_epoch + 1
+
+    # set_search filters visible lines and clears back to full list.
+    total = len(window.transcript.all_lines)
+    sample_word = window.transcript.all_lines[0].rows[0].text.split()[0]
+    window.set_search(sample_word)
+    assert 1 <= len(window.transcript.lines) <= total
+    window.set_search("")
+    assert len(window.transcript.lines) == total
+
+    # show_attached switches the attach/pop-out button text.
+    window.show_attached(True)
+    assert window.attach.text() == "Pop out"
+    window.show_attached(False)
+    assert window.attach.text() == "Attach"
+
+    # show_label updates title, source color, and tag mic state.
+    new_label = SourceLabel("Browser", "#ff9900")
+    window.show_label(new_label, True)
+    assert "Browser" in window.windowTitle()
+    assert window.list.source_color == "#ff9900"
+    assert window.tag.mic is True
+
+    # mount_editor adds a widget into the window's editor slot.
+    editor = QWidget(window)
+    window.mount_editor(editor)
+    assert window._editor_slot.indexOf(editor) >= 0
+
+    # apply_theme updates window.theme and stylesheet cleanly.
+    other_theme = style.Theme(dark=not window.theme.dark)
+    window.apply_theme(other_theme)
+    assert window.theme is other_theme
+    assert window.styleSheet()

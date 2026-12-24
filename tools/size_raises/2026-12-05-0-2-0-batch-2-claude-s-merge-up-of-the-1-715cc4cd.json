@@ -1,8 +1,0 @@
-{
-  "by": 353,
-  "date": "2026-12-05",
-  "dimension": "physical_lines",
-  "new_ceiling": 170592,
-  "prior_ceiling": 170239,
-  "reason": "0.2.0 merge: about +381 added by #1634 (0.2.0 keys kept over a restart) +230, #1626 (the key registry) +87, #1550 (History's rows) +28, #1563 (the start tolerance) +19 and #1612 (E edits a line) +17; lines both sides add count once. Each raised it on its branch in the old ledger, which the merge-up replaced with the base's"
-}

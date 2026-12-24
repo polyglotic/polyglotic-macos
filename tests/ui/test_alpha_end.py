@@ -14,9 +14,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
 from PySide6.QtWidgets import QApplication
+from tests.ui.test_signed_out_sample import share_shell_inputs  # noqa: F401 - fixture
 
 from polyglotic_desktop.ui_next import alpha_notice
+
+pytestmark = pytest.mark.usefixtures("shell_inputs")
 
 ROOT = Path(__file__).resolve().parents[2]
 END = datetime(2026, 12, 24, tzinfo=UTC)
@@ -289,13 +293,18 @@ def _run(case: str, work: Path) -> None:
     def keep_settings(
         data: Path, *, settings: Mapping[str, object] | None = None, **kwargs: Any
     ) -> None:
-        saved = data / "settings.json"
-        if saved.exists():
-            settings = json.loads(saved.read_text(encoding="utf-8"))
-        seed(data, settings=settings, **kwargs)
+        # On restart, read exactly the file written by the preceding launch.
+        if case in {"restarted", "moved_end"}:
+            assert (data / "settings.json").is_file()
+            return
+        seed(data, settings={**(settings or {}), "history_enabled": False}, **kwargs)
 
-    recorder.seed_data_folder = keep_settings
-    result = recorder.run_scenario("normal_tray_quit", work)
+    with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(
+            patch, persist_settings=case in {"dismissed", "restarted"}
+        )
+        patch.setattr(recorder, "seed_data_folder", keep_settings)
+        result = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     print(json.dumps(result.get("notes", {}).get("alpha"), default=str))
 
 
@@ -316,9 +325,20 @@ def started(case: str, work: Path) -> list[dict[str, Any]]:
     return seen
 
 
-def test_the_started_app_shows_a_decoded_alpha_plan_on_home(tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def signed_in_notice(
+    tmp_path_factory: pytest.TempPathFactory, shell_inputs: None
+) -> dict[str, Any]:
+    # The action and copy checks inspect the same completed launch.
+    [seen] = started("ended_signed_in", tmp_path_factory.mktemp("signed-in-notice"))
+    return seen
+
+
+def test_the_started_app_shows_a_decoded_alpha_plan_on_home(
+    signed_in_notice: dict[str, Any],
+) -> None:
     """For a signed-in learner, Upgrade opens the app's own Upgrade page."""
-    [seen] = started("ended_signed_in", tmp_path)
+    seen = signed_in_notice
     assert seen["shown"] is True
     assert seen["words"] == ENDED_SIGNED_IN
     assert seen["upgrade"] is True and seen["sign_in"] is False
@@ -381,9 +401,11 @@ def test_plus_by_subscription_grace_or_pass_hides_an_ended_notice(
 # -- the notice's words ---------------------------------------------------------------
 
 
-def test_ended_and_signed_in_copy_is_rework_5s_line(tmp_path: Path) -> None:
+def test_ended_and_signed_in_copy_is_rework_5s_line(
+    signed_in_notice: dict[str, Any],
+) -> None:
     """Only the Upgrade action should remain."""
-    [seen] = started("ended_signed_in", tmp_path)
+    seen = signed_in_notice
     assert seen["words"] == ENDED_SIGNED_IN
     assert seen["upgrade"] is True and seen["sign_in"] is False
     assert seen["dismiss"] is False

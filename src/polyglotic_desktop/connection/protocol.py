@@ -1,22 +1,9 @@
-"""Protocol version 1's messages, as polyglotic-server's docs/protocol.md defines them.
+"""Protocol v1 messages and binary frame helpers (matching docs/protocol.md).
 
-The messages of a listening or sync session, as typed models (pydantic),
-and the binary speech frame: the opening exchange, speech and captions,
-learning data both ways, consent, exposures and usage; and the HTTP
-bodies beside them: redeeming an invite code, sending feedback. Every
-model is checked against the server's examples (tests/test_protocol.py,
-decision 0011).
-
-- **From the app, exact:** the fields and values the server accepts, so the
-  app never sends something it would refuse.
-- **From the server, lenient:** fields the app doesn't know are ignored
-  (versioning rule 1), and codes it doesn't know (a `notice`, an `error`, a
-  withdrawn caption's `reason`) are kept as strings for the caller to
-  ignore, so a newer server can't break an older app.
-
-Privacy: device tokens, invite codes, caption text and spelling hints are
-kept out of every model's `repr`, and `ProtocolError` never quotes what it
-couldn't read.
+Client-to-server models are strict; server-to-client models ignore unknown
+fields and keep unknown codes as strings for forward compatibility. Tokens,
+invite codes, caption text, and spelling hints stay out of ``repr``, and
+``ProtocolError`` never quotes message values.
 """
 
 import json
@@ -46,10 +33,7 @@ Channel = Literal[
     "linux-x64-stable",
 ]
 MacOs = Annotated[str, StringConstraints(pattern=r"^macos-[1-9][0-9]{0,2}$")]
-"""`macos-<major version>` (`macos-26`), as protocol.md's `os` allows."""
 LinuxOs = Annotated[str, StringConstraints(pattern=r"^linux-[1-9][0-9]{0,2}$")]
-"""`linux-<the kernel's major version>` (`linux-6`), as protocol.md's `os`
-allows (the server's own smoke test says hello as `linux-6`)."""
 Os = Literal["windows-10", "windows-11"] | MacOs | LinuxOs
 Purpose = Literal["listen", "sync"]
 Category = Literal[
@@ -57,13 +41,10 @@ Category = Literal[
 ]
 Status = Literal["new", "learning", "known", "ignored"]
 UsageValue = bool | int | float | str
-"""A usage event's property: numbers, IDs and fixed lists, never free text
-(the tracking plan's types)."""
 
 
 def at(moment: datetime) -> str:
-    """A time as protocol.md writes it: RFC 3339 in UTC, milliseconds, `Z`
-    (`2026-11-04T09:15:02.120Z`). Naive times are taken as UTC."""
+    """Format ``moment`` as RFC 3339 UTC with milliseconds and ``Z`` (naive = UTC)."""
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
     text = moment.astimezone(UTC).isoformat(timespec="milliseconds")
@@ -71,13 +52,12 @@ def at(moment: datetime) -> str:
 
 
 def parse_at(text: str) -> datetime:
-    """A protocol time (`...Z`, milliseconds optional) as an aware datetime."""
+    """Parse a protocol timestamp as an aware UTC datetime."""
     return datetime.fromisoformat(text).astimezone(UTC)
 
 
 class ProtocolError(ValueError):
-    """A message from the server that can't be read. Says which message and
-    fields, never their values."""
+    """Unreadable server message (names message and fields, never values)."""
 
 
 class Message(BaseModel):
@@ -101,12 +81,9 @@ class Hello(Message):
     purpose: Purpose = "listen"
     auth: HelloAuth
     resume: str | None = None
-    """The listening session lost to the network, to resume (server
-    decision 0040); left out on a first connection."""
+    """The listening session lost to the network, to resume; left out on a first connection."""
     time_zone: str | None = None
-    """IANA time zone for the account's allowance refill."""
     live_translation: bool | None = None
-    """Optional listening capability, including on resume."""
 
 
 class Settings(Message):
@@ -122,21 +99,17 @@ class Settings(Message):
 
 
 class Source(Message):
-    """`targets`: the source's own target languages (the server's decision
-    0033) - None leaves it out, so the session's `settings.targets` apply;
-    empty: not translated ("Original only"). `spoken_language`: the
-    language the source's speech is in, or "detect" (the server's decision
-    0051) - None leaves it out, so the session's `settings.spoken_language`
-    applies."""
+    """Per-source target/spoken overrides (``None`` inherits session settings)."""
 
     id: str
     category: Category
     targets: tuple[str, ...] | None = None
+    """None inherits session settings; empty means not translated ("Original only")."""
     spoken_language: str | None = None
 
 
 class SpeechHeader(Message):
-    """The JSON header of a binary speech frame."""
+    """JSON header of a binary speech frame."""
 
     type: Literal["speech"] = "speech"
     caption_id: str
@@ -149,19 +122,15 @@ class SpeechHeader(Message):
     codec: Literal["ogg_opus", "pcm_s16le"] = "ogg_opus"
     sample_rate: Literal[16000] = 16000
     cut_before: bool | None = None
-    """The source's speech was cut at `speech_start` while it went on: no
-    margin there (the server's decision 0058). None: left out (false)."""
+    """Speech was cut at `speech_start` while ongoing: no margin there. None leaves it out (false)."""
     cut_after: bool | None = None
-    """The speech goes on after `speech_end`: no margin there, and the
-    caption's text is left open at its end. None: left out (false)."""
+    """Speech continues past `speech_end`: no margin there, text left open. None leaves it out (false)."""
     seq: int | None = None
-    """The app's number for this frame in the session: the answer's
-    `trace` names it (the server's decision 0104; perf.trace)."""
+    """App's frame sequence number in the session: echoed in the answer's `trace`."""
 
 
 class RecheckHeader(Message):
-    """Header for rechecking a finished line (server decision 0031).
-    The frame carries the original audio, which must never be logged."""
+    """Header for rechecking a finished line (audio must never be logged)."""
 
     type: Literal["recheck"] = "recheck"
     caption_id: str
@@ -186,8 +155,7 @@ class Ping(Message):
 
 
 class LearningEvent(Message):
-    """Entry IDs and times only - never the sentence around the word.
-    `status` goes with kind `status`, and only there."""
+    """Entry IDs and times only (never surrounding sentence text)."""
 
     id: str | None = None
     kind: Literal["looked_up", "saved", "unsaved", "status", "lookup_empty"]
@@ -229,9 +197,6 @@ class Learning(Message):
 
 
 class LearningSync(Message):
-    """`since`: the last `learning_state`'s cursor, or None for everything
-    (left out of the message, which the server reads as null)."""
-
     type: Literal["learning_sync"] = "learning_sync"
     since: str | None = None
 
@@ -241,8 +206,7 @@ class LearningDelete(Message):
 
 
 class ExposureDay(Message):
-    """One finished UTC day's counts per entry ID: no times within the
-    day, no order, no sentences, no app."""
+    """One finished UTC day's counts per entry ID."""
 
     date: str
     counts: dict[str, int]
@@ -300,8 +264,7 @@ FeedbackKind = Literal["problem", "suggestion", "question", "work_with_us"]
 
 
 class FeedbackRequest(Message):
-    """`POST /v1/feedback`'s body: the user's own words to us, kept out of
-    `repr` like caption text (so is the reply address and the log)."""
+    """``POST /v1/feedback`` body (user text, reply address, and log stay out of repr)."""
 
     id: str
     at: str
@@ -316,8 +279,7 @@ class FeedbackRequest(Message):
 
 
 class ReportCaption(Message):
-    """A caption as the app showed it, in a problem report (protocol.md,
-    Problem reports): caption text, kept out of `repr`."""
+    """Caption included in a problem report (text kept out of ``repr``)."""
 
     caption_id: str
     source_id: str
@@ -332,7 +294,7 @@ class ReportCaption(Message):
 
 
 class ReportSpeech(Message):
-    """One finished caption's audio, as sent for captioning: base64 Ogg Opus."""
+    """One finished caption's base64 Ogg Opus audio."""
 
     caption_id: str
     source_id: str
@@ -344,9 +306,7 @@ class ReportSpeech(Message):
 
 
 class ProblemReportRequest(Message):
-    """`POST /v1/problem-reports`'s body: what the tester
-    left ticked. Everything they wrote or that was said is kept out of
-    `repr`."""
+    """``POST /v1/problem-reports`` body (user text, captions, and audio stay out of repr)."""
 
     id: str
     at: str
@@ -378,8 +338,7 @@ class FeedbackResponse(Message):
 
 
 class Limits(Message):
-    """The limits the app follows (protocol.md, "Limits"); defaults are
-    version 1's values."""
+    """Protocol v1 session limits."""
 
     speech_frame_bytes: int = 262_144
     speech_header_bytes: int = 4096
@@ -411,9 +370,7 @@ class PlanMessage(Message):
 
 
 class AlphaState(Message):
-    """The account's alpha period, when it has one (protocol.md, `plan`'s
-    optional `alpha`): when it ends, from when the app says so, and whether
-    the account is signed in with an email."""
+    """Optional alpha period metadata on ``PlanState``."""
 
     ends_at: str
     notice_from: str
@@ -421,10 +378,7 @@ class AlphaState(Message):
 
 
 class PlanState(Message):
-    """The account's plan as the server states it (protocol.md, `plan`;
-    server decision 0039): the app shows it and never decides it. Codes are
-    kept as strings - one this app doesn't know is shown as plainly as it
-    can be, never refused (versioning rule 1)."""
+    """Server-authoritative plan state (unknown codes kept as strings)."""
 
     tier: str
     source: str
@@ -440,10 +394,7 @@ class PlanState(Message):
 
 
 class LimitReached(Message):
-    """Listening stops because the account's Plus ended (protocol.md,
-    `limit_reached`): at a listening `hello`, in place of
-    `welcome`, or after the caption in flight - then close 4009. `plan`: the
-    plan as it is now. Codes are kept as strings (versioning rule 1)."""
+    """Listening stopped because allowance or Plus ended (unknown codes kept as strings)."""
 
     type: Literal["limit_reached"] = "limit_reached"
     kind: str
@@ -494,17 +445,11 @@ class CrossBorderConsentRequired(Message):
 
 
 class MaintenanceWindow(Message):
-    """A planned maintenance window (server decision 0066): listening is
-    refused from `starts_at` until `ends_at` - protocol.md's times, UTC."""
-
     starts_at: str
     ends_at: str
 
 
 class Maintenance(Message):
-    """The planned maintenance window was set, moved or cleared (None)
-    while the session is open (servers of 2026-11-14 on)."""
-
     type: Literal["maintenance"] = "maintenance"
     window: MaintenanceWindow | None = None
 
@@ -521,15 +466,11 @@ class Welcome(Message):
     minutes_left: float | None = None
     limits: Limits = Limits()
     live_interval_min: float | None = None
-    account_id: str | None = None  # from servers of 2026-11-05 on; opaque
-    learning_epoch: str | None = None  # from servers of 2026-11-07 on; opaque
-    resumed: bool = False  # `hello.resume` taken (servers of 2026-11-08 on)
-    plan: PlanState | None = None  # from servers of 2026-11-08 on
-    # the optional `source` fields of a speech header the server uses (its
-    # decision 0051); from servers of 2026-11-09 on - none before
+    account_id: str | None = None
+    learning_epoch: str | None = None
+    resumed: bool = False
+    plan: PlanState | None = None
     source_fields: tuple[str, ...] = ()
-    # the server's time, and the planned maintenance window that stands (its
-    # decision 0066); from servers of 2026-11-14 on - neither before
     server_time: str | None = None
     maintenance: MaintenanceWindow | None = None
 
@@ -548,8 +489,6 @@ class AuthFailed(Message):
 class ServerBusy(Message):
     type: Literal["server_busy"] = "server_busy"
     retry_after: int
-    # "maintenance": a planned window, ending at `until` - not a full server
-    # (servers of 2026-11-14 on)
     reason: str | None = None
     until: str | None = None
 
@@ -582,10 +521,7 @@ class Link(Message):
 
 
 class WordTime(Message):
-    """When a word of a clause's original was said (server decision 0099,
-    this app's 0247): its span in the original, and `start` and `end` in
-    seconds on this app's own clock - the one its speech frames'
-    `speech_start` is on."""
+    """Word span in ``original`` with ``start``/``end`` on the app's speech clock."""
 
     original: tuple[int, int]
     start: float
@@ -596,24 +532,17 @@ class Clause(Message):
     original: str = Field(repr=False)
     translations: dict[str, str] = Field(default={}, repr=False)
     links: dict[str, tuple[Link, ...]] = {}
-    # each translation's own language, keyed as `translations` (server
-    # decision 0097; optional, additive - an older server sends none)
     written_in: dict[str, str] | None = None
-    # when each word of `original` was said, in order (server decision
-    # 0099; optional, additive - no server sends it yet).
     words: tuple[WordTime, ...] | None = Field(default=None, repr=False)
 
 
 class UnansweredSpeech(Message):
-    """A numbered live update the server won't answer, and why."""
-
     seq: int
     why: str
 
 
 class UpdateTrace(Message):
-    """Where an answer's server time went (the server's decision 0104):
-    whole milliseconds, counts and the app's frame numbers only."""
+    """Per-frame server timing (milliseconds, counts, and sequence numbers only)."""
 
     seq: int
     waited_ms: int = 0
@@ -638,11 +567,7 @@ class CaptionUpdate(Message):
     continues: str | None = None
     processing_ms: int | None = None
     established: int | None = None
-    """Live updates: characters of the clauses' originals, counted in order,
-    the server says are established (polyglotic-server decision 0095)."""
     trace: UpdateTrace | None = None
-    """For a frame the app numbered (`SpeechHeader.seq`), from a server
-    since 2026-11-20: where its server time went (perf.trace)."""
 
 
 class TranslatedClause(Message):
@@ -686,12 +611,6 @@ class Notice(Message):
 
 
 class Error(Message):
-    """`caption_id` when it's about a speech frame, with `kind` - the
-    frame's own, "live" or "finished" - from a server since 2026-11-11
-    (its decision 0052; any other value is read as not said); `batch` when
-    it's about a `usage` or `exposures` message (`consent_missing`, since
-    S2b)."""
-
     type: Literal["error"] = "error"
     code: str
     fatal: bool = False
@@ -702,17 +621,12 @@ class Error(Message):
 
 
 class Received(Message):
-    """A `learning`, `exposures` or `usage` message is stored (`batch`), or
-    a `consent` (`id`): the app can forget what it kept for it."""
-
     type: Literal["received"] = "received"
     batch: str | None = None
     id: str | None = None
 
 
 class StatusState(Message):
-    """`status` is kept as a string: one this app doesn't know is ignored."""
-
     entry_id: str
     status: str
     at: str
@@ -725,18 +639,11 @@ class SavedState(Message):
 
 
 class DeletionState(Message):
-    """The account's latest deletion of its learning data, from any of its
-    devices: its number (from 1) and when, by the server's clock."""
-
     generation: int
     at: str
 
 
 class LearningState(Message):
-    """The answer to `learning_sync`: each entry changed since, once, in its
-    current state; ask again with `cursor` while `more`. `deletion`: the
-    account's latest deletion (None: never deleted, or an older server)."""
-
     type: Literal["learning_state"] = "learning_state"
     cursor: str
     more: bool = False
@@ -758,8 +665,6 @@ class HttpError(Message):
     error: str
     retry_after: int | None = None
     reason: str | None = None
-    """Why, where the error has more than one cause the app tells apart:
-    `subscription_ended` on `invite_code_not_valid` (server #252). Unknown reasons are read as none."""
 
 
 FROM_SERVER: dict[str, type[Message]] = {
@@ -787,8 +692,6 @@ FROM_SERVER: dict[str, type[Message]] = {
     "cross_border_consent_required": CrossBorderConsentRequired,
     "maintenance": Maintenance,
 }
-"""The server's messages this app reads; others are ignored (versioning
-rule 1)."""
 
 
 # --- Reading and writing -----------------------------------------------------
@@ -835,17 +738,19 @@ def validate[M: Message](model: type[M], data: object) -> M:
         ) from None
 
 
-def speech_frame(header: SpeechHeader, audio: bytes) -> bytes:
-    """A binary speech frame: the header's length (4 bytes, big-endian), the
-    header as UTF-8 JSON, then the audio. Each frame stands alone."""
+def _binary_frame(header: Message, audio: bytes) -> bytes:
     encoded = encode(header).encode("utf-8")
     return len(encoded).to_bytes(4, "big") + encoded + audio
+
+
+def speech_frame(header: SpeechHeader, audio: bytes) -> bytes:
+    """Encode a binary speech frame: 4-byte big-endian length, UTF-8 JSON header, audio."""
+    return _binary_frame(header, audio)
 
 
 def recheck_frame(header: RecheckHeader, audio: bytes) -> bytes:
-    """A binary recheck frame: a speech frame's shape, with a recheck's header."""
-    encoded = encode(header).encode("utf-8")
-    return len(encoded).to_bytes(4, "big") + encoded + audio
+    """Encode a binary recheck frame with the same layout as ``speech_frame``."""
+    return _binary_frame(header, audio)
 
 
 def read_speech_frame(frame: bytes) -> tuple[SpeechHeader, bytes]:

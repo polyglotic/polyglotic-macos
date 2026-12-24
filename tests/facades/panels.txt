@@ -1,3 +1,0 @@
-LanguagesPanel	polyglotic_desktop.ui_next.panels	LanguagesPanel
-ReadingLinesPanel	polyglotic_desktop.ui_next.panels	ReadingLinesPanel
-WordLinksPanel	polyglotic_desktop.ui_next.panels	WordLinksPanel

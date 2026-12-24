@@ -10,6 +10,7 @@ import sqlite3
 import time
 from collections.abc import Iterator, Sequence
 from contextlib import closing, suppress
+from dataclasses import asdict
 from functools import partial
 from itertools import pairwise
 from pathlib import Path
@@ -22,6 +23,9 @@ from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
 from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS, STORE_MIB
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.ports.clips import ClipMode, Recording
+
+type _Blocks = Sequence[tuple[int, bytes]]
+type _Index = list[tuple[str, int, int]]  # recording, position, frames
 
 
 def flac(pcm: np.ndarray) -> bytes:
@@ -46,6 +50,17 @@ def _flac_frames(header: bytes) -> int | None:
     if rate != VAD_SAMPLE_RATE or (streaminfo >> 41) & 7 or not frames:
         return None
     return frames
+
+
+def _block(db: sqlite3.Connection, key: str, position: int) -> bytes:
+    row = db.execute(
+        "SELECT b.audio FROM recordings r JOIN blocks b ON b.recording=r.id"
+        " WHERE r.id=? AND b.position=? AND r.removed_at IS NULL",
+        (key, position),
+    ).fetchone()
+    if row is None:
+        raise OSError("Session audio is no longer available")
+    return row[0]
 
 
 class ClipStore:
@@ -101,55 +116,30 @@ class ClipStore:
                 pass
         return sqlite3.connect(self.path)
 
-    def append(
-        self,
-        recording: Recording,
-        blocks: Sequence[tuple[int, bytes]],
-    ) -> None:
-        if not blocks:
-            return
-        with closing(self._open()) as db, db:
-            db.execute(
-                "INSERT OR IGNORE INTO recordings "
-                "(id, session, created, mode, source) "
-                "VALUES (?,?,?,?,?)",
-                (
-                    recording.key,
-                    recording.session,
-                    recording.created,
-                    recording.mode,
-                    recording.source,
-                ),
-            )
-            db.executemany(
-                "INSERT INTO blocks VALUES (?,?,?)",
-                ((recording.key, pos, audio) for pos, audio in blocks),
-            )
+    def append(self, recording: Recording, blocks: _Blocks) -> None:
+        self._write(recording, blocks, replace=False)
 
-    def replace_recording(
-        self,
-        recording: Recording,
-        blocks: Sequence[tuple[int, bytes]],
-    ) -> None:
+    def replace_recording(self, recording: Recording, blocks: _Blocks) -> None:
         """Atomically replace an owned clip's blocks without dropping it on error."""
+        self._write(recording, blocks, replace=True)
+
+    def _write(self, recording: Recording, blocks: _Blocks, *, replace: bool) -> None:
         if not blocks:
             return
         with closing(self._open()) as db, db:
-            db.execute("DELETE FROM blocks WHERE recording=?", (recording.key,))
+            if replace:
+                db.execute("DELETE FROM blocks WHERE recording=?", (recording.key,))
             db.execute(
-                "INSERT INTO recordings "
-                "(id, session, created, mode, source) "
-                "VALUES (?,?,?,?,?) "
-                "ON CONFLICT(id) DO UPDATE SET session=excluded.session, "
-                "created=excluded.created, mode=excluded.mode, source=excluded.source, "
-                "history_origin_frame=NULL, removed_at=NULL",
-                (
-                    recording.key,
-                    recording.session,
-                    recording.created,
-                    recording.mode,
-                    recording.source,
+                "INSERT INTO recordings (id,session,created,mode,source) "
+                "VALUES (:key,:session,:created,:mode,:source) ON CONFLICT(id) "
+                + (
+                    "DO UPDATE SET session=excluded.session, created=excluded.created, "
+                    "mode=excluded.mode, source=excluded.source, "
+                    "history_origin_frame=NULL, removed_at=NULL"
+                    if replace
+                    else "DO NOTHING"
                 ),
+                asdict(recording),
             )
             db.executemany(
                 "INSERT INTO blocks VALUES (?,?,?)",
@@ -212,143 +202,115 @@ class ClipStore:
                 yield pcm.tobytes(), rate
                 end = last + len(pcm)
 
+    def _session_index(
+        self, session: str, source: str | None = None
+    ) -> tuple[_Index, int | None, int]:
+        """Index headers only. A cut needs one proven History epoch per source."""
+        indexed: _Index = []
+        size = 0
+        origins = set()
+        if self.path.exists():
+            try:
+                with closing(self._read()) as db:
+                    rows = db.execute(
+                        "SELECT b.recording,b.position,r.history_origin_frame,"
+                        " substr(b.audio,1,26),length(b.audio)"
+                        " FROM recordings r JOIN blocks b ON b.recording=r.id"
+                        " WHERE r.session=? AND r.mode=? AND r.removed_at IS NULL"
+                        " AND (? IS NULL OR r.source=?) ORDER BY b.position,b.recording",
+                        (session, ClipMode.SESSION, source, source),
+                    )
+                    for key, pos, origin, header, length in rows:
+                        if frames := _flac_frames(header):
+                            indexed.append((key, pos, frames))
+                            origins.add(origin)
+                            size += length
+            except sqlite3.Error:
+                return [], None, 0
+        epoch = origins.pop() if len(origins) == 1 else None
+        if not isinstance(epoch, int) or epoch > indexed[0][1]:
+            epoch = None
+        return indexed, epoch, size
+
     def session_audio(self, session_id: str) -> RecordedSession | None:
-        """Index only session FLAC headers and decode blocks on demand."""
-        if not self.path.exists():
+        """Unaligned legacy recordings still play from their first block."""
+        indexed, epoch, encoded_bytes = self._session_index(session_id)
+        if not indexed:
             return None
-        try:
-            with closing(self._read()) as db:
-                rows = db.execute(
-                    "SELECT b.recording, b.position, r.history_origin_frame,"
-                    " substr(b.audio,1,26), length(b.audio)"
-                    " FROM recordings r JOIN blocks b ON b.recording=r.id"
-                    " WHERE r.session=? AND r.mode=? AND r.removed_at IS NULL"
-                    " ORDER BY b.position, b.recording",
-                    (session_id, ClipMode.SESSION),
-                ).fetchall()
-        except sqlite3.Error:
-            return None
+        origin = indexed[0][1] if epoch is None else epoch
         cache = local()
 
         def read(key: str, position: int, offset: int, count: int) -> np.ndarray:
             if getattr(cache, "key", None) != (key, position):
                 with closing(self._read()) as db:
-                    row = db.execute(
-                        "SELECT b.audio FROM recordings r JOIN blocks b ON b.recording=r.id"
-                        " WHERE r.id=? AND b.position=? AND r.removed_at IS NULL",
-                        (key, position),
-                    ).fetchone()
-                if row is None:
-                    raise OSError("Session audio is no longer available")
-                cache.pcm, _ = sf.read(io.BytesIO(row[0]), dtype="float32")
+                    data = _block(db, key, position)
+                cache.pcm, _ = sf.read(io.BytesIO(data), dtype="float32")
                 cache.key = (key, position)
             return cache.pcm[offset : offset + count]
 
-        indexed: list[tuple[str, int, int | None, int]] = []
-        encoded_bytes = 0
-        for key, position, origin, header, size in rows:
-            if (frames := _flac_frames(header)) is not None:
-                indexed.append((key, position, origin, frames))
-                encoded_bytes += size
-        if not indexed:
-            return None
-        _, first_position, history_origin, _ = indexed[0]
-        # Every block must have the same History epoch and begin at or after it.
-        # A legacy recording still plays from its first block without claiming
-        # to share the transcript's clock.
-        aligned = (
-            isinstance(history_origin, int)
-            and history_origin <= first_position
-            and all(origin == history_origin for _, _, origin, _ in indexed)
-        )
-        origin = history_origin if aligned else first_position
-        assert origin is not None
+        rate = VAD_SAMPLE_RATE
         stretches = tuple(
-            Stretch(
-                key,
-                (position - origin) * 1000 / VAD_SAMPLE_RATE,
-                VAD_SAMPLE_RATE,
-                frames,
-                partial(read, key, position),
-            )
-            for key, position, _, frames in indexed
+            Stretch(key, (pos - origin) * 1000 / rate, rate, n, partial(read, key, pos))
+            for key, pos, n in indexed
         )
         return RecordedSession(
             stretches,
-            VAD_SAMPLE_RATE,
-            has_history_timing=aligned,
+            rate,
+            has_history_timing=epoch is not None,
             encoded_bytes=encoded_bytes,
         )
 
     def session_span_pcm(
-        self, session_id: str, source: str, start_frame: int, end_frame: int
+        self,
+        session_id: str,
+        source: str,
+        start_frame: int,
+        end_frame: int,
+        *,
+        required_frames: tuple[int, ...] = (),
     ) -> np.ndarray | None:
         """Extract one unambiguous, aligned int16 span from legacy session FLAC.
 
+        Each required History frame must come from a decoded block.
         Matches `recordings.source == source` strictly (fails closed if a legacy
         row stored only a display label rather than risking cross-attribution).
         """
         span = end_frame - start_frame
         if (
-            not self.path.exists()
-            or not source.strip()
+            not source.strip()
             or start_frame < 0
             or not 0 < span <= RECENT_SECONDS * VAD_SAMPLE_RATE
         ):
             return None
-        try:
-            with closing(self._read()) as db:
-                rows = db.execute(
-                    "SELECT b.recording, b.position, r.history_origin_frame, substr(b.audio,1,26)"
-                    " FROM recordings r JOIN blocks b ON b.recording=r.id"
-                    " WHERE r.session=? AND r.mode=? AND r.source=? AND r.removed_at IS NULL"
-                    " ORDER BY b.position, b.recording",
-                    (session_id, ClipMode.SESSION, source),
-                ).fetchall()
-        except sqlite3.Error:
-            return None
-        indexed = [(k, p, o, f) for k, p, o, h in rows if (f := _flac_frames(h))]
-        if not indexed:
-            return None
-        origin = indexed[0][2]
-        if not (
-            isinstance(origin, int)
-            and origin <= indexed[0][1]
-            and all(o == origin for _, _, o, _ in indexed)
-        ):
+        indexed, origin, _ = self._session_index(session_id, source)
+        if origin is None:
             return None
         matched = sorted(
             (p - origin, p - origin + f, k, p)
-            for k, p, _, f in indexed
+            for k, p, f in indexed
             if max(p - origin, start_frame) < min(p - origin + f, end_frame)
         )
-        if not matched or any(
-            min(a[1], end_frame) > max(b[0], start_frame) for a, b in pairwise(matched)
-        ):
+        if not matched or any(a[1] > b[0] for a, b in pairwise(matched)):
             return None
         eff_start = max(start_frame, matched[0][0])
-        eff_end = min(end_frame, max(b for _, b, _, _ in matched))
-        if eff_end <= eff_start:
-            return None
+        eff_end = min(end_frame, matched[-1][1])
         out = np.zeros(eff_end - eff_start, dtype=np.int16)
+        missing = set(required_frames)
         try:
             with closing(self._read()) as db:
                 for b0, b1, key, pos in matched:
-                    row = db.execute(
-                        "SELECT b.audio FROM recordings r JOIN blocks b ON b.recording=r.id"
-                        " WHERE r.id=? AND b.position=? AND r.removed_at IS NULL",
-                        (key, pos),
-                    ).fetchone()
-                    if row is None:
-                        return None
-                    pcm, rate = sf.read(io.BytesIO(row[0]), dtype="int16")
-                    if rate != VAD_SAMPLE_RATE or pcm.ndim != 1:
-                        return None
+                    data = _block(db, key, pos)
                     s0, s1 = max(eff_start, b0), min(eff_end, b1)
-                    out[s0 - eff_start : s1 - eff_start] = pcm[s0 - b0 : s1 - b0]
+                    chunk, rate = sf.read(
+                        io.BytesIO(data), start=s0 - b0, frames=s1 - s0, dtype="int16"
+                    )
+                    if rate != VAD_SAMPLE_RATE or chunk.shape != (s1 - s0,):
+                        return None
+                    out[s0 - eff_start : s1 - eff_start] = chunk
+                    missing = {f for f in missing if not s0 <= f < s1}
         except (sqlite3.Error, sf.LibsndfileError, OSError):
             return None
-        return out
+        return None if missing else out
 
     def _sentence_meta(
         self, key: str, *, max_seconds: float = RECENT_SECONDS

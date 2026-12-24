@@ -18,15 +18,15 @@ from tools.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind, WordLinks
 from polyglotic_desktop.core.shared.tunables import declarations
-from polyglotic_desktop.ui_next import caption_faces, fonts
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import CaptionWindow, caption_style
+from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import caption_faces, fonts
+from polyglotic_desktop.ui_next.render.caption_layout import (
     CaptionLayout,
     CaptionStyle,
     language_text_size,
 )
-from polyglotic_desktop.ui_next.caption_surface import PAD
-from polyglotic_desktop.ui_next.caption_window import CaptionWindow, caption_style
-from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.settings_popover import (
     COLUMN_ROWS,
     ROWS,

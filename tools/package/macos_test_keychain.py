@@ -59,6 +59,10 @@ def _run_tests(folder: Path, args: list[str]) -> int:
         _security(*SEARCH, "-s", keychain)
         _security(*DEFAULT, "-s", keychain)
         env = {**os.environ, "POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME": str(Path.home())}
+        if args[:1] == ["--shard"]:
+            from tools.package.macos_pytest import run
+
+            return run(args[1:], env)
         tests = subprocess.run(
             [sys.executable, "-m", "pytest", *args], check=False, env=env
         )

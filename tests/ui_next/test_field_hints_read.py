@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QLineEdit, QVBoxLayout, QWidget
 from tests.ui.window_themes import THEMES
 
 from polyglotic_desktop.ui import theme as todays_theme
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 
 def luminance(colour: QColor) -> float:

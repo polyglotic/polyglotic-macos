@@ -1,12 +1,14 @@
 """Fakes for testing Learning without storage or a dictionary: a
 `LearningStore` in memory, made-up entries, and words in a line."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordInLine
 from polyglotic_desktop.ports.learning import (
     LearningSnapshot,
+    StatusBatch,
+    StatusBatchResult,
     StoredAnkiExport,
     StoredCoverage,
     StoredCurriculumWord,
@@ -69,6 +71,19 @@ class MemoryLearningStore:
 
     def save_status(self, status: StoredStatus) -> None:
         self.statuses[status.entry_id] = status
+
+    def submit_status_batch(
+        self,
+        edits: StatusBatch,
+        post: Callable[[Callable[[], None]], None],
+        done: Callable[[StatusBatchResult], None],
+    ) -> None:
+        for edit in edits:
+            self.save_status(edit.status)
+            if edit.reset is not None:
+                self.save_lookups(edit.reset)
+        self.add_status_changes([edit.history for edit in edits])
+        done(StatusBatchResult.COMMITTED)
 
     def save_word(self, word: StoredSavedWord) -> None:
         self.words[word.entry_id] = word

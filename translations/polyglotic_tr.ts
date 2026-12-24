@@ -100,11 +100,6 @@
     </message>
     <message>
         <location/>
-        <source>Read what we keep and the terms you accepted as a tester.</source>
-        <translation>Hangi verileri sakladığımızı ve test kullanıcısı olarak kabul ettiğin koşulları oku.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Privacy notice</source>
         <translation>Gizlilik bildirimi</translation>
     </message>
@@ -112,6 +107,11 @@
         <location/>
         <source>Tester agreement</source>
         <translation>Test kullanıcısı sözleşmesi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Read what we keep and the terms you accepted as a tester.</source>
+        <translation>Hangi verileri sakladığımızı ve test kullanıcısı olarak kabul ettiğin koşulları oku.</translation>
     </message>
     <message>
         <location/>
@@ -493,6 +493,36 @@
         <translation>Daha fazla satır için üst kenarı sürükle</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_feedback.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">Geri al</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; known</source>
+        <translation type="unfinished">“{word}” biliniyor olarak işaretlendi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Marked &quot;{word}&quot; unknown</source>
+        <translation type="unfinished">“{word}” bilinmiyor olarak işaretlendi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>✓ Known</source>
+        <translation type="unfinished">✓ Bilinen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>• Unknown</source>
+        <translation type="unfinished">• Bilinmeyen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/mark_menu.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Kopyala</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
         <source>Sessions and their audio are kept on this PC until you delete them.</source>
         <translation type="unfinished">Oturumlar ve sesleri sen silene kadar bu bilgisayarda saklanır.</translation>
@@ -541,6 +571,227 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
         <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
         <translation>Kelime bağları söyleneni gerektirir: Ayarlar&apos;da &quot;Orijinali çevirinin üstünde göster&quot;i aç</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/view_menu.py"/>
+        <source>Word links need the original text</source>
+        <translation type="unfinished">Kelime bağları için özgün metin gerekir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word link coverage is off in Settings</source>
+        <translation type="unfinished">Ayarlarda kelime bağı kapsamı kapalı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Off</source>
+        <translation type="unfinished">Ayarlar · Kapalı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · On hover</source>
+        <translation type="unfinished">Ayarlar · Üzerine gelince</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Underline</source>
+        <translation type="unfinished">Ayarlar · Alt çizgi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings · Arrows</source>
+        <translation type="unfinished">Ayarlar · Oklar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Follow Settings</source>
+        <translation type="unfinished">Ayarları izle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>BASIC</source>
+        <translation type="unfinished">TEMEL</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ignores known words · no dimming</source>
+        <translation type="unfinished">Bilinen kelimeleri yok say · soluklaştırma yok</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plain</source>
+        <translation type="unfinished">Düz</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clean captions with no links or colour coding.</source>
+        <translation type="unfinished">Bağlantı veya renk kodlaması olmayan sade altyazılar.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All word links</source>
+        <translation type="unfinished">Tüm kelime bağları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every word linked in colour.</source>
+        <translation type="unfinished">Her kelime renkle bağlanır.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>LEARNING</source>
+        <translation type="unfinished">ÖĞRENME</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links vanish as you mark words known</source>
+        <translation type="unfinished">Kelimeleri biliniyor olarak işaretledikçe bağlantılar kaybolur</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Links on unknown words · unlinked words marked.</source>
+        <translation type="unfinished">Bilinmeyen kelimelerde bağlantı · bağlantısız kelimeler işaretli.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown words</source>
+        <translation type="unfinished">Bilinmeyen kelimeler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Two-colour view (unknown highlighted).</source>
+        <translation type="unfinished">İki renkli görünüm (bilinmeyenler vurgulu).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Subtle</source>
+        <translation type="unfinished">Hafif vurgu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No colour — gently dims known words only.</source>
+        <translation type="unfinished">Renk yok — yalnızca bilinen kelimeleri hafifçe soldurur.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dim known words</source>
+        <translation type="unfinished">Bilinen kelimeleri soldur</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show link arrows</source>
+        <translation type="unfinished">Bağ oklarını göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown</source>
+        <translation type="unfinished">Bilinmeyen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unlinked</source>
+        <translation type="unfinished">Bağlantısız</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Bilinen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Kaydedildi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Right-click · Ctrl+Z</source>
+        <translation type="unfinished">Sağ tık · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Subtle mode</source>
+        <translation type="unfinished">Sade vurgu modunda her zaman açık</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Gently softens words you already know</source>
+        <translation type="unfinished">Zaten bildiğiniz kelimeleri hafifçe yumuşatır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Basic modes</source>
+        <translation type="unfinished">Temel modlarda kapalı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Always on in Word links modes</source>
+        <translation type="unfinished">Kelime bağlantısı modlarında her zaman açık</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stacks arrows under Unknown words mode</source>
+        <translation type="unfinished">Bilinmeyen kelimeler modunda okları ekler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off in Plain and Subtle modes</source>
+        <translation type="unfinished">Düz ve Sade vurgu modlarında kapalı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption view · {choice}</source>
+        <translation type="unfinished">Altyazı görünümü · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript view · {choice}</source>
+        <translation type="unfinished">Döküm görünümü · {choice}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changes word links in Settings for all windows.</source>
+        <translation type="unfinished">Tüm pencereler için Ayarlarda kelime bağlarını değiştirir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{view}
+{settings}
+Right-click any word to mark known · Ctrl+Z</source>
+        <translation type="unfinished">{view}
+{settings}
+Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_init.py"/>
+        <source>{app} captions</source>
+        <translation>{app} altyazıları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption actions</source>
+        <translation>Altyazı işlemleri</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_keys.py"/>
+        <source>Nothing to copy yet</source>
+        <translation>Henüz kopyalanacak bir şey yok</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Copied %Ln caption(s)</source>
+        <translation>
+            <numerusform>%Ln altyazı kopyalandı</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/window_layout.py"/>
+        <source>Back to live · {n} new</source>
+        <translation>Canlıya dön · {n} yeni</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Canlıya dön</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -654,7 +905,38 @@
         <translation>Algıla</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>re-spoken</source>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
+        <translation>tekrarlandı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Yan paneli gizle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with translation</source>
+        <translation type="unfinished">Çeviriyle kopyala</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy with time and language</source>
+        <translation type="unfinished">Zaman ve dille kopyala</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
+        <source>Hover a caption and click the bookmark to save it</source>
+        <translation type="unfinished">Altyazının üzerine gel ve kaydetmek için yer işaretine tıkla.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Altyazının kaydı kaldırıldı — Geri al</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/render/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Yeniden bağlanıyor - {n} sn sonra tekrar denenecek</translation>
     </message>
@@ -819,75 +1101,7 @@
         <translation>Çok fazla oturum açma denemesi - {n} sn sonra tekrar</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app} captions</source>
-        <translation>{app} altyazıları</translation>
-    </message>
-    <message>
-        <location/>
-        <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person</extracomment>
-        <translation>tekrarlandı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption actions</source>
-        <translation>Altyazı işlemleri</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hide side panel</source>
-        <translation type="unfinished">Yan paneli gizle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Canlıya dön · {n} yeni</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Canlıya dön</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy</source>
-        <translation type="unfinished">Kopyala</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with translation</source>
-        <translation type="unfinished">Çeviriyle kopyala</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy with time and language</source>
-        <translation type="unfinished">Zaman ve dille kopyala</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing to copy yet</source>
-        <translation>Henüz kopyalanacak bir şey yok</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Copied %Ln caption(s)</source>
-        <translation>
-            <numerusform>%Ln altyazı kopyalandı</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Hover a caption and click the bookmark to save it</source>
-        <translation type="unfinished">Altyazının üzerine gel ve kaydetmek için yer işaretine tıkla.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Altyazının kaydı kaldırıldı — Geri al</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/render/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>En yeni altyazılara dön</translation>
     </message>
@@ -966,6 +1180,197 @@
         <location/>
         <source>Recording failed. Check the selected device in your Linux sound settings.</source>
         <translation type="unfinished">Kayıt başarısız oldu. Linux ses ayarlarında seçilen aygıtı kontrol edin.</translation>
+    </message>
+</context>
+<context>
+    <name>CollectionPicker</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/picker.py"/>
+        <source>New collection</source>
+        <translation type="unfinished">Yeni koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name:</source>
+        <translation type="unfinished">Koleksiyon adı:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All Saved</source>
+        <translation type="unfinished">Tüm kaydedilenler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection…</source>
+        <translation type="unfinished">+ Yeni koleksiyon…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Reset default to All Saved</source>
+        <translation type="unfinished">Varsayılanı Tüm kaydedilenlere sıfırla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection:</source>
+        <translation type="unfinished">Koleksiyon:</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep as quick-save default</source>
+        <translation type="unfinished">Hızlı kaydetme varsayılanı yap</translation>
+    </message>
+</context>
+<context>
+    <name>Collections</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/controller.py"/>
+        <source>All Saved</source>
+        <translation type="unfinished">Tüm kayıtlılar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection name</source>
+        <translation type="unfinished">Koleksiyon adı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New collection</source>
+        <translation type="unfinished">Yeni koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Yeniden adlandır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete collection</source>
+        <translation type="unfinished">Koleksiyonu sil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete “{name}”? Your saved words, sentences and transcripts will be kept.</source>
+        <translation type="unfinished">“{name}” silinsin mi? Kayıtlı sözcükleriniz, cümleleriniz ve dökümleriniz korunacaktır.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/detail.py"/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Dökümler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>← Library</source>
+        <translation type="unfinished">← Kitaplık</translation>
+    </message>
+    <message>
+        <location/>
+        <source>★ Quick-save default</source>
+        <translation type="unfinished">★ Hızlı kaydetme varsayılanı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set as quick-save default</source>
+        <translation type="unfinished">Hızlı kaydetme varsayılanı yap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete</source>
+        <translation type="unfinished">Sil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Cümleler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation type="unfinished">Sözcükler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No transcripts in this collection yet.</source>
+        <translation type="unfinished">Bu koleksiyonda henüz döküm yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear quick-save default</source>
+        <translation type="unfinished">Hızlı kaydetme varsayılanını kaldır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Tümü</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No sentences in this collection yet.</source>
+        <translation type="unfinished">Bu koleksiyonda henüz cümle yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words in this collection yet.</source>
+        <translation type="unfinished">Bu koleksiyonda henüz sözcük yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from collection</source>
+        <translation type="unfinished">Koleksiyondan çıkar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Aç</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/page.py"/>
+        <source>Search collections</source>
+        <translation type="unfinished">Koleksiyonlarda ara</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clear search</source>
+        <translation type="unfinished">Aramayı temizle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Anki için dışa aktar…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+ New collection</source>
+        <translation type="unfinished">+ Yeni koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No collections match.</source>
+        <translation type="unfinished">Eşleşen koleksiyon yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your collections</source>
+        <translation type="unfinished">Koleksiyonlarınız</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Group words, sentences and transcripts together</source>
+        <translation type="unfinished">Sözcükleri, cümleleri ve dökümleri grupla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library</source>
+        <translation type="unfinished">Kitaplık</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/collections/tiles.py"/>
+        <source>{words} words · {sentences} sentences · {transcripts} transcripts</source>
+        <translation type="unfinished">{words} sözcük · {sentences} cümle · {transcripts} döküm</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More actions</source>
+        <translation type="unfinished">Diğer işlemler</translation>
     </message>
 </context>
 <context>
@@ -1124,7 +1529,7 @@
 <context>
     <name>Copying</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/copying.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/copying.py"/>
         <source>Copy</source>
         <translation>Kopyala</translation>
     </message>
@@ -1568,7 +1973,7 @@
 <context>
     <name>DictationKey</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_key.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/dictation_key.py"/>
         <source>Right {key}</source>
         <extracomment>a modifier key on the right of a Mac&apos;s keyboard: {key} is its symbol (⌘)</extracomment>
         <translation>sağ {key}</translation>
@@ -2006,11 +2411,319 @@
     </message>
 </context>
 <context>
+    <name>Exposure</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Video</source>
+        <translation type="unfinished">Video</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streams</source>
+        <translation type="unfinished">Yayınlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio</source>
+        <translation type="unfinished">Ses</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Other</source>
+        <translation type="unfinished">Diğer</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Core {top}</source>
+        <translation type="unfinished">Temel {top}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everyday {top}K</source>
+        <translation type="unfinished">Günlük {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Media {top}K</source>
+        <translation type="unfinished">Medya {top}K</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Beyond {top}K</source>
+        <translation type="unfinished">{top}K üzeri</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your exposure starts with your next session</source>
+        <translation type="unfinished">Dil maruziyetin bir sonraki oturumda başlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input hours, words heard, your {weeks}-week activity map, and new words appear here automatically as you listen.</source>
+        <translation type="unfinished">Dinleme saatleri, duyulan kelimeler, {weeks} haftalık harita ve yeni kelimeler dinledikçe otomatik görünür.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ready to graduate?</source>
+        <translation type="unfinished">Biliniyor olarak işaretlensin mi?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fresh encounters today</source>
+        <translation type="unfinished">Bugün yeni karşılaşılanlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Vocabulary depth</source>
+        <translation type="unfinished">Kelime derinliği</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Immersion diet</source>
+        <translation type="unfinished">Dinleme dağılımı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deeper details</source>
+        <translation type="unfinished">Daha fazla ayrıntı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Comprehension &amp; input trend</source>
+        <translation type="unfinished">Anlama ve girdi eğilimi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Exposure</source>
+        <translation type="unfinished">Maruz kalma</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language</source>
+        <translation type="unfinished">Dil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{days}d</source>
+        <translation type="unfinished">{days}g</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All</source>
+        <translation type="unfinished">Tümü</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Input time</source>
+        <translation type="unfinished">Dinleme süresi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words heard</source>
+        <translation type="unfinished">Duyulan kelime</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unique words met</source>
+        <translation type="unfinished">Farklı kelime</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Activity (last {weeks} weeks)</source>
+        <translation type="unfinished">Etkinlik (son {weeks} hafta)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Less</source>
+        <translation type="unfinished">Az</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More</source>
+        <translation type="unfinished">Çok</translation>
+    </message>
+    <message>
+        <location/>
+        <source>heard {count}×</source>
+        <translation type="unfinished">{count}× duyuldu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known?</source>
+        <translation type="unfinished">Biliyor musun?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved</source>
+        <translation type="unfinished">Kaydedildi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Kaydet</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening to unlock familiarity</source>
+        <translation type="unfinished">Aşinalık için dinlemeye devam et</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Known</source>
+        <translation type="unfinished">Bilinen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Seen {count}+×</source>
+        <translation type="unfinished">{count}+× duyuldu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New / rare</source>
+        <translation type="unfinished">Yeni / nadir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{percent}% familiar speech</source>
+        <translation type="unfinished">%{percent} tanıdık konuşma</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{delta}% vs {days}d</source>
+        <translation type="unfinished">{days} güne göre {delta}%</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All milestones reached</source>
+        <translation type="unfinished">Tüm kilometre taşları tamam</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{remaining} to {target}h</source>
+        <translation type="unfinished">{target}h hedefine {remaining}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep listening for pace</source>
+        <translation type="unfinished">Hız için dinlemeye devam et</translation>
+    </message>
+    <message>
+        <location/>
+        <source>~{wpm} words / min</source>
+        <translation type="unfinished">~{wpm} kelime / dk</translation>
+    </message>
+    <message>
+        <location/>
+        <source>+{count} new today</source>
+        <translation type="unfinished">Bugün +{count} yeni</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active {active} of {days} days · Longest run {longest} · Best day {best}</source>
+        <translation type="unfinished">{days} günden {active} gün aktif · En uzun seri {longest} · En iyi gün {best}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No {first}× or {second}× crossings yet today.</source>
+        <translation type="unfinished">Bugün henüz {first}× veya {second}× eşiği yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No new words met yet today.</source>
+        <translation type="unfinished">Bugün henüz yeni kelime yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No listening breakdown yet.</source>
+        <translation type="unfinished">Henüz dinleme dağılımı yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent topics: {topics}</source>
+        <translation type="unfinished">Son konular: {topics}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/home_exposure_card.py"/>
+        <source>Language Exposure</source>
+        <translation type="unfinished">Dil Maruziyeti</translation>
+    </message>
+    <message>
+        <location/>
+        <source>See full exposure</source>
+        <translation type="unfinished">Tüm maruziyeti gör</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this week</source>
+        <translation type="unfinished">bu hafta</translation>
+    </message>
+    <message>
+        <location/>
+        <source>words heard</source>
+        <translation type="unfinished">duyulan kelime</translation>
+    </message>
+    <message>
+        <location/>
+        <source>new words met</source>
+        <translation type="unfinished">yeni kelime</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Streak: {count}</source>
+        <translation type="unfinished">Seri: {count}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Milestone: {hours}h</source>
+        <translation type="unfinished">Hedef: {hours}h</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Next: {elapsed}h / {target}h</source>
+        <translation type="unfinished">Sonraki: {elapsed}h / {target}h</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
+        <source>{day}: {duration}</source>
+        <translation type="unfinished">{day}: {duration}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{day}: {duration} · {percent}%</source>
+        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
+        <source>{day}: {duration}, {words} words</source>
+        <translation type="unfinished">{day}: {duration}, {words} kelime</translation>
+    </message>
+</context>
+<context>
     <name>FeedbackDialog</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui/feedback.py"/>
         <source>How can we reply? (optional)</source>
         <translation>Sana nasıl yanıt verelim? (isteğe bağlı)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
+        <translation>Ayrıca gönderilir: {versions} ve dinleme oturumunun kimliği.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also sent: {versions}.</source>
+        <translation>Ayrıca gönderilir: {versions}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No screenshot is taken.</source>
+        <translation>Ekran görüntüsü alınmaz.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
+        <translation>Lütfen başkalarının sözlerinin altyazılarını yapıştırma. Geri bildirimleri sıralamak ve özetlemek için yapay zekâ araçlarının (Anthropic&apos;in Claude&apos;u) yardımıyla okuyabiliriz.</translation>
     </message>
     <message>
         <location/>
@@ -2056,26 +2769,6 @@
         <location/>
         <source>Help&apos;s &quot;no captions?&quot; check is added to your report: ticks and crosses only. This is exactly what&apos;s added:</source>
         <translation>Yardım&apos;daki &quot;Altyazı yok mu?&quot; kontrolünün sonucu raporuna eklenir: yalnızca geçti veya kaldı. Eklenen tam olarak şudur:</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Ayrıca gönderilir: {versions} ve dinleme oturumunun kimliği.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Ayrıca gönderilir: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Ekran görüntüsü alınmaz.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Lütfen başkalarının sözlerinin altyazılarını yapıştırma. Geri bildirimleri sıralamak ve özetlemek için yapay zekâ araçlarının (Anthropic&apos;in Claude&apos;u) yardımıyla okuyabiliriz.</translation>
     </message>
     <message>
         <location/>
@@ -2142,6 +2835,54 @@
     </message>
 </context>
 <context>
+    <name>GenderBadges</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/gender_badges.py"/>
+        <source>Plural only</source>
+        <translation type="unfinished">Yalnızca çoğul</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine plural</source>
+        <translation type="unfinished">Eril çoğul</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine plural</source>
+        <translation type="unfinished">Dişil çoğul</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter plural</source>
+        <translation type="unfinished">Nötr çoğul</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender plural</source>
+        <translation type="unfinished">Ortak cins çoğul</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Masculine</source>
+        <translation type="unfinished">Eril</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Feminine</source>
+        <translation type="unfinished">Dişil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Neuter</source>
+        <translation type="unfinished">Nötr</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Common gender</source>
+        <translation type="unfinished">Ortak cins</translation>
+    </message>
+</context>
+<context>
     <name>Help</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
@@ -2155,6 +2896,11 @@
     </message>
     <message>
         <location/>
+        <source>Check again</source>
+        <translation>Yeniden kontrol et</translation>
+    </message>
+    <message>
+        <location/>
         <source>No captions?</source>
         <translation>Altyazı yok mu?</translation>
     </message>
@@ -2162,16 +2908,6 @@
         <location/>
         <source>Checks each step now and stops at the first problem.</source>
         <translation>Her adımı sırayla kontrol eder ve ilk sorunda durur.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check again</source>
-        <translation>Yeniden kontrol et</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help and support</source>
-        <translation type="unfinished">Yardım ve destek</translation>
     </message>
     <message>
         <location/>
@@ -2190,23 +2926,13 @@
     </message>
     <message>
         <location/>
-        <source>What&apos;s new</source>
-        <translation>Yenilikler</translation>
-    </message>
-    <message>
-        <location/>
         <source>The release notes are in English.</source>
         <translation>Sürüm notları İngilizcedir.</translation>
     </message>
     <message>
         <location/>
-        <source>Still stuck?</source>
-        <translation>Hâlâ takıldın mı?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your report includes these results, but nothing you heard or read.</source>
-        <translation>Bu sonuçlar raporuna eklenir. Duyduğun veya okuduğun içerik rapora girmez.</translation>
+        <source>What&apos;s new</source>
+        <translation>Yenilikler</translation>
     </message>
     <message>
         <location/>
@@ -2217,6 +2943,21 @@
         <location/>
         <source>Suggest a feature</source>
         <translation>Özellik öner</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your report includes these results, but nothing you heard or read.</source>
+        <translation>Bu sonuçlar raporuna eklenir. Duyduğun veya okuduğun içerik rapora girmez.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help and support</source>
+        <translation type="unfinished">Yardım ve destek</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Still stuck?</source>
+        <translation>Hâlâ takıldın mı?</translation>
     </message>
     <message>
         <location/>
@@ -2309,6 +3050,21 @@
     </message>
     <message>
         <location/>
+        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Sistem tepsisinden çık ve Polyglotic&apos;i yeniden aç. Sürerse sorun bildir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
+        <translation>Menü çubuğundan çık ve Polyglotic&apos;i yeniden aç. Sürerse sorun bildir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
+        <translation>Polyglotic&apos;ten çık ve yeniden aç. Sürerse sorun bildir.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Not signed in</source>
         <translation>Oturum açılmadı</translation>
     </message>
@@ -2366,21 +3122,6 @@
         <location/>
         <source>Not connected to the server</source>
         <translation>Sunucuya bağlı değil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the tray and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Sistem tepsisinden çık ve Polyglotic&apos;i yeniden aç. Sürerse sorun bildir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit from the menu bar and start Polyglotic again. If it keeps happening, report a problem.</source>
-        <translation>Menü çubuğundan çık ve Polyglotic&apos;i yeniden aç. Sürerse sorun bildir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit Polyglotic and start it again. If it keeps happening, report a problem.</source>
-        <translation>Polyglotic&apos;ten çık ve yeniden aç. Sürerse sorun bildir.</translation>
     </message>
     <message>
         <location/>
@@ -2484,6 +3225,7 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to use the microphone</source>
+        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic&apos;in mikrofonu kullanma izni yok</translation>
     </message>
     <message>
@@ -2601,32 +3343,17 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History could not finish saving this session.</source>
-        <translation type="unfinished">Bu oturum Geçmiş’e tamamen kaydedilemedi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not delete the session. Try again.</source>
-        <translation type="unfinished">Oturum silinemedi. Lütfen tekrar deneyin.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/delegate.py"/>
         <source>Kept</source>
         <translation type="unfinished">Saklandı</translation>
     </message>
     <message>
         <location/>
-        <source>History</source>
-        <translation type="unfinished">Geçmiş</translation>
+        <source>Pinned</source>
+        <translation type="unfinished">Sabitlendi</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Değiştir</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/history/retention.py"/>
         <source>Until you delete them</source>
         <translation type="unfinished">Siz silene kadar</translation>
     </message>
@@ -2654,66 +3381,6 @@
         <location/>
         <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
         <translation type="unfinished">Birinde Tut düğmesine basmadığınız sürece yeni oturumlar ve sesleri tutulmaz. Zaten tutulanlar için size sorulur.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete the sessions already kept?</source>
-        <translation type="unfinished">Önceden tutulan oturumlar silinsin mi?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete them</source>
-        <translation type="unfinished">Sil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep them</source>
-        <translation type="unfinished">Tut</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search history</source>
-        <translation type="unfinished">Geçmişte ara</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search names, notes, key words and transcript</source>
-        <translation type="unfinished">Adlarda, notlarda, anahtar kelimelerde ve dökümde ara</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Has saved</source>
-        <translation type="unfinished">Kaydedilenler var</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Oturumlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No matching sessions.</source>
-        <translation type="unfinished">Eşleşen oturum yok.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your captioned sessions will appear here.</source>
-        <translation type="unfinished">Altyazılı oturumlarınız burada görünecek.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start captioning</source>
-        <translation type="unfinished">Altyazıyı başlat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recording</source>
-        <translation type="unfinished">Kaydediliyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recorded audio</source>
-        <translation type="unfinished">Kaydedilmiş ses</translation>
     </message>
     <message>
         <location/>
@@ -2759,6 +3426,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep them</source>
+        <translation type="unfinished">Tut</translation>
+    </message>
+    <message>
+        <location/>
+        <source>History</source>
+        <translation type="unfinished">Geçmiş</translation>
+    </message>
+    <message>
+        <location/>
         <source>The session could not be deleted and may still be in History after you quit.</source>
         <translation type="unfinished">Oturum silinemedi ve uygulamadan çıktıktan sonra geçmişte kalabilir.</translation>
     </message>
@@ -2771,11 +3448,6 @@
         <location/>
         <source>Quit anyway</source>
         <translation type="unfinished">Yine de çık</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Session name</source>
-        <translation type="unfinished">Oturum adı</translation>
     </message>
     <message>
         <location/>
@@ -2793,6 +3465,16 @@
         <location/>
         <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
         <translation type="unfinished">Transkriptleri ve kayıtları silinecek. Kaydedilen cümleler ve sesleri kalır.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Bu oturum şu koleksiyonlardan da kaldırılacak: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>These sessions will also be removed from: {collections}.</source>
+        <translation type="unfinished">Bu oturumlar şu koleksiyonlardan da kaldırılacak: {collections}.</translation>
     </message>
     <message>
         <location/>
@@ -2816,6 +3498,11 @@
     </message>
     <message>
         <location/>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Oturum silinemedi. Lütfen tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session deleted — Undo</source>
         <translation type="unfinished">Oturum silindi — Geri al</translation>
     </message>
@@ -2825,6 +3512,131 @@
         <translation type="unfinished">
             <numerusform>%n oturum silindi — Geri al</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history/row_builder.py"/>
+        <source>Today · {date}</source>
+        <translation type="unfinished">Bugün · {date}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Yesterday · {date}</source>
+        <translation type="unfinished">Dün · {date}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recorded audio</source>
+        <translation type="unfinished">Kaydedilmiş ses</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording</source>
+        <translation type="unfinished">Kaydediliyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Live now</source>
+        <translation type="unfinished">Şu an canlı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Untitled</source>
+        <translation type="unfinished">Adsız</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>%n kayıtlı</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved word(s)</source>
+        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n kayıtlı kelime</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history/ui.py"/>
+        <source>Change</source>
+        <translation type="unfinished">Değiştir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete them</source>
+        <translation type="unfinished">Sil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete the sessions already kept?</source>
+        <translation type="unfinished">Önceden tutulan oturumlar silinsin mi?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search history</source>
+        <translation type="unfinished">Geçmişte ara</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Search names, notes, key words and transcript</source>
+        <translation type="unfinished">Adlarda, notlarda, anahtar kelimelerde ve dökümde ara</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Has saved</source>
+        <translation type="unfinished">Kaydedilenler var</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions</source>
+        <translation type="unfinished">Oturumlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No matching sessions.</source>
+        <translation type="unfinished">Eşleşen oturum yok.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captioning</source>
+        <translation type="unfinished">Altyazıyı başlat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your captioned sessions will appear here.</source>
+        <translation type="unfinished">Altyazılı oturumlarınız burada görünecek.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open</source>
+        <translation type="unfinished">Aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation type="unfinished">Yeniden adlandır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unpin</source>
+        <translation type="unfinished">Sabitlemeyi kaldır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep</source>
+        <translation type="unfinished">Sakla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Session name</source>
+        <translation type="unfinished">Oturum adı</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Bu oturum Geçmiş’e tamamen kaydedilemedi.</translation>
     </message>
     <message>
         <location/>
@@ -2853,63 +3665,18 @@
     </message>
     <message>
         <location/>
-        <source>Live now</source>
-        <translation type="unfinished">Şu an canlı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Untitled</source>
-        <translation type="unfinished">Adsız</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n kayıtlı</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved word(s)</source>
-        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
-        <translation type="unfinished">
-            <numerusform>%n kayıtlı kelime</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Today · {date}</source>
-        <translation type="unfinished">Bugün · {date}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Yesterday · {date}</source>
-        <translation type="unfinished">Dün · {date}</translation>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">{collections} içinde sabitlendi — otomatik süre dolmasına karşı korunuyor</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">Yeniden adlandır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open</source>
-        <translation type="unfinished">Aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keep</source>
-        <translation type="unfinished">Sakla</translation>
+        <source>Add to collection</source>
+        <translation type="unfinished">Koleksiyona ekle</translation>
     </message>
     <message>
         <location/>
         <source>Kept — click to unpin</source>
         <translation type="unfinished">Saklandı — sabitlemeyi kaldırmak için tıklayın</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unpin</source>
-        <translation type="unfinished">Sabitlemeyi kaldır</translation>
     </message>
 </context>
 <context>
@@ -2951,77 +3718,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
-        <translation>Polyglotic bu klasörde kendini güncelleyemiyor. Applications klasörüne (~/Applications) taşıyıp oradan başlat.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
-        <translation type="unfinished">Polyglotic burada kendini güncelleyemiyor. Uygulamalar&apos;a taşıyıp oradan aç.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open folder</source>
-        <translation>Klasörü aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Move to Applications and update</source>
-        <translation type="unfinished">Uygulamalar&apos;a taşı ve güncelle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
-        <translation>{version} sürümü hazır. Güncellemeyi bitirmek için Polyglotic&apos;ten çık ve yeniden başlat.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Quit now</source>
-        <translation>Şimdi çık</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden {name} olarak kenara ayrıldı. Kayıtlı kelimelerin hesabından geri geliyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
-        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden {name} olarak kenara ayrıldı. Kayıtlı kelimelerin hesabından geri geliyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden Polyglotic&apos;i yeniden başlatana kadar değişiklikler burada saklanmaz. Kayıtlı kelimelerin o zaman hesabından geri gelir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
-        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden Polyglotic&apos;i yeniden başlatana kadar değişiklikler burada saklanmaz. Kayıtlı kelimelerin o zaman hesabından geri gelir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review consent</source>
-        <translation>Onayı incele</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes captioned this month: {used}</source>
-        <translation>Bu ay altyazılı dakikalar: {used}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minutes this month: {used} of {total}</source>
-        <translation>Bu ay dakikalar: {used} / {total}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{problem}. {fix}</source>
-        <extracomment>a problem, then how to fix it: two sentences of their own</extracomment>
-        <translation>{problem}. {fix}</translation>
-    </message>
-    <message>
-        <location/>
         <source>Paused</source>
         <translation>Duraklatıldı</translation>
     </message>
@@ -3142,430 +3838,33 @@
     </message>
     <message>
         <location/>
-        <source>Server status</source>
-        <translation>Sunucu durumu</translation>
-    </message>
-    <message>
-        <location/>
         <source>{line}.</source>
-        <extracomment>Home&apos;s line on why the server can&apos;t be reached, as a sentence in Help</extracomment>
         <translation>{line}.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format</extracomment>
         <translation>Bu bilgisayarın tarihi ya da saati yanlış görünüyor: {date}, {time} gösteriyor. Altyazılar çalışıyor; düzeltmek için Windows Ayarları&apos;nda Saat ve dil, Tarih ve saat bölümünde Saati otomatik olarak ayarla&apos;yı aç, ardından Şimdi eşitle&apos;yi seç.</translation>
     </message>
     <message>
         <location/>
         <source>This Mac&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time and date automatically in System Settings, General, Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this Mac&apos;s clock says, in its regional format</extracomment>
         <translation>Bu Mac&apos;in tarihi ya da saati yanlış görünüyor: {date}, {time} gösteriyor. Altyazılar çalışıyor; düzeltmek için Sistem Ayarları&apos;nda Genel, Tarih ve Saat bölümünde Tarihi ve saati otomatik olarak ayarla&apos;yı aç.</translation>
     </message>
     <message>
         <location/>
         <source>This PC&apos;s date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time.</source>
-        <extracomment>{date}, {time}: what this PC&apos;s clock says, in its regional format. Linux: GNOME&apos;s, KDE&apos;s and Xfce&apos;s settings each have a Date &amp; Time page</extracomment>
         <translation>Bu bilgisayarın tarihi ya da saati yanlış görünüyor: {date}, {time} gösteriyor. Altyazılar çalışıyor; düzeltmek için masaüstü ortamının ayarlarında, Tarih ve Saat bölümünde otomatik tarih ve saati aç.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>sign in with your email to listen</source>
-        <translation>dinlemek için e-postanızla oturum açın</translation>
-    </message>
-    <message>
-        <location/>
-        <source>you need a code from us: an invite, or the one in your Plus email</source>
-        <translation>bizden bir koda ihtiyacın var: bir davet ya da Plus e-postandaki kod</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the tray</source>
-        <translation>burada ya da tepsiden sürdür</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here or from the menu bar</source>
-        <translation>burada ya da menü çubuğundan sürdür</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume here</source>
-        <translation>burada sürdür</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the tray</source>
-        <translation>Ctrl+Alt+P ile ya da tepsiden sürdür</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
-        <translation>Ctrl+Alt+P ile ya da menü çubuğundan sürdür</translation>
-    </message>
-    <message>
-        <location/>
-        <source>resume with Ctrl+Alt+P, or here</source>
-        <translation>Ctrl+Alt+P ile ya da burada sürdür</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
-        <translation>
-            <numerusform>tüm altyazı pencereleri %n dakikadan uzun süre gizli kaldı - devam etmek için onları gösterin</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>nothing is captioned yet</source>
-        <translation>henüz hiçbir şeye altyazı eklenmiyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Help can check what&apos;s wrong</source>
-        <translation>Yardım neyin yanlış olduğunu kontrol edebilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>tepsiden çık ve Polyglotic&apos;i yeniden aç - durmaya devam ederse Yardım neyin yanlış olduğunu kontrol edebilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>menü çubuğundan çık ve Polyglotic&apos;i yeniden aç - durmaya devam ederse Yardım neyin yanlış olduğunu kontrol edebilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
-        <translation>Polyglotic&apos;ten çık ve yeniden aç - durmaya devam ederse Yardım neyin yanlış olduğunu kontrol edebilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>trying again in {seconds} s</source>
-        <translation>{seconds} sn sonra yeniden denenecek</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions in {languages}</source>
-        <translation>{languages} altyazı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions without translation</source>
-        <translation>çevirisiz altyazı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
-        <translation type="unfinished">altyazılar durdu. Kelimelerin, baktıkların ve dökümlerin kalır - yeniden dinlemek için Plus al</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
-        <translation type="unfinished">altyazılar durdu. Kelimelerin ve baktıkların kalır - yeniden dinlemek için Plus al</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your speech not captioned</source>
-        <translation>konuşmana altyazı eklenmiyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
-        <translation>güncelleme indiriliyor - hazır olunca Polyglotic kendiliğinden yeniden başlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
-        <translation>güncelleme indirildi - yüklemek için tepsiden çık ve Polyglotic&apos;i yeniden aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
-        <translation>güncelleme indirildi - yüklemek için menü çubuğundan çık ve Polyglotic&apos;i yeniden aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
-        <translation>güncelleme indirildi - yüklemek için Polyglotic&apos;ten çık ve yeniden aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
-        <translation>henüz hazır bir güncelleme yok - Polyglotic birkaç dakikada bir yeniden bakar, ya da en yeni yükleyiciyi bizden iste</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
-        <translation>bu kopya kendini güncelleyemez - en yeni Polyglotic&apos;i yükle (bizden iste)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
-        <extracomment>&quot;Library&quot; and &quot;Get updates&quot; are the Microsoft Store app&apos;s own words</extracomment>
-        <translation>bu kopyayı Microsoft Store günceller - Store&apos;u aç, Kitaplık&apos;a git ve Güncelleştirmeleri al&apos;ı seç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>bu bilgisayar çevrimdışı görünüyor. İnternet bağlantısını kontrol et. Bağlantı varsa Polyglotic hizmeti kesintide olabilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
-        <translation>bu Mac çevrimdışı görünüyor. İnternet bağlantısını kontrol et. Bağlantı varsa Polyglotic hizmeti kesintide olabilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>check your internet connection. If it works, Polyglotic may be down</source>
-        <translation>internet bağlantını kontrol et. Bağlantı varsa Polyglotic hizmeti kesintide olabilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>the problem is with Polyglotic. Captions resume automatically</source>
-        <translation>sorun Polyglotic&apos;te. Altyazılar kendiliğinden devam edecek</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captions resume automatically shortly</source>
-        <translation>altyazılar birazdan kendiliğinden devam edecek</translation>
-    </message>
-    <message>
-        <location/>
-        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
-        <translation>bu ağdaki bir güvenlik duvarı ya da proxy sunucuya ulaşmasına izin vermiyor. Başka bir ağ dene ya da bu ağı yöneten kişiye sor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
-        <translation>bu ağda bir şey engel oluyor - bir Wi-Fi giriş sayfası, güvenlik duvarı ya da antivirüs. Wi-Fi&apos;ye giriş yap ya da başka bir ağ dene</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>bu bilgisayar bugünün {date} olduğunu söylüyor; bu doğru olamaz. Windows Ayarları&apos;nda Saat ve dil, Tarih ve saat bölümünde Saati otomatik olarak ayarla&apos;yı aç, ardından Şimdi eşitle&apos;yi seç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
-        <extracomment>{date}: the date this Mac&apos;s clock says, in its regional format</extracomment>
-        <translation>bu Mac bugünün {date} olduğunu söylüyor; bu doğru olamaz. Sistem Ayarları&apos;nda Genel, Tarih ve Saat bölümünde Tarihi ve saati otomatik olarak ayarla&apos;yı aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
-        <extracomment>{date}: the date this PC&apos;s clock says, in its regional format</extracomment>
-        <translation>bu bilgisayar bugünün {date} olduğunu söylüyor; bu doğru olamaz. Masaüstü ortamının ayarlarında, Tarih ve Saat bölümünde otomatik tarih ve saati aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
-        <extracomment>a certificate out of date, and this PC&apos;s clock looks right (313)</extracomment>
-        <translation>bu ağda bir şey süresi dolmuş bir sertifikayla engel oluyor - çoğunlukla bir antivirüsün HTTPS taraması ya da bir VPN. Polyglotic için bunu kapat ya da başka bir ağ dene</translation>
-    </message>
-    <message>
-        <location/>
-        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
-        <translation>hesabın açabileceği kadar çok yerde açık. Birinde kapat, altyazılar burada kendiliğinden başlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
-        <translation>bu ağdan çok fazla başarısız oturum açma geldi, bu yüzden sunucu bu bilgisayarı içeri almadan önce bekliyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
-        <translation>bu ağdan çok fazla başarısız oturum açma geldi, bu yüzden sunucu bu bilgisayarı içeri almadan önce bekliyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>playing</source>
-        <translation>çalıyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not playing</source>
-        <translation>ses çalmıyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not open - captioned when it opens</source>
-        <translation>açık değil - açılınca altyazı eklenir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>every app&apos;s sound</source>
-        <translation>tüm uygulamaların sesi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the PC plays</source>
-        <translation>bilgisayarın çaldığı diğer her şey</translation>
-    </message>
-    <message>
-        <location/>
-        <source>everything else the Mac plays</source>
-        <translation>bilgisayarın çaldığı diğer her şey</translation>
-    </message>
-    <message>
-        <location/>
-        <source>captioning while hidden</source>
-        <translation>gizliyken altyazılanıyor</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>paused after %n minute(s) hidden - show it to carry on</source>
-        <translation>
-            <numerusform>%n dakika gizli kaldıktan sonra duraklatıldı - devam etmek için gösterin</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n kayıtlı</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n yeni kelime</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Yalnızca orijinal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour</source>
-        <translation>Renk</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename</source>
-        <translation>Yeniden adlandır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into</source>
-        <translation>Çeviri dili</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Yalnızca orijinal (çevirisiz)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions</source>
-        <translation>Altyazılar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open session</source>
-        <translation type="unfinished">Oturumu aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop</source>
-        <translation>Durdur</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your speech shows in this window - click to stop</source>
-        <translation>Konuşman bu pencerede görünüyor - durdurmak için tıkla</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in this window</source>
-        <translation>Konuşmamı bu pencerede göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show its caption window</source>
-        <translation>Altyazı penceresini göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - Ctrl+Alt+H</source>
-        <translation>Gizli - Ctrl+Alt+H</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hidden - turn off Hide all to show it</source>
-        <translation>Gizli - göstermek için Tümünü gizle&apos;yi kapat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>{app} için altyazıyı durdur</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colour of {app}&apos;s label</source>
-        <translation>{app} etiketinin rengi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rename {app}</source>
-        <translation>{app} adını değiştir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New name for {app}</source>
-        <translation>{app} için yeni ad</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app}&apos;s window: translate into</source>
-        <translation>{app} penceresinin çeviri dili</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in {app}&apos;s window</source>
-        <translation>Konuşmamı {app} penceresinde göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show {app}&apos;s caption window</source>
-        <translation>{app} altyazı penceresini göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open {app}&apos;s session</source>
-        <translation type="unfinished">{app} oturumunu aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Suggested</source>
-        <translation>Önerilen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption {app}</source>
-        <translation>{app} için altyazı ekle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Caption</source>
-        <translation>Altyazı ekle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What to caption</source>
-        <translation>Altyazı kaynakları</translation>
     </message>
     <message>
         <location/>
         <source>Not captioning yet</source>
         <translation>Altyazılar henüz başlamadı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>What to caption</source>
+        <translation>Altyazı kaynakları</translation>
     </message>
     <message>
         <location/>
@@ -3576,6 +3875,11 @@
         <location/>
         <source>With one app only</source>
         <translation>Yalnızca tek uygulamayla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Try apps one by one again</source>
+        <translation>Uygulamaları yeniden tek tek dene</translation>
     </message>
     <message>
         <location/>
@@ -3611,11 +3915,6 @@
         <location/>
         <source>Now pick one of your apps to caption</source>
         <translation>Şimdi altyazı eklenecek bir uygulama seç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Try apps one by one again</source>
-        <translation>Uygulamaları yeniden tek tek dene</translation>
     </message>
     <message>
         <location/>
@@ -3758,6 +4057,11 @@
         <translation>Örneği durdur</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Version {version} is ready. Quit and start Polyglotic again to finish updating.</source>
+        <translation>{version} sürümü hazır. Güncellemeyi bitirmek için Polyglotic&apos;ten çık ve yeniden başlat.</translation>
+    </message>
+    <message>
         <location/>
         <source>Home</source>
         <translation>Ana sayfa</translation>
@@ -3814,13 +4118,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening moved to another device.</source>
-        <translation>Dinleme başka bir cihaza geçti.</translation>
+        <source>Listen here</source>
+        <translation>Burada dinle</translation>
     </message>
     <message>
         <location/>
-        <source>Listen here</source>
-        <translation>Burada dinle</translation>
+        <source>Listening moved to another device.</source>
+        <translation>Dinleme başka bir cihaza geçti.</translation>
     </message>
     <message>
         <location/>
@@ -3919,16 +4223,6 @@
     </message>
     <message>
         <location/>
-        <source>Polyglotic couldn&apos;t start last time.</source>
-        <translation>Polyglotic geçen sefer başlayamadı.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Polyglotic ran into an error last time.</source>
-        <translation>Polyglotic geçen sefer bir hatayla karşılaştı.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Send a report…</source>
         <translation>Rapor gönder…</translation>
     </message>
@@ -3939,14 +4233,37 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic couldn&apos;t start last time.</source>
+        <translation>Polyglotic geçen sefer başlayamadı.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic ran into an error last time.</source>
+        <translation>Polyglotic geçen sefer bir hatayla karşılaştı.</translation>
+    </message>
+    <message>
+        <location/>
         <source>The report can include the app&apos;s log, which records what went wrong - never what you heard or said. You see it before it&apos;s sent.</source>
         <translation>Rapor, neyin ters gittiğini kaydeden uygulama günlüğünü içerebilir - asla duyduğunu ya da söylediğini değil. Gönderilmeden önce görürsün.</translation>
     </message>
     <message>
         <location/>
         <source>Just ended · {saved} · {new_words}</source>
-        <extracomment>Summary at the top of Home&apos;s Recent after a session ends on window close or Stop.</extracomment>
         <translation type="unfinished">Az önce bitti · {saved} · {new_words}</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>%n kayıtlı</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n yeni kelime</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -3978,21 +4295,6 @@
     </message>
     <message>
         <location/>
-        <source>Start Polyglotic with Windows?</source>
-        <translation>Polyglotic Windows ile başlasın mı?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open Polyglotic when you log in?</source>
-        <translation>Polyglotic girişte açılsın mı?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start Polyglotic when you sign in?</source>
-        <translation>Polyglotic oturum açtığında başlasın mı?</translation>
-    </message>
-    <message>
-        <location/>
         <source>Start with Windows</source>
         <translation>Windows ile başlat</translation>
     </message>
@@ -4005,6 +4307,21 @@
         <location/>
         <source>Start at sign-in</source>
         <translation>Oturum açınca başlat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic with Windows?</source>
+        <translation>Polyglotic Windows ile başlasın mı?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Polyglotic when you log in?</source>
+        <translation>Polyglotic girişte açılsın mı?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start Polyglotic when you sign in?</source>
+        <translation>Polyglotic oturum açtığında başlasın mı?</translation>
     </message>
     <message>
         <location/>
@@ -4025,6 +4342,445 @@
         <location/>
         <source>Something wrong, or an idea?</source>
         <translation>Bir sorun mu var, ya da bir fikrin mi?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/picker_rows.py"/>
+        <source>playing</source>
+        <translation>çalıyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not playing</source>
+        <translation>ses çalmıyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not open - captioned when it opens</source>
+        <translation>açık değil - açılınca altyazı eklenir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>every app&apos;s sound</source>
+        <translation>tüm uygulamaların sesi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the PC plays</source>
+        <translation>bilgisayarın çaldığı diğer her şey</translation>
+    </message>
+    <message>
+        <location/>
+        <source>everything else the Mac plays</source>
+        <translation>bilgisayarın çaldığı diğer her şey</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captioning while hidden</source>
+        <translation>gizliyken altyazılanıyor</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>paused after %n minute(s) hidden - show it to carry on</source>
+        <translation>
+            <numerusform>%n dakika gizli kaldıktan sonra duraklatıldı - devam etmek için gösterin</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Yalnızca orijinal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour</source>
+        <translation>Renk</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename</source>
+        <translation>Yeniden adlandır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translate into</source>
+        <translation>Çeviri dili</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only (no translation)</source>
+        <translation>Yalnızca orijinal (çevirisiz)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions</source>
+        <translation>Altyazılar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open session</source>
+        <translation type="unfinished">Oturumu aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation>Durdur</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your speech shows in this window - click to stop</source>
+        <translation>Konuşman bu pencerede görünüyor - durdurmak için tıkla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in this window</source>
+        <translation>Konuşmamı bu pencerede göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show its caption window</source>
+        <translation>Altyazı penceresini göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - Ctrl+Alt+H</source>
+        <translation>Gizli - Ctrl+Alt+H</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hidden - turn off Hide all to show it</source>
+        <translation>Gizli - göstermek için Tümünü gizle&apos;yi kapat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>{app} için altyazıyı durdur</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colour of {app}&apos;s label</source>
+        <translation>{app} etiketinin rengi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Rename {app}</source>
+        <translation>{app} adını değiştir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New name for {app}</source>
+        <translation>{app} için yeni ad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app}&apos;s window: translate into</source>
+        <translation>{app} penceresinin çeviri dili</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech in {app}&apos;s window</source>
+        <translation>Konuşmamı {app} penceresinde göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show {app}&apos;s caption window</source>
+        <translation>{app} altyazı penceresini göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open {app}&apos;s session</source>
+        <translation type="unfinished">{app} oturumunu aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Suggested</source>
+        <translation>Önerilen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption {app}</source>
+        <translation>{app} için altyazı ekle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Caption</source>
+        <translation>Altyazı ekle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
+        <source>Your learning data on this PC was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden {name} olarak kenara ayrıldı. Kayıtlı kelimelerin hesabından geri geliyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so it&apos;s been set aside as {name}. Your saved words are coming back from your account.</source>
+        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden {name} olarak kenara ayrıldı. Kayıtlı kelimelerin hesabından geri geliyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this PC was damaged, so changes aren&apos;t kept on this PC until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden Polyglotic&apos;i yeniden başlatana kadar değişiklikler burada saklanmaz. Kayıtlı kelimelerin o zaman hesabından geri gelir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
+        <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden Polyglotic&apos;i yeniden başlatana kadar değişiklikler burada saklanmaz. Kayıtlı kelimelerin o zaman hesabından geri gelir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
+        <translation>Polyglotic bu klasörde kendini güncelleyemiyor. Applications klasörüne (~/Applications) taşıyıp oradan başlat.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic burada kendini güncelleyemiyor. Uygulamalar&apos;a taşıyıp oradan aç.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open folder</source>
+        <translation>Klasörü aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Uygulamalar&apos;a taşı ve güncelle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Quit now</source>
+        <translation>Şimdi çık</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Server status</source>
+        <translation>Sunucu durumu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>sign in with your email to listen</source>
+        <translation>dinlemek için e-postanızla oturum açın</translation>
+    </message>
+    <message>
+        <location/>
+        <source>you need a code from us: an invite, or the one in your Plus email</source>
+        <translation>bizden bir koda ihtiyacın var: bir davet ya da Plus e-postandaki kod</translation>
+    </message>
+    <message>
+        <location/>
+        <source>getting the update - Polyglotic restarts by itself when it&apos;s ready</source>
+        <translation>güncelleme indiriliyor - hazır olunca Polyglotic kendiliğinden yeniden başlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the tray and start Polyglotic again to install it</source>
+        <translation>güncelleme indirildi - yüklemek için tepsiden çık ve Polyglotic&apos;i yeniden aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit from the menu bar and start Polyglotic again to install it</source>
+        <translation>güncelleme indirildi - yüklemek için menü çubuğundan çık ve Polyglotic&apos;i yeniden aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the update is downloaded - quit Polyglotic and start it again to install it</source>
+        <translation>güncelleme indirildi - yüklemek için Polyglotic&apos;ten çık ve yeniden aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>no update is ready yet - Polyglotic looks again every few minutes, or ask us for the newest installer</source>
+        <translation>henüz hazır bir güncelleme yok - Polyglotic birkaç dakikada bir yeniden bakar, ya da en yeni yükleyiciyi bizden iste</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this copy can&apos;t update itself - install the newest Polyglotic (ask us for it)</source>
+        <translation>bu kopya kendini güncelleyemez - en yeni Polyglotic&apos;i yükle (bizden iste)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the Microsoft Store updates this copy - open the Store, go to Library and choose Get updates</source>
+        <translation>bu kopyayı Microsoft Store günceller - Store&apos;u aç, Kitaplık&apos;a git ve Güncelleştirmeleri al&apos;ı seç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>bu bilgisayar çevrimdışı görünüyor. İnternet bağlantısını kontrol et. Bağlantı varsa Polyglotic hizmeti kesintide olabilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac appears to be offline. Check its internet connection. If it works, Polyglotic may be down</source>
+        <translation>bu Mac çevrimdışı görünüyor. İnternet bağlantısını kontrol et. Bağlantı varsa Polyglotic hizmeti kesintide olabilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>check your internet connection. If it works, Polyglotic may be down</source>
+        <translation>internet bağlantını kontrol et. Bağlantı varsa Polyglotic hizmeti kesintide olabilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>the problem is with Polyglotic. Captions resume automatically</source>
+        <translation>sorun Polyglotic&apos;te. Altyazılar kendiliğinden devam edecek</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions resume automatically shortly</source>
+        <translation>altyazılar birazdan kendiliğinden devam edecek</translation>
+    </message>
+    <message>
+        <location/>
+        <source>a firewall or proxy on this network won&apos;t let it reach its server. Try another network, or ask whoever runs this one</source>
+        <translation>bu ağdaki bir güvenlik duvarı ya da proxy sunucuya ulaşmasına izin vermiyor. Başka bir ağ dene ya da bu ağı yöneten kişiye sor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way - a Wi-Fi sign-in page, a firewall or an antivirus. Sign in to the Wi-Fi, or try another network</source>
+        <translation>bu ağda bir şey engel oluyor - bir Wi-Fi giriş sayfası, güvenlik duvarı ya da antivirüs. Wi-Fi&apos;ye giriş yap ya da başka bir ağ dene</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on Set time automatically in Windows&apos; Settings, Time &amp; language, Date &amp; time, then choose Sync now</source>
+        <translation>bu bilgisayar bugünün {date} olduğunu söylüyor; bu doğru olamaz. Windows Ayarları&apos;nda Saat ve dil, Tarih ve saat bölümünde Saati otomatik olarak ayarla&apos;yı aç, ardından Şimdi eşitle&apos;yi seç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this Mac says it&apos;s {date}, which can&apos;t be right. Turn on Set time and date automatically in System Settings, General, Date &amp; Time</source>
+        <translation>bu Mac bugünün {date} olduğunu söylüyor; bu doğru olamaz. Sistem Ayarları&apos;nda Genel, Tarih ve Saat bölümünde Tarihi ve saati otomatik olarak ayarla&apos;yı aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>this PC says it&apos;s {date}, which can&apos;t be right. Turn on automatic date and time in your desktop&apos;s settings, under Date &amp; Time</source>
+        <translation>bu bilgisayar bugünün {date} olduğunu söylüyor; bu doğru olamaz. Masaüstü ortamının ayarlarında, Tarih ve Saat bölümünde otomatik tarih ve saati aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>something on this network is in the way with an out-of-date certificate - most often an antivirus&apos;s HTTPS scanning, or a VPN. Turn it off for Polyglotic, or try another network</source>
+        <translation>bu ağda bir şey süresi dolmuş bir sertifikayla engel oluyor - çoğunlukla bir antivirüsün HTTPS taraması ya da bir VPN. Polyglotic için bunu kapat ya da başka bir ağ dene</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your account has as many open as it can. Quit it on one of them, and captions start here by themselves</source>
+        <translation>hesabın açabileceği kadar çok yerde açık. Birinde kapat, altyazılar burada kendiliğinden başlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this PC in</source>
+        <translation>bu ağdan çok fazla başarısız oturum açma geldi, bu yüzden sunucu bu bilgisayarı içeri almadan önce bekliyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>too many failed sign-ins came from this network, so the server waits before it lets this Mac in</source>
+        <translation>bu ağdan çok fazla başarısız oturum açma geldi, bu yüzden sunucu bu bilgisayarı içeri almadan önce bekliyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the tray</source>
+        <translation>burada ya da tepsiden sürdür</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here or from the menu bar</source>
+        <translation>burada ya da menü çubuğundan sürdür</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume here</source>
+        <translation>burada sürdür</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the tray</source>
+        <translation>Ctrl+Alt+P ile ya da tepsiden sürdür</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or from the menu bar</source>
+        <translation>Ctrl+Alt+P ile ya da menü çubuğundan sürdür</translation>
+    </message>
+    <message>
+        <location/>
+        <source>resume with Ctrl+Alt+P, or here</source>
+        <translation>Ctrl+Alt+P ile ya da burada sürdür</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>every caption window hidden over %n minute(s) - show them to carry on</source>
+        <translation>
+            <numerusform>tüm altyazı pencereleri %n dakikadan uzun süre gizli kaldı - devam etmek için onları gösterin</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>nothing is captioned yet</source>
+        <translation>henüz hiçbir şeye altyazı eklenmiyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Help can check what&apos;s wrong</source>
+        <translation>Yardım neyin yanlış olduğunu kontrol edebilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the tray and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>tepsiden çık ve Polyglotic&apos;i yeniden aç - durmaya devam ederse Yardım neyin yanlış olduğunu kontrol edebilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit from the menu bar and start Polyglotic again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>menü çubuğundan çık ve Polyglotic&apos;i yeniden aç - durmaya devam ederse Yardım neyin yanlış olduğunu kontrol edebilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>quit Polyglotic and start it again - if it keeps stopping, Help can check what&apos;s wrong</source>
+        <translation>Polyglotic&apos;ten çık ve yeniden aç - durmaya devam ederse Yardım neyin yanlış olduğunu kontrol edebilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>trying again in {seconds} s</source>
+        <translation>{seconds} sn sonra yeniden denenecek</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions in {languages}</source>
+        <translation>{languages} altyazı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions without translation</source>
+        <translation>çevirisiz altyazı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words, lookups and transcripts stay - get Plus to listen again</source>
+        <translation type="unfinished">altyazılar durdu. Kelimelerin, baktıkların ve dökümlerin kalır - yeniden dinlemek için Plus al</translation>
+    </message>
+    <message>
+        <location/>
+        <source>captions have stopped. Your words and lookups stay - get Plus to listen again</source>
+        <translation type="unfinished">altyazılar durdu. Kelimelerin ve baktıkların kalır - yeniden dinlemek için Plus al</translation>
+    </message>
+    <message>
+        <location/>
+        <source>your speech not captioned</source>
+        <translation>konuşmana altyazı eklenmiyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review consent</source>
+        <translation>Onayı incele</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes captioned this month: {used}</source>
+        <translation>Bu ay altyazılı dakikalar: {used}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minutes this month: {used} of {total}</source>
+        <translation>Bu ay dakikalar: {used} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{problem}. {fix}</source>
+        <translation>{problem}. {fix}</translation>
     </message>
 </context>
 <context>
@@ -4368,13 +5124,14 @@
     <message>
         <location/>
         <source>Translations into {name} - change any time in Settings</source>
+        <extracomment>{name}: the chosen language&apos;s own name, e.g. &quot;Deutsch&quot; or &quot;日本語&quot;</extracomment>
         <translation>Çeviri dili: {name} — istediğiniz zaman Ayarlar&apos;dan değiştirin</translation>
     </message>
 </context>
 <context>
     <name>Languages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>English</source>
         <translation>İngilizce</translation>
     </message>
@@ -4611,6 +5368,56 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Captions and translation work in every language without adding it.</source>
+        <translation type="unfinished">Altyazılar ve çeviri, dil eklemeden de her dilde çalışır.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add a language</source>
+        <translation type="unfinished">Dil ekle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose a language</source>
+        <translation>Bir dil seç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this PC</source>
+        <translation>Bu bilgisayardaki sözlükler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dictionaries on this Mac</source>
+        <translation>Bu bilgisayardaki sözlükler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} removed. Its words are kept. · Undo</source>
+        <translation type="unfinished">{language} kaldırıldı. Bu dildeki kelimelerin saklanır. · Geri al</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this PC ({size})</source>
+        <translation type="unfinished">Bu bilgisayarda kalan {language} sözlüğü ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} dictionary left on this Mac ({size})</source>
+        <translation type="unfinished">Bu Mac’te kalan {language} sözlüğü ({size})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove</source>
+        <translation>Kaldır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} - {tier}</source>
+        <translation>{language} - {tier}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Full dictionary</source>
         <translation>Tam sözlük</translation>
     </message>
@@ -4702,9 +5509,39 @@
         </translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Main</source>
         <translation type="unfinished">Birincil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your primary learning language — shown first in Home and Library. Switch it from another language&apos;s menu.</source>
+        <translation type="unfinished">Ana öğrenme diliniz — Ana Sayfa ve Kütüphane’de en üstte gösterilir. Başka bir dilin menüsünden değiştirebilirsiniz.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Its commonest words are recorded ({size}).</source>
+        <translation>En sık kullanılan kelimeler kayıtlı ({size}).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings for {language}</source>
+        <translation type="unfinished">{language} okunuşları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop learning {language}</source>
+        <translation>{language} öğrenmeyi bırak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Kelimeler saklanır. Hesap sayfasından silebilirsin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More options for {language}</source>
+        <translation type="unfinished">{language} için diğer seçenekler</translation>
     </message>
     <message>
         <location/>
@@ -4738,33 +5575,8 @@
     </message>
     <message>
         <location/>
-        <source>Its commonest words are recorded ({size}).</source>
-        <translation>En sık kullanılan kelimeler kayıtlı ({size}).</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings for {language}</source>
-        <translation type="unfinished">{language} okunuşları</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove</source>
-        <translation>Kaldır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop learning {language}</source>
-        <translation>{language} öğrenmeyi bırak</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Kelimeler saklanır. Hesap sayfasından silebilirsin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More options for {language}</source>
-        <translation type="unfinished">{language} için diğer seçenekler</translation>
+        <source>Download dictionary first</source>
+        <translation type="unfinished">Önce sözlüğü indirin</translation>
     </message>
     <message>
         <location/>
@@ -4857,51 +5669,6 @@
         <location/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Toplu işaretlendi. Sıfırlamak seviyeni şuna döndürür: {level}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions and translation work in every language without adding it.</source>
-        <translation type="unfinished">Altyazılar ve çeviri, dil eklemeden de her dilde çalışır.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add a language</source>
-        <translation type="unfinished">Dil ekle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Choose a language</source>
-        <translation>Bir dil seç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this PC</source>
-        <translation>Bu bilgisayardaki sözlükler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dictionaries on this Mac</source>
-        <translation>Bu bilgisayardaki sözlükler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} removed. Its words are kept. · Undo</source>
-        <translation type="unfinished">{language} kaldırıldı. Bu dildeki kelimelerin saklanır. · Geri al</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this PC ({size})</source>
-        <translation type="unfinished">Bu bilgisayarda kalan {language} sözlüğü ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} dictionary left on this Mac ({size})</source>
-        <translation type="unfinished">Bu Mac’te kalan {language} sözlüğü ({size})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} - {tier}</source>
-        <translation>{language} - {tier}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
@@ -5094,7 +5861,7 @@
 <context>
     <name>LearningLanguage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
         <source>Chinese</source>
         <translation>Çince</translation>
     </message>
@@ -5160,7 +5927,7 @@
         <translation type="unfinished">Dinle</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/line_actions.py"/>
         <source>{name} ({key})</source>
         <translation type="unfinished">{name} ({key})</translation>
     </message>
@@ -5239,6 +6006,11 @@
     <name>LookupCard</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Translated by a machine, not yet checked by a person</source>
+        <translation>Otomatik çeviri. Henüz bir kişi tarafından kontrol edilmedi</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/copy.py"/>
         <source>Egyptian</source>
         <extracomment>Short Arabic dialect label on a dictionary sense</extracomment>
         <translation type="unfinished">Mısır</translation>
@@ -5401,9 +6173,104 @@
         <translation>yok sayılan</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/interactions.py"/>
+        <source>No {language} voice on this PC</source>
+        <translation>Bu bilgisayarda {language} sesi yok</translation>
+    </message>
+    <message>
         <location/>
-        <source>Translated by a machine, not yet checked by a person</source>
-        <translation>Otomatik çeviri. Henüz bir kişi tarafından kontrol edilmedi</translation>
+        <source>No {language} voice on this Mac</source>
+        <translation>Bu Mac&apos;te {language} sesi yok</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop (R)</source>
+        <translation>Durdur (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Say it (R)</source>
+        <translation>Söyle (R)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">Bilinmiyor olarak işaretle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark known</source>
+        <translation type="unfinished">Biliniyor olarak işaretle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">Kayıtlı cümlelerden kaldır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">Bu cümleyi kaydet</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Look up {word}</source>
+        <translation>{word} kelimesine bak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Kaydet</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove from your saved words</source>
+        <translation>Kayıtlı kelimelerden kaldır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose collections</source>
+        <translation type="unfinished">Koleksiyon seç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add it to the languages on your Learning page</source>
+        <translation>Öğrenme sayfandaki dillere ekle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Don&apos;t ask about this language again</source>
+        <translation>Bu dili bir daha sorma</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back (Backspace)</source>
+        <translation>Geri (Backspace)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Close (Esc)</source>
+        <translation>Kapat (Esc)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens Windows&apos; Settings, where voices are added</source>
+        <translation>Seslerin eklendiği Windows Ayarları&apos;nı açar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Opens System Settings, where voices are added</source>
+        <translation>Seslerin eklendiği Sistem Ayarları&apos;nı açar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
+        <translation>Kelimeyi, okunuşunu ve anlamını kopyala (Ctrl+C)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_parts/sections.py"/>
+        <source>basic dictionary</source>
+        <translation>temel sözlük</translation>
     </message>
     <message>
         <location/>
@@ -5467,11 +6334,6 @@
     </message>
     <message>
         <location/>
-        <source>basic dictionary</source>
-        <translation>temel sözlük</translation>
-    </message>
-    <message>
-        <location/>
         <source>Saved</source>
         <translation type="unfinished">Kaydedildi</translation>
     </message>
@@ -5499,11 +6361,6 @@
         <location/>
         <source>Full phrase not found</source>
         <translation>İfadenin tamamı sözlükte yok</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save</source>
-        <translation type="unfinished">Kaydet</translation>
     </message>
     <message>
         <location/>
@@ -5550,91 +6407,6 @@
         <source>Save sentence</source>
         <translation type="unfinished">Cümleyi kaydet</translation>
     </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this PC</source>
-        <translation>Bu bilgisayarda {language} sesi yok</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No {language} voice on this Mac</source>
-        <translation>Bu Mac&apos;te {language} sesi yok</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop (R)</source>
-        <translation>Durdur (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Say it (R)</source>
-        <translation>Söyle (R)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark unknown</source>
-        <translation type="unfinished">Bilinmiyor olarak işaretle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Biliniyor olarak işaretle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved sentences</source>
-        <translation type="unfinished">Kayıtlı cümlelerden kaldır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save this sentence</source>
-        <translation type="unfinished">Bu cümleyi kaydet</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Look up {word}</source>
-        <translation>{word} kelimesine bak</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove from your saved words</source>
-        <translation>Kayıtlı kelimelerden kaldır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Add it to the languages on your Learning page</source>
-        <translation>Öğrenme sayfandaki dillere ekle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Don&apos;t ask about this language again</source>
-        <translation>Bu dili bir daha sorma</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back (Backspace)</source>
-        <translation>Geri (Backspace)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Close (Esc)</source>
-        <translation>Kapat (Esc)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens Windows&apos; Settings, where voices are added</source>
-        <translation>Seslerin eklendiği Windows Ayarları&apos;nı açar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Opens System Settings, where voices are added</source>
-        <translation>Seslerin eklendiği Sistem Ayarları&apos;nı açar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the word, its reading and meaning (Ctrl+C)</source>
-        <translation>Kelimeyi, okunuşunu ve anlamını kopyala (Ctrl+C)</translation>
-    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -5647,6 +6419,11 @@
         <location/>
         <source>Library</source>
         <translation type="unfinished">Kitaplık</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Progress</source>
+        <translation type="unfinished">İlerleme</translation>
     </message>
     <message>
         <location/>
@@ -5744,7 +6521,7 @@
 <context>
     <name>Maintenance</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/maintenance.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/maintenance.py"/>
         <source>{time} ({zone})</source>
         <extracomment>a time and the time zone of the learner&apos;s PC it&apos;s in, said once in a line about planned maintenance: &quot;07:30 (AEDT)&quot;, &quot;Sunday 07:30 (UTC+11)&quot;</extracomment>
         <translation>{time} ({zone})</translation>
@@ -6086,7 +6863,7 @@
 <context>
     <name>Panels</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/language_card.py"/>
         <source>Readings</source>
         <translation>Okunuşlar</translation>
     </message>
@@ -6550,26 +7327,6 @@
     </message>
     <message>
         <location/>
-        <source>Also sent: {versions}, and the listening session&apos;s ID.</source>
-        <translation>Ayrıca gönderilir: {versions} ve dinleme oturumunun kimliği.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also sent: {versions}.</source>
-        <translation>Ayrıca gönderilir: {versions}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No screenshot is taken.</source>
-        <translation>Ekran görüntüsü alınmaz.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Please don&apos;t paste captions of other people&apos;s words. We may read feedback with the help of AI tools (Anthropic&apos;s Claude) to sort and summarise it.</source>
-        <translation>Lütfen başkalarının sözlerinin altyazılarını yapıştırma. Geri bildirimleri sıralamak ve özetlemek için yapay zekâ araçlarının (Anthropic&apos;in Claude&apos;u) yardımıyla okuyabiliriz.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Look</source>
         <translation>Görünüm</translation>
     </message>
@@ -6643,6 +7400,11 @@
     <name>SaveStrip</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Tutamakları sürükle · Shift+←/→ sonu taşır · Alt+Shift+←/→ başı taşır · Enter kaydeder</translation>
+    </message>
+    <message>
+        <location/>
         <source>Sentence</source>
         <translation type="unfinished">Cümle</translation>
     </message>
@@ -6695,11 +7457,6 @@
         <location/>
         <source>Save</source>
         <translation type="unfinished">Kaydet</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
-        <translation type="unfinished">Tutamakları sürükle · Shift+←/→ sonu taşır · Alt+Shift+←/→ başı taşır · Enter kaydeder</translation>
     </message>
     <message>
         <location/>
@@ -6768,6 +7525,60 @@
         <translation type="unfinished">{author} · Tatoeba No. {number} · {licence}</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_actions.py"/>
+        <source>Could not save audio clip</source>
+        <translation type="unfinished">Ses klibi kaydedilemedi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip</source>
+        <translation type="unfinished">Ses klibini kaydet</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Audio clip copied</source>
+        <translation type="unfinished">Ses klibi kopyalandı</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
+        <source>{found} of %Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln kayıtlı cümleden {found} tanesi</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln saved sentence(s)</source>
+        <translation>
+            <numerusform>%Ln kayıtlı cümle</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>All saved words</source>
+        <translation>Tüm kayıtlı kelimeler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Bilinmeyen dil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Konuşulan tüm diller</translation>
+    </message>
+    <message>
+        <location/>
+        <source>No saved sentences with this word yet</source>
+        <translation type="unfinished">Bu kelimeyle kayıtlı cümle henüz yok</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save a caption to keep it here</source>
+        <translation>Burada tutmak için bir altyazıyı kaydet</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Sil</translation>
@@ -6779,6 +7590,21 @@
     </message>
     <message>
         <location/>
+        <source>Copy audio clip</source>
+        <translation type="unfinished">Ses klibini kopyala</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save audio clip…</source>
+        <translation type="unfinished">Ses klibini kaydet…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection…</source>
+        <translation type="unfinished">Koleksiyona ekle…</translation>
+    </message>
+    <message>
+        <location/>
         <source>As heard: {sentence}</source>
         <translation type="unfinished">Duyulduğu gibi: {sentence}</translation>
     </message>
@@ -6786,6 +7612,16 @@
         <location/>
         <source>Text-to-speech</source>
         <translation type="unfinished">Metinden sese</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Koleksiyona ekle</translation>
     </message>
     <message>
         <location/>
@@ -6827,29 +7663,10 @@
         <source>Undo</source>
         <translation type="unfinished">Geri al</translation>
     </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>{found} of %Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln kayıtlı cümleden {found} tanesi</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln saved sentence(s)</source>
-        <translation>
-            <numerusform>%Ln kayıtlı cümle</numerusform>
-        </translation>
-    </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Saved sentences</source>
         <translation>Kayıtlı cümleler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save a caption to keep it here</source>
-        <translation>Burada tutmak için bir altyazıyı kaydet</translation>
     </message>
     <message>
         <location/>
@@ -6868,11 +7685,6 @@
     </message>
     <message>
         <location/>
-        <source>All spoken languages</source>
-        <translation type="unfinished">Konuşulan tüm diller</translation>
-    </message>
-    <message>
-        <location/>
         <source>Newest first</source>
         <translation type="unfinished">En yeni önce</translation>
     </message>
@@ -6880,6 +7692,11 @@
         <location/>
         <source>Oldest first</source>
         <translation type="unfinished">En eski önce</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Oynatma hızı</translation>
     </message>
     <message>
         <location/>
@@ -6893,23 +7710,8 @@
     </message>
     <message>
         <location/>
-        <source>All saved words</source>
-        <translation>Tüm kayıtlı kelimeler</translation>
-    </message>
-    <message>
-        <location/>
         <source>Heard in: {word}</source>
         <translation type="unfinished">Şurada duyuldu: {word}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Unknown language</source>
-        <translation type="unfinished">Bilinmeyen dil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>No saved sentences with this word yet</source>
-        <translation type="unfinished">Bu kelimeyle kayıtlı cümle henüz yok</translation>
     </message>
 </context>
 <context>
@@ -6954,6 +7756,11 @@
     </message>
     <message>
         <location/>
+        <source>This session will also be removed from: {collections}.</source>
+        <translation type="unfinished">Bu oturum şu koleksiyonlardan da kaldırılacak: {collections}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Live</source>
         <translation type="unfinished">Canlı</translation>
     </message>
@@ -6969,6 +7776,16 @@
     </message>
     <message>
         <location/>
+        <source>Pinned</source>
+        <translation type="unfinished">Sabitlendi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pinned in {collections} — protected from automatic expiry</source>
+        <translation type="unfinished">{collections} içinde sabitlendi — otomatik süre dolmasına karşı korunuyor</translation>
+    </message>
+    <message>
+        <location/>
         <source>Pop out</source>
         <translation type="unfinished">Ayrı pencerede aç</translation>
     </message>
@@ -6976,6 +7793,16 @@
         <location/>
         <source>Open this session in its own window</source>
         <translation type="unfinished">Bu oturumu kendi penceresinde aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Koleksiyona ekle</translation>
     </message>
     <message>
         <location/>
@@ -7058,22 +7885,7 @@
         <translation type="unfinished">Ayarla</translation>
     </message>
     <message>
-        <location/>
-        <source>Review ({count})</source>
-        <translation type="unfinished">Gözden geçir ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review</source>
-        <translation type="unfinished">Tekrar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Duyulduğu gibi satır: {line}</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
         <source> · edited copy</source>
         <translation type="unfinished"> · düzenlenmiş kopya</translation>
     </message>
@@ -7081,11 +7893,6 @@
         <location/>
         <source>Show edited copy</source>
         <translation type="unfinished">Düzenlenmiş kopyayı göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>This session wasn&apos;t kept</source>
-        <translation type="unfinished">Bu oturum saklanmadı</translation>
     </message>
     <message>
         <location/>
@@ -7101,6 +7908,26 @@
         <location/>
         <source>The saved copy was edited; the transcript stays as heard.</source>
         <translation type="unfinished">Kayıtlı kopya düzenlendi; döküm duyulduğu gibi kalır.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">Gözden geçir ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review</source>
+        <translation type="unfinished">Tekrar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>This session wasn&apos;t kept</source>
+        <translation type="unfinished">Bu oturum saklanmadı</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/navigation.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Duyulduğu gibi satır: {line}</translation>
     </message>
     <message numerus="yes">
         <location/>
@@ -7161,13 +7988,13 @@
     </message>
     <message>
         <location/>
-        <source>Switch sort order</source>
-        <translation type="unfinished">Sıralama düzenini değiştir</translation>
+        <source>Order heard</source>
+        <translation type="unfinished">Duyulma sırası</translation>
     </message>
     <message>
         <location/>
-        <source>Order heard</source>
-        <translation type="unfinished">Duyulma sırası</translation>
+        <source>Unknown words</source>
+        <translation type="unfinished">Bilinmeyen kelimeler</translation>
     </message>
     <message>
         <location/>
@@ -7188,6 +8015,21 @@
         <location/>
         <source>Add a note</source>
         <translation type="unfinished">Not ekle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">Sıralama düzenini değiştir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show fewer</source>
+        <translation type="unfinished">Daha az göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show all {count}</source>
+        <translation type="unfinished">Tümünü göster ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7275,6 +8117,11 @@
     </message>
     <message>
         <location/>
+        <source>Recording volume</source>
+        <translation type="unfinished">Kayıt ses düzeyi</translation>
+    </message>
+    <message>
+        <location/>
         <source>Space</source>
         <translation type="unfinished">Boşluk</translation>
     </message>
@@ -7282,6 +8129,21 @@
         <location/>
         <source>Press Space to play or pause</source>
         <translation type="unfinished">Oynatmak veya duraklatmak için Boşluk tuşuna basın</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recording volume {percent}%</source>
+        <translation type="unfinished">Kayıt ses düzeyi %{percent}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mute recording</source>
+        <translation type="unfinished">Kaydın sesini kapat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Unmute recording</source>
+        <translation type="unfinished">Kaydın sesini aç</translation>
     </message>
     <message>
         <location/>
@@ -7438,7 +8300,12 @@
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <source>On each caption window&apos;s settings menu</source>
+        <translation type="unfinished">Her altyazı penceresinin ayar menüsünde</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/state_card.py"/>
         <source>Open System Settings</source>
         <translation>Sistem Ayarları&apos;nı aç</translation>
     </message>
@@ -7695,11 +8562,6 @@
         <location/>
         <source>No setting matches “{query}”.</source>
         <translation type="unfinished">“{query}” ile eşleşen ayar yok.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>On each caption window&apos;s settings menu</source>
-        <translation type="unfinished">Her altyazı penceresinin ayar menüsünde</translation>
     </message>
     <message>
         <location/>
@@ -7994,26 +8856,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
-        <translation type="unfinished">Hiçbir şeyin süresi dolmaz: her oturum, sesiyle birlikte, siz silene kadar Geçmiş’te kalır. Kapladıkları alan bu satırda görünür.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
-        <translation type="unfinished">Oturumlar ve sesleri Polyglotic çalışırken saklanır. Çıkarken Geçmiş’in bunları saklayıp saklamayacağını seçersiniz.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
-        <translation type="unfinished">Yeni oturumlar ve sesleri, birinde Sakla’ya basmadıkça saklanmaz. Zaten saklananlar için size sorulur.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Third-party notices</source>
-        <translation>Üçüncü taraf bildirimleri</translation>
-    </message>
-    <message>
-        <location/>
         <source>Languages</source>
         <translation type="unfinished">Diller</translation>
     </message>
@@ -8039,6 +8881,68 @@
     </message>
     <message>
         <location/>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Sürüm {version}, onu güncel tutan Microsoft Store&apos;dan.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Version {version} ({channel}).</source>
+        <translation>Sürüm {version} ({channel}).</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>Saklanan %n oturum</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · döküm veritabanında {size}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Saklanan oturum yok</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Geçmişteki tüm dökümler ve bunların ses kayıtları silinsin mi? {sessions}. Kaydedilen kelimeler ve cümleler ile bunların sesleri kalır.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Geçmiş siliniyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Geçmiş silme işlemi tamamlanamadı. Tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: choose another.</source>
+        <translation>{key} başka bir programda: başka bir tuş seç.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>{key} başka bir programda: {kept} korundu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">Polyglotic pencerelerinde {key} tuşunu basılı tutup konuş. Metni yazmak için tuşu bırak.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>{key} tuşunu basılı tut ve konuş; bırak, yazılır.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_nav.py"/>
         <source>Softer contrast</source>
         <translation type="unfinished">Daha yumuşak kontrast</translation>
     </message>
@@ -8148,14 +9052,24 @@
         <translation type="unfinished">Yeni kelimeler</translation>
     </message>
     <message>
-        <location/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Sürüm {version}, onu güncel tutan Microsoft Store&apos;dan.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/page_rows.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
+        <translation type="unfinished">Hiçbir şeyin süresi dolmaz: her oturum, sesiyle birlikte, siz silene kadar Geçmiş’te kalır. Kapladıkları alan bu satırda görünür.</translation>
     </message>
     <message>
         <location/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Sürüm {version} ({channel}).</translation>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">Oturumlar ve sesleri Polyglotic çalışırken saklanır. Çıkarken Geçmiş’in bunları saklayıp saklamayacağını seçersiniz.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">Yeni oturumlar ve sesleri, birinde Sakla’ya basmadıkça saklanmaz. Zaten saklananlar için size sorulur.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Third-party notices</source>
+        <translation>Üçüncü taraf bildirimleri</translation>
     </message>
     <message>
         <location/>
@@ -8320,7 +9234,6 @@
     <message>
         <location/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
-        <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic&apos;in başka uygulamalara yazmasına izin verilmiyor, bu yüzden söylediğin hiçbir şey yazılmıyor. Sistem Ayarları&apos;nda &quot;Gizlilik ve Güvenlik&quot;i, ardından &quot;Erişilebilirlik&quot;i açın ve Polyglotic&apos;i açın.</translation>
     </message>
     <message>
@@ -8358,38 +9271,6 @@
         <source>Delete all</source>
         <translation type="unfinished">Tümünü sil</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%n kept session(s)</source>
-        <translation type="unfinished">
-            <numerusform>Saklanan %n oturum</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>{sessions} · {size} in the transcript database</source>
-        <translation type="unfinished">{sessions} · döküm veritabanında {size}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Nothing kept</source>
-        <translation type="unfinished">Saklanan oturum yok</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
-        <translation type="unfinished">Geçmişteki tüm dökümler ve bunların ses kayıtları silinsin mi? {sessions}. Kaydedilen kelimeler ve cümleler ile bunların sesleri kalır.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Deleting History…</source>
-        <translation type="unfinished">Geçmiş siliniyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Could not finish deleting History. Try again.</source>
-        <translation type="unfinished">Geçmiş silme işlemi tamamlanamadı. Tekrar deneyin.</translation>
-    </message>
     <message>
         <location/>
         <source>The app&apos;s language</source>
@@ -8424,26 +9305,6 @@
         <location/>
         <source>Tell us what reads wrong</source>
         <translation>Neyin tuhaf olduğunu söyle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>{key} başka bir programda: başka bir tuş seç.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>{key} başka bir programda: {kept} korundu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">Polyglotic pencerelerinde {key} tuşunu basılı tutup konuş. Metni yazmak için tuşu bırak.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>{key} tuşunu basılı tut ve konuş; bırak, yazılır.</translation>
     </message>
 </context>
 <context>
@@ -8484,48 +9345,7 @@
         <translation>Şarkı sözlerine de altyazı ekle. Müzik çalarken gönderilir</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>{percent}%</source>
-        <translation>%{percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lines already in {language}</source>
-        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
-        <translation>{language} dilindeki satırlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
-        <translation>Bu pencerenin çeviri dili {language}. Bu dildeki satırları olduğu gibi bırakabilir veya ikinci bir dile çevirebilirsin.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Leave as they are</source>
-        <translation>Olduğu gibi bırak</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also translate into {language}</source>
-        <translation>Şu dile de çevir: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - playing</source>
-        <translation>{app} - çalıyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - starts when it plays</source>
-        <translation>{app} - çalınca başlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
-        <translation>Altyazı, {app} ses çaldığında başlar - ilk saniyeleri kaçabilir</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_rows.py"/>
         <source>The language this window&apos;s captions are translated into</source>
         <translation>Bu pencerenin altyazılarının çevrileceği dil</translation>
     </message>
@@ -8610,7 +9430,48 @@
         <translation type="unfinished">Uygulamayla aynı</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_parts/popover_style.py"/>
+        <source>{percent}%</source>
+        <translation>%{percent}</translation>
+    </message>
+    <message>
         <location/>
+        <source>Lines already in {language}</source>
+        <extracomment>A caption window&apos;s row: what to do with lines already spoken in {language}, the language this window translates into</extracomment>
+        <translation>{language} dilindeki satırlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{language} is this window&apos;s language, so those lines aren&apos;t translated. Translate them into a second language, or leave them as they are.</source>
+        <translation>Bu pencerenin çeviri dili {language}. Bu dildeki satırları olduğu gibi bırakabilir veya ikinci bir dile çevirebilirsin.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Leave as they are</source>
+        <translation>Olduğu gibi bırak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also translate into {language}</source>
+        <translation>Şu dile de çevir: {language}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - playing</source>
+        <translation>{app} - çalıyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - starts when it plays</source>
+        <translation>{app} - çalınca başlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
+        <translation>Altyazı, {app} ses çaldığında başlar - ilk saniyeleri kaçabilir</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>Yalnızca orijinal</translation>
     </message>
@@ -8699,6 +9560,16 @@
     </message>
     <message>
         <location/>
+        <source>Collection</source>
+        <translation type="unfinished">Koleksiyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Add to collection</source>
+        <translation type="unfinished">Koleksiyona ekle</translation>
+    </message>
+    <message>
+        <location/>
         <source>Saved words</source>
         <translation type="unfinished">Kayıtlı kelimeler</translation>
     </message>
@@ -8706,11 +9577,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
         <source>Side panel</source>
         <translation type="unfinished">Yan panel</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation type="unfinished">Canlıya dön</translation>
     </message>
     <message>
         <location/>
@@ -8741,6 +9607,11 @@
         <location/>
         <source>Back</source>
         <translation type="unfinished">Geri</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/controls.py"/>
+        <source>Back to live</source>
+        <translation type="unfinished">Canlıya dön</translation>
     </message>
     <message>
         <location/>
@@ -8774,13 +9645,13 @@
     </message>
     <message>
         <location/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Önceki kaydedilen satır</translation>
+        <source>Next occurrence</source>
+        <translation type="unfinished">Sonraki kullanım</translation>
     </message>
     <message>
         <location/>
-        <source>Next occurrence</source>
-        <translation type="unfinished">Sonraki kullanım</translation>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Önceki kaydedilen satır</translation>
     </message>
     <message>
         <location/>
@@ -8800,7 +9671,7 @@
         <translation type="unfinished">Canlıya dön · {n} yeni</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel_parts/saved.py"/>
         <source>Nothing saved yet - press {key} on a caption to save it.</source>
         <translation type="unfinished">Henüz kaydedilen bir şey yok - kaydetmek için bir altyazıda {key} tuşuna basın.</translation>
     </message>
@@ -9247,6 +10118,25 @@
 </context>
 <context>
     <name>TranscriptWindow</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/caption/word_actions.py"/>
+        <source>Mark %n word(s) as known</source>
+        <translation type="unfinished">
+            <numerusform>%n kelimeyi bilinen olarak işaretle</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Mark %n word(s) as unknown</source>
+        <translation type="unfinished">
+            <numerusform>%n kelimeyi bilinmiyor olarak işaretle</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>No words changed. Check the selection and try again.</source>
+        <translation type="unfinished">Hiçbir kelime değişmedi. Seçimi kontrol edip yeniden deneyin.</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Back</source>
@@ -9263,7 +10153,17 @@
         <translation>{app} - Döküm</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>
+        <source>Copy what was said</source>
+        <translation>Söyleneni kopyala</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy the translation</source>
+        <translation>Çeviriyi kopyala</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_paint.py"/>
         <source>re-spoken</source>
         <translation>tekrarlandı</translation>
     </message>
@@ -9288,32 +10188,7 @@
         <translation>Henüz bir şey yok - kesin altyazılar burada toplanır.</translation>
     </message>
     <message>
-        <location/>
-        <source>Copy what was said</source>
-        <translation>Söyleneni kopyala</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy the translation</source>
-        <translation>Çeviriyi kopyala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Yalnızca orijinal (çevirisiz)</translation>
-    </message>
-    <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name} kaydedilemedi. Başka bir programda açık olabilir ya da klasör salt okunur olabilir - kapat ya da başka bir klasör seç ve yeniden dene.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - konuşmamı gösteriyor</translation>
-    </message>
-    <message>
-        <location/>
         <source>Transcript</source>
         <translation type="unfinished">Döküm</translation>
     </message>
@@ -9329,6 +10204,21 @@
     </message>
     <message>
         <location/>
+        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
+        <translation>Metin (*.txt);;Altyazı (*.srt);;Tablo (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name} kaydedilemedi. Başka bir programda açık olabilir ya da klasör salt okunur olabilir - kapat ya da başka bir klasör seç ve yeniden dene.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{app} - shows my speech</source>
+        <translation>{app} - konuşmamı gösteriyor</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
         <source>Previous saved line</source>
         <translation type="unfinished">Önceki kaydedilen satır</translation>
     </message>
@@ -9352,8 +10242,64 @@
         <source>{position} of {total} saved</source>
         <translation type="unfinished">Kaydedilen {total} satırdan {position}. satır</translation>
     </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln match(es)</source>
+        <translation>
+            <numerusform>%Ln eşleşme</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>in the newest %Ln line(s)</source>
+        <translation>
+            <numerusform>en yeni %Ln satırda</numerusform>
+        </translation>
+    </message>
     <message>
         <location/>
+        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
+        <translation>{total} satırın en yeni {n} tanesi · hepsi Tümünü kopyala ve Kaydet&apos;te</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%Ln line(s)</source>
+        <translation>
+            <numerusform>%Ln satır</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>following</source>
+        <translation>takip ediliyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>scrolled back</source>
+        <translation>geri kaydırıldı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>not kept after you quit</source>
+        <translation type="unfinished">çıkınca saklanmaz</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live</source>
+        <translation>Canlıya dön</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to live · {n} new</source>
+        <translation>Canlıya dön · {n} yeni</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
+        <source>Copy all</source>
+        <translation>Tümünü kopyala</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
         <source>Pop out</source>
         <translation type="unfinished">Ayır</translation>
     </message>
@@ -9374,6 +10320,11 @@
     </message>
     <message>
         <location/>
+        <source>Original only (no translation)</source>
+        <translation>Yalnızca orijinal (çevirisiz)</translation>
+    </message>
+    <message>
+        <location/>
         <source>Search the transcript</source>
         <translation>Dökümde ara</translation>
     </message>
@@ -9381,11 +10332,6 @@
         <location/>
         <source>Clear the search</source>
         <translation>Aramayı temizle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all</source>
-        <translation>Tümünü kopyala</translation>
     </message>
     <message>
         <location/>
@@ -9432,62 +10378,6 @@
         <source>Original only - no translation</source>
         <translation>Yalnızca orijinal - çevirisiz</translation>
     </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln eşleşme</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>en yeni %Ln satırda</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>{total} satırın en yeni {n} tanesi · hepsi Tümünü kopyala ve Kaydet&apos;te</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln satır</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>takip ediliyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>geri kaydırıldı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">çıkınca saklanmaz</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Canlıya dön · {n} yeni</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Canlıya dön</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Metin (*.txt);;Altyazı (*.srt);;Tablo (*.csv)</translation>
-    </message>
 </context>
 <context>
     <name>Transcripts</name>
@@ -9524,6 +10414,238 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Upgrade</source>
+        <translation>Yükselt</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Manage subscription</source>
+        <translation>Aboneliği yönet</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Resume auto-renew</source>
+        <translation>Otomatik yenilemeyi yeniden başlat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Terms</source>
+        <translation>Koşullar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Auto-renewal terms</source>
+        <translation>Otomatik yenileme koşulları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Check connection</source>
+        <translation type="unfinished">Bağlantıyı kontrol et</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Use a code</source>
+        <translation>Kod kullan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Code</source>
+        <translation>Kod</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation>Uygula</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove code</source>
+        <translation>Kodu kaldır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>terms</source>
+        <translation type="unfinished">koşullar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">iade politikası</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus, sen iptal edene kadar otomatik olarak yenilenir. Şu sayfalara göz at: {terms} ve {refund_policy}.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Review change</source>
+        <translation>Değişikliği incele</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Confirm change</source>
+        <translation>Değişikliği onayla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this PC</source>
+        <translation>Bu bilgisayarda öde</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Pay on this Mac</source>
+        <translation>Bu Mac’te öde</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show payment QR code</source>
+        <translation>Ödeme karekodunu göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>QR code for payment</source>
+        <translation>Ödeme karekodu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checkout</source>
+        <translation>Ödeme</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan</source>
+        <translation>Planınız</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to Account</source>
+        <translation>Hesaba dön</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Restore purchase</source>
+        <translation>Satın alımı geri yükle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Switch to {period}</source>
+        <translation>{period} plana geç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking your plan…</source>
+        <translation>Planın kontrol ediliyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plan unavailable</source>
+        <translation>Plan kullanılamıyor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sign in to see your plan.</source>
+        <translation>Planınızı görmek için oturum açın.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>A daily free allowance: about 20 minutes of listening.*
+*Available while capacity allows. The amount can vary and may be less at busy times.</source>
+        <translation type="unfinished">Günlük ücretsiz kullanım hakkı: yaklaşık 20 dakika dinleme.*
+*Kapasite elverdiği sürece kullanılabilir. Miktar değişebilir ve yoğun zamanlarda daha az olabilir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. Your plan is updating.</source>
+        <translation>Tamam. Planınız güncelleniyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Select plan</source>
+        <translation>Plan seç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recommended</source>
+        <translation>Önerilen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>= {price} a month</source>
+        <translation>= ayda {price}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>◷ Listening allowance    ◈ Learning tools</source>
+        <translation>◷ Dinleme hakkı    ◈ Öğrenme araçları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
+        <translation>∞ Sınırsız dinleme    ◈ Öğrenme araçları    ⚡ Öncelik</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/billing_flow.py"/>
+        <source>Checking the caption connection…</source>
+        <translation type="unfinished">Altyazı bağlantısı kontrol ediliyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can reach our server from here.</source>
+        <translation type="unfinished">Altyazılar buradan sunucumuza ulaşabiliyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions can’t reach our server from here.</source>
+        <translation type="unfinished">Altyazılar buradan sunucumuza ulaşamıyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Checking the code…</source>
+        <translation>Kod kontrol ediliyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Changing your plan…</source>
+        <translation>Planınız değiştiriliyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>That change isn’t available for your plan.</source>
+        <translation>Bu değişiklik planınız için kullanılamıyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Working out the change…</source>
+        <translation>Değişiklik hesaplanıyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan change is still being confirmed.</source>
+        <translation>Plan değişikliğin hâlâ onaylanıyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Done. {plan} starts from {date}.</source>
+        <translation>Tamam. {plan}, {date} tarihinde başlıyor.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Preparing checkout…</source>
+        <translation>Ödeme hazırlanıyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your plan updates when payment is confirmed.</source>
+        <translation>Ödeme onaylanınca planınız güncellenir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Scan the QR code to pay on your phone.</source>
+        <translation>Telefonundan ödeme yapmak için karekodu tara.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade_parts/copy.py"/>
         <source>Alpha</source>
         <translation>Alfa</translation>
     </message>
@@ -9551,11 +10673,6 @@
         <location/>
         <source>Premium</source>
         <translation>Premium</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plan unavailable</source>
-        <translation>Plan kullanılamıyor</translation>
     </message>
     <message>
         <location/>
@@ -9711,233 +10828,6 @@
         <location/>
         <source>This pass starts when your current pass ends.</source>
         <translation>Bu erişim, mevcut erişiminiz bittiğinde başlar.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Upgrade</source>
-        <translation>Yükselt</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan</source>
-        <translation>Planınız</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Manage subscription</source>
-        <translation>Aboneliği yönet</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Resume auto-renew</source>
-        <translation>Otomatik yenilemeyi yeniden başlat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Terms</source>
-        <translation>Koşullar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Auto-renewal terms</source>
-        <translation>Otomatik yenileme koşulları</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Check connection</source>
-        <translation type="unfinished">Bağlantıyı kontrol et</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Use a code</source>
-        <translation>Kod kullan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Code</source>
-        <translation>Kod</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Apply</source>
-        <translation>Uygula</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove code</source>
-        <translation>Kodu kaldır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checkout</source>
-        <translation>Ödeme</translation>
-    </message>
-    <message>
-        <location/>
-        <source>terms</source>
-        <translation type="unfinished">koşullar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>refund policy</source>
-        <translation type="unfinished">iade politikası</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
-        <translation type="unfinished">Plus, sen iptal edene kadar otomatik olarak yenilenir. Şu sayfalara göz at: {terms} ve {refund_policy}.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Review change</source>
-        <translation>Değişikliği incele</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Confirm change</source>
-        <translation>Değişikliği onayla</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this PC</source>
-        <translation>Bu bilgisayarda öde</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pay on this Mac</source>
-        <translation>Bu Mac’te öde</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show payment QR code</source>
-        <translation>Ödeme karekodunu göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>QR code for payment</source>
-        <translation>Ödeme karekodu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Account</source>
-        <translation>Hesaba dön</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Restore purchase</source>
-        <translation>Satın alımı geri yükle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the caption connection…</source>
-        <translation type="unfinished">Altyazı bağlantısı kontrol ediliyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can reach our server from here.</source>
-        <translation type="unfinished">Altyazılar buradan sunucumuza ulaşabiliyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions can’t reach our server from here.</source>
-        <translation type="unfinished">Altyazılar buradan sunucumuza ulaşamıyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking your plan…</source>
-        <translation>Planın kontrol ediliyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sign in to see your plan.</source>
-        <translation>Planınızı görmek için oturum açın.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>A daily free allowance: about 20 minutes of listening.*
-*Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Günlük ücretsiz kullanım hakkı: yaklaşık 20 dakika dinleme.*
-*Kapasite elverdiği sürece kullanılabilir. Miktar değişebilir ve yoğun zamanlarda daha az olabilir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. Your plan is updating.</source>
-        <translation>Tamam. Planınız güncelleniyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Select plan</source>
-        <translation>Plan seç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Recommended</source>
-        <translation>Önerilen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>= {price} a month</source>
-        <translation>= ayda {price}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>◷ Listening allowance    ◈ Learning tools</source>
-        <translation>◷ Dinleme hakkı    ◈ Öğrenme araçları</translation>
-    </message>
-    <message>
-        <location/>
-        <source>∞ Unlimited listening    ◈ Learning tools    ⚡ Priority</source>
-        <translation>∞ Sınırsız dinleme    ◈ Öğrenme araçları    ⚡ Öncelik</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Checking the code…</source>
-        <translation>Kod kontrol ediliyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Switch to {period}</source>
-        <translation>{period} plana geç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Changing your plan…</source>
-        <translation>Planınız değiştiriliyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>That change isn’t available for your plan.</source>
-        <translation>Bu değişiklik planınız için kullanılamıyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Working out the change…</source>
-        <translation>Değişiklik hesaplanıyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan change is still being confirmed.</source>
-        <translation>Plan değişikliğin hâlâ onaylanıyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Done. {plan} starts from {date}.</source>
-        <translation>Tamam. {plan}, {date} tarihinde başlıyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Preparing checkout…</source>
-        <translation>Ödeme hazırlanıyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your plan updates when payment is confirmed.</source>
-        <translation>Ödeme onaylanınca planınız güncellenir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Scan the QR code to pay on your phone.</source>
-        <translation>Telefonundan ödeme yapmak için karekodu tara.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade_terms.py"/>
@@ -10124,7 +11014,7 @@
 <context>
     <name>WordClasses</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/word_classes.py"/>
         <source>Noun</source>
         <translation>İsim</translation>
     </message>
@@ -10166,153 +11056,6 @@
 </context>
 <context>
     <name>Words</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>{percent}%</source>
-        <translation>%{percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Not enough heard yet</source>
-        <translation>Henüz yeterince duyulmadı</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Shows once you&apos;ve heard %Ln word(s) {period}, so one short session doesn&apos;t swing it.</source>
-        <translation>
-            <numerusform>{period} %Ln kelime duyduğunda görünür, böylece tek bir kısa oturum sonucu bozmaz.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in %Ln day(s)</source>
-        <translation>
-            <numerusform>%Ln günde</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every word you heard, you knew.</source>
-        <translation>Duyduğun her kelimeyi biliyordun.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know any of the words you heard.</source>
-        <translation type="unfinished">Duyduğun kelimelerin hiçbirini bilmiyordun.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know most of the words you heard.</source>
-        <translation type="unfinished">Duyduğun kelimelerin çoğunu bilmiyordun.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You didn&apos;t know {one} word in {total}.</source>
-        <translation type="unfinished">Her {total} kelimeden {one} tanesini bilmiyordun.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{follow} is &quot;can follow, with effort&quot;; {comfortable} &quot;comfortable, guess the rest&quot;.</source>
-        <translation>{follow} &quot;zorlanarak takip edebilirsin&quot;, {comfortable} &quot;rahat, gerisini tahmin edersin&quot; demek.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>of the words you heard, you knew</source>
-        <translation>duyduğun kelimelerin bildiğin kısmı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} dk</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} sa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h {minutes} min</source>
-        <translation>{hours} sa {minutes} dk</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>{time} in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>son %Ln günde {time}</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this PC.</source>
-        <translation>Altyazıların açık olduğu süre, bu bilgisayarda sayıldı.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Time captions were on, counted on this Mac.</source>
-        <translation>Altyazıların açık olduğu süre, bu bilgisayarda sayıldı.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>+%Ln new {period}</source>
-        <translation>
-            <numerusform>{period} +%Ln yeni</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the last %Ln day(s)</source>
-        <translation>
-            <numerusform>son %Ln günde</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Heard in a finished caption at least once; names and your own speech don&apos;t count.</source>
-        <translation>Kesin bir altyazıda en az bir kez duyuldu; isimler ve kendi konuşman sayılmaz.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{met} met</source>
-        <translation>{met} karşılaşıldı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>coverage {percent}</source>
-        <translation>kapsam {percent}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>What you&apos;ve heard</source>
-        <translation>Duyduğun</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this PC from finished captions, and kept here.</source>
-        <translation>Bu bilgisayarda kesin altyazılardan sayıldı ve burada tutuluyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Counted on this Mac from finished captions, and kept here.</source>
-        <translation>Bu bilgisayarda kesin altyazılardan sayıldı ve burada tutuluyor.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words met</source>
-        <translation>Karşılaşılan kelimeler</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Coverage, last %Ln day(s)</source>
-        <translation>
-            <numerusform>Kapsam, son %Ln gün</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Listening</source>
-        <translation>Dinleme</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Saved</source>
@@ -10365,7 +11108,22 @@
         <translation type="unfinished">Notunuzu ekleyin</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/kit/languages.py"/>
+        <source>{minutes} min</source>
+        <translation>{minutes} dk</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h</source>
+        <translation>{hours} sa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{hours} h {minutes} min</source>
+        <translation>{hours} sa {minutes} dk</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_parts/helpers.py"/>
         <source>Not set yet - words count as known up to a middle level.</source>
         <translation>Henüz belirlenmedi - kelimeler orta seviyeye kadar bilinen sayılır.</translation>
     </message>
@@ -10388,6 +11146,41 @@
         <location/>
         <source>{scheme}: {level}</source>
         <translation>{scheme}: {level}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/progress/page.py"/>
+        <source>Progress</source>
+        <translation type="unfinished">İlerleme</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Filter by language</source>
+        <translation type="unfinished">Dile göre filtrele</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Loading your words…</source>
+        <translation>Kelimelerin yükleniyor…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Değiştir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change your level</source>
+        <translation>Seviyeni değiştir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All languages</source>
+        <translation type="unfinished">Tüm diller</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level: {level}</source>
+        <translation type="unfinished">Seviyen: {level}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
@@ -10413,81 +11206,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Clear search</source>
         <translation>Aramayı temizle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>HSK {level}</source>
-        <translation>HSK {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top {last}</source>
-        <translation>İlk {last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{first}-{last}</source>
-        <translation>{first}-{last}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown</source>
-        <translation type="unfinished">{known} biliniyor · {new} bilinmiyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{known} known · {new} unknown · {unheard} not heard</source>
-        <translation type="unfinished">{known} biliniyor · {new} bilinmiyor · {unheard} duyulmadı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{band}: {counts}</source>
-        <translation>{band}: {counts}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>known</source>
-        <translation>bilinen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>unknown</source>
-        <translation type="unfinished">bilinmiyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not heard</source>
-        <translation>duyulmamış</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Frequency</source>
-        <translation>Sıklık</translation>
-    </message>
-    <message>
-        <location/>
-        <source>HSK level</source>
-        <translation>HSK seviyesi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Group words by frequency or HSK level</source>
-        <translation>Kelimeleri sıklığa veya HSK seviyesine göre grupla</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by HSK level</source>
-        <translation>HSK seviyesine göre kelimeler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Rarer</source>
-        <translation>Daha nadir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words by frequency</source>
-        <translation>Sıklığa göre kelimeler</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -10519,6 +11237,85 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Library</source>
+        <translation type="unfinished">Kitaplık</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">Anki için dışa aktar…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Library sections</source>
+        <translation type="unfinished">Kitaplık bölümleri</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sentences</source>
+        <translation type="unfinished">Cümleler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Kelimeler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcripts</source>
+        <translation type="unfinished">Dökümler</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/detail_ops.py"/>
+        <source>%Ln word(s) removed — Undo</source>
+        <translation type="unfinished">
+            <numerusform>%Ln kelime kaldırıldı — Geri al</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Remove saved words</source>
+        <translation>Kayıtlı kelimeleri kaldır</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
+        <translation>
+            <numerusform>%Ln kayıtlı kelime kaldırılsın mı? Kaydedildiği cümle de onunla gider.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/export_ops.py"/>
+        <source>Anki deck (.apkg)</source>
+        <translation>Anki destesi (.apkg)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Only words not yet exported in this format</source>
+        <translation>Yalnızca bu biçimde henüz aktarılmamış kelimeler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Anki import help</source>
+        <translation>Anki&apos;ye nasıl aktarılır?</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Export words to Anki</source>
+        <translation>Kelimeleri Anki için dışa aktar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>CSVs (*.csv)</source>
+        <translation>CSV dosyaları (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/helpers.py"/>
         <source>Your note</source>
         <translation>Notunuz</translation>
     </message>
@@ -10617,11 +11414,6 @@
     </message>
     <message>
         <location/>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <location/>
         <source>No known words yet</source>
         <translation>Henüz bilinen kelime yok</translation>
     </message>
@@ -10636,67 +11428,12 @@
         <translation>İngilizce</translation>
     </message>
     <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Değiştir</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/page_ops.py"/>
+        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
+        <translation>Bunlar {running} kelimelerin. {chosen}, Polyglotic bir sonraki açıldığında kullanılır ve kendi kelimelerini saklar.</translation>
     </message>
     <message>
-        <location/>
-        <source>Change your level</source>
-        <translation>Seviyeni değiştir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Loading your words…</source>
-        <translation>Kelimelerin yükleniyor…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level: {level}</source>
-        <translation type="unfinished">Seviyen: {level}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library</source>
-        <translation type="unfinished">Kitaplık</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Library sections</source>
-        <translation type="unfinished">Kitaplık bölümleri</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sentences</source>
-        <translation type="unfinished">Cümleler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Words</source>
-        <translation>Kelimeler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Progress</source>
-        <translation type="unfinished">İlerleme</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Filter by language</source>
-        <translation type="unfinished">Dile göre filtrele</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export to Anki…</source>
-        <translation type="unfinished">Anki için dışa aktar…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All languages</source>
-        <translation type="unfinished">Tüm diller</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/words_parts/table_ops.py"/>
         <source>Practise saved lines</source>
         <translation type="unfinished">Kayıtlı satırları çalış</translation>
     </message>
@@ -10789,55 +11526,6 @@
         <location/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Henüz kelime yok. Kelimeler duydukça burada görünür.</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln word(s) removed — Undo</source>
-        <translation type="unfinished">
-            <numerusform>%Ln kelime kaldırıldı — Geri al</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Remove saved words</source>
-        <translation>Kayıtlı kelimeleri kaldır</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>Remove %Ln saved word(s)? The lines they were saved from go with them.</source>
-        <translation>
-            <numerusform>%Ln kayıtlı kelime kaldırılsın mı? Kaydedildiği cümle de onunla gider.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki deck (.apkg)</source>
-        <translation>Anki destesi (.apkg)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Only words not yet exported in this format</source>
-        <translation>Yalnızca bu biçimde henüz aktarılmamış kelimeler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Anki import help</source>
-        <translation>Anki&apos;ye nasıl aktarılır?</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Export words to Anki</source>
-        <translation>Kelimeleri Anki için dışa aktar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>CSVs (*.csv)</source>
-        <translation>CSV dosyaları (*.csv)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>These are your {running} words. {chosen} is used from the next time Polyglotic starts, and keeps its own words.</source>
-        <translation>Bunlar {running} kelimelerin. {chosen}, Polyglotic bir sonraki açıldığında kullanılır ve kendi kelimelerini saklar.</translation>
     </message>
 </context>
 <context>

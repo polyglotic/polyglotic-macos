@@ -29,6 +29,7 @@ import json
 import re
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
@@ -43,7 +44,7 @@ MANIFEST = "sq.version"
 """Velopack's manifest in the package: the version, and `<channel>`."""
 VELOPACK_ADDS = re.compile(r"^(sq\.version|Squirrel\.exe|[^/]+_ExecutionStub\.exe)$")
 """What `vpk pack` adds beside the app's files, and adds again."""
-CHANNEL_TAG = re.compile(r"<channel>[^<]*</channel>")
+NUSPEC = "{http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd}"
 
 
 class NotTheBuild(Exception):
@@ -71,6 +72,9 @@ def recorded_sha256(sums: str, name: str) -> str:
 def app_files(package: Path) -> dict[str, str]:
     """Each file under the package's `lib/app/`, by path, -> its SHA-256."""
     with zipfile.ZipFile(package) as z:
+        for name in (STAMP, MANIFEST):
+            if z.namelist().count(APP + name) > 1:
+                raise NotTheBuild(f"{package.name}: duplicate {name}")
         return {
             info.filename.removeprefix(APP): hashlib.sha256(z.read(info)).hexdigest()
             for info in z.infolist()
@@ -121,6 +125,50 @@ def unpack(build: Path, channel: str, out: Path, expected: str | None) -> Path:
     return app
 
 
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("repeated release stamp field")
+    return fields
+
+
+def _release_stamp(package: Path) -> dict[str, object]:
+    try:
+        fields = json.loads(_read(package, STAMP), object_pairs_hook=_unique_fields)
+        if not isinstance(fields, dict):
+            raise NotTheBuild(f"{package.name}: {STAMP}: the stamp isn't an object")
+        if fields.get("flavour", "release") != "release":
+            raise ValueError("only release builds can be promoted")
+        stamp.checked_stamp(fields)
+    except ValueError as e:
+        raise NotTheBuild(f"{package.name}: {STAMP}: {e}") from e
+    return fields
+
+
+def _manifest(package: Path) -> tuple[str, str]:
+    """Validate the XML, keeping the original UTF-8 text for byte comparison."""
+    try:
+        xml = _read(package, MANIFEST)
+        root = ET.fromstring(xml)
+    except (ET.ParseError, ValueError) as e:
+        raise NotTheBuild(f"{package.name}: {MANIFEST}: invalid XML: {e}") from e
+    ns = "" if root.tag == "package" else NUSPEC
+    metadata = root.findall(f"{ns}metadata")
+    channels = root.findall(".//{*}channel")
+    if (
+        root.tag != f"{ns}package"
+        or len(metadata) != 1
+        or len(channels) != 1
+        or metadata[0].find(f"{ns}channel") is not channels[0]
+        or len(channels[0])
+        or not (channels[0].text or "").strip()
+    ):
+        raise NotTheBuild(
+            f"{package.name}: {MANIFEST}: expected exactly one nonempty metadata channel"
+        )
+    return xml, channels[0].text or ""
+
+
 def compare(build: Path, promoted: Path, channel: str) -> list[str]:
     """What isn't the same build: one line per problem, none if the promoted
     package is the build's files with only the channel changed."""
@@ -136,17 +184,35 @@ def compare(build: Path, promoted: Path, channel: str) -> list[str]:
     }
     for name in sorted(changed - {STAMP, MANIFEST}):
         problems.append(f"{name}: not the build's bytes")
-    if STAMP in before and STAMP in after:
-        old, new = json.loads(_read(build, STAMP)), json.loads(_read(promoted, STAMP))
-        if new.get("channel") != channel or {**old, "channel": channel} != new:
-            problems.append(f"{STAMP}: {new}, not the build's stamp on {channel}")
-    if MANIFEST in before and MANIFEST in after:
-        old_manifest, new_manifest = _read(build, MANIFEST), _read(promoted, MANIFEST)
-        on_channel = f"<channel>{channel}</channel>"
-        if CHANNEL_TAG.sub(on_channel, old_manifest) != new_manifest:
-            problems.append(
-                f"{MANIFEST}: differs from the build's in more than the channel"
-            )
+    for name in (STAMP, MANIFEST):
+        if name not in before and name not in after:
+            problems.append(f"{name}: missing from both packages")
+    if not {STAMP, MANIFEST} <= before.keys() & after.keys():
+        return problems
+    try:
+        old, new = _release_stamp(build), _release_stamp(promoted)
+        old_manifest, source = _manifest(build)
+        new_manifest, target = _manifest(promoted)
+    except NotTheBuild as e:
+        problems.append(str(e))
+        return problems
+    if old["channel"] != source:
+        problems.append(
+            f"{build.name}: {STAMP} channel {old['channel']!r} disagrees with "
+            f"{MANIFEST} channel {source!r}"
+        )
+    if {**old, "channel": channel} != new:
+        problems.append(f"{STAMP}: {new}, not the build's stamp on {channel}")
+    # Both XML trees establish which channel changed. Exactly one literal
+    # edit must explain the bytes, even if a comment quotes the old channel.
+    if target != channel or not any(
+        old_manifest[: match.start()] + f">{channel}<" + old_manifest[match.end() :]
+        == new_manifest
+        for match in re.finditer(re.escape(f">{source}<"), old_manifest)
+    ):
+        problems.append(
+            f"{MANIFEST}: differs from the build's in more than the channel"
+        )
     return problems
 
 

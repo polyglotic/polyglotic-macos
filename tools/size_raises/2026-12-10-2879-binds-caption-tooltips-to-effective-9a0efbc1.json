@@ -1,8 +1,0 @@
-{
-  "by": 22,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 150314,
-  "prior_ceiling": 150292,
-  "reason": "binds Caption tooltips to effective shortcuts and gives deferred style measurement a Qt receiver"
-}

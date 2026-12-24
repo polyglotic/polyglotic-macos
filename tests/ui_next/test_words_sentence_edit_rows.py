@@ -6,6 +6,7 @@ persistence checks reopen files. Offscreen, the sample dictionary, made-up
 sentences."""
 
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import chinese_sample
+from tests.sqlite_files import _closed_schema, disposable_directory
 from tests.test_anki_package import read_apkg
 from tests.ui.fakes import MemorySettingsStore, make_app
 from tests.ui_next.test_words import chosen_file, settle, written
@@ -87,9 +89,67 @@ class Kept:
             archive.close()
 
 
+def _keep_line(archive: SqliteHistory) -> None:
+    header = SessionHeader(
+        SESSION, NOW.isoformat(), NOW.isoformat(), "video", "", "zh", "Lesson", "",
+        True, "",
+    )  # fmt: skip
+    archive.add_lines(
+        header,
+        [
+            SessionLine(SESSION, 1, NOW.isoformat(), "你好", "Hello"),
+            SessionLine(SESSION, 2, NOW.isoformat(), "我们开始吧", "Let's start"),
+            SessionLine(SESSION, LINE, NOW.isoformat(), *HEARD),
+        ],
+    )
+
+
+def _save_sentence(vocabulary: Vocabulary) -> None:
+    vocabulary.save_sentence(
+        (SentencePart(*HEARD, (), "Video"),), *HEARD, "saved", SESSION, LINE
+    )
+
+
+@pytest.fixture(scope="module")
+def kept_history(_history_schema: bytes) -> bytes:
+    """Copy the closed archive so only edits generate WAL frames per case."""
+    with disposable_directory() as folder:
+        path = folder / "history.db"
+        path.write_bytes(_history_schema)
+        with closing(SqliteHistory(path, rules=FOREVER)) as archive:
+            _keep_line(archive)
+        return _closed_schema(path)
+
+
+@pytest.fixture(scope="module")
+def kept_learning(_learning_schema: bytes) -> bytes:
+    """Reopen tests start from the same saved sentence in private stores."""
+    with disposable_directory() as folder:
+        path = folder / "learning.sqlite"
+        path.write_bytes(_learning_schema)
+        with closing(SqliteLearningStore(path)) as store:
+            dictionary = ChineseDictionary(chinese_sample())
+            _save_sentence(Vocabulary(store, dictionary.facts, "hsk-2025", Clock()))
+        return _closed_schema(path)
+
+
 @pytest.fixture
-def kept(qapp: QApplication, learning_file: Path, history_file: Path) -> Iterator[Kept]:
-    yield from _kept(learning=learning_file, history=history_file)
+def line_file(disposable_store_dir: Path, kept_history: bytes) -> Path:
+    path = disposable_store_dir / "history.db"
+    path.write_bytes(kept_history)
+    return path
+
+
+@pytest.fixture
+def sentence_file(disposable_store_dir: Path, kept_learning: bytes) -> Path:
+    path = disposable_store_dir / "learning.sqlite"
+    path.write_bytes(kept_learning)
+    return path
+
+
+@pytest.fixture
+def kept(qapp: QApplication, sentence_file: Path, line_file: Path) -> Iterator[Kept]:
+    yield from _kept(learning=sentence_file, history=line_file)
 
 
 @pytest.fixture
@@ -98,13 +158,13 @@ def in_memory(qapp: QApplication) -> Iterator[Kept]:
 
 
 @pytest.fixture
-def persisted_line(qapp: QApplication, history_file: Path) -> Iterator[Kept]:
-    yield from _kept(history=history_file)
+def persisted_line(qapp: QApplication, line_file: Path) -> Iterator[Kept]:
+    yield from _kept(history=line_file)
 
 
 @pytest.fixture
-def persisted_sentence(qapp: QApplication, learning_file: Path) -> Iterator[Kept]:
-    yield from _kept(learning=learning_file)
+def persisted_sentence(qapp: QApplication, sentence_file: Path) -> Iterator[Kept]:
+    yield from _kept(learning=sentence_file)
 
 
 def _kept(
@@ -122,26 +182,15 @@ def _kept(
     vocabulary = Vocabulary(store, facts, "hsk-2025", Clock())
     learner = LearningTools(vocabulary, dictionary, deck_writer=GenankiDeckWriter())
     archive = SqliteHistory(history, rules=FOREVER)
-    header = SessionHeader(
-        SESSION, NOW.isoformat(), NOW.isoformat(), "video", "", "zh", "Lesson", "",
-        True, "",
-    )  # fmt: skip
-    archive.add_session(header)
-    archive.add_lines(
-        header,
-        [
-            SessionLine(SESSION, 1, NOW.isoformat(), "你好", "Hello"),
-            SessionLine(SESSION, 2, NOW.isoformat(), "我们开始吧", "Let's start"),
-            SessionLine(SESSION, LINE, NOW.isoformat(), *HEARD),
-        ],
-    )
-    vocabulary.save_sentence(
-        (SentencePart(*HEARD, (), "Video"),), *HEARD, "saved", SESSION, LINE
-    )
+    if str(history) == ":memory:":
+        _keep_line(archive)
+    if learning == ":memory:":
+        _save_sentence(vocabulary)
     page = WordsPage(learner)
     learner.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
+    page.select_tab(0)
     settle()
     page.use_history_lines(archive)  # as `main` does once History is on
     yield Kept(page, learner, learning, history, archive, facts)
@@ -351,6 +400,7 @@ def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
     without_history = WordsPage(in_memory.learner)  # History off: `main` gives none
     without_history.resize(900, 700)
     without_history.show()
+    without_history.select_tab(0)
     settle()
     row = next(r for r in rows(without_history) if r.sentence.original == HEARD[0])
     drive_editor(row, box_shown("no history"))
@@ -431,6 +481,7 @@ def test_row33_the_anki_export_carries_the_edit(
     deck = tmp_path / "words.apkg"
 
     chosen_file(monkeypatch, deck)
+    in_memory.page.show_collections()
     in_memory.page.export_anki.click()
     deck_action = next(
         a
@@ -475,13 +526,20 @@ def test_a_partial_selection_edit_keeps_the_rest_of_its_transcript_line(
 
 
 def test_words_editor_uses_history_from_main(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    _history_schema: bytes,
 ) -> None:
     """The app as `main` builds it with History on: Words' editor offers the
     transcript fix for a line History kept, and saving it fixes the line in
     History's own file."""
     for name in ("LOCALAPPDATA", "XDG_DATA_HOME", "HOME", "USERPROFILE"):
         monkeypatch.setenv(name, str(tmp_path))
+    store_path = history_path()
+    assert tmp_path in store_path.parents
+    store_path.parent.mkdir(parents=True, exist_ok=True)
+    store_path.write_bytes(_history_schema)
     store = MemorySettingsStore(
         {
             "learning": "zh",
@@ -490,7 +548,9 @@ def test_words_editor_uses_history_from_main(
         }
     )
     desktop = make_app(store, tools=True)
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
     try:
         history = built.history
         page = built.hub.words
@@ -518,6 +578,7 @@ def test_words_editor_uses_history_from_main(
         )
         built.hub.show(picker=False)
         built.hub.window.go_to("words")
+        page.select_tab(0)
         page.sentences.refresh()
         settle()
         offered: list[bool] = []
@@ -534,7 +595,6 @@ def test_words_editor_uses_history_from_main(
         built.close()
         desktop.close()
 
-    store_path = history_path()
     archive = SqliteHistory(store_path, rules=FOREVER)
     try:
         (line,) = archive.open_at(reference.session_id, reference.line_number, limit=1)

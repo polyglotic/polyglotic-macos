@@ -10,6 +10,7 @@ import pytest
 import soundfile as sf
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
+from polyglotic_desktop.app import transcript_player
 from polyglotic_desktop.app.transcript_player import (
     CurrentWord,
     PlaybackSpan,
@@ -123,6 +124,84 @@ def test_one_output_block_maps_fast_words_across_a_skipped_gap() -> None:
     assert first_word is not None and next_word is not None
     assert current_word((line,), int(first_word)) == CurrentWord(0, 0, (0, 3))
     assert current_word((line,), int(next_word)) == CurrentWord(0, 1, (4, 7))
+
+
+def test_volume_scales_playback_pcm_live_without_restart() -> None:
+    # The two sources saturate together before the gain is applied.
+    source = np.repeat([0.75, 0.75, -0.25, -0.125], 1600)
+    source[2399] = 1.375 / 32768  # Mixed 2.75 rounds differently if quantized first.
+    source[2400:3200] = -0.75
+    source[6300:] = 0
+    session = RecordedSession(
+        (stretch("pc", 0, source), stretch("mic", 0, source)), RATE
+    )
+    gain = transcript_player.PlaybackGain()
+    progress: list[int] = []
+    prepared: list[tuple[PlaybackSpan, ...]] = []
+    stream = session.playback(
+        0, Event(), progress.append, prepared=prepared.append, gain=gain
+    )
+
+    def block() -> np.ndarray:
+        data, rate = next(stream)
+        assert rate == RATE
+        assert len(data) == 1600 * 2
+        return np.frombuffer(data, dtype="<i2")
+
+    assert np.all(block() == 32767)
+    gain.set(0.5)
+    half = block()
+    assert half[0] == 32767
+    assert np.all(np.diff(half[:40]) < 0)
+    assert np.all(half[39:799] == 16384)
+    assert half[799] == 1
+    assert np.all(half[800:] == -16384)
+    gain.set(0.0)
+    assert np.all(block() == 0)
+    gain.set(1.0)
+    restored = block()
+    assert restored[0] == 0
+    assert np.all(np.diff(restored[:40]) < 0)
+    assert np.all(restored[39:1500] == -8192)
+    assert np.all(restored[1500:] == 0)
+    assert list(stream) == []
+    assert progress == [0, 200, 400, 600, 800]
+    assert prepared == [(PlaybackSpan(1600, t, t + 200),) for t in range(0, 800, 200)]
+
+
+def test_playback_volume_keeps_unscaled_recording() -> None:
+    source = np.full(RATE, -0.25, np.float32)
+    track = Stretch("pc", 0, RATE, RATE, lambda at, n: source[at : at + n])
+    session = RecordedSession((track,), RATE)
+    original = b"\x00\xe0" * 1600  # -8192 in signed little-endian PCM
+    gain = transcript_player.PlaybackGain()
+    gain.set(0.5)
+    prepared: list[tuple[PlaybackSpan, ...]] = []
+    progress: list[int] = []
+    stream = session.playback(
+        0,
+        Event(),
+        progress.append,
+        speed=2.0,
+        skip_ranges=((200, 400),),
+        prepared=prepared.append,
+        gain=gain,
+    )
+    assert next(stream) == (b"\x00\xf0" * 1600, RATE)
+    gain.set(-0.5)
+    assert list(stream) == [(bytes(3200), RATE)]
+    assert progress == [0, 600, 1000]
+    assert prepared == [
+        (PlaybackSpan(800, 0, 200), PlaybackSpan(800, 400, 600)),
+        (PlaybackSpan(800, 600, 800), PlaybackSpan(800, 800, 1000)),
+    ]
+    assert played_position(prepared[0], 800) == 400
+    assert played_position(prepared[1], 1200) == 900
+    assert np.all(source == -0.25)
+    gain.set(1.5)
+    for control in (None, gain):
+        replay = session.playback(0, Event(), lambda _: None, gain=control)
+        assert list(replay) == [(original, RATE)] * 5
 
 
 def test_current_word_at_word_boundaries_gaps_and_untimed_lines() -> None:

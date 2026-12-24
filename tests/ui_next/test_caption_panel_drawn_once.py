@@ -50,7 +50,7 @@ def window(qapp: QApplication) -> Iterator[CaptionWindow]:
 def test_live_updates_copy_the_panel_drawn_once(
     window: CaptionWindow, drawn: list[QSize]
 ) -> None:
-    window.canvas.forget_panel()
+    window.canvas._paint.forget_panel()
     window.canvas.repaint()
     assert drawn == [QSize(900, 460)]
     before = len(drawn)
@@ -84,7 +84,7 @@ def test_a_hidden_window_lets_its_panels_picture_go(
     window.canvas.repaint()
     before = len(drawn)
     window.hide()
-    assert window.canvas._panel_kept is None
+    assert window.canvas._paint.panel_kept is None
     window.show()
     qapp.processEvents()
     window.canvas.repaint()

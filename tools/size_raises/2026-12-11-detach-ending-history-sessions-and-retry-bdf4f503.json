@@ -1,8 +1,0 @@
-{
-  "by": 54,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 150143,
-  "prior_ceiling": 150089,
-  "reason": "Detach ending History sessions and retry audio seals while retaining each source outcome"
-}

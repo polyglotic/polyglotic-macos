@@ -26,7 +26,7 @@ from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 
@@ -374,7 +374,8 @@ def test_the_hub_shows_a_language_opened_during_the_run(qapp: QApplication) -> N
         tools.learn_beside(en)
         hub.language_opened(en)
         assert [l.language for l in hub.words.learners] == ["zh", "en"]
-        assert hub.words.language_filter.isVisibleTo(hub.words)
+        assert not hub.words.language_filter.isVisibleTo(hub.words)
+        assert hub.words.language_filter.count() == 3
         card = hub.learning.card("en")
         assert card is not None and card.change_level is not None
     finally:
@@ -408,7 +409,7 @@ def test_an_english_row_beside_chinese_is_linked_by_englishs_own_rules(
     links only)."""
     from polyglotic_desktop.core.learning.levels import LanguageChoices, LinkChoice
     from polyglotic_desktop.core.listening.display import DisplayOptions, WordLinks
-    from polyglotic_desktop.ui_next.caption_layout import LINK_MARK
+    from polyglotic_desktop.ui_next.render.caption_layout import LINK_MARK
 
     past = LanguageChoices(links=LinkChoice.PAST_KNOWN)
     off = LanguageChoices(links=LinkChoice.OFF)  # the Chinese row: no say
@@ -481,7 +482,7 @@ def test_with_the_load_mode_on_another_languages_row_is_drawn_as_without_it(
 ) -> None:
     """A second learned language keeps its supported deck dash."""
     from polyglotic_desktop.core.listening.display import WordLinks
-    from polyglotic_desktop.ui_next.caption_marks import Panel
+    from polyglotic_desktop.ui_next.render.caption_marks import Panel
 
     zh, _, en = both()
     run = en.lookup("run")[0].entry_id
@@ -533,7 +534,7 @@ def test_saved_words_are_tinted_in_both_languages_with_links_off(
 ) -> None:
     """The saved-word tint works with word links turned off."""
     from polyglotic_desktop.core.listening.display import WordLinks
-    from polyglotic_desktop.ui_next.caption_marks import Panel
+    from polyglotic_desktop.ui_next.render.caption_marks import Panel
 
     tools, zh, en = both()
     zh.vocabulary.save(

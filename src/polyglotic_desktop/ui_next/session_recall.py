@@ -16,9 +16,9 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.app.session_recall import RECALL_CHOICES, RecallQuestion
 from polyglotic_desktop.core.learning.sentences import SavedSentence
-from polyglotic_desktop.ui_next import glyphs, style
-from polyglotic_desktop.ui_next.controls import Flow, label
-from polyglotic_desktop.ui_next.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import Flow, label
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 
 _SAVED_QUESTION_COUNT = 3
 """Maximum recall prompts built per saved-sentences practice pass (matches session_recall)."""
@@ -190,8 +190,9 @@ class SessionRecall(QWidget):
         toggle_text: str | None = None,
         toggle_name: str = "history.recall",
         empty_text: str | None = None,
+        parent: QWidget | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(parent)
         self._load = load
         self._empty_text = empty_text
         self._pending: Iterator[tuple[RecallQuestion, ...] | None] | None = None

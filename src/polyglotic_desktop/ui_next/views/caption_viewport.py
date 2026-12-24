@@ -59,6 +59,16 @@ class Laid(Protocol):
 type Page = list[tuple[Line, Any, float]]
 
 
+@dataclass
+class HeldFrame:
+    """The visible row layouts, their block clips and the travel at acquisition."""
+
+    page: Page
+    blocks: dict[int, PlacedBlock]
+    offset: float
+    stale: bool = False
+
+
 def row_key(line: Line, row: LaidRowLike) -> RowKey:
     """A drawn row by caption, clause, side and visual line."""
     side = 2 * row.row.clause + int(row.row.kind is RowKind.TRANSLATION)
@@ -235,17 +245,76 @@ class CaptionViewport:
         self.glide_page_key: tuple[object, ...] | None = None
         self.key: tuple[object, ...] = ()
         self.rest_page: Page = []
+        self.held: HeldFrame | None = None
 
     def arrived(self, lines: Iterable[Line]) -> set[int] | None:
         """Note the keys in view now; the keys known before."""
-        known, self.known = self.known, {line.key for line in lines}
+        known = self.known
+        if self.held:
+            current = {line.key: line for line in lines}
+            self.held.stale = any(
+                current.get(line.key) != line for line, _, _ in self.held.page
+            )
+            self.known = set(current)
+        else:
+            self.known = {line.key for line in lines}
         return known
 
     def hold(self) -> None:
         """Take the viewport as it is, without preparing a page."""
         self.key = self._viewport_key()
 
+    def hold_frame(self, held: HeldFrame, foot: float, gap: float) -> bool:
+        """Keep the painted row offsets and reveals, including any gaps.
+
+        Finish an entering caption at the foot and complete any active arrival
+        fade/clip so a held frame never stays partially invisible. Only lift
+        predecessors where the remaining entry space can't accommodate it.
+        """
+        from math import nextafter
+
+        self.hold()
+        self.scene.stop()
+        rest = {ln.key: laid for ln, laid, _ in self.rest_page}
+        page = held.page
+        blocks = dict(held.blocks)
+        changed = False
+        for index, (line, laid, y) in enumerate(page):
+            full = rest.get(line.key)
+            if full is not None and (
+                len(laid.rows) != len(full.rows)
+                or any(row.opacity < 1.0 for row in laid.rows)
+            ):
+                page[index] = line, full, y
+                changed = True
+        for index in reversed(range(len(page))):
+            line, laid, y = page[index]
+            if y + laid.height <= foot:
+                break
+            y = foot - laid.height
+            page[index] = line, laid, y
+            foot = y - gap
+            changed = True
+        next_tops = {page[i][0].key: page[i + 1][2] for i in range(len(page) - 1)}
+        top_by_key = {ln.key: y for ln, _, y in page}
+        for key, block in list(blocks.items()):
+            full = rest.get(key)
+            target = full.height if full is not None else block.height
+            if (next_y := next_tops.get(key)) is not None and (
+                top_y := top_by_key.get(key)
+            ) is not None:
+                room = max(block.height, next_y - top_y)
+                if top_y + room > next_y:
+                    room = nextafter(room, 0.0)
+                target = min(target, room)
+            if block.opacity < 1.0 or block.height < target:
+                blocks[key] = replace(block, opacity=1.0, height=target)
+                changed = True
+        self.held = HeldFrame(page, blocks, held.offset, held.stale)
+        return changed
+
     def forget_glide_page(self) -> None:
+        self.held = None
         self.glide_page_key = None
         self.glide_page = []
 
@@ -256,13 +325,25 @@ class CaptionViewport:
         page the scene keeps."""
         viewport = self._viewport_key()
         changed = self.key != viewport
+        revising = False
+        if self.held:
+            if not initial and not changed and not frame.following():
+                if not self.held.stale:
+                    return self.held.page
+                revising = True
+            if not initial and frame.following():
+                # Reconcile pending arrivals as seen. Keep the scene's protected
+                # baselines when measuring expired translation slots again.
+                changed = False
+                frame = replace(frame, sliding=False)
+            self.forget_glide_page()
         self.key = viewport
         page = self._layout_page(0)
         if not frame.following():
             held = not initial and not changed and self._viewport_key() == viewport
             if held and self.glide_page and page:
                 page = self.glide_page
-            initial = True
+            initial = not revising
         self.buffer_keys = {ln.key for ln, _, _ in page}
         if not initial and not changed and frame.sliding:
             page = self._run_on(page, now, frame.gap)
@@ -293,6 +374,9 @@ class CaptionViewport:
         measured = {ln.key: (ln, laid) for ln, laid, _ in page}
         self.glide_page = [(*measured[b.key], scene.tops[b.key]) for b in scene.blocks]
         self.glide_page_key = self._signature()
+        if revising and self.glide_page:
+            self.hold()
+            self.held = HeldFrame(self.glide_page, {}, 0.0)
         return self.glide_page
 
     def _run_on(self, page: Page, now: float, gap: float) -> Page:
@@ -339,6 +423,11 @@ class CaptionViewport:
         """This paint's page at rest, where each caption is drawn and how
         far the page is moving. `travel`: what's left of a return to live;
         `edge`: a caption at rest wholly above it is let go, unless buffered."""
+        if self.held:
+            if self.key == self._viewport_key():
+                self.rest_page = self.held.page
+                return self.held.page, self.held.page, 0.0
+            self.forget_glide_page()
         offset = scene.camera_y if sliding else 0.0
         if travel or self._signature() != self.glide_page_key:
             page = self._layout_page(travel + offset)

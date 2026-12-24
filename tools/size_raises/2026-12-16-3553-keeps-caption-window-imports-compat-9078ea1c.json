@@ -1,8 +1,0 @@
-{
-  "by": 105,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 180468,
-  "prior_ceiling": 180363,
-  "reason": "keeps caption window imports compatible and gives the four extracted modules their own imports, documentation and translation context."
-}

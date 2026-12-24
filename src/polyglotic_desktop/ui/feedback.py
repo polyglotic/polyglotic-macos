@@ -55,6 +55,24 @@ def optional_reply_label() -> str:
     return _tr("How can we reply? (optional)")
 
 
+def feedback_about_text(versions: str, with_session: bool) -> str:
+    return (
+        (
+            _tr("Also sent: {versions}, and the listening session's ID.")
+            if with_session
+            else _tr("Also sent: {versions}.")
+        ).format(versions=versions)
+        + " "
+        + _tr("No screenshot is taken.")
+        + " "
+        + _tr(
+            "Please don't paste captions of other people's words. We may read "
+            "feedback with the help of AI tools (Anthropic's Claude) to sort "
+            "and summarise it."
+        )
+    )
+
+
 def cap_draft(editor: QPlainTextEdit, limit: int) -> tuple[str, bool]:
     """Return the cleaned, limited draft and edit only an over-cap document."""
     raw_text = editor.toPlainText()
@@ -354,21 +372,7 @@ class FeedbackDialog(ReportForm):
         self.attach = self._app_log.attach
         self.log_view = self._app_log.log_view
 
-        about = QLabel(
-            (
-                self.tr("Also sent: {versions}, and the listening session's ID.")
-                if with_session
-                else self.tr("Also sent: {versions}.")
-            ).format(versions=versions)
-            + " "
-            + self.tr("No screenshot is taken.")
-            + " "
-            + self.tr(
-                "Please don't paste captions of other people's words. We may read "
-                "feedback with the help of AI tools (Anthropic's Claude) to sort "
-                "and summarise it."
-            )
-        )
+        about = QLabel(feedback_about_text(versions, with_session))
         about.setObjectName("Faint")
         about.setWordWrap(True)
         layout.addWidget(about)

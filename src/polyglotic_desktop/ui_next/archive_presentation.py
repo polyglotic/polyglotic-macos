@@ -22,14 +22,13 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
-from polyglotic_desktop.ui_next import reading_lines
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Panel
-from polyglotic_desktop.ui_next.heard_card import duration
-from polyglotic_desktop.ui_next.languages import language_name
-from polyglotic_desktop.ui_next.line_actions import edited_mark
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.languages import duration, language_name
+from polyglotic_desktop.ui_next.kit.line_actions import edited_mark
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout, Ink
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks, Panel
 from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors, _style_for
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line

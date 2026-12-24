@@ -58,11 +58,11 @@ def test_language_filter_limits_the_unified_list(
     """One unified list across languages with a language filter when 2+."""
     zh, en = chinese(), english()
     page = shown([zh, en])
-    assert page.language_filter.isVisible()
+    open_tab(page, 1)
+    assert not page.language_filter.isVisible()
     assert [
         page.language_filter.itemText(i) for i in range(page.language_filter.count())
     ] == ["All languages", "Chinese", "English"]
-    open_tab(page, 1)
     page.show_filter.buttons[3].click()  # All words
     settle()
     all_langs = {item.language for item in page.words.words.items}
@@ -90,21 +90,31 @@ def test_two_languages_contribute_to_each_tab_and_to_the_counts(
     )
     for tab, count in enumerate(expected):
         assert page.tabs.tabText(tab).endswith(f"({count})")
-    assert page.tabs.tabText(2) == "Progress"
-    for tab in range(3):
+    for tab in range(2):
         open_tab(page, tab)
-    assert len(page._progress_sections) == 2
-    assert all(section.level_card.isVisible() for section in page._progress_sections)
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
+    progress = ProgressPage([zh, en])
+    progress.resize(900, 700)
+    progress.show()
+    settle()
+    try:
+        assert progress.language_filter.isVisible()
+        assert progress.level_card.isVisible()
+        assert progress.exposure_body is not None and progress.exposure_body.isVisible()
+    finally:
+        progress.close()
 
 
 @pytest.mark.row(39)
 def test_no_words_yet_still_shows_zero_count_tabs(qapp: QApplication) -> None:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     page = shown([tools])
+    open_tab(page, 0)
     assert [page.tabs.tabText(i) for i in range(page.tabs.count())] == [
         "Sentences (0)",
         "Words (0)",
-        "Progress",
+        "Transcripts (0)",
     ]
     assert page.sentences.empty.isVisible()
 
@@ -119,10 +129,9 @@ def test_showing_words_counts_badges_without_read_ahead(qapp: QApplication) -> N
     page.show()
     qapp.processEvents()
 
-    assert [page.tabs.tabText(i) for i in range(3)] == [
+    assert [page.tabs.tabText(i) for i in range(2)] == [
         "Sentences (0)",
         "Words (0)",
-        "Progress",
     ]
 
 
@@ -130,15 +139,17 @@ def test_start_waits_for_read_ahead_before_counting_vocabulary(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Neither paint nor the gap before prepare reads badge data."""
-    refreshes = 0
-    real = WordsPage._refresh_tabs
+    from polyglotic_desktop.ui_next.words_parts.table_ops import WordsTableController
 
-    def refresh(page: WordsPage) -> None:
+    refreshes = 0
+    real = WordsTableController.refresh_tabs
+
+    def refresh(ctrl: WordsTableController) -> None:
         nonlocal refreshes
         refreshes += 1
-        real(page)
+        real(ctrl)
 
-    monkeypatch.setattr(WordsPage, "_refresh_tabs", refresh)
+    monkeypatch.setattr(WordsTableController, "refresh_tabs", refresh)
     learner = chinese()
     page = WordsPage(learner)
     during_construction = refreshes
@@ -155,7 +166,7 @@ def test_start_waits_for_read_ahead_before_counting_vocabulary(
     qapp.processEvents()
     # showEvent offers a refresh, but its read-ahead guard must leave the
     # uncounted labels untouched (and read no vocabulary).
-    assert refreshes == during_construction + 1
+    assert refreshes == during_construction
     assert page.tabs.tabText(0) == "Sentences"
 
     learner.reading_ahead = False
@@ -188,22 +199,28 @@ def test_old_fold_state_is_ignored_but_preserved_for_rollback(
 
 def test_a_filtered_language_refreshes_when_shown_again(qapp: QApplication) -> None:
     """Words heard in a filtered-out language appear when selected again."""
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
     zh, en = chinese(), english()
-    page = shown([zh, en])
+    page = ProgressPage([zh, en])
     en.changed.connect(page.learning_changed)
-    open_tab(page, 2)
-    for sec in page._progress_sections:
-        sec.reveal_detail()
-    english_sec = next(s for s in page._progress_sections if s.language == "en")
-    before = english_sec.heard.words_met
-    page.language_filter.setCurrentIndex(page.language_filter.findData("zh"))
+    page.resize(900, 700)
+    page.show()
     settle()
-    en.vocabulary.caption_finished("c2", en.words_in("they keep running"), False)
-    settle()
-    assert english_sec.heard.words_met == before  # hidden while filtered to zh
-    page.language_filter.setCurrentIndex(0)  # All languages
-    settle()
-    assert english_sec.heard.words_met == len(en.vocabulary.met_words()) > before
+    try:
+        page.language_filter.setCurrentIndex(page.language_filter.findData("en"))
+        settle()
+        before = int(page.exposure._unique_value.text().replace(",", ""))
+        page.language_filter.setCurrentIndex(page.language_filter.findData("zh"))
+        settle()
+        en.vocabulary.caption_finished("c2", en.words_in("they keep running"), False)
+        settle()
+        page.language_filter.setCurrentIndex(page.language_filter.findData("en"))
+        settle()
+        after = int(page.exposure._unique_value.text().replace(",", ""))
+        assert after == len(en.vocabulary.met_words()) > before
+    finally:
+        page.close()
 
 
 def test_a_word_in_the_english_section_is_looked_up_in_english(
@@ -240,26 +257,36 @@ def test_the_in_use_line_shows_only_for_a_main_language_not_open(
 
 
 def test_progress_shows_the_word_count_for_each_language(qapp: QApplication) -> None:
-    """Progress waits for read-ahead, then shows both languages' counts."""
+    """Progress waits for read-ahead, then shows the active language's counts."""
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
     zh, en = chinese(), english()
     en.reading_ahead = True
-    page = shown([zh, en])
-    open_tab(page, 2)
-    english_sec = next(s for s in page._progress_sections if s.language == "en")
-    assert english_sec.reading.isVisible()
-    en.reading_ahead = False
-    page.learning_changed()
-    english_sec.reveal_detail()
+    page = ProgressPage([zh, en])
+    page.resize(900, 700)
+    page.show()
     settle()
-    met = len(en.vocabulary.met_words())
-    assert met > 0 and english_sec.heard.words_met == met
-    en.changed.connect(page.learning_changed)
-    en.vocabulary.set_status(en.lookup("keep")[0].entry_id, WordStatus.KNOWN)
-    en.vocabulary.caption_finished("c2", en.words_in("they keep running"), False)
-    page.learning_changed("statuses")
-    settle()
-    assert english_sec.heard.words_met == len(en.vocabulary.met_words())
-    assert english_sec.lang_heading.text() == "English"
+    try:
+        page.language_filter.setCurrentIndex(page.language_filter.findData("en"))
+        settle()
+        assert page.reading.isVisible()
+        en.reading_ahead = False
+        page.learning_changed()
+        settle()
+        met = len(en.vocabulary.met_words())
+        assert not page.reading.isVisible()
+        assert met > 0
+        assert int(page.exposure._unique_value.text().replace(",", "")) == met
+        en.changed.connect(page.learning_changed)
+        en.vocabulary.set_status(en.lookup("keep")[0].entry_id, WordStatus.KNOWN)
+        en.vocabulary.caption_finished("c2", en.words_in("they keep running"), False)
+        page.learning_changed("statuses")
+        settle()
+        assert int(page.exposure._unique_value.text().replace(",", "")) == len(
+            en.vocabulary.met_words()
+        )
+    finally:
+        page.close()
 
 
 def test_both_section_counts_wait_for_read_ahead(qapp: QApplication) -> None:

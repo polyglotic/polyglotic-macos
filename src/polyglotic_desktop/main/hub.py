@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict
 from datetime import UTC, datetime
+from typing import Protocol
 
 from PySide6.QtCore import QTimer, SignalInstance
 from PySide6.QtGui import QGuiApplication
@@ -14,14 +15,16 @@ from PySide6.QtWidgets import QApplication, QWidget
 from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import KnownLine
+from polyglotic_desktop.core.learning.vocabulary import Changed
 from polyglotic_desktop.core.listening.maintenance import Maintenance
+from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.releases.updates import UpdateNow
 from polyglotic_desktop.main.hub_learning import (
     LearningController,
     _learning_settings,
     not_deleted_notice,
 )
-from polyglotic_desktop.main.hub_live import LiveController, _Panels, _Sources
+from polyglotic_desktop.main.hub_live import LiveController
 from polyglotic_desktop.main.hub_pickers import PerAppCapture
 from polyglotic_desktop.main.hub_settings import SettingsController
 from polyglotic_desktop.main.pack_delivery import PackDelivery
@@ -33,23 +36,48 @@ from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.apps_with_sound import AppsWithSound
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import maintenance as maintenance_words
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.account_page import AccountPage as NextAccountPage
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.exposure.source import build_learner_home_pulse
 from polyglotic_desktop.ui_next.help_page import HelpPage as NextHelpPage
 from polyglotic_desktop.ui_next.home import HomePage
+from polyglotic_desktop.ui_next.kit import maintenance as maintenance_words
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.learning_page import LearningPage
 from polyglotic_desktop.ui_next.main_window import MainWindow as NextMainWindow
 from polyglotic_desktop.ui_next.no_tray import keep_running
 from polyglotic_desktop.ui_next.plan import plan_text
+from polyglotic_desktop.ui_next.progress import ProgressPage
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import Notice, slowed_now
 from polyglotic_desktop.ui_next.views.home import PickerView, offer_start_with_windows
+from polyglotic_desktop.ui_next.views.panels import (
+    JapaneseReadingsView,
+    LanguagesView,
+    LookView,
+)
 from polyglotic_desktop.ui_next.views.plan import PlanLine
 from polyglotic_desktop.ui_next.views.sound import SoundView
-from polyglotic_desktop.ui_next.words_page import WordsPage
+from polyglotic_desktop.ui_next.words_page import WordsPage, language_said
+
+
+class _Panels(Protocol):
+    look: LookView
+    languages: LanguagesView
+    japanese_readings: JapaneseReadingsView
+
+    def change_bar_look(self, on: bool, readings: tuple[str, ...]) -> None: ...
+    def follow_theme(self) -> None: ...
+    def save_look(self) -> None: ...
+    def in_use(self, leaving_out: str | None = None) -> list[str]: ...
+
+
+class _Sources(Protocol):
+    ids: dict[str, SourceId]
+    sample_on: bool
+    sample_kept: bool
+
 
 __all__ = [
     "Hub",
@@ -58,6 +86,10 @@ __all__ = [
     "transcripts_are_kept",
     "window_theme",
 ]
+
+
+HOME_EXPOSURE_EVERY_MS = 5000
+"""Coalesce Home exposure pulse refreshes while Home is visible."""
 
 
 def _tr_app(text: str) -> str:
@@ -110,12 +142,12 @@ class Hub:
         self._live_wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC)
         self._live_session_id_for: Callable[[str], str | None] = lambda _key: None
         self._live = LiveController(self, per_app)
-        self.picker = PickerView(self._live.picker_state(), self)
+        self.picker = PickerView(self._live.picker_state(), self._live)
         self.list_devices: Callable[[], SoundDevices] = SoundDevices
         """Audio devices supplied by the OS."""
         self.read_mic_peak: Callable[[], float | None] = lambda: None
         """The mic's level while it's captioned (`main`: the sources')."""
-        self.sound = SoundView(self._live.sound_state(), self)
+        self.sound = SoundView(self._live.sound_state(), self._live)
         self.home = HomePage(
             self.picker,
             desktop.pause,
@@ -148,101 +180,19 @@ class Hub:
         self._study_routed = False
         self.window.live_source_wanted.connect(self._open_live_session)
         self.window.stop_live_wanted.connect(self._live.stop_live_session)
-        self.window.start_captions_wanted.connect(lambda: self.start_captioning(None))
+        self.window.start_captions_wanted.connect(
+            lambda: self._live.start_captioning(None)
+        )
         self.home.open_history_wanted.connect(lambda: self.window.go_to("history"))
+        self.home.open_progress_wanted.connect(lambda: self.window.go_to("progress"))
         self.home.live_context_tick.connect(self._live.refresh_live_context)
-        tr = QApplication.translate
-        self.window.add_page("home", tr("MainWindow", "Home"), self.home)
-        start_parts.done("page_home")  # with the main window itself
-        self.words: WordsPage | None = None
-        tools = desktop.tools
-        if tools is not None:
-            self.words = WordsPage(
-                list(tools.every),
-                save_folder,
-                local_keys=windows.local_keys,
-            )
-            tools.changed.connect(self.words.learning_changed)  # every language's
-            tools.changed.connect(self._live.learning_changed)
-            for each in tools.every:  # opened early
-                each.read_ahead_done.connect(self.words.learning_changed)
-            self.words.change_level_wanted.connect(self.open_language_level)
-            self.words.follow_look(panels.look.value)
-            self.words.links_wanted.connect(lambda on: panels.change_bar_look(on, ()))
-            windows.look_changed.connect(
-                lambda: (
-                    self.words.follow_look(panels.look.value)
-                    if self.words is not None
-                    else None
-                )
-            )
-            self.window.add_page("words", tr("MainWindow", "Library"), self.words)
-        start_parts.done("page_words")
-        self.account = NextAccountPage()
-        self.home.sign_in_wanted.connect(self.account.sign_in.trigger)
-        self.home.get_plus_wanted.connect(self.account.get_plus.click)
-        self.account.add_feedback(desktop.report_problem, desktop.suggest)
-        self.level_of: Callable[[str], KnownLine | None] | None = None
-        self._on_language_opened_heard: Callable[[LearningTools], None] | None = None
-        self.learning = LearningPage(look=panels.look)
-        self.learning.level_wanted.connect(self.set_level)
-        self.learning.languages_wanted.connect(self._languages_wanted)
-        self.packs: PackDelivery | None = None
-        """The dictionary packs (`use_packs`, decision 0122)."""
-        self.learning.readings_wanted.connect(
-            lambda language: self.open_caption_settings("readings", language=language)
-        )
-        self.learning.settings_wanted.connect(self._open_settings)
-        self.learning.words_wanted.connect(lambda: self.window.go_to("words"))
-        self.learning.set_words_available(self.words is not None)
-        self.learning.account_wanted.connect(lambda: self.window.go_to("account"))
-        self.ask_reset: Callable[[str, str], bool] = self._learn.ask_reset
-        """Reset's question (its title and what it changes): True to reset."""
-        self.learning.first_known_wanted.connect(self.mark_first_known)
-        self.learning.undo_known_wanted.connect(self.undo_known)
-        self.learning.reset_known_wanted.connect(self.reset_known)
-        self.window.add_page("learning", tr("MainWindow", "Languages"), self.learning)
-        self.window.add_page("account", tr("MainWindow", "Account"), self.account)
-        start_parts.done("page_learning_and_account")
-        self.settings = SettingsPage(
-            interface_language.picker(),
-            look=panels.look,
-            japanese_readings=panels.japanese_readings,
-            session_languages=panels.languages,
-            work_with_us=desktop.work_with_us,
-            local_keys=windows.local_keys,
-        )
-        self._settings = SettingsController(
-            desktop, windows, self.window, self.settings
-        )
-        windows.all_settings_wanted.connect(self._open_settings)
-        windows.saved_sentences_wanted.connect(self._open_saved_sentences_fallback)
-        windows.saved_sentence_wanted.connect(self.open_saved_sentence)
-        self._settings.follow(self._start_at_sign_in)
         self.window.add_page(
-            "settings", tr("MainWindow", "Settings"), self.settings, "foot"
+            "home", QApplication.translate("MainWindow", "Home"), self.home
         )
-        self.window.nav_buttons["settings"].clicked.connect(self.settings.show_rows)
-        start_parts.done("page_settings")
-        kept = transcripts_kept or (
-            lambda: transcripts_are_kept(
-                desktop.settings.value.history_enabled, desktop.settings.value
-            )
-        )
-        self.help = NextHelpPage(
-            desktop.caption_facts,
-            lambda: tools.dictionary_problem if tools is not None else None,
-            tools.is_chinese if tools is not None else True,
-            lambda: tools.learning_set_aside if tools is not None else None,
-            lambda: tools.learning_unsaved if tools is not None else False,
-            kept,
-        )
-        self.help.report_wanted.connect(desktop.check_report_wanted)
-        self.help.suggestion_wanted.connect(
-            lambda: desktop.feedback_wanted.emit("suggestion")
-        )
-        self.window.add_page("help", tr("MainWindow", "Help"), self.help, "foot")
-        start_parts.done("page_help")
+        start_parts.done("page_home")  # with the main window itself
+        self._init_learning_pages(save_folder)
+        self._init_account_and_languages()
+        self._init_settings_and_help(transcripts_kept)
         self.window.go_to("home")
         self.retheme()
         desktop.window_wanted.connect(self.show)
@@ -263,6 +213,169 @@ class Hub:
         self._learn.start()
         self._live.start()
 
+    def _init_learning_pages(self, save_folder: SaveFolder | None) -> None:
+        desktop, windows, panels = self.desktop, self.windows, self.panels
+        tr = QApplication.translate
+        self.words: WordsPage | None = None
+        self.progress: ProgressPage | None = None
+        self._home_exposure_dirty = False
+        self._home_exposure_timer: QTimer | None = None
+        if (tools := desktop.tools) is not None:
+            self.words = WordsPage(
+                list(tools.every), save_folder, local_keys=windows.local_keys
+            )
+            tools.changed.connect(self.words.learning_changed)  # every language's
+            tools.changed.connect(self._live.learning_changed)
+            for each in tools.every:  # opened early
+                each.read_ahead_done.connect(self.words.learning_changed)
+            self.words.follow_look(panels.look.value)
+            self.words.links_wanted.connect(lambda on: panels.change_bar_look(on, ()))
+            windows.look_changed.connect(
+                lambda: (
+                    self.words.follow_look(panels.look.value) if self.words else None
+                )
+            )
+            self.window.add_page("words", tr("MainWindow", "Library"), self.words)
+            self.progress = ProgressPage(list(tools.every))
+            self._home_exposure_timer = QTimer(self.home, singleShot=True)
+            self._home_exposure_timer.timeout.connect(self._run_home_exposure_refresh)
+            self.window.stack.currentChanged.connect(self._home_page_changed)
+            tools.changed.connect(self.progress.learning_changed)
+            tools.changed.connect(self._refresh_home_exposure)
+            for each in tools.every:
+                each.read_ahead_done.connect(self.progress.learning_changed)
+                each.read_ahead_done.connect(self._refresh_home_exposure)
+            self.progress.change_level_wanted.connect(self._learn.open_language_level)
+            self.window.add_page(
+                "progress", tr("MainWindow", "Progress"), self.progress
+            )
+            self._refresh_home_exposure()
+        start_parts.done("page_words")
+
+    def _init_account_and_languages(self) -> None:
+        desktop, panels = self.desktop, self.panels
+        tr = QApplication.translate
+        self.account = NextAccountPage()
+        self.home.sign_in_wanted.connect(self.account.sign_in.trigger)
+        self.home.get_plus_wanted.connect(self.account.get_plus.click)
+        self.account.add_feedback(desktop.report_problem, desktop.suggest)
+        self.level_of: Callable[[str], KnownLine | None] | None = None
+        self._on_language_opened_heard: Callable[[LearningTools], None] | None = None
+        self.learning = LearningPage(look=panels.look)
+        self.learning.level_wanted.connect(self._learn.set_level)
+        self.learning.languages_wanted.connect(self._languages_wanted)
+        self.packs: PackDelivery | None = None
+        """The dictionary packs (`use_packs`, decision 0122)."""
+        self.learning.readings_wanted.connect(
+            lambda language: self.open_caption_settings("readings", language=language)
+        )
+        self.learning.settings_wanted.connect(self._open_settings)
+        self.learning.words_wanted.connect(lambda: self.window.go_to("words"))
+        self.learning.set_words_available(self.words is not None)
+        self.learning.account_wanted.connect(lambda: self.window.go_to("account"))
+        self.ask_reset: Callable[[str, str], bool] = self._learn.ask_reset
+        """Reset's question (its title and what it changes): True to reset."""
+        self.learning.first_known_wanted.connect(self._learn.mark_first_known)
+        self.learning.undo_known_wanted.connect(self._learn.undo_known)
+        self.learning.reset_known_wanted.connect(self._learn.reset_known)
+        self.window.add_page("learning", tr("MainWindow", "Languages"), self.learning)
+        self.window.add_page("account", tr("MainWindow", "Account"), self.account)
+        start_parts.done("page_learning_and_account")
+
+    def _init_settings_and_help(
+        self, transcripts_kept: Callable[[], bool] | None
+    ) -> None:
+        desktop, windows, panels = self.desktop, self.windows, self.panels
+        tr = QApplication.translate
+        self.settings = SettingsPage(
+            interface_language.picker(),
+            look=panels.look,
+            japanese_readings=panels.japanese_readings,
+            session_languages=panels.languages,
+            work_with_us=desktop.work_with_us,
+            local_keys=windows.local_keys,
+        )
+        self._settings = SettingsController(
+            desktop, windows, self.window, self.settings
+        )
+        windows.all_settings_wanted.connect(self._open_settings)
+        windows.saved_sentences_wanted.connect(self._open_saved_sentences_fallback)
+        windows.saved_sentence_wanted.connect(self._learn.open_saved_sentence)
+        self._settings.follow(self._start_at_sign_in)
+        self.window.add_page(
+            "settings", tr("MainWindow", "Settings"), self.settings, "foot"
+        )
+        self.window.nav_buttons["settings"].clicked.connect(self.settings.show_rows)
+        self.settings.open_caption_settings_wanted.connect(
+            self._open_active_caption_settings
+        )
+        start_parts.done("page_settings")
+        tools = desktop.tools
+        kept = transcripts_kept or (
+            lambda: transcripts_are_kept(
+                desktop.settings.value.history_enabled, desktop.settings.value
+            )
+        )
+        self.help = NextHelpPage(
+            desktop.caption_facts,
+            lambda: tools.dictionary_problem if tools is not None else None,
+            tools.is_chinese if tools is not None else True,
+            lambda: tools.learning_set_aside if tools is not None else None,
+            lambda: tools.learning_unsaved if tools is not None else False,
+            kept,
+        )
+        self.help.report_wanted.connect(desktop.check_report_wanted)
+        self.help.suggestion_wanted.connect(
+            lambda: desktop.feedback_wanted.emit("suggestion")
+        )
+        self.window.add_page("help", tr("MainWindow", "Help"), self.help, "foot")
+        start_parts.done("page_help")
+
+    def _home_page_changed(self, _index: int) -> None:
+        if (
+            self._home_exposure_dirty
+            and self.window.stack.currentWidget() is self.home
+            and self.home.isVisible()
+        ):
+            self._flush_home_exposure()
+
+    def _refresh_home_exposure(self, what: str = "") -> None:
+        if what == Changed.SENTENCES.value:
+            return
+        if not self.home.isVisible():
+            self._home_exposure_dirty = True
+            return
+        if what == Changed.EXPOSURES.value and self._home_exposure_timer is not None:
+            self._home_exposure_dirty = True
+            if not self._home_exposure_timer.isActive():
+                self._home_exposure_timer.start(HOME_EXPOSURE_EVERY_MS)
+            return
+        self._flush_home_exposure()
+
+    def _flush_home_exposure(self) -> None:
+        if self._home_exposure_timer is not None:
+            self._home_exposure_timer.stop()
+        self._run_home_exposure_refresh()
+
+    def _run_home_exposure_refresh(self) -> None:
+        if not self.home.isVisible():
+            self._home_exposure_dirty = True
+            return
+        tools = self.desktop.tools
+        if tools is None or not tools.every:
+            self._home_exposure_dirty = False
+            self.home.set_exposure_pulse(None)
+            return
+        active = tools.every[0]
+        if active.reading_ahead:
+            self._home_exposure_dirty = True
+            return
+        self._home_exposure_dirty = False
+        self.home.set_exposure_pulse(
+            build_learner_home_pulse(active),
+            language_name=language_said(active.language),
+        )
+
     def show_plan(self, line: PlanLine) -> None:
         """Show the account plan on Home and Account."""
         self.home.state.set_plan(plan_text(line))
@@ -280,32 +393,20 @@ class Hub:
     def _languages_wanted(self, languages: LearningLanguages) -> None:
         self._learn.languages_wanted(languages)
 
-    def mark_first_known(self, code: str, first: int) -> None:
-        self._learn.mark_first_known(code, first)
-
-    def undo_known(self, code: str) -> None:
-        self._learn.undo_known(code)
-
-    def reset_known(self, code: str) -> None:
-        self._learn.reset_known(code)
-
-    def open_language_level(self, code: str = "") -> None:
-        self._learn.open_language_level(code)
-
     def change_level(self, code: str = "") -> None:
         self._learn.change_level(code)
 
-    def set_level(self, code: str, known: int) -> None:
-        self._learn.set_level(code, known)
-
-    def _open_settings(self) -> None:
-        self.window.go_to("settings")
-        self.settings.show_rows()
+    def _raise_window(self) -> None:
         if not self.window.isVisible() or self.window.isMinimized():
             self.show(picker=False)
         else:
             self.window.raise_()
             self.window.activateWindow()
+
+    def _open_settings(self) -> None:
+        self.window.go_to("settings")
+        self.settings.show_rows()
+        self._raise_window()
 
     def open_caption_settings(
         self, section: str = "word_links", *, language: str | None = None
@@ -317,9 +418,29 @@ class Hub:
         if language is not None:
             self.settings.focus_reading(language)
 
+    def _open_active_caption_settings(self) -> None:
+        """Open the active caption window's settings popover, or hint to start."""
+        open_windows = [
+            win for win in self.windows.windows.values() if win.isVisible()
+        ] or list(self.windows.windows.values())
+        if open_windows:
+            target = open_windows[0]
+            target.raise_()
+            if target.popover is None or not target.popover.isVisible():
+                target.toggle_settings()
+            return
+        from polyglotic_desktop.ui_next.kit.toast import show_toast
+
+        show_toast(
+            QApplication.translate(
+                "Settings", "On each caption window's settings menu"
+            ),
+            self.window,
+        )
+
     def _open_saved_sentences_fallback(self) -> None:
         if not self._study_routed:
-            self.open_saved_sentences()
+            self._learn.open_saved_sentences()
 
     def wire_study(
         self,
@@ -342,18 +463,8 @@ class Hub:
         )
         if not opener(key):
             return False
-        if not self.window.isVisible() or self.window.isMinimized():
-            self.show(picker=False)
-        else:
-            self.window.raise_()
-            self.window.activateWindow()
+        self._raise_window()
         return True
-
-    def open_saved_sentences(self) -> None:
-        self._learn.open_saved_sentences()
-
-    def open_saved_sentence(self, language: str, sentence_id: str) -> None:
-        self._learn.open_saved_sentence(language, sentence_id)
 
     def open_hotkeys_settings(self) -> None:
         """Open Settings at Hotkeys from the tray's conflict notice."""
@@ -375,6 +486,8 @@ class Hub:
         self.window.showNormal()
         self.window.raise_()
         self.window.activateWindow()
+        if self._home_exposure_dirty and self.home.isVisible():
+            self._flush_home_exposure()
 
     def banner_in_view(self) -> bool:
         """Count dialogs over Home as foreground for banner visibility."""
@@ -491,10 +604,6 @@ class Hub:
         self.update_found = found
         self.follow()
 
-    def open_transcript(self, key: str) -> None:
-        if not self._open_study_in_front(key):
-            self.windows.transcript_wanted.emit(key, None)
-
     def _open_live_session(self, key: str) -> None:
         # Stored app lists can contain an empty key with a nonempty display
         # label. Keep the primary source fallback for those older settings.
@@ -504,7 +613,7 @@ class Hub:
         if self._study_routed:
             self._open_study_in_front(target)
         elif not self._open_study_in_front(target):
-            self.open_transcript(target)
+            self._live.open_transcript(target)
 
     @property
     def per_app(self) -> bool:
@@ -513,59 +622,8 @@ class Hub:
     def reset_live_context(self) -> None:
         self._live.reset_live_context()
 
-    def set_speaker_device(self, device: str | None) -> None:
-        self._live.set_speaker_device(device)
-
-    def set_mic_device(self, device: str | None) -> None:
-        self._live.set_mic_device(device)
-
-    def set_my_speech(self, on: bool) -> None:
-        self._live.set_my_speech(on)
-
-    def look_for_devices(self, found: Callable[[SoundDevices], None]) -> None:
-        self._live.look_for_devices(found)
-
-    def mic_peak(self) -> float | None:
-        return self._live.mic_peak()
-
     def follow(self) -> None:
         self._live.follow()
 
-    def start_captioning(self, app: str | None) -> None:
-        self._live.start_captioning(app)
-
-    def add(self, name: str) -> None:
-        self._live.add(name)
-
-    def remove(self, key: str) -> None:
-        self._live.remove(key)
-
-    def rename(self, key: str, text: str) -> None:
-        self._live.rename(key, text)
-
-    def recolour(self, key: str, colour: str) -> None:
-        self._live.recolour(key, colour)
-
-    def show_window(self, key: str) -> None:
-        self._live.show_window(key)
-
     def set_whole_system(self, on: bool) -> None:
         self._live.set_whole_system(on)
-
-    def set_everything_else(self, on: bool) -> None:
-        self._live.set_everything_else(on)
-
-    def set_show_mic(self, key: str, on: bool) -> None:
-        self._live.set_show_mic(key, on)
-
-    def set_translate_into(self, key: str, code: str) -> None:
-        self._live.set_translate_into(key, code)
-
-    def refresh(self) -> None:
-        self._live.refresh()
-
-    def try_sample(self, on: bool) -> None:
-        self._live.try_sample(on)
-
-    def try_apps_again(self) -> None:
-        self._live.try_apps_again()

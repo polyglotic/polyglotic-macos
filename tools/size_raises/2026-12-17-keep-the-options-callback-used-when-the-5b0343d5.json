@@ -1,8 +1,0 @@
-{
-  "by": 4,
-  "date": "2026-12-17",
-  "dimension": "physical_lines",
-  "new_ceiling": 181291,
-  "prior_ceiling": 181287,
-  "reason": "Keep the options callback used when the canvas measures translation space."
-}

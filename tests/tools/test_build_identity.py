@@ -65,7 +65,7 @@ def test_the_release_keeps_its_feed_keys_hotkeys_and_velopacks_own_shortcuts() -
     assert RELEASE.updates == "https://updates.polyglotic.io/"
     assert RELEASE.feed_keys == (REAL_KEY,)
     assert RELEASE.global_hotkeys is True
-    assert RELEASE.history_notice == identity.HISTORY_NOTICE_REVISION
+    assert not hasattr(RELEASE, "history_notice")
     assert (
         RELEASE.shortcuts is None
     )  # vpk's default: the desktop's and the Start menu's
@@ -86,12 +86,9 @@ def test_no_real_value_leaks_into_a_flavour(name: str, tmp_path: Path) -> None:
     )
     unknown = identity.from_stamp({**fields_for_flavour, "history_notice": "unknown"})
     for selected in (built, stamped, unknown):
-        assert selected.history_notice == identity.HISTORY_NOTICE_REVISION
+        assert not hasattr(selected, "history_notice")
         for field in fields(identity.BuildFlavour):
-            if (
-                field.name == "history_notice"
-                or field.name in SHARED_WITH_THE_RELEASE[name]
-            ):
+            if field.name in SHARED_WITH_THE_RELEASE[name]:
                 continue
             mine, real = getattr(selected, field.name), getattr(RELEASE, field.name)
             assert mine != real, f"{name}'s {field.name} is the release's: {real!r}"
@@ -158,6 +155,22 @@ def test_current_reads_the_build_stamp(package: Path) -> None:
     identity.current.cache_clear()
     (package / "release.json").write_text(json.dumps({"flavour": "preview"}))
     assert identity.current() == identity.flavour("preview")
+
+
+@pytest.mark.parametrize("name", [None, "release", "preview", "rehearsal"])
+@pytest.mark.parametrize("notice", [None, "3.4", "3.5"])
+def test_build_identity_has_no_history_switch(
+    package: Path, name: str | None, notice: str | None
+) -> None:
+    stamp = {} if name is None else {"flavour": name}
+    if notice is not None:
+        stamp["history_notice"] = notice
+    (package / "release.json").write_text(json.dumps(stamp), encoding="utf-8")
+
+    selected = identity.current()
+    assert selected.stamp == (name or "release")
+    assert not hasattr(selected, "history_notice")
+    assert all("history" not in field.name for field in fields(selected))
 
 
 def test_a_stamp_that_cant_be_read_is_refused_never_taken_as_the_release(

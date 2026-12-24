@@ -51,8 +51,8 @@ from polyglotic_desktop.ui.problem_report import (
     ReportMode,
 )
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.consent import ConsentDialog
+from polyglotic_desktop.ui_next.kit import style
 
 PICTURES = Path(os.environ.get("POLYGLOTIC_275_PICTURES", SCREENSHOTS))
 LOG = "2026-11-11 03:09:12 INFO connection: session opened\n"

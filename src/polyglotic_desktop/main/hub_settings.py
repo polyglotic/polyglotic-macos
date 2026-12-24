@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
+from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication
 
 from polyglotic_desktop.ui import interface_language
@@ -69,7 +70,6 @@ class SettingsController:
     def _wire_local_keys(self) -> None:
         settings = self.desktop.settings
         card = self.settings.hotkeys_card
-        keys = self.windows.local_keys
         shown: tuple[dict[str, str], dict[str, str], bool] | None = None
 
         def follow() -> None:
@@ -78,7 +78,7 @@ class SettingsController:
             current = value.window_keys, value.line_keys, value.line_keys_on
             if current != shown:
                 shown = current
-                keys.follow(*current)
+                self.windows.local_keys.follow(*current)
                 for window in self.windows.windows.values():
                     window.sync_line_shortcuts()
                 card.show_local_keys(*current)
@@ -103,8 +103,8 @@ class SettingsController:
                 line_keys_on=True,
             )
         )
-        settings.changed.connect(follow)
-        card.destroyed.connect(lambda: settings.changed.disconnect(follow))
+        connection = settings.changed.connect(follow)
+        card.destroyed.connect(lambda: QObject.disconnect(connection))
         follow()
 
     def _follow_text_size(self) -> None:

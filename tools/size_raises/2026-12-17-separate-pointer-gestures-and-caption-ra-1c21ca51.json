@@ -1,8 +1,0 @@
-{
-  "by": 2,
-  "date": "2026-12-17",
-  "dimension": "files",
-  "new_ceiling": 528,
-  "prior_ceiling": 526,
-  "reason": "Separate pointer gestures and caption range selection from both reading widgets."
-}

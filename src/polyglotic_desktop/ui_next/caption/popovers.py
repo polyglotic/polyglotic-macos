@@ -1,15 +1,14 @@
 """Lazy caption settings, language choices and first-window setup."""
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING, Protocol
+from __future__ import annotations
 
-from PySide6.QtCore import SignalInstance
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
 from PySide6.QtWidgets import QApplication
 
 from polyglotic_desktop.core.listening.display import WordLinks
-from polyglotic_desktop.core.shared.open_beta import UsageMeter
 from polyglotic_desktop.perf import spans
-from polyglotic_desktop.ui_next.caption.widgets import _CaptionAction
 from polyglotic_desktop.ui_next.caption_set_up import CaptionSetUp
 from polyglotic_desktop.ui_next.settings_popover import (
     COLUMN_ROWS,
@@ -18,41 +17,15 @@ from polyglotic_desktop.ui_next.settings_popover import (
     ROWS,
     SettingsPopover,
 )
-from polyglotic_desktop.ui_next.views.app_choices import AppChoice
-from polyglotic_desktop.ui_next.views.caption_window import (
-    CaptionLook,
-    LineChoices,
-    WindowChoices,
-)
+from polyglotic_desktop.ui_next.views.caption_window import LineChoices
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.caption.band import Band
-    from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+    from polyglotic_desktop.core.shared.open_beta import UsageMeter
+    from polyglotic_desktop.ui_next.caption_window import CaptionWindow as _Window
 
 
 def _tr(text: str) -> str:
     return QApplication.translate("CaptionWindow", text)
-
-
-class _Window(Protocol):
-    controls: dict[str, _CaptionAction]
-    choices: WindowChoices
-    look: CaptionLook
-    line_choices: LineChoices
-    host: "JoinedWindow | None"
-    music_player: bool
-    reporting: bool
-    hovered: bool
-    locked: bool
-    app_choices: Callable[[], list[AppChoice]]
-    _band: "Band"
-
-    @property
-    def set_up_done(self) -> SignalInstance: ...
-    def isVisible(self) -> bool: ...
-    def _wake(self) -> None: ...
-    def finish_set_up(self) -> None: ...
-    def _refresh_line_layout(self) -> None: ...
 
 
 class Popovers:
@@ -105,8 +78,8 @@ class Popovers:
 
     @property
     def settings_open(self) -> bool:
-        """Its settings popover or its languages' is open."""
-        return any(
+        """Keep the strip up while the learner is choosing a view or settings."""
+        return self.window.local_view.opened or any(
             each is not None and each.isVisible() for each in self._strip_popovers()
         )
 
@@ -161,6 +134,7 @@ class Popovers:
             popover._toggle_apps()
 
     def close_settings(self) -> None:
+        self.window.local_view.dismiss()
         for each in self._strip_popovers():
             if each is not None:
                 each.close()
@@ -210,7 +184,7 @@ class Popovers:
         overflow_changed = choices.long_lines is not self.window.line_choices.long_lines
         self.window.line_choices = choices
         if overflow_changed:  # laid out again
-            self.window._refresh_line_layout()
+            self.window._presentation.refresh_line_layout()
         self.refresh()
 
     def ask_set_up(self) -> None:

@@ -19,14 +19,12 @@ from polyglotic_desktop.main.hotkeys import (
 )
 from polyglotic_desktop.platform.dictation_mic import DictationMic
 from polyglotic_desktop.ui.dictation import Dictating, HeldCaptions
-from polyglotic_desktop.ui_next.dictation_key import key_words
 from polyglotic_desktop.ui_next.dictation_sign import DictationSign
+from polyglotic_desktop.ui_next.kit.dictation_key import key_words
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QApplication
 
-    from polyglotic_desktop.core.listening.captions import CaptionUpdate
-    from polyglotic_desktop.core.listening.sources import SourceId
     from polyglotic_desktop.main.host import OsAdapters
     from polyglotic_desktop.main.hub import Hub
     from polyglotic_desktop.main.qt_listener import QtListener
@@ -68,39 +66,25 @@ def start_dictation(
         follow_demand(sources.sample_on, wanted or dictating.session_wanted)
         return True
 
-    def captions_for_hold(
-        source: SourceId,
-        start: float,
-        text: Callable[[tuple[CaptionUpdate, ...]], str],
-    ) -> HeldCaptions | None:
-        span = pipeline.watch_captions(source, start)
-        if span is None:
-            return None
-        return HeldCaptions(
-            CaptionResults(source),
-            lambda end: pipeline.finished_captions(span, end),
-            lambda: pipeline.unwatch_captions(span),
-            lambda: pipeline.caption_level(source),
-            text,
-        )
-
     def mic_captions(start: float) -> HeldCaptions | None:
         if not desktop.settings.value.caption_mic:
             return None
-
-        def text(updates: tuple[CaptionUpdate, ...]) -> str:
-            return dictated_text(
+        span = pipeline.watch_captions(MIC, start)
+        if span is None:
+            return None
+        return HeldCaptions(
+            CaptionResults(MIC),
+            lambda end: pipeline.finished_captions(span, end),
+            lambda: pipeline.unwatch_captions(span),
+            lambda: pipeline.caption_level(MIC),
+            lambda updates: dictated_text(
                 [
-                    dictated_text(
-                        [clause.original for clause in update.clauses],
-                        update.language,
-                    )
-                    for update in updates
+                    dictated_text([c.original for c in u.clauses], u.language)
+                    for u in updates
                 ],
                 None,
-            )
-
-        return captions_for_hold(MIC, start, text)
+            ),
+        )
 
     dictation_mic = DictationMic(
         lambda: system.mic_capture(desktop.settings.value.mic_device)

@@ -73,7 +73,7 @@ def test_macos_gets_a_whole_record() -> None:
             "list_voices_at_start",  # pre-listed after start
         ):
             assert piece is True
-        elif field.name in ("unlock_spot", "clipboard_typing"):
+        elif field.name == "unlock_spot":
             assert piece is False
         else:
             assert callable(piece), field.name

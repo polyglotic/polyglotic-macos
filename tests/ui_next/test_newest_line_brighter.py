@@ -12,9 +12,9 @@ from tests.ui_next.test_caption_window import window_of
 from tools.ui_lab.checks import contrast
 from tools.ui_lab.lab import SCENE
 
-from polyglotic_desktop.ui_next.caption import canvas
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
+from polyglotic_desktop.ui_next.caption import canvas, presentation
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, high_contrast
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.views.arrivals import (
     OLDER_ALPHA,
     OLDER_TRANSLATION_ALPHA,
@@ -42,7 +42,7 @@ def _inks(window: CaptionWindow, monkeypatch: pytest.MonkeyPatch) -> dict[int, I
 
 
 def _older_alpha(window: CaptionWindow) -> float:
-    ink = window._ink()
+    ink = presentation.ink(window.local_view.look)
     assert ink.panel is not None
     return contrast_alpha(ink.original.name(), ink.panel, OLDER_ALPHA)
 
@@ -108,14 +108,16 @@ def test_a_new_caption_arrives_at_full_ink_without_a_fade(
     )
     try:
         window.canvas.repaint()
+        prior = {line.key for line in window.view.lines}
+        previous = window.view.lines[-1].key
         (new,) = finished_updates(1, start=3)
         window.view.apply(new)
         window.apply_changed(new_caption=True)
         drawn = _inks(window, monkeypatch)
-        newest = window.view.lines[-1].key
+        newest = next(line.key for line in window.view.lines if line.key not in prior)
         assert (drawn[newest].alpha, drawn[newest].translation_alpha) == (1.0, 1.0)
-        assert drawn[newest - 1].alpha == pytest.approx(_stepped(window, newest - 1))
-        assert drawn[newest - 1].alpha < 1.0
+        assert drawn[previous].alpha == pytest.approx(_stepped(window, previous))
+        assert drawn[previous].alpha < 1.0
     finally:
         window.close()
 

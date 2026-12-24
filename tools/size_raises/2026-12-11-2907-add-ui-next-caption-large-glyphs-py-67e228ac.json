@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-11",
-  "dimension": "files",
-  "new_ceiling": 445,
-  "prior_ceiling": 444,
-  "reason": "add ui_next/caption/large_glyphs.py module"
-}

@@ -2,25 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import (
-    Callable,
-    Iterable,
-    Mapping,
-)
+from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
-from PySide6.QtCore import (
-    QObject,
-    QTimer,
-)
-from PySide6.QtWidgets import (
-    QApplication,
-)
+from PySide6.QtCore import QObject, QTimer
+from PySide6.QtWidgets import QApplication
 
 from polyglotic_desktop.core.learning.levels import LinkChoice
-from polyglotic_desktop.core.listening.captions import (
-    Language,
-)
+from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
     READING_LANGUAGES,
     JapaneseReading,
@@ -40,24 +29,18 @@ from polyglotic_desktop.core.listening.sources import (
     SourceId,
     capture_of,
 )
-from polyglotic_desktop.ui import (
-    interface_language,
-    theme,
-)
+from polyglotic_desktop.ui import interface_language, theme
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import (
     SOURCE_KEY_EVERYTHING_ELSE,
     SOURCE_KEY_SYSTEM,
     AppSettings,
 )
-from polyglotic_desktop.ui_next.languages import (
-    target_languages,
+from polyglotic_desktop.ui_next.kit.languages import target_languages
+from polyglotic_desktop.ui_next.render.reading_lines import (
+    reader as reading_line_reader,
 )
-from polyglotic_desktop.ui_next.reading_lines import reader as reading_line_reader
-from polyglotic_desktop.ui_next.views.caption_window import (
-    LIMIT,
-    CaptionLook,
-)
+from polyglotic_desktop.ui_next.views.caption_window import LIMIT, CaptionLook
 
 
 def listening_settings(

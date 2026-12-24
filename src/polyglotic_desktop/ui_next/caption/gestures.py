@@ -7,13 +7,12 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, QPointF, QRect, Qt, QTimer
-from PySide6.QtGui import QWheelEvent
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QApplication
 
 from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.ui_next.caption.pointer_state import _Drag, _PointerHit
-from polyglotic_desktop.ui_next.caption_selection import (
+from polyglotic_desktop.ui_next.render.caption_selection import (
     CharacterHit,
     Marked,
     marked_from_hit,
@@ -21,8 +20,12 @@ from polyglotic_desktop.ui_next.caption_selection import (
 from polyglotic_desktop.ui_next.views.placement import Edge
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
+    from PySide6.QtCore import QPoint, QPointF, QRect
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QWidget
+
     from polyglotic_desktop.ui_next.lookup_card import LookupCard
+    from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
     from polyglotic_desktop.ui_next.views.lookup import Learner, WordAt
 
 

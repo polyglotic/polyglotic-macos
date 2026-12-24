@@ -20,11 +20,11 @@ its own list (Qwen3-ASR's `support_languages`, polyglotic-server
 
 ## Decision
 
-- **One list:** `core.listening.spoken.SPOKEN_LANGUAGES`, the speech
-  model's 30, is every spoken language a caption window, Settings >
-  Speech, a transcript's rail or dictation can be set to
-  (`dictation.DICTATION_LANGUAGES` is it). A stored choice of any of them
-  is kept; anything else is read as before (the base's).
+- **One list** of 30 spoken languages in `core.listening.spoken.SPOKEN_LANGUAGES`
+  supplies caption windows, Settings > Speech and the transcript rail.
+  Keep a stored choice on this list. Otherwise use the base setting.
+  [Standalone dictation](0073-dictation-rides-the-listening-session-and-is-typed.md)
+  always uses automatic detection.
 - **Only what the model can be told:** Mandarin (`zh`, its captions in
   Simplified characters) and Cantonese (`yue`, in Hong Kong characters)
   are the Chinese entries; no other dialect or script is offered, since

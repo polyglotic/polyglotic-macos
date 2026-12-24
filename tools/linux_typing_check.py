@@ -139,7 +139,7 @@ def run(out: Path, im: str, app_env: bool) -> int:
     from PySide6.QtWidgets import QApplication, QScrollArea
 
     from polyglotic_desktop.ui import interface_language
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
     from polyglotic_desktop.ui_next.words_page import WordsPage
     from tools.ui_lab.lab import Lab
     from tools.ui_lab.pages import made_up_tools, window_with

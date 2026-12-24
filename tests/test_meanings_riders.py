@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from tests import test_pack_riders
 from tests.packs_server import StandIn
-from tests.packs_storage import PRIVATE, Bucket
+from tests.packs_storage import PRIVATE, Bucket, empty_list
 from tests.test_pack_riders import (
     LIST,
     READER,
@@ -391,7 +391,7 @@ def test_ecdicts_meanings_in_the_learners_language_come_quietly(
 
 
 def test_caption_faces_and_ecdicts_meanings_go_on_one_list(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
     """A publish with both kinds keeps both: the faces in `fonts` (decision
     0223), ECDICT's meanings in its `built_in` entry (decision 0234)."""
@@ -399,7 +399,7 @@ def test_caption_faces_and_ecdicts_meanings_go_on_one_list(
 
     faces = built_faces(tmp_path / "faces")
     with_faces = tmp_path / "with-faces"
-    assert publish(monkeypatch, with_faces, faces) == 0
+    assert publish(monkeypatch, with_faces, faces, empty_list(test_profile)) == 0
     folder = tmp_path / "meanings"
     meanings_file(folder, "es", {"ecdict:bank": ("(noun) banco",)})
     both = tmp_path / "both"

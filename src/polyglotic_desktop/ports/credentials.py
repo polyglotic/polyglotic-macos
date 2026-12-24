@@ -27,6 +27,17 @@ class DeviceCredentials:
     device_token: str = field(repr=False)
 
 
+def decode_credentials(found: tuple[str, bytes] | None) -> DeviceCredentials | None:
+    """Turn a store's `(install_id, secret)` pair into `DeviceCredentials`,
+    or None when missing or signed out (empty id or secret)."""
+    if found is None:
+        return None
+    install_id, secret = found
+    if not install_id or not secret:
+        return None
+    return DeviceCredentials(install_id, secret.decode("utf-8"))
+
+
 class CredentialStore(Protocol):
     def load(self) -> DeviceCredentials | None:
         """The saved credentials, or None if this install isn't signed in."""

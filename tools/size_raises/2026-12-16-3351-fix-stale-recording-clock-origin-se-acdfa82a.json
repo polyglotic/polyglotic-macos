@@ -1,8 +1,0 @@
-{
-  "by": 194,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 174109,
-  "prior_ceiling": 173915,
-  "reason": "fix stale recording clock_origin/session attachment and missing MIC playback"
-}

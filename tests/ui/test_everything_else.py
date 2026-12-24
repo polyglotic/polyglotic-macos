@@ -28,12 +28,12 @@ from polyglotic_desktop.main import (
     wire_caption_windows,
     wire_transcripts,
 )
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui.theme import SOURCE_COLORS
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.home import PickerCard
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.home import (
     AppRow,

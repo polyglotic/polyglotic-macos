@@ -17,5 +17,6 @@
     <AssemblyMetadata Include="InstallerId" Value="$(InstallerId)" />
     <EmbeddedResource Include="Setup.exe" LogicalName="Setup.exe" />
     <EmbeddedResource Include="Messages.txt" LogicalName="Messages.txt" />
+    <EmbeddedResource Include="Setup.ico" LogicalName="Setup.ico" Condition="Exists('Setup.ico')" />
   </ItemGroup>
 </Project>

@@ -2,6 +2,7 @@
 
 import threading
 from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,9 +14,10 @@ from tests.budget_judge import sampled, within
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import MemorySettingsStore, tools_for
 from tests.ui.test_main_wiring import ChangingAppList
+from tests.ui_next.history_seed import history_archive
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory, history_path
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
@@ -35,45 +37,48 @@ from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui_next.main_window import MainWindow
 
 
-@pytest.fixture
-def local_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """`history_path()` on every OS, pointed into the test's folder."""
-    for name in ("LOCALAPPDATA", "XDG_DATA_HOME", "HOME", "USERPROFILE"):
-        monkeypatch.setenv(name, str(tmp_path))
-    path = history_path()
-    assert tmp_path in path.parents
-    return path
-
-
-def started(history_enabled: bool) -> Iterator[Interface]:
+@contextmanager
+def started(archive_path: Path | None) -> Iterator[Interface]:
+    # History checks the file identity before opening the Home worker's connection.
     store = MemorySettingsStore(
         {
             "learning": "zh",
-            "history_enabled": history_enabled,
+            "history_enabled": archive_path is not None,
             "history_keep_for": KeepFor.FOREVER.value,
         }
     )
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")  # Words
     desktop = DesktopApp(store, tools, ChangingAppList())
-    built = new_interface(desktop, store, tools, per_app=True)
+    built = new_interface(
+        desktop,
+        store,
+        tools,
+        per_app=True,
+        archive_path=archive_path,
+        history_start=KeepFor.FOREVER if archive_path is not None else None,
+    )
     window = built.hub.window
     window.show()
     QApplication.processEvents()
-    yield built
-    window.keep_in_tray = False
-    built.close()
-    desktop.close()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    try:
+        yield built
+    finally:
+        window.keep_in_tray = False
+        built.close()
+        desktop.close()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 @pytest.fixture
-def with_history(qapp: QApplication, local_data: Path) -> Iterator[Interface]:
-    yield from started(history_enabled=True)
+def with_history(qapp: QApplication, history_file: Path) -> Iterator[Interface]:
+    with started(history_file) as built:
+        yield built
 
 
 @pytest.fixture
-def without_history(qapp: QApplication, local_data: Path) -> Iterator[Interface]:
-    yield from started(history_enabled=False)
+def without_history(qapp: QApplication) -> Iterator[Interface]:
+    with started(None) as built:
+        yield built
 
 
 def shown_top_to_bottom(
@@ -97,7 +102,13 @@ def test_sidebar_reads_home_words_languages_history_account_then_settings_and_he
     window = with_history.hub.window
     top = shown_top_to_bottom(window, window.top_buttons)
     foot = shown_top_to_bottom(window, window.foot_buttons)
-    assert names(top) == ["Home", "Library", "Languages", "History", "Account"]
+    assert names(top) == [
+        "Home",
+        "Library",
+        "Progress",
+        "Languages",
+        "Account",
+    ]
     assert names(foot) == ["Settings", "Help"]
     assert top[-1].mapTo(window, QPoint(0, 0)).y() < (
         foot[0].mapTo(window, QPoint(0, 0)).y()
@@ -118,7 +129,13 @@ def test_tab_walks_the_sidebar_in_its_visible_order(with_history: Interface) -> 
         QTest.keyClick(focused, Qt.Key.Key_Tab)
         walked.append(QApplication.focusWidget())
     assert walked == top
-    assert names(top) == ["Home", "Library", "Languages", "History", "Account"]
+    assert names(top) == [
+        "Home",
+        "Library",
+        "Progress",
+        "Languages",
+        "Account",
+    ]
 
 
 @pytest.mark.row(41)
@@ -128,7 +145,7 @@ def test_with_history_off_the_sidebar_reads_home_words_languages_account(
     window = without_history.hub.window
     assert "history" not in window.nav_buttons
     top = shown_top_to_bottom(window, window.top_buttons)
-    assert names(top) == ["Home", "Library", "Languages", "Account"]
+    assert names(top) == ["Home", "Library", "Progress", "Languages", "Account"]
     assert names(shown_top_to_bottom(window, window.foot_buttons)) == [
         "Settings",
         "Help",
@@ -253,10 +270,9 @@ def test_row79_sidebar_live_strip_lists_two_sources_highlights_active_study_and_
 
 
 def test_home_recent_opens_the_only_session_with_its_save_counts(
-    qapp: QApplication, local_data: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    archive = SqliteHistory(local_data, rules=Retention(KeepFor.FOREVER))
-    try:
+    with closing(history_archive(history_file)) as archive:
         header = SessionHeader(
             id="session-home-1",
             started_at="2026-11-29T19:15:00+00:00",
@@ -285,22 +301,9 @@ def test_home_recent_opens_the_only_session_with_its_save_counts(
         )
         archive.add_mark(SessionMark(header.id, 0, "sentence", "sent-1", 0, 16))
         archive.add_mark(SessionMark(header.id, 0, "word", "word-1", 0, 7))
-    finally:
-        archive.close()
 
-    store = MemorySettingsStore(
-        {
-            "learning": "zh",
-            "history_enabled": True,
-            "history_keep_for": KeepFor.FOREVER.value,
-        }
-    )
-    tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
-    desktop = DesktopApp(store, tools, ChangingAppList())
-    built = new_interface(desktop, store, tools, per_app=True)
-    window = built.hub.window
-    window.show()
-    try:
+    with started(history_file) as built:
+        window = built.hub.window
         assert built.history is not None
         assert built.history.recorder.flush()
         for _ in range(20):
@@ -316,15 +319,10 @@ def test_home_recent_opens_the_only_session_with_its_save_counts(
 
         QTest.mouseClick(row, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
-        assert window.current == "history"
+        assert window.current == "words"
         assert built.history_page is not None
         assert built.history_page.session is not None
         assert built.history_page.session.header.id == "session-home-1"
-    finally:
-        window.keep_in_tray = False
-        built.close()
-        desktop.close()
-        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def test_home_recent_stays_hidden_when_history_is_off_or_empty(
@@ -341,7 +339,7 @@ def test_home_recent_stays_hidden_when_history_is_off_or_empty(
 
 @pytest.mark.row(78)
 def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
-    qapp: QApplication, local_data: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, history_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Observe the actual Home query. History can also read larger pages on the UI thread.
     reads: list[threading.Thread] = []
@@ -359,8 +357,7 @@ def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
 
     monkeypatch.setattr(SqliteHistory, "list_sessions", observe)
 
-    archive = SqliteHistory(local_data, rules=Retention(KeepFor.FOREVER))
-    try:
+    with closing(history_archive(history_file)) as archive:
         for index in range(4):
             header = SessionHeader(
                 id=f"session-recent-{index}",
@@ -385,22 +382,9 @@ def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
                     )
                 ],
             )
-    finally:
-        archive.close()
 
-    store = MemorySettingsStore(
-        {
-            "learning": "zh",
-            "history_enabled": True,
-            "history_keep_for": KeepFor.FOREVER.value,
-        }
-    )
-    tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
-    desktop = DesktopApp(store, tools, ChangingAppList())
-    built = new_interface(desktop, store, tools, per_app=True)
-    window = built.hub.window
-    window.show()
-    try:
+    with started(history_file) as built:
+        window = built.hub.window
         assert built.history is not None
         assert built.history.recorder.flush()
         assert reads and all(
@@ -420,27 +404,22 @@ def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
             "Recent session 3",
         ]
 
-        # Clicking the second recent row opens History at that exact session ID.
+        # Clicking the second recent row opens Library at that exact session ID.
         QTest.mouseClick(visible[1], Qt.MouseButton.LeftButton)
         QApplication.processEvents()
-        assert window.current == "history"
+        assert window.current == "words"
         assert built.history_page is not None
         assert built.history_page.session is not None
         assert built.history_page.session.header.id == "session-recent-1"
 
-        # Returning to Home and clicking All of History opens the History page.
+        # Returning to Home and clicking All of History opens Library's History section.
         built.history_page.session.close()
         window.go_to("home")
         QApplication.processEvents()
         assert window.current == "home"
         QTest.mouseClick(home_page.all_history, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
-        assert window.current == "history"
-    finally:
-        window.keep_in_tray = False
-        built.close()
-        desktop.close()
-        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert window.current == "words"
 
 
 @pytest.mark.row(75)
@@ -582,7 +561,7 @@ def test_history_change_routes_to_settings_keep_sessions_and_lights_row(
     window = with_history.hub.window
     window.go_to("history")
     QApplication.processEvents()
-    assert window.current == "history"
+    assert window.current == "words"
     assert page.change.isVisible()
 
     QTest.mouseClick(page.change, Qt.MouseButton.LeftButton)
@@ -598,7 +577,7 @@ def test_history_change_routes_to_settings_keep_sessions_and_lights_row(
 @pytest.mark.row(74, 75)
 @pytest.mark.timing
 def test_home_first_show_within_30ms_and_with_data_within_100ms(
-    qapp: QApplication, local_data: Path
+    qapp: QApplication,
 ) -> None:
     """Home has 30 ms for first show and 100 ms with data."""
     from polyglotic_desktop.ui_next.home import HomePage
@@ -610,7 +589,7 @@ def test_home_first_show_within_30ms_and_with_data_within_100ms(
         PickerView,
     )
 
-    archive = SqliteHistory(local_data, rules=Retention(KeepFor.FOREVER))
+    archive = history_archive()
     start = datetime(2026, 11, 30, 10, tzinfo=UTC)
     headers: list[SessionHeader] = []
     try:
@@ -678,3 +657,166 @@ def test_home_first_show_within_30ms_and_with_data_within_100ms(
     finally:
         for page in pages:
             page.close()
+
+
+def test_embedded_history_lives_under_library_and_hosts_sessions_full_page(
+    with_history: Interface,
+) -> None:
+    """History is mounted inside Library Overview with no sidebar button, keeps
+    an open OUTER_SESSION alive across go_to('history'), and restores the prior
+    Library view when closed."""
+    from polyglotic_desktop.ui_next.words_page import OUTER_OVERVIEW, OUTER_SESSION
+
+    window = with_history.hub.window
+    words = with_history.hub.words
+    page = with_history.history_page
+    archive = with_history.history_archive
+    assert words is not None and page is not None and archive is not None
+    assert "history" not in window.nav_buttons
+    assert "history" not in window.pages
+    assert page.embedded_in_library
+    assert words.collections_overview.isAncestorOf(page)
+
+    header = SessionHeader(
+        id="session-embedded-1",
+        started_at="2026-11-30T19:15:00+00:00",
+        ended_at="2026-11-30T19:42:00+00:00",
+        app_category="video",
+        source_id="Video Player",
+        languages="ja, en",
+        title="Embedded lesson",
+        notes="",
+        keep=True,
+    )
+    archive.add_lines(
+        header,
+        [
+            SessionLine(
+                header.id, 0, "2026-11-30T19:16:00+00:00", "Line 0", "Translation 0"
+            )
+        ],
+    )
+    page.refresh()
+
+    window.go_to("history")
+    QApplication.processEvents()
+    assert window.current == "words"
+    assert window.nav_buttons["words"].isChecked()
+    assert words._outer.currentIndex() == OUTER_OVERVIEW
+    assert page.isVisible()
+
+    assert page.open_session(header.id)
+    QApplication.processEvents()
+    session = page.session
+    assert session is not None
+    assert words._outer.currentIndex() == OUTER_SESSION
+    assert words._outer.currentWidget() is session
+
+    # go_to('history') while viewing an embedded session must not slam it shut.
+    window.go_to("history")
+    QApplication.processEvents()
+    assert words._outer.currentIndex() == OUTER_SESSION
+    assert page.session is session
+
+    QTest.mouseClick(session.back, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert page.session is None
+    assert words._outer.currentIndex() == OUTER_OVERVIEW
+    assert page.list.isVisible()
+
+
+def test_embedded_session_keeps_chrome_stylesheet_across_theme_switches(
+    with_history: Interface,
+) -> None:
+    """Opening a SessionPage inside Library must preserve chrome.stylesheet()
+    (keeping the Review panel dark under Dark Mode) and forward live theme
+    switches via WordsPage.use_sheet()."""
+    from dataclasses import asdict
+
+    from polyglotic_desktop.ui import theme as ui_theme
+    from polyglotic_desktop.ui_next.kit import style
+    from polyglotic_desktop.ui_next.transcript_window_parts import chrome
+    from polyglotic_desktop.ui_next.words_page import OUTER_SESSION
+
+    window = with_history.hub.window
+    words = with_history.hub.words
+    page = with_history.history_page
+    archive = with_history.history_archive
+    assert words is not None and page is not None and archive is not None
+
+    dark = style.Theme(
+        asdict(ui_theme.palette("dark", ui_theme.current_theme)),
+        ui_theme.HEADING_FAMILY,
+        dark=True,
+    )
+    light = style.Theme(
+        asdict(ui_theme.palette("light", ui_theme.current_theme)),
+        ui_theme.HEADING_FAMILY,
+        dark=False,
+    )
+
+    prior = style.current()
+    try:
+        style.use(dark)
+        words.use_sheet(style.stylesheet(dark))
+        window.resize(1400, 800)
+
+        header = SessionHeader(
+            id="session-embedded-dark",
+            started_at="2026-11-30T19:15:00+00:00",
+            ended_at="2026-11-30T19:42:00+00:00",
+            app_category="video",
+            source_id="Video Player",
+            languages="ja, en",
+            title="Dark review lesson",
+            notes="",
+            keep=True,
+        )
+        archive.add_lines(
+            header,
+            [
+                SessionLine(
+                    header.id,
+                    0,
+                    "2026-11-30T19:16:00+00:00",
+                    "Line 0",
+                    "Translation 0",
+                )
+            ],
+        )
+        page.refresh()
+        window.go_to("history")
+        QApplication.processEvents()
+        assert page.open_session(header.id)
+        QApplication.processEvents()
+
+        session = page.session
+        assert session is not None
+        assert words._outer.currentIndex() == OUTER_SESSION
+        assert "review_body" in session.styleSheet()
+        assert session.styleSheet() == chrome.stylesheet(dark)
+
+        panel = session._saved_rail
+        if not panel.isVisible():
+            QTest.mouseClick(session.saved_tab, Qt.MouseButton.LeftButton)
+            QApplication.processEvents()
+        assert panel.isVisible()
+
+        def panel_luminance() -> float:
+            target = panel.scroll_area.widget()
+            assert target is not None
+            image = target.grab().toImage()
+            assert image.width() > 8 and image.height() > 8
+            color = image.pixelColor(image.width() - 6, image.height() - 6)
+            return 0.2126 * color.red() + 0.7152 * color.green() + 0.0722 * color.blue()
+
+        assert panel_luminance() < 80
+
+        for theme in (light, dark):
+            style.use(theme)
+            words.use_sheet(style.stylesheet(theme))
+            QApplication.processEvents()
+            assert session.styleSheet() == chrome.stylesheet(theme)
+        assert panel_luminance() < 80
+    finally:
+        style.use(prior)

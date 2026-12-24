@@ -26,8 +26,8 @@ from tools.recorded_captions import clause, finished, live
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.listening.captions import CaptionKind
 from polyglotic_desktop.core.listening.display import WordLinks
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.lookup_card import (
     FAINT,
     HOVER_WIDTHS,
@@ -67,9 +67,11 @@ def test_a_word_clicked_in_a_caption_window_says_its_counterpart(
     assert shared.request is not None
     assert shared.request.context.counterpart == "computer"
     assert shared.request.context.counterpart_language == "en"
-    assert _here(shared._painted) == ["Here: computer"]
+    assert _here(shared.card_layout.painted) == ["Here: computer"]
     block = next(
-        b for b in shared._painted.blocks if b.layout.text().startswith("Here")
+        b
+        for b in shared.card_layout.painted.blocks
+        if b.layout.text().startswith("Here")
     )
     assert block.color == QColor(TEXT)
     faint = [(f.start, f.length) for f in block.formats]
@@ -83,7 +85,7 @@ def test_a_word_with_no_link_has_no_line(windows: CaptionWindows) -> None:
     _, point = find(shown, "这个")
     click(shown, point)
     assert shared.request is not None and shared.request.context.counterpart == ""
-    assert _here(shared._painted) == []
+    assert _here(shared.card_layout.painted) == []
 
 
 def test_a_word_looked_up_in_a_transcript_says_it_too(
@@ -96,7 +98,7 @@ def test_a_word_looked_up_in_a_transcript_says_it_too(
     click_list(shown, point)  # a click: looked up on the release
     assert shared.request is not None
     assert shared.request.context.counterpart == "game"
-    assert _here(shared._painted) == ["Here: game"]
+    assert _here(shared.card_layout.painted) == ["Here: game"]
 
 
 def test_it_comes_first_under_the_word(shown_card: LookupCard) -> None:
@@ -104,7 +106,7 @@ def test_it_comes_first_under_the_word(shown_card: LookupCard) -> None:
     says."""
     context = LookupContext("我的电脑", "My computer", "computer", "en")
     shown_card.model.show("电脑", context, pinned=True, at=(2, 4))
-    painted = shown_card._lay_out(shown_card.model.card(), style.px(WIDTH))
+    painted = shown_card.card_layout.lay_out(shown_card.model.card(), style.px(WIDTH))
     texts = [b.layout.text() for b in painted.blocks]
     meaning = next(i for i, t in enumerate(texts) if t.startswith("1. "))
     assert texts.index("Here: computer") < meaning
@@ -115,10 +117,10 @@ def test_a_hover_card_is_wide_enough_for_it_up_to_its_widest(
 ) -> None:
     short = LookupContext("我的电脑", "My computer", "PC", "en")
     shown_card.model.show("电脑", short, pinned=False, at=(2, 4))
-    narrow = shown_card._width(shown_card.model.card())
+    narrow = shown_card.card_layout.width(shown_card.model.card())
     long = LookupContext("我的电脑", "", "a computer that I use for games", "en")
     shown_card.model.show("电脑", long, pinned=False, at=(2, 4))
-    wide = shown_card._width(shown_card.model.card())
+    wide = shown_card.card_layout.width(shown_card.model.card())
     assert narrow < wide <= style.px(HOVER_WIDTHS[1])
 
 

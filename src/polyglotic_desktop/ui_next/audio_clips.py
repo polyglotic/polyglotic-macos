@@ -14,9 +14,9 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
-from polyglotic_desktop.ui_next.controls import Card, SwitchRow
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.controls import Card, SwitchRow
 
 
 def _tr(text: str) -> str:

@@ -115,7 +115,7 @@ def _live(
     try:
         shown = fixture.open()
         shown.animate = False
-        shown._focus_search()
+        shown._strip.focus_search()
         shown.list.repaint()
         yield shown, history, first, second
     finally:
@@ -150,7 +150,7 @@ def marker(shown: TranscriptWindow, line: Line, label: str) -> QPoint:
     current, rect = next(
         entry for entry in shown.list.placed if entry[0].key == line.key
     )
-    heading = shown.list._heading(current)
+    heading = shown.list._paint.heading(current)
     index = heading.layout.text().index(label) + len(label) // 2
     x, _ = cast(tuple[float, int], heading.layout.lineAt(0).cursorToX(index))
     return QPoint(round(PAD + x), round(rect.top() + heading.height / 2))
@@ -334,7 +334,7 @@ def test_checked_edit_targets_the_second_identical_line_after_stop_and_reopen(
         try:
             reopened = _open(page, second.session_id)
             assert_png_capture(reopened)
-            headings = reopened.transcript._headings
+            headings = reopened.transcript._paint.headings
             assert "Edited" not in headings[first.line_number].layout.text()
             assert "Edited" in headings[second.line_number].layout.text()
         finally:
@@ -383,14 +383,11 @@ def test_unchecked_edit_reveals_the_saved_copy_then_restores_as_heard(
     archive = SqliteHistory(history_file, rules=RETENTION)
     learner, language = shown.list.learner, raw.rows[0].language
     assert learner is not None and language is not None
-    vocabulary = learner.of(language).vocabulary
-    page = _page(
-        archive, learner=learner, saved_sentences=vocabulary.sentences_saved_in
-    )
+    page = _page(archive, learner=learner)
     try:
         reopened = _open(page, ref.session_id)
         assert_png_capture(reopened)
-        headings = reopened.transcript._headings
+        headings = reopened.transcript._paint.headings
         assert "edited copy" not in headings[first_ref.line_number].layout.text()
         assert "edited copy" in headings[ref.line_number].layout.text()
         first, second = reopened.transcript.item(0), reopened.transcript.item(1)
@@ -482,7 +479,7 @@ def test_inline_editor_supports_cancel_esc_ctrl_enter_inline_toggle_and_truthful
     assert shown.findChild(QWidget, "transcript_window.editor") is None
     assert shown.transcript.lines[-1].rows[0].text == FIXED
     shown.list.repaint()
-    heading_text = shown.list._heading(shown.transcript.lines[-1]).layout.text()
+    heading_text = shown.list._paint.heading(shown.transcript.lines[-1]).layout.text()
     assert "Show as heard" in heading_text
 
     # Clicking the visible inline "Show as heard" toggles to heard and shows "Show the fix".
@@ -491,7 +488,8 @@ def test_inline_editor_supports_cancel_esc_ctrl_enter_inline_toggle_and_truthful
     assert shown.transcript.lines[-1].rows[0].text == HEARD
     shown.list.repaint()
     assert (
-        "Show the fix" in shown.list._heading(shown.transcript.lines[-1]).layout.text()
+        "Show the fix"
+        in shown.list._paint.heading(shown.transcript.lines[-1]).layout.text()
     )
     back_pos = marker(shown, raw, "Show the fix")
     QTest.mouseClick(shown.list, Qt.MouseButton.LeftButton, pos=back_pos)

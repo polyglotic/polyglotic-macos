@@ -1,8 +1,0 @@
-{
-  "by": 182,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 165970,
-  "prior_ceiling": 165788,
-  "reason": "stop queued Qt startup work before start-failure box and run Restart now apply on its own path inside QUIT_DEADLINE_SECONDS"
-}

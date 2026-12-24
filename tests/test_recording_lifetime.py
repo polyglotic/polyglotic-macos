@@ -16,6 +16,7 @@ from tests.recording_lifetime_fixture import (
     RecordingMode,
     finish_session,
 )
+from tests.test_audio_clips import seed_clip_file
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -37,9 +38,9 @@ class FolderAudio:
     def add(self, session_id: str) -> None:
         folder = self.root / session_id
         folder.mkdir(parents=True)
-        # Only the names matter here. The integration cases use SessionAudio.
+        # The policy checks only the Opus name and folder. The integration
+        # cases below verify removal of both real files, including the sidecar.
         (folder / "recording.opus").touch()
-        (folder / "recording.json").touch()
 
     def delete(self, session_id: str) -> None:
         folder = self.root / session_id
@@ -117,18 +118,17 @@ def record(audio: SessionAudio, session_id: str) -> None:
     writer.close()
 
 
-def real_fixture(
+def recorded_sessions(
     tmp_path: Path, history: SqliteHistory, *session_ids: str
-) -> tuple[SessionAudio, ClipStore]:
+) -> SessionAudio:
     """Pair each History session with a real recording and its sidecar."""
     audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipStore(tmp_path / "clips.sqlite")
     for session_id in session_ids:
         add_session(history, session_id)
         record(audio, session_id)
         folder = audio.root / session_id
         assert sorted(p.suffix for p in folder.iterdir()) == [".json", ".opus"]
-    return audio, clips
+    return audio
 
 
 def end_card(
@@ -198,10 +198,15 @@ def parent(qapp: QApplication) -> Iterator[QWidget]:
     qapp.processEvents()
 
 
-def add_clip(
-    clips: ClipStore, key: str, session: str, mode: str, packet: np.ndarray
-) -> None:
-    clips.append(Recording(key, session, 1.0, mode, "source", 1), [(0, flac(packet))])
+def saved_clips(folder: Path, *records: tuple[str, str, str, np.ndarray]) -> ClipStore:
+    """Discard must remove only the targeted session from an existing clip file."""
+    path = folder / "clips.sqlite"
+    with seed_clip_file(path) as seed:
+        for key, session, mode, packet in records:
+            seed.append(
+                Recording(key, session, 1.0, mode, "source", 1), [(0, flac(packet))]
+            )
+    return ClipStore(path)
 
 
 def playback(clips: ClipStore, key: str) -> bytes:
@@ -255,8 +260,11 @@ def test_never_keeps_no_session_content_but_saved_clips_still_play(
     disposable_store_dir: Path,
     history: SqliteHistory,
 ) -> None:
-    audio, clips = real_fixture(disposable_store_dir, history, "one")
-    add_clip(clips, "saved", "one", "sentence", SAVED_PACKET)
+    audio = recorded_sessions(disposable_store_dir, history, "one")
+    clips = saved_clips(
+        disposable_store_dir,
+        ("saved", "one", "sentence", SAVED_PACKET),
+    )
     finish_session(
         history,
         audio,
@@ -278,10 +286,13 @@ def test_explicit_discard_spares_the_neighbouring_session_and_saved_clips(
     disposable_store_dir: Path,
     history: SqliteHistory,
 ) -> None:
-    audio, clips = real_fixture(disposable_store_dir, history, "one", "two")
-    add_clip(clips, "saved", "one", "sentence", SAVED_PACKET)
-    add_clip(clips, "session-one", "one", "session", SAVED_PACKET)
-    add_clip(clips, "session-two", "two", "session", NEIGHBOUR_PACKET)
+    audio = recorded_sessions(disposable_store_dir, history, "one", "two")
+    clips = saved_clips(
+        disposable_store_dir,
+        ("saved", "one", "sentence", SAVED_PACKET),
+        ("session-one", "one", "session", SAVED_PACKET),
+        ("session-two", "two", "session", NEIGHBOUR_PACKET),
+    )
     finish_session(
         history,
         audio,
@@ -345,9 +356,12 @@ def test_an_unknown_recording_mode_is_refused_not_read_as_keep(
 def test_listening_end_dont_keep_disposes_recording_but_saved_clip_plays(
     parent: QWidget, disposable_store_dir: Path, file_history: SqliteHistory
 ) -> None:
-    audio, clips = real_fixture(disposable_store_dir, file_history, "one")
-    add_clip(clips, "saved", "one", "sentence", SAVED_PACKET)
-    add_clip(clips, "session-one", "one", "session", SAVED_PACKET)
+    audio = recorded_sessions(disposable_store_dir, file_history, "one")
+    clips = saved_clips(
+        disposable_store_dir,
+        ("saved", "one", "sentence", SAVED_PACKET),
+        ("session-one", "one", "session", SAVED_PACKET),
+    )
     card = end_card(parent, file_history, audio, clips, "one")
 
     click_dont_keep(card)
@@ -364,9 +378,12 @@ def test_listening_end_discard_spares_neighbouring_session_and_clips(
     parent: QWidget, disposable_store_dir: Path, file_history: SqliteHistory
 ) -> None:
     """Don't keep on one session's end card leaves its neighbour whole."""
-    audio, clips = real_fixture(disposable_store_dir, file_history, "one", "two")
-    add_clip(clips, "session-one", "one", "session", SAVED_PACKET)
-    add_clip(clips, "session-two", "two", "session", NEIGHBOUR_PACKET)
+    audio = recorded_sessions(disposable_store_dir, file_history, "one", "two")
+    clips = saved_clips(
+        disposable_store_dir,
+        ("session-one", "one", "session", SAVED_PACKET),
+        ("session-two", "two", "session", NEIGHBOUR_PACKET),
+    )
     two = sorted(p.name for p in (audio.root / "two").iterdir())
     card = end_card(parent, file_history, audio, clips, "one")
 

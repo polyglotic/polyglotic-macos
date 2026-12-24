@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from PySide6.QtCore import QLocale
 from PySide6.QtWidgets import QApplication, QWidget
@@ -39,14 +39,14 @@ from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.open_beta import EmailSignIn
 from polyglotic_desktop.ui.settings import AppSettings, Settings, with_changed
 from polyglotic_desktop.ui.sign_in import SignInDialog
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.consent import ConsentDialog, agreement_needed
 from polyglotic_desktop.ui_next.first_run import BACK, Answer, Step, asked
 from polyglotic_desktop.ui_next.first_run import run as run_first_run
 from polyglotic_desktop.ui_next.first_window import made_ahead
-from polyglotic_desktop.ui_next.fonts_ahead import FontsAhead
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.fonts_ahead import FontsAhead
+from polyglotic_desktop.ui_next.kit.languages import caption_language_of, own_targets
 from polyglotic_desktop.ui_next.language_picker import LanguagePicker
-from polyglotic_desktop.ui_next.languages import caption_language_of, own_targets
 from polyglotic_desktop.ui_next.views.caption_window import STORED_KEY
 
 log = logging.getLogger("polyglotic_desktop.main")
@@ -306,6 +306,24 @@ class BuildInterface(Protocol):
     ) -> Interface: ...
 
 
+if TYPE_CHECKING:
+    from polyglotic_desktop.main.status_wiring import StatusPoster
+
+
+class _LearnerToolsBuilder(Protocol):
+    def __call__(
+        self,
+        dictionaries: Path,
+        english: bool,
+        data: Path,
+        basic: dict[str, BasicDictionary],
+        meanings: str,
+        explained: MeaningsShelf,
+        *,
+        status_post: Callable[[Callable[[], None]], None] | None = None,
+    ) -> tuple[LearningTools, BackgroundLearningStore]: ...
+
+
 @dataclass(frozen=True)
 class FirstWindow:
     started: FirstRun
@@ -315,16 +333,14 @@ class FirstWindow:
     per_app: AppsOneByOne
     interface: Interface
     over: QWidget
+    status_poster: StatusPoster | None = None
 
 
 def show_first_window(
     boot: Boot,
     shown: Callable[[], None],
     *,
-    learner_tools: Callable[
-        [Path, bool, Path, dict[str, BasicDictionary], str, MeaningsShelf],
-        tuple[LearningTools, BackgroundLearningStore],
-    ],
+    learner_tools: _LearnerToolsBuilder,
     new_interface: BuildInterface,
     kept_level: Callable[[Path, str], KnownLine | None],
     start_notice: Callable[[Path | None, Sequence[str]], str],
@@ -332,11 +348,14 @@ def show_first_window(
     relaunch: Callable[[list[str]], None],
 ) -> FirstWindow | None:
     """Complete first run and paint the window before starting the freeze watch."""
+    from polyglotic_desktop.main.status_wiring import StatusPoster
+
     args, system, app = boot.args, boot.system, boot.app
     store, data = boot.store, boot.data
     windows_languages, history_start = boot.windows_languages, boot.history_start
     credentials, account_sign_in = boot.credentials, boot.account_sign_in
     second_starts = boot.second_starts
+    poster = StatusPoster(app)
 
     def tools_then_fonts(
         english: bool,
@@ -344,7 +363,13 @@ def show_first_window(
         """The learner's tools, made while Windows' fonts are read; then the
         fonts, before the first run's first screen or the window."""
         made = learner_tools(
-            args.dictionaries, english, data, boot.basic, boot.meanings, boot.explained
+            args.dictionaries,
+            english,
+            data,
+            boot.basic,
+            boot.meanings,
+            boot.explained,
+            status_post=poster.post,
         )
         start_parts.done("learner")
         made_ahead(system.make_native_window)
@@ -369,11 +394,7 @@ def show_first_window(
                 sign_in_dialog=partial(account_sign_in.first_dialog, app),
                 sign_in_needed=lambda: first_run_sign_in_needed,
                 country=country,
-                history_enabled=(
-                    None
-                    if history_start is HistoryHold.RELEASE_OFF
-                    else isinstance(history_start, KeepFor)
-                ),
+                history_enabled=isinstance(history_start, KeepFor),
             ),
         )
     except (RestartForLanguage, NotAgreed) as ending:
@@ -458,4 +479,6 @@ def show_first_window(
     if boot.freeze_watch is not None:
         boot.freeze_watch.start()
         boot.freeze_heartbeat.start()
-    return FirstWindow(started, own, english, desktop, per_app, interface, over)
+    return FirstWindow(
+        started, own, english, desktop, per_app, interface, over, status_poster=poster
+    )

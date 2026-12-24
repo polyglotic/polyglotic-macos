@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.packs_server import StandIn
-from tests.packs_storage import PRIVATE, PUBLIC
+from tests.packs_storage import PRIVATE, PUBLIC, empty_list
 from tests.test_meanings_riders import meanings_file
 from tests.ui.test_check_install import sample_dictionaries
 from tests.ui.test_english_in_english import IN_ENGLISH, with_english
@@ -92,15 +92,12 @@ def test_spanish_first_then_english_then_chinese(
 
 
 @pytest.fixture
-def ecdict_bucket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def ecdict_bucket(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
+) -> Path:
     """ECDICT's meanings in Spanish, published as its riders."""
     monkeypatch.setenv(publish_packs.KEY_VARIABLE, PRIVATE)
-    nothing = tmp_path / "nothing.signed"
-    nothing.write_bytes(
-        publish_packs.sign_list(
-            publish_packs.list_bytes([], 1), publish_packs.private_key_from(PRIVATE)
-        )
-    )
+    nothing = empty_list(test_profile)
     folder = tmp_path / "meanings"
     meanings_file(folder, "es", {"ecdict:run": SPANISH})
     out = tmp_path / "bucket"

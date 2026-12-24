@@ -6,8 +6,7 @@ import contextlib
 import sys
 import time
 from collections.abc import Callable, Iterator, Sequence
-from datetime import datetime
-from typing import Protocol
+from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QApplication
 
@@ -18,7 +17,6 @@ from polyglotic_desktop.core.listening.sources import (
     WHOLE_SYSTEM,
     SourceId,
 )
-from polyglotic_desktop.core.releases.updates import UpdateNow
 from polyglotic_desktop.main.hub_pickers import (
     DeviceLister,
     PerAppCapture,
@@ -31,85 +29,39 @@ from polyglotic_desktop.main.hub_pickers import (
     sample_language,
 )
 from polyglotic_desktop.main.settings_projection import captioned_apps, stop_captioning
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.platform.sample import sample_file
 from polyglotic_desktop.ports.capture import SoundDevices
-from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
-from polyglotic_desktop.ui.apps_with_sound import AppsWithSound
+from polyglotic_desktop.ui.app import ConnectionState
 from polyglotic_desktop.ui.settings import (
     SOURCE_KEY_EVERYTHING_ELSE,
     SOURCE_KEY_MIC,
     SOURCE_KEY_SAMPLE,
     SOURCE_KEY_SYSTEM,
 )
-from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.home import HomePage
-from polyglotic_desktop.ui_next.main_window import MainWindow as NextMainWindow
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.views.home import (
     HomeState,
     ListeningState,
     LiveSessionStats,
     LiveSessionTracker,
     Picker,
-    PickerCommands,
-    PickerView,
     every_window_paused,
     live_strip_state,
 )
-from polyglotic_desktop.ui_next.views.panels import (
-    JapaneseReadingsView,
-    LanguagesView,
-    LookView,
-)
-from polyglotic_desktop.ui_next.views.sound import Sound, SoundView
+from polyglotic_desktop.ui_next.views.sound import Sound
 
-
-class _Panels(Protocol):
-    look: LookView
-    languages: LanguagesView
-    japanese_readings: JapaneseReadingsView
-
-    def change_bar_look(self, on: bool, readings: tuple[str, ...]) -> None: ...
-    def follow_theme(self) -> None: ...
-    def save_look(self) -> None: ...
-    def in_use(self, leaving_out: str | None = None) -> list[str]: ...
-
-
-class _Sources(Protocol):
-    ids: dict[str, SourceId]
-    sample_on: bool
-    sample_kept: bool
+if TYPE_CHECKING:
+    from polyglotic_desktop.main.hub import Hub
 
 
 def _tr_app(text: str) -> str:
     return QApplication.translate("DesktopApp", text)
 
 
-class _LiveHost(PickerCommands, Protocol):
-    desktop: DesktopApp
-    windows: CaptionWindows
-    apps: AppsWithSound
-    panels: _Panels
-    sources: _Sources | None
-    sample: Callable[[bool], None] | None
-    list_devices: Callable[[], SoundDevices]
-    read_mic_peak: Callable[[], float | None]
-    home: HomePage
-    window: NextMainWindow
-    picker: PickerView
-    sound: SoundView
-    update_found: UpdateNow | None
-    _live_mono_clock: Callable[[], float]
-    _live_wall_clock: Callable[[], datetime]
-    _live_session_id_for: Callable[[str], str | None]
-
-    def follow(self) -> None: ...
-
-
 class LiveController:
     """Track live sessions and project the current sources and sound onto Home."""
 
-    def __init__(self, hub: _LiveHost, capture: bool | PerAppCapture) -> None:
+    def __init__(self, hub: Hub, capture: bool | PerAppCapture) -> None:
         self._hub = hub
         self._app_capture = capture
         self._samples: dict[str | None, bool] = {}
@@ -429,12 +381,16 @@ class LiveController:
 
     # -- the picker's commands ----------------------------------------------------------
 
+    def open_transcript(self, key: str) -> None:
+        if not self._hub._open_study_in_front(key):
+            self._hub.windows.transcript_wanted.emit(key, None)
+
     def start_captioning(self, app: str | None) -> None:
         """An explicit start also resumes a session the learner had paused."""
         if app is None:
-            self._hub.set_whole_system(True)
+            self.set_whole_system(True)
         else:
-            self._hub.add(app)
+            self.add(app)
         if self._hub.desktop.settings.value.source_chosen:
             self._hub.desktop.pause.setChecked(False)
 
@@ -455,13 +411,13 @@ class LiveController:
 
     def stop_live_session(self, key: str) -> None:
         if key == SOURCE_KEY_SAMPLE:
-            self._hub.try_sample(False)
+            self.try_sample(False)
         elif key:
-            self._hub.remove(key)
+            self.remove(key)
         elif self._hub.desktop.settings.value.source_chosen:
-            self._hub.remove(SOURCE_KEY_SYSTEM)
+            self.remove(SOURCE_KEY_SYSTEM)
         else:
-            self._hub.try_sample(False)
+            self.try_sample(False)
 
     def rename(self, key: str, text: str) -> None:
         own = next(

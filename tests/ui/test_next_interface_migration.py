@@ -1,7 +1,6 @@
 """Migrate shared caption settings to per-window settings."""
 
-from pathlib import Path
-
+import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore
 
@@ -109,11 +108,13 @@ def test_nothing_picked_today_saves_nothing_until_a_window_opens(
 
 
 def test_a_save_while_the_file_cant_be_read_keeps_every_writers_newest_values(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
+    memory_json_settings: JsonSettingsStore,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A temporarily unreadable file must not cause any of the three writers to restore
     another writer's stale settings."""
-    store = JsonSettingsStore(tmp_path / "settings.json")
+    store = memory_json_settings
     store.save(TODAY)
     today = Settings(store)
     windows = windows_on(store)
@@ -128,8 +129,11 @@ def test_a_save_while_the_file_cant_be_read_keeps_every_writers_newest_values(
     windows.save_now()
     store.path.write_text("{", encoding="utf-8")  # unreadable for a moment
     today.update(opacity=0.7)
+    assert "JSONDecodeError" in caplog.text
+    caplog.clear()
     store.path.write_text("{", encoding="utf-8")
     transcripts.save_now()
+    assert "JSONDecodeError" in caplog.text
     saved = store.load()
     assert saved["opacity"] == 0.7 and saved["targets"] == ["zh", "en"]
     assert saved[STORED_KEY]["windows"]["Chat App"]["translate_into"] == ""  # type: ignore[index]

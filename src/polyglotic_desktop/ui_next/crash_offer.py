@@ -1,12 +1,4 @@
-"""The offer after an improper exit: send its content-free crash details?
-
-Shown once per improper exit, beside the app and never in front of
-captioning (modeless). Its three choices: Send, which hands the exact text
-to Report a problem; Don't send; and See what's sent, which shows that
-exact text first and then reads Hide what's sent. Nothing is sent from here: a report
-goes only when the learner
-sends it from Report a problem.
-"""
+"""The offer after an improper exit: send its content-free crash details?"""
 
 from collections.abc import Callable
 
@@ -19,19 +11,14 @@ from PySide6.QtWidgets import (
     QLabel,
     QPlainTextEdit,
     QPushButton,
-    QVBoxLayout,
     QWidget,
 )
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import label
+from polyglotic_desktop.ui_next.kit import form, style
 
 OFFER_WIDTH = 460
-"""The offer's width (px at 100 % text, 360-640): its sentence in two lines."""
 PREVIEW_HEIGHT = 220
-"""The shown details' least height (px at 100 % text, 120-400): a screenful."""
 ANY_WIDTH = 16_777_215
-"""Qt's QWIDGETSIZE_MAX: a widget's maximum width with no limit set."""
 
 
 def _tr(text: str) -> str:
@@ -39,16 +26,10 @@ def _tr(text: str) -> str:
 
 
 def balanced_width(words: QLabel, room: int) -> int:
-    """The narrowest width at which `words` take as many lines as they do in
-    `room`: their lines as even as they go (CSS's `text-wrap: balance`), so
-    the last is never one word on its own - English's question at 100 %
-    left "it?" alone. In any language and at any text
-    size, and the words themselves unchanged. A label whose lines keep to
-    a measure (`copying.Measured`) is balanced within it."""
-    lines = words.heightForWidth(room)
-    if lines <= 0:
-        return room  # nothing wraps
-    narrow, wide = room // 2, room  # 2+ lines never fit in under half the room
+    """Narrowest width keeping the same line count as `room` (balanced wrap)."""
+    if (lines := words.heightForWidth(room)) <= 0:
+        return room
+    narrow, wide = room // 2, room
     while narrow < wide:
         middle = (narrow + wide) // 2
         if words.heightForWidth(middle) <= lines:
@@ -59,9 +40,7 @@ def balanced_width(words: QLabel, room: int) -> int:
 
 
 def _button(text: str, name: str, kind: str) -> QPushButton:
-    button = QPushButton(text)
-    button.setObjectName(name)
-    button.setProperty("kind", kind)
+    button = form.named(QPushButton(text), name, kind=kind)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     return button
 
@@ -77,60 +56,45 @@ class CrashOffer(QDialog):
         self.setObjectName("CrashOffer")
         self.setWindowTitle(_tr("Polyglotic closed unexpectedly"))
         self.setModal(False)
-        layout = self._column = QVBoxLayout(self)
-        self.message = label(
+        self._column = form.column(self)
+        self.message = form.note(
             _tr(
                 "Polyglotic closed unexpectedly last time. Send the crash details "
                 "to help fix it?"
             ),
-            wrap=True,
+            "crash_offer.message",
+            "",
         )
-        self.message.setObjectName("crash_offer.message")
-        layout.addWidget(self.message)
-        self.preview = QPlainTextEdit(report)
-        self.preview.setObjectName("crash_offer.preview")
-        self.preview.setAccessibleName(_tr("See what's sent"))
+        self.preview = form.named(
+            QPlainTextEdit(report), "crash_offer.preview", _tr("See what's sent")
+        )
         self.preview.setReadOnly(True)
         self.preview.setMinimumHeight(style.px(PREVIEW_HEIGHT))
         self.preview.setVisible(False)
-        layout.addWidget(self.preview, 1)
-        buttons = QHBoxLayout()
         self.see = _button(_tr("See what's sent"), "crash_offer.see", "quiet")
         self.dismiss = _button(_tr("Don't send"), "crash_offer.dismiss", "quiet")
         self.send = _button(_tr("Send"), "crash_offer.send", "primary")
-        buttons.addWidget(self.see)
-        buttons.addStretch(1)
-        buttons.addWidget(self.dismiss)
-        buttons.addWidget(self.send)
-        layout.addLayout(buttons)
         self.send.setDefault(True)
         self.send.clicked.connect(self._send)
         self.dismiss.clicked.connect(self.close)
         self.see.clicked.connect(lambda: self.show_details(self.preview.isHidden()))
+        buttons = form.fill(QHBoxLayout(), self.see, 1, self.dismiss, self.send)
+        self._column.addWidget(self.message)
+        self._column.addWidget(self.preview, 1)
+        self._column.addLayout(buttons)
 
     def showEvent(self, event: QShowEvent) -> None:
-        """Sized once it has its window's stylesheet (`MainWindow` gives a
-        dialog over it the sheet when Qt has polished it), so its padding
-        and text are the ones measured."""
         super().showEvent(event)
         self._fit()
 
     def show_details(self, shown: bool = True) -> None:
-        """See what's sent: the exact text, before anything goes. Its link
-        then says what it'll do next, Hide what's sent."""
         self.preview.setVisible(shown)
         self.see.setText(_tr("Hide what's sent") if shown else _tr("See what's sent"))
         self._fit()
 
     def _fit(self) -> None:
-        """As wide as `OFFER_WIDTH` at this text size, or as its buttons
-        need if that's wider (a long language at 200 %); as tall as its
-        words wrap to at that width. A window doesn't grow for a label's
-        wrapped lines by itself: the UI lab saw the question clipped at
-        200 % and German's See what's sent cut. The
-        question's lines balanced within it (`balanced_width`)."""
         layout = self._column
-        self.message.setMaximumWidth(ANY_WIDTH)  # balanced afresh below
+        self.message.setMaximumWidth(ANY_WIDTH)
         layout.activate()
         width = max(style.px(OFFER_WIDTH), layout.minimumSize().width())
         self.setFixedWidth(width)
@@ -156,7 +120,6 @@ def offer_previous_crash(
     parent: QWidget,
     report_problem: Callable[[str], None],
 ) -> CrashOffer | None:
-    """Show the modeless offer only when the failed run left evidence."""
     if report is None:
         return None
     offer = CrashOffer(report, parent)

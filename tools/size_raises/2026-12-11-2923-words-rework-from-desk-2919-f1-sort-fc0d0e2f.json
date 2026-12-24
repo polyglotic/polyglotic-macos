@@ -1,8 +1,0 @@
-{
-  "by": 468,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 155689,
-  "prior_ceiling": 155221,
-  "reason": "Words rework from review (F1 sort-key caches + heapq.nsmallest, F2-F3 upgrade & sync fixes, F4 privacy heard_in cleanup, F5-F7 UI fixes)"
-}

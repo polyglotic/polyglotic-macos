@@ -14,7 +14,6 @@ import hashlib
 import json
 import sqlite3
 import subprocess
-import sys
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,6 +21,7 @@ from pathlib import Path
 import pytest
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
+    release_command,
 )
 
 from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
@@ -45,15 +45,14 @@ def _dump(path: Path) -> list[str]:
 
 
 _VERSION_PROBE = (
-    "import sys; sys.path.insert(0, sys.argv[1]); "
     "from polyglotic_desktop.adapters.sqlite_learning import VERSION; print(VERSION)"
 )
 
 
 def _release_version(source: Path) -> int:
-    """The newest learning-data version the extracted release reads."""
+    """The newest learning-data version the release reads."""
     probe = subprocess.run(
-        [sys.executable, "-I", "-B", "-c", _VERSION_PROBE, str(source)],
+        release_command(source, _VERSION_PROBE),
         text=True,
         capture_output=True,
         check=True,
@@ -65,10 +64,9 @@ _OPEN_SCRIPT = """
 import json
 from pathlib import Path
 import sys
-sys.path.insert(0, sys.argv[1])
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 try:
-    SqliteLearningStore(Path(sys.argv[2])).close()
+    SqliteLearningStore(Path(sys.argv[1])).close()
 except Exception as error:
     print(json.dumps({'type': type(error).__name__, 'message': str(error)}))
 else:
@@ -77,10 +75,10 @@ else:
 
 
 def _open_with_release(source: Path, path: Path) -> dict[str, object]:
-    """Open `path` with the extracted release's own `SqliteLearningStore`, in a
+    """Open `path` with the release's own `SqliteLearningStore`, in a
     child process, and report the error it raised, if any."""
     opened = subprocess.run(
-        [sys.executable, "-I", "-B", "-c", _OPEN_SCRIPT, str(source), str(path)],
+        release_command(source, _OPEN_SCRIPT, str(path)),
         text=True,
         capture_output=True,
         check=True,

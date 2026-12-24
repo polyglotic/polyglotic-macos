@@ -36,11 +36,11 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.shared.tunables import tunable
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import WrapButton
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import WrapButton
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.glyphs import paint as paint_glyph
 from polyglotic_desktop.ui_next.views.contrast import readable_on
 
 SIDEBAR_LIVE_DOT_PX = 7

@@ -184,6 +184,27 @@ def test_edges_and_corners_resize_and_strip_windows_only_in_width() -> None:
     assert edges_at(400, 90, w, h) == Edge.NONE
 
 
+def test_edges_in_measures_from_visible_border_and_keeps_shadow_grabbable() -> None:
+    from polyglotic_desktop.ui_next.views.placement import edges_in
+
+    w, h = 960, 180
+    # Outer 5 px shadow margin stays grabbable, and 3-4 px inside visible border hits.
+    assert edges_in(2, 90, w, h, left=5, top=5, right=5, bottom=5) == Edge.LEFT
+    assert edges_in(8, 90, w, h, left=5, top=5, right=5, bottom=5) == Edge.LEFT
+    assert edges_in(9, 90, w, h, left=5, top=5, right=5, bottom=5) == Edge.LEFT
+    assert edges_in(11, 90, w, h, left=5, top=5, right=5, bottom=5) == Edge.NONE
+    assert edges_in(w - 9, 90, w, h, left=5, top=5, right=5, bottom=5) == Edge.RIGHT
+    assert edges_in(400, 9, w, h, left=5, top=5, right=5, bottom=5) == Edge.TOP
+    assert edges_in(400, h - 9, w, h, left=5, top=5, right=5, bottom=5) == Edge.BOTTOM
+    assert (
+        edges_in(13, 13, w, h, left=5, top=5, right=5, bottom=5) == Edge.LEFT | Edge.TOP
+    )
+    assert (
+        edges_in(w - 13, h - 13, w, h, left=5, top=5, right=5, bottom=5)
+        == Edge.RIGHT | Edge.BOTTOM
+    )
+
+
 def test_moving_is_kept_in_the_work_area() -> None:
     start = Rect(480, 770, 960, 180)
     assert moved(start, -2000, 2000, AREA) == Rect(0, 860, 960, 180)

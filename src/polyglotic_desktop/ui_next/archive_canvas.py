@@ -20,12 +20,12 @@ from polyglotic_desktop.core.listening.display import CaptionRow, RowKind
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.history import SessionLine
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_LINE_ROLE,
     PLAYING_WORD_ROLE,
     ArchivePresentation,
 )
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.transcript_canvas import PAD, CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
@@ -94,7 +94,8 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
     ) -> None:
         self.archive_view = ArchiveTranscript(self._line_at)
         super().__init__(self.archive_view, learner=learner, look=look)
-        self._hover_pause_enabled = False
+        self._state.hover_pause_enabled = False
+        self._paint.glides = False
         self._row_at = row_at
         self._local_time = local_time
         self._grouped = grouped
@@ -172,7 +173,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
         self.archive_view.lines.length = len(rows_by_key)
         self.focused_line = None
         self.anchor = self.head = None
-        self.hovered = self._hovered_link = self.hovered_line = None
+        self.hovered = self._input.hovered_link = self.hovered_line = None
         self.invalidate_lines()
         self.go_to_oldest()
 
@@ -190,7 +191,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
 
     def refresh_bookmarks(self) -> None:
         forget_unsaved(self._saved_occurrences)
-        self._place_line_actions()
+        self._actions.place_line_actions()
 
     def find_pattern(self, query: str) -> None:
         self.archive_view.search_pattern = (
@@ -214,7 +215,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
         self.invalidate_lines()
 
     def _bar_changed(self, value: int) -> None:
-        if not self._syncing:
+        if not self._state.syncing:
             self.edge_reached.emit(value)
 
     def verticalScrollBar(self) -> QScrollBar:
@@ -277,7 +278,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
         key = item.data(Qt.ItemDataRole.UserRole)
         for current in self._placed():
             if current.line.key == key:
-                heading = self._heading(current.line)
+                heading = self._paint.heading(current.line)
                 text_line = heading.layout.lineAt(0)
                 time_len = len(
                     f"{self._heading_time(current.line.started_at):%H:%M:%S}"
@@ -295,7 +296,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         super().mouseMoveEvent(event)
-        if self._hover_suppressed or self.recorded_listen is None:
+        if self._state.hover_suppressed or self.recorded_listen is None:
             return
         pos = event.position()
         line = self.line_at(pos.y())
@@ -321,7 +322,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
                 self.update()
 
     def doItemsLayout(self) -> None:
-        self._sync_bar(self.lines, self._placed())
+        self._state.sync_bar(self.lines, self._placed())
         self.update()
 
     def scrollToTop(self) -> None:

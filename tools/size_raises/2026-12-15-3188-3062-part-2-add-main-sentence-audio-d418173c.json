@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-15",
-  "dimension": "files",
-  "new_ceiling": 471,
-  "prior_ceiling": 470,
-  "reason": "Part 2: add main/sentence_audio.py for owned-clip ownership and bounded Anki attachment"
-}

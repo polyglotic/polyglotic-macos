@@ -1,10 +1,9 @@
 """Search the existing Settings controls without opening their groups."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 from html import escape
-from itertools import product
 from unicodedata import normalize
 from urllib.parse import quote
 
@@ -18,21 +17,28 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QSizePolicy,
-    QToolButton,
-    QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.core.listening.hotkeys import DICTATE
 from polyglotic_desktop.core.listening.window_actions import WindowAction
-from polyglotic_desktop.ui_next import glyphs, style
-from polyglotic_desktop.ui_next.controls import Flow, label
 from polyglotic_desktop.ui_next.hotkeys_card import (
     HotkeysCard,
     fixed_window_shortcut_rows,
 )
-from polyglotic_desktop.ui_next.line_actions import LocalKeys, bind_window_keys
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import Flow, label
+from polyglotic_desktop.ui_next.kit.form import column, named
+from polyglotic_desktop.ui_next.kit.line_actions import LocalKeys, bind_window_keys
+from polyglotic_desktop.ui_next.kit.list_chrome import (
+    action_button,
+    enable_clear_button,
+)
 from polyglotic_desktop.ui_next.views.contrast import readable_on
+from polyglotic_desktop.ui_next.views.panels import (
+    highlight_matches,
+    searchable_value_text,
+)
 
 SEARCH_ICON_SIZE = 16
 """Logical pixels (14–18), matching the search field's clear icon."""
@@ -42,72 +48,6 @@ RESULT_ROW_INSET = 8
 """Logical pixels (6–10), inset inside each search result button."""
 RESULT_ROW_GAP = 10
 """Logical pixels (8–14), spacing between title/location and value/chevron."""
-
-_MAC_MODIFIER_ALIASES: dict[str, tuple[str, ...]] = {
-    "⌃": ("ctrl", "control"),
-    "⌥": ("opt", "option", "alt"),
-    "⇧": ("shift",),
-    "⌘": ("cmd", "command", "ctrl"),
-}
-_MAC_KEY_ALIASES: dict[str, tuple[str, ...]] = {
-    "←": ("left",),
-    "→": ("right",),
-    "↑": ("up",),
-    "↓": ("down",),
-    "↩": ("return", "enter"),
-}
-_STANDARD_MODIFIER_ORDER = ("⌘", "⌥", "⇧", "⌃")
-
-
-def _expand_mac_shortcut_part(part: str) -> list[str]:
-    """Expand one folded shortcut part containing Apple modifier or key symbols."""
-    first = next(
-        (idx for idx, ch in enumerate(part) if ch in _MAC_MODIFIER_ALIASES),
-        -1,
-    )
-    if first == -1:
-        return list(_MAC_KEY_ALIASES.get(part, ()))
-    prefix = part[:first].strip()
-    idx = first
-    mods: list[str] = []
-    while idx < len(part) and part[idx] in _MAC_MODIFIER_ALIASES:
-        mods.append(part[idx])
-        idx += 1
-    rest = part[idx:].strip()
-    if len(rest) > 1 and rest.startswith("+"):
-        rest = rest[1:].strip()
-    keys = _MAC_KEY_ALIASES.get(rest, (rest,)) if rest else ("",)
-    orders = [tuple(mods)]
-    if len(mods) > 1:
-        standard = tuple(sorted(mods, key=_STANDARD_MODIFIER_ORDER.index))
-        if standard != orders[0]:
-            orders.append(standard)
-    aliases: list[str] = []
-    seen: set[str] = set()
-    for order in orders:
-        for combo in product(*(_MAC_MODIFIER_ALIASES[m] for m in order)):
-            canonical = {"ctrl" if tok == "control" else tok for tok in combo}
-            if len(canonical) < len(combo):
-                continue
-            for key in keys:
-                joined = "+".join((*combo, key)) if key else "+".join(combo)
-                alias = f"{prefix} {joined}" if prefix else joined
-                if alias not in seen:
-                    seen.add(alias)
-                    aliases.append(alias)
-    return aliases
-
-
-def _shortcut_search_aliases(value: str) -> str:
-    """Return searchable ASCII modifier/key aliases for macOS symbol shortcuts."""
-    if not any(ch in _MAC_MODIFIER_ALIASES or ch in _MAC_KEY_ALIASES for ch in value):
-        return ""
-    aliases: list[str] = []
-    for raw in value.split(" / "):
-        part = raw.strip()
-        if part:
-            aliases.extend(_expand_mac_shortcut_part(part))
-    return " ".join(aliases)
 
 
 def _tr(text: str) -> str:
@@ -245,84 +185,34 @@ def _search_icon() -> QIcon:
     )
 
 
-def highlight_matches(text: str, words: Sequence[str], bg: str, fg: str) -> str:
-    """Return `text` as safe HTML with every case-insensitive match of `words`
-    marked in `bg`/`fg`, merging overlapping spans cleanly."""
-    if not text or not words:
-        return escape(text, quote=False)
-    folded = normalize("NFKC", text).casefold()
-    spans: list[tuple[int, int]] = []
-    if len(folded) == len(text):
-        for word in words:
-            if not word:
-                continue
-            start = 0
-            while (pos := folded.find(word, start)) != -1:
-                spans.append((pos, pos + len(word)))
-                start = pos + 1
-    else:
-        lower = text.lower()
-        for word in words:
-            if not word:
-                continue
-            start = 0
-            while (pos := lower.find(word, start)) != -1:
-                spans.append((pos, pos + len(word)))
-                start = pos + 1
-    if not spans:
-        return escape(text, quote=False)
-    spans.sort()
-    merged: list[tuple[int, int]] = []
-    for start, end in spans:
-        if merged and start <= merged[-1][1]:
-            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
-        else:
-            merged.append((start, end))
-    parts: list[str] = []
-    cursor = 0
-    for start, end in merged:
-        if start > cursor:
-            parts.append(escape(text[cursor:start], quote=False))
-        parts.append(
-            f'<span style="background-color: {bg}; color: {fg};">'
-            f"{escape(text[start:end], quote=False)}</span>"
-        )
-        cursor = end
-    if cursor < len(text):
-        parts.append(escape(text[cursor:], quote=False))
-    return "".join(parts)
-
-
 class _SearchResultButton(QPushButton):
     """A search result showing highlighted name, location, current value and
     a chevron, without double-painting QPushButton's native text."""
 
     def __init__(self, key: str, title: str, location: str) -> None:
         super().__init__()
-        self.setObjectName(f"settings.result.{key}")
+        named(self, f"settings.result.{key}", title, kind="ghost", settingsLink=True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setProperty("kind", "ghost")
-        self.setProperty("settingsLink", True)
-        self.setAccessibleName(title)
         self._title_text = title
         self._location_text = location
         self._plain = f"{title}\n{location}"
 
-        self._title = label("", "RowTitle", wrap=True, copyable=False)
-        self._title.setObjectName("settings.result.title")
+        self._title = named(
+            label("", "RowTitle", wrap=True, copyable=False), "settings.result.title"
+        )
         self._title.setTextFormat(Qt.TextFormat.RichText)
-        self._where = label(location, "Faint", wrap=True, copyable=False)
-        self._where.setObjectName("settings.result.where")
+        self._where = named(
+            label(location, "Faint", wrap=True, copyable=False), "settings.result.where"
+        )
         self._where.setTextFormat(Qt.TextFormat.PlainText)
-        self._value = label("", "Dim", wrap=False, copyable=False)
-        self._value.setObjectName("settings.result.value")
+        self._value = named(
+            label("", "Dim", wrap=False, copyable=False), "settings.result.value"
+        )
         self._value.setTextFormat(Qt.TextFormat.PlainText)
         self._value.hide()
         self._chevron = QLabel()
 
-        left = QVBoxLayout()
-        left.setContentsMargins(0, 0, 0, 0)
-        left.setSpacing(2)
+        left = column(spacing=2)
         left.addWidget(self._title)
         left.addWidget(self._where)
 
@@ -338,12 +228,10 @@ class _SearchResultButton(QPushButton):
         for part in (self._title, self._where, self._value, self._chevron):
             part.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             part.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self._title.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
-        )
-        self._where.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
-        )
+        for part in (self._title, self._where):
+            part.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            )
 
     def text(self) -> str:
         return self._plain
@@ -395,15 +283,9 @@ class SettingsFinder(QWidget):
     ) -> None:
         super().__init__(page)
         self._local_keys = local_keys or LocalKeys()
-        self.field = QLineEdit()
-        self.field.setObjectName("settings.search")
+        self.field = named(QLineEdit(), "settings.search", _tr("Search settings"))
         self.field.setPlaceholderText(_tr("Search settings"))
-        self.field.setAccessibleName(self.field.placeholderText())
-        self.field.setClearButtonEnabled(True)
-        clear = self.field.findChild(QToolButton)
-        if clear is not None:
-            clear.setAccessibleName(QApplication.translate("Words", "Clear search"))
-            clear.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        enable_clear_button(self.field, QApplication.translate("Words", "Clear search"))
         self._magnifier = self.field.addAction(
             _search_icon(), QLineEdit.ActionPosition.LeadingPosition
         )
@@ -425,35 +307,28 @@ class SettingsFinder(QWidget):
         search = QHBoxLayout(self.search_box)
         search.setContentsMargins(0, 0, 0, 0)
         search.addWidget(self.field, 1)
-        self._hint = label("", "Faint")
-        self._hint.setObjectName("settings.search_hint")
+        self._hint = named(label("", "Faint"), "settings.search_hint")
         search.addWidget(self._hint)
         self._sync_find_hint()
         self._local_keys.watch(self, self._sync_find_hint)
 
         self.setObjectName("settings.results")
-        self._column = QVBoxLayout(self)
-        self._column.setContentsMargins(0, 0, 0, 0)
-        self._column.setSpacing(4)
-        self._count = label("", "Faint")
-        self._count.setObjectName("settings.search_count")
+        self._column = column(self, spacing=4)
+        self._count = named(label("", "Faint"), "settings.search_count")
         self._column.addWidget(self._count)
-        self._empty = label("", "Dim", wrap=True)
+        self._empty = named(label("", "Dim", wrap=True), "settings.search_empty")
         self._empty.setTextFormat(Qt.TextFormat.PlainText)
-        self._empty.setObjectName("settings.search_empty")
         self._column.addWidget(self._empty)
         self._empty_actions = QWidget()
         empty_row = Flow(spacing=8)
         empty_row.setContentsMargins(0, 0, 0, 0)
-        self._help = QPushButton(_tr("Search Help for it"))
-        self._help.setObjectName("settings.search_help")
-        self._help.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._help.clicked.connect(self._search_help)
+        self._help = action_button(
+            _tr("Search Help for it"), "settings.search_help", clicked=self._search_help
+        )
+        self._more = action_button(
+            _tr("Browse all settings"), "settings.search_more", clicked=self.browse_more
+        )
         empty_row.addWidget(self._help)
-        self._more = QPushButton(_tr("Browse all settings"))
-        self._more.setObjectName("settings.search_more")
-        self._more.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._more.clicked.connect(self.browse_more)
         empty_row.addWidget(self._more)
         self._empty_actions.setLayout(empty_row)
         self._column.addWidget(self._empty_actions)
@@ -556,20 +431,8 @@ class SettingsFinder(QWidget):
                     entry.widget.hide()
                 continue
             current = entry.value() if entry.value is not None else ""
-            if current:
-                folded_val = normalize("NFKC", current).casefold()
-                compact_val = folded_val.replace(" + ", "+")
-                aliases = _shortcut_search_aliases(folded_val)
-                parts = [entry.searchable, folded_val]
-                if compact_val != folded_val:
-                    parts.append(compact_val)
-                if aliases:
-                    parts.append(aliases)
-                text = " ".join(parts)
-            else:
-                text = entry.searchable
-            matches = all(word in text for word in words)
-            if not matches:
+            text = searchable_value_text(entry.searchable, current)
+            if not all(word in text for word in words):
                 if entry.widget is not None and not entry.widget.isHidden():
                     entry.widget.hide()
                 continue
@@ -683,13 +546,7 @@ def index_elsewhere(
     menu = _tr("On each caption window's settings menu")
     chip = _tr("On each caption window's language chip")
     for key, title, location, destination, terms in (
-        (
-            "pace",
-            _tr("Speaking pace"),
-            home,
-            "home",
-            "pace",
-        ),
+        ("pace", _tr("Speaking pace"), home, "home", "pace"),
         (
             "speakers",
             tr("SoundCard", "Speakers"),
@@ -723,14 +580,14 @@ def index_elsewhere(
             "caption_size",
             tr("SettingsPopover", "Caption size"),
             menu,
-            "",
+            "caption_settings",
             "caption_size",
         ),
         (
             "translation_size",
             tr("SettingsPopover", "Translation size"),
             menu,
-            "",
+            "caption_settings",
             "caption_size",
         ),
         (

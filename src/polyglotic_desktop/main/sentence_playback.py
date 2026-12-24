@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import io
+import logging
 import sqlite3
 import threading
+import wave
 from collections.abc import Callable, Iterator
-from typing import TYPE_CHECKING
+from functools import partial
+from typing import TYPE_CHECKING, NamedTuple
 
 from polyglotic_desktop.core.learning.sentences import SavedSentence, SentenceId
 from polyglotic_desktop.core.listening.clip_limits import MARGIN
-from polyglotic_desktop.ports.history import LineRef, SessionIndex
+from polyglotic_desktop.ports.history import LineRef, SessionIndex, SessionLine
 from polyglotic_desktop.ports.speaker import ClipSpeaker, Sounding
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.views.sentence_playback import (
@@ -26,6 +29,273 @@ if TYPE_CHECKING:
     from polyglotic_desktop.platform.session_audio import SessionAudio
     from polyglotic_desktop.ui_next.views.lookup import Learner
 
+_log = logging.getLogger(__name__)
+
+
+class _Deps(NamedTuple):
+    line_speaker: LineSpeaker
+    local_speaker: ClipSpeaker
+    word_speech: WordSpeech
+    hush: Sounding
+    clips: ClipRecorder
+    session_audio: SessionAudio | None
+    archive: SessionIndex | None
+    every_learner: Callable[[], tuple[Learner, ...]]
+
+
+def _wav_bytes(blocks: list[tuple[bytes, int]], channels: int = 1) -> bytes:
+    rate = blocks[0][1]
+    if rate <= 0 or channels < 1:
+        return b""
+    pcm = b"".join(data for data, r in blocks if data and r == rate)
+    if not pcm:
+        return b""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(channels)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes(pcm)
+    return buf.getvalue()
+
+
+def _stretch_blocks(
+    raw_blocks: list[tuple[bytes, int]], speed: float
+) -> list[tuple[bytes, int]]:
+    if speed == 1.0 or not raw_blocks:
+        return raw_blocks
+    import numpy as np
+
+    from polyglotic_desktop.app.transcript_player import _wsola
+
+    out: list[tuple[bytes, int]] = []
+    for pcm, rate in raw_blocks:
+        samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32)
+        if len(samples) >= 32:
+            scaled = _wsola(samples, speed, rate)
+            pcm = np.clip(np.rint(scaled), -32768, 32767).astype(np.int16).tobytes()
+        out.append((pcm, rate))
+    return out
+
+
+def _open_recorded(
+    d: _Deps, session_id: str, source: str | None
+) -> tuple[RecordedSession | None, bool]:
+    if d.session_audio is not None and (d.session_audio.root / session_id).is_dir():
+        # Keep the source filter after recording stops: inputs can overlap.
+        live = (
+            d.clips.session_of(source) == session_id
+            if source is not None
+            else d.clips.has_active_session(session_id)
+        )
+        if not live:
+            d.clips.wait_closed(session_id)
+        audio = d.session_audio.recorded_session(
+            session_id, live_source=source, include_open=source is None and live
+        )
+        if audio is not None or live:
+            return audio, live
+    return d.clips.store.session_audio(session_id), False
+
+
+def _resolve_context(
+    d: _Deps, target: PlaybackTarget
+) -> tuple[
+    SavedSentence | None,
+    LineRef | None,
+    bool,
+    SessionLine | None,
+    Callable[[], bytes] | None,
+]:
+    sentence = None
+    if target.sentence_id is not None:
+        sid = SentenceId(target.sentence_id)
+        for each in d.every_learner():
+            if (sentence := each.vocabulary.sentence(sid)) is not None:
+                break
+    ref = target.line_ref
+    if (
+        ref is None
+        and sentence
+        and sentence.session_id
+        and sentence.line_number is not None
+    ):
+        ref = LineRef(sentence.session_id, sentence.line_number)
+    pending = getattr(d.archive, "audio_deletion_pending", None)
+    deleted = bool(ref and callable(pending) and pending(ref.session_id))
+    row: SessionLine | None = None
+    if d.archive is not None and ref is not None and not deleted:
+        try:
+            rows = d.archive.open_at(ref.session_id, ref.line_number, limit=1)
+        except (RuntimeError, OSError, sqlite3.Error):
+            rows = []
+        if rows and rows[0].number == ref.line_number:
+            row = rows[0]
+    held = (
+        d.clips.held_clip(target.source_id, target.caption_id)
+        if not deleted
+        and target.sentence_id is None
+        and target.source_id
+        and target.caption_id
+        else None
+    )
+    return sentence, ref, deleted, row, held
+
+
+def _resolve_recording(d: _Deps, target: PlaybackTarget) -> RecordingSlice | None:
+    sentence, ref, deleted, row, held = _resolve_context(d, target)
+
+    def pick(lo: int, hi: int, *, with_margin: bool = False) -> RecordingSlice | None:
+        if deleted or ref is None or hi <= lo:
+            return None
+        src = (row.source_id if row is not None else "") or target.source_id
+        rec, open_live = _open_recorded(d, ref.session_id, src)
+        margin = round(MARGIN.value * 1000) if with_margin else 0
+        span = session_line_slice(rec, lo, hi, margin_ms=margin, open_live=open_live)
+        if span is None or rec is None:
+            return None
+        return RecordingSlice(
+            recorded=rec,
+            start_ms=span[0],
+            end_ms=span[1],
+            line_start_ms=lo,
+            line_end_ms=hi,
+            words_json=row.words_json if row is not None else "",
+            heard_original=row.original if row is not None else target.text,
+            session_id=ref.session_id,
+        )
+
+    if (
+        target.clip_start_ms is not None
+        and target.clip_end_ms is not None
+        and (found := pick(target.clip_start_ms, target.clip_end_ms)) is not None
+    ):
+        return found
+    if held is not None or (
+        target.sentence_id is not None and d.clips.has(target.sentence_id)
+    ):
+        heard = row.original if row else (sentence.heard_original if sentence else "")
+        start = (
+            max(0, row.start_ms - round(MARGIN.value * 1000))
+            if held and row and row.start_ms
+            else 0
+        )
+        return RecordingSlice(
+            held_clip=held,
+            start_ms=start,
+            line_start_ms=row.start_ms if row else None,
+            line_end_ms=row.end_ms if row else None,
+            words_json=row.words_json if row else "",
+            heard_original=heard,
+            clip_key=target.sentence_id,
+            session_id=ref.session_id if ref else None,
+        )
+    if (
+        sentence
+        and sentence.clip_start_ms is not None
+        and sentence.clip_end_ms is not None
+        and (found := pick(sentence.clip_start_ms, sentence.clip_end_ms)) is not None
+    ):
+        return found
+    if row is None or row.start_ms is None or row.end_ms is None:
+        return None
+    return pick(row.start_ms, row.end_ms, with_margin=True)
+
+
+def _slice_blocks(
+    d: _Deps, slice_info: RecordingSlice, speed: float = 1.0, check_key: object = None
+) -> tuple[list[tuple[bytes, int]], bool, int]:
+    if slice_info.held_clip is not None:
+        import soundfile as sf
+
+        if check_key is not None and not d.line_speaker.recording_current(check_key):
+            return [], False, 1
+        audio = slice_info.held_clip()
+        if not audio:
+            return [], False, 1
+        pcm, rate = sf.read(io.BytesIO(audio), dtype="int16")
+        if check_key is not None and (
+            not d.line_speaker.recording_current(check_key)
+            or not slice_info.held_clip()
+        ):
+            return [], False, 1
+        ch = int(pcm.shape[1]) if pcm.ndim > 1 else 1
+        return [(pcm.tobytes(), int(rate))], False, ch
+    key = slice_info.clip_key
+    blocks = [(p, r) for p, r in d.clips.playback(key) if p] if key is not None else []
+    if not blocks and slice_info.recorded is not None:
+        blocks = [
+            (pcm, r)
+            for pcm, r in slice_info.recorded.playback(
+                slice_info.start_ms,
+                threading.Event(),
+                lambda _pos: None,
+                speed=speed,
+                end_ms=slice_info.end_ms,
+            )
+            if pcm
+        ]
+        return blocks, bool(blocks), 1
+    return blocks, False, 1
+
+
+def _resolve_clip_bytes(d: _Deps, target: PlaybackTarget) -> tuple[bytes, str] | None:
+    if (slice_info := _resolve_recording(d, target)) is None:
+        return None
+    try:
+        blocks, _stretched, channels = _slice_blocks(d, slice_info)
+        data = _wav_bytes(blocks, channels) if blocks else b""
+    except (OSError, RuntimeError, ValueError, wave.Error) as exc:
+        _log.warning("clip export failed (%s)", type(exc).__name__)
+        return None
+    return (data, "wav") if data else None
+
+
+def _play_recording(
+    d: _Deps,
+    slice_info: RecordingSlice,
+    target: PlaybackTarget,
+    play_key: object,
+    ended: Callable[[bool], None],
+) -> bool:
+    voice = d.word_speech.voice(target.language, target.text)
+    speed = max(0.5, min(2.0, float(d.line_speaker.active_rate)))
+    reported, duration_ms = False, 0
+
+    def load_blocks() -> Iterator[tuple[bytes, int]]:
+        nonlocal duration_ms
+        blocks, stretched, _ = _slice_blocks(d, slice_info, speed, play_key)
+        if blocks:
+            played_ms = sum(len(pcm) / (2 * rate) for pcm, rate in blocks) * 1000
+            # Report 1x media duration so karaoke playheads scale by active_rate.
+            duration_ms = round(played_ms * speed if stretched else played_ms)
+            if not stretched:
+                blocks = _stretch_blocks(blocks, speed)
+        yield from blocks
+
+    def sounding(at: float, seconds: float) -> None:
+        nonlocal reported
+        d.hush(at, seconds)
+        if not reported and duration_ms > 0:
+            reported = True
+            ls = d.line_speaker
+            ls.report_recording_started(play_key, at, duration_ms, slice_info)
+            if target.sentence_id is not None:
+                ls.report_clip_started(target.sentence_id, at, duration_ms)
+
+    hint = (target.text, voice) if voice else None
+    d.local_speaker.play_clip(load_blocks, sounding, ended, hint)
+    return True
+
+
+def _listen_clip_first(
+    d: _Deps, key: str, text: str, language: str, ended: Callable[[bool], None]
+) -> bool:
+    target = PlaybackTarget(text=text, language=language, sentence_id=key)
+    if (s := _resolve_recording(d, target)) is None:
+        return False
+    return _play_recording(d, s, target, target.play_key, ended)
+
 
 def wire_sentence_playback(
     *,
@@ -39,286 +309,22 @@ def wire_sentence_playback(
     every_learner: Callable[[], tuple[Learner, ...]],
 ) -> Callable[[str], bool]:
     """Use the same recording selection for playback and clip availability."""
-
-    def _find_sentence(key: str) -> SavedSentence | None:
-        sid = SentenceId(key)
-        return next(
-            (
-                found
-                for each in every_learner()
-                if (found := each.vocabulary.sentence(sid)) is not None
-            ),
-            None,
-        )
-
-    def _open_recorded(
-        session_id: str, source: str | None
-    ) -> tuple[RecordedSession | None, bool]:
-        if session_audio is not None and (session_audio.root / session_id).is_dir():
-            # Keep the source filter after recording stops too. A session
-            # can contain simultaneous stretches from different inputs.
-            live = (
-                clips.session_of(source) == session_id
-                if source is not None
-                else clips.has_active_session(session_id)
-            )
-            if not live:
-                clips.wait_closed(session_id)
-            audio = session_audio.recorded_session(
-                session_id,
-                live_source=source,
-                include_open=source is None and live,
-            )
-            if audio is not None or live:
-                return audio, live
-        return clips.store.session_audio(session_id), False
-
-    def resolve_recording(target: PlaybackTarget) -> RecordingSlice | None:
-        sentence = (
-            _find_sentence(target.sentence_id)
-            if target.sentence_id is not None
-            else None
-        )
-        ref = target.line_ref
-        if (
-            ref is None
-            and sentence is not None
-            and sentence.session_id is not None
-            and sentence.line_number is not None
-        ):
-            ref = LineRef(sentence.session_id, sentence.line_number)
-
-        pending_delete = getattr(archive, "audio_deletion_pending", None)
-        deleted = bool(
-            ref is not None
-            and callable(pending_delete)
-            and pending_delete(ref.session_id)
-        )
-        row = None
-        if archive is not None and ref is not None and not deleted:
-            try:
-                rows = archive.open_at(ref.session_id, ref.line_number, limit=1)
-            except (RuntimeError, OSError, sqlite3.Error):
-                rows = []
-            if rows and rows[0].number == ref.line_number:
-                row = rows[0]
-
-        held_clip = None
-        if (
-            not deleted
-            and target.sentence_id is None
-            and target.source_id
-            and target.caption_id
-        ):
-            held_clip = clips.held_clip(target.source_id, target.caption_id)
-
-        if (
-            not deleted
-            and target.clip_start_ms is not None
-            and target.clip_end_ms is not None
-            and target.clip_end_ms > target.clip_start_ms
-            and ref is not None
-        ):
-            recorded, open_live = _open_recorded(
-                ref.session_id,
-                (row.source_id if row is not None else "") or target.source_id,
-            )
-            span = session_line_slice(
-                recorded,
-                target.clip_start_ms,
-                target.clip_end_ms,
-                margin_ms=0,
-                open_live=open_live,
-            )
-            if span is not None and recorded is not None:
-                clip_start, clip_end = span
-                return RecordingSlice(
-                    recorded=recorded,
-                    start_ms=clip_start,
-                    end_ms=clip_end,
-                    line_start_ms=target.clip_start_ms,
-                    line_end_ms=target.clip_end_ms,
-                    words_json=row.words_json if row is not None else "",
-                    heard_original=row.original if row is not None else target.text,
-                    session_id=ref.session_id,
-                )
-
-        if held_clip is not None or (
-            target.sentence_id is not None and clips.has(target.sentence_id)
-        ):
-            return RecordingSlice(
-                held_clip=held_clip,
-                start_ms=max(0, row.start_ms - round(MARGIN.value * 1000))
-                if held_clip is not None and row and row.start_ms
-                else 0,
-                line_start_ms=row.start_ms if row is not None else None,
-                line_end_ms=row.end_ms if row is not None else None,
-                words_json=row.words_json if row is not None else "",
-                heard_original=(
-                    row.original
-                    if row is not None
-                    else sentence.heard_original
-                    if sentence is not None
-                    else ""
-                ),
-                clip_key=target.sentence_id,
-                session_id=ref.session_id if ref is not None else None,
-            )
-
-        if (
-            not deleted
-            and ref is not None
-            and sentence is not None
-            and sentence.clip_start_ms is not None
-            and sentence.clip_end_ms is not None
-            and sentence.clip_end_ms > sentence.clip_start_ms
-        ):
-            recorded, open_live = _open_recorded(
-                ref.session_id,
-                (row.source_id if row is not None else "") or target.source_id,
-            )
-            span = session_line_slice(
-                recorded,
-                sentence.clip_start_ms,
-                sentence.clip_end_ms,
-                margin_ms=0,
-                open_live=open_live,
-            )
-            if span is not None and recorded is not None:
-                clip_start, clip_end = span
-                return RecordingSlice(
-                    recorded=recorded,
-                    start_ms=clip_start,
-                    end_ms=clip_end,
-                    line_start_ms=sentence.clip_start_ms,
-                    line_end_ms=sentence.clip_end_ms,
-                    words_json=row.words_json if row is not None else "",
-                    heard_original=row.original if row is not None else target.text,
-                    session_id=ref.session_id,
-                )
-
-        if (
-            ref is None
-            or row is None
-            or row.start_ms is None
-            or row.end_ms is None
-            or row.end_ms <= row.start_ms
-        ):
-            return None
-
-        recorded, open_live = _open_recorded(
-            ref.session_id, row.source_id or target.source_id
-        )
-        span = session_line_slice(
-            recorded,
-            row.start_ms,
-            row.end_ms,
-            margin_ms=round(MARGIN.value * 1000),
-            open_live=open_live,
-        )
-        if span is None or recorded is None:
-            return None
-        clip_start, clip_end = span
-        return RecordingSlice(
-            recorded=recorded,
-            start_ms=clip_start,
-            end_ms=clip_end,
-            line_start_ms=row.start_ms,
-            line_end_ms=row.end_ms,
-            words_json=row.words_json,
-            heard_original=row.original,
-            session_id=ref.session_id,
-        )
-
-    def play_recording(
-        slice_info: RecordingSlice,
-        target: PlaybackTarget,
-        play_key: object,
-        ended: Callable[[bool], None],
-    ) -> bool:
-        voice = word_speech.voice(target.language, target.text)
-        reported = False
-        duration_ms = 0
-
-        def load_blocks() -> Iterator[tuple[bytes, int]]:
-            nonlocal duration_ms
-            blocks: list[tuple[bytes, int]] = []
-            if slice_info.held_clip is not None:
-                import soundfile as sf
-
-                if not line_speaker.recording_current(play_key):
-                    return
-                audio = slice_info.held_clip()
-                if not audio:
-                    return
-                pcm, rate = sf.read(io.BytesIO(audio), dtype="int16")
-                if (
-                    not line_speaker.recording_current(play_key)
-                    or not slice_info.held_clip()
-                ):
-                    return
-                blocks = [(pcm.tobytes(), rate)]
-            elif slice_info.clip_key is not None:
-                blocks = [
-                    (pcm, rate)
-                    for pcm, rate in clips.playback(slice_info.clip_key)
-                    if pcm
-                ]
-            if not blocks and slice_info.recorded is not None:
-                blocks = [
-                    (pcm, rate)
-                    for pcm, rate in slice_info.recorded.playback(
-                        slice_info.start_ms,
-                        threading.Event(),
-                        lambda _pos: None,
-                        end_ms=slice_info.end_ms,
-                    )
-                    if pcm
-                ]
-            if blocks:
-                duration_ms = round(
-                    sum(len(pcm) / (2 * rate) for pcm, rate in blocks) * 1000
-                )
-            yield from blocks
-
-        def sounding(at: float, seconds: float) -> None:
-            nonlocal reported
-            hush(at, seconds)
-            if not reported and duration_ms > 0:
-                reported = True
-                line_speaker.report_recording_started(
-                    play_key, at, duration_ms, slice_info
-                )
-                if target.sentence_id is not None:
-                    line_speaker.report_clip_started(
-                        target.sentence_id, at, duration_ms
-                    )
-
-        local_speaker.play_clip(
-            load_blocks,
-            sounding,
-            ended,
-            (target.text, voice) if voice else None,
-        )
-        return True
-
-    def has_sentence_clip(key: str) -> bool:
-        return line_speaker.has_recording(PlaybackTarget("", "", sentence_id=key))
-
-    def listen_clip_first(
-        key: str,
-        text: str,
-        language: str,
-        ended: Callable[[bool], None],
-    ) -> bool:
-        target = PlaybackTarget(text=text, language=language, sentence_id=key)
-        slice_info = resolve_recording(target)
-        if slice_info is None:
-            return False
-        return play_recording(slice_info, target, target.play_key, ended)
-
-    line_speaker.recording_resolver = resolve_recording
-    line_speaker.play_recording = play_recording
-    line_speaker.clip_first = listen_clip_first
-    line_speaker.has_clip = has_sentence_clip
-    return has_sentence_clip
+    deps = _Deps(
+        line_speaker,
+        local_speaker,
+        word_speech,
+        hush,
+        clips,
+        session_audio,
+        archive,
+        every_learner,
+    )
+    has_clip = lambda k: line_speaker.has_recording(
+        PlaybackTarget("", "", sentence_id=k)
+    )
+    line_speaker.recording_resolver = partial(_resolve_recording, deps)
+    line_speaker.play_recording = partial(_play_recording, deps)
+    line_speaker.clip_first = partial(_listen_clip_first, deps)
+    line_speaker.has_clip = has_clip
+    line_speaker.clip_bytes = partial(_resolve_clip_bytes, deps)
+    return has_clip

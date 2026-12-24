@@ -43,9 +43,9 @@ from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.interface_language import ENGLISH, OFFERED
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import saved_sentence_row as saved_sentence_row_module
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.history_page import HistoryPage
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.line_actions import (
     LineActionKey,
     actions,
     by_key,
@@ -113,6 +113,7 @@ def test_empty_saved_help_uses_the_installed_language(
             card.deleteLater()
             page = WordsPage(tools)
             page.show()
+            page.select_tab(0)
             settle()
             refreshed = page.sentences
             assert refreshed.empty.isVisible() and refreshed.empty.text() == rendered
@@ -364,7 +365,10 @@ def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
         QTest.mouseClick(hub.window.nav_buttons["words"], left)
         settle()
         page = hub.words
-        assert page is not None and page.tabs.isVisible()
+        assert page is not None
+        page.select_tab(0)
+        settle()
+        assert page.tabs.isVisible()
         for index in (1, 0):
             QTest.mouseClick(page.tabs, left, pos=page.tabs.tabRect(index).center())
             settle()
@@ -409,6 +413,7 @@ def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
         settle()
         hub.window.activateWindow()
         QTest.mouseClick(hub.window.nav_buttons["words"], left)
+        page.select_tab(0)
         settle()
         assert not cues() and not empty.isVisible()
         assert page.tabs.tabText(0) == "Sentences (1)"
@@ -654,7 +659,7 @@ def test_words_save_repaints_the_open_sessions_marks(
     archive.add_lines(
         header, [SessionLine("kept", 7, now.isoformat(), "电脑", "computer")]
     )
-    history = HistoryPage(archive, vocabulary=tools.vocabulary)
+    history = HistoryPage(archive, learner=tools)
     assert history.open_session("kept") and history.session is not None
 
     tools.vocabulary.save_sentence(
@@ -666,7 +671,8 @@ def test_words_save_repaints_the_open_sessions_marks(
         7,
     )
 
-    assert history.session._marked_lines == (7,)
+    assert history.session._nav.marked_lines == (7,)
+    history.close()
     archive.close()
 
 
@@ -781,7 +787,7 @@ def test_sentence_row_highlight_reaches_margin_without_moving_contents(
     # The trailing actions menu should stay in place when the row is selected.
     assert (
         row.more.mapTo(card, row.more.rect().topRight()).x()
-        == card.sort.geometry().right()
+        == card.links_button.geometry().right()
     )
 
 
@@ -821,7 +827,7 @@ def test_saved_selection_wash_extends_into_the_margin(
     # The trailing actions menu should stay in place when the row is selected.
     assert (
         row.more.mapTo(card, row.more.rect().topRight()).x()
-        == card.sort.geometry().right()
+        == card.links_button.geometry().right()
     )
 
 
@@ -1065,23 +1071,21 @@ def test_tabs_show_counts_and_switch_surfaces(
     assert [page.tabs.tabText(i) for i in range(page.tabs.count())] == [
         f"Sentences ({len(vocabulary.sentences)})",
         f"Words ({len(vocabulary.saved_words)})",
-        "Progress",
+        "Transcripts (0)",
     ]
     assert page.tabs.currentIndex() == 0
-    for tab in range(3):
+    for tab in range(2):
         page.select_tab(tab)
         settle()
         if tab == 0:
             assert page.sentences.isVisible()
-        elif tab == 1:
-            assert page.words_card.isVisible()
         else:
-            assert page.first_progress.level_card.isVisible()
+            assert page.words_card.isVisible()
 
 
 def test_tabs_build_only_when_first_opened(page: WordsPage) -> None:
     """The default surface alone pays its widget construction cost."""
-    names = ("words.sentences", "words.search", "words.change_level")
+    names = ("words.sentences", "words.search")
     for tab in range(len(names)):
         page.tabs.setCurrentIndex(tab)
         settle()
@@ -1100,28 +1104,34 @@ def test_a_warm_return_to_a_kept_tab_does_not_refresh(
     page.tabs.setCurrentIndex(0)
     settle()
     refreshes = 0
-    real = page._run_refresh
+    real = page._lifecycle.run_refresh
 
     def refresh() -> None:
         nonlocal refreshes
         refreshes += 1
         real()
 
-    monkeypatch.setattr(page, "_run_refresh", refresh)
+    monkeypatch.setattr(page._lifecycle, "run_refresh", refresh)
     page.tabs.setCurrentIndex(1)
     settle()
     assert refreshes == 0
 
-    page.tabs.setCurrentIndex(2)
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
+    progress_page = ProgressPage(tools)
+    tools.changed.connect(progress_page.learning_changed)
+    progress_page.resize(900, 700)
+    progress_page.show()
     settle()
-    page.first_progress.reveal_detail()
-    page.tabs.setCurrentIndex(0)
+    progress_page.hide()
     settle()
     computer = tools.lookup("电脑")[0]
-    with patch.object(
-        page.first_progress.heard,
-        "refresh",
-        wraps=page.first_progress.heard.refresh,
+    with patch(
+        "polyglotic_desktop.ui_next.progress.page.build_learner_exposure_view",
+        wraps=__import__(
+            "polyglotic_desktop.ui_next.exposure.source",
+            fromlist=["build_learner_exposure_view"],
+        ).build_learner_exposure_view,
     ) as progress:
         tools.vocabulary.save(
             computer.entry_id,
@@ -1140,14 +1150,15 @@ def test_a_warm_return_to_a_kept_tab_does_not_refresh(
         assert page.words.item(computer.entry_id) is not None
         progress.assert_not_called()
 
-        page.tabs.setCurrentIndex(2)
+        progress_page.show()
         settle()
         progress.assert_called_once()
-        page.tabs.setCurrentIndex(0)
+        progress_page.hide()
         settle()
-        page.tabs.setCurrentIndex(2)
+        progress_page.show()
         settle()
         progress.assert_called_once()
+    progress_page.close()
 
 
 @pytest.mark.row(29)
@@ -1200,11 +1211,11 @@ def test_ctrl_tab_steps_both_ways(page: WordsPage) -> None:
 def test_chosen_tab_stays_while_the_page_is_reopened_but_not_in_a_new_run(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    page.tabs.setCurrentIndex(2)
+    page.tabs.setCurrentIndex(1)
     page.hide()
     page.show()
     settle()
-    assert page.tabs.currentIndex() == 2
+    assert page.tabs.currentIndex() == 1
     another_run = WordsPage(tools)
     assert another_run.tabs.currentIndex() == 0
     another_run.close()
@@ -1220,7 +1231,7 @@ def test_each_accessible_tab_name_carries_its_count(page: WordsPage) -> None:
     ]
     assert "Sentences (0)" in names
     assert "Words (0)" in names
-    assert "Progress" in names
+    assert "Progress" not in names
 
 
 def test_a_filter_box_has_room_for_its_widest_choice_as_drawn(
@@ -1269,7 +1280,7 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
 
     from polyglotic_desktop.core.listening.sources import SourceId
     from polyglotic_desktop.main import wire_caption_windows
-    from polyglotic_desktop.ui_next.toast import current_toast, toast_text
+    from polyglotic_desktop.ui_next.kit.toast import current_toast, toast_text
 
     app = SourceId("app-1")
     built = Built(
@@ -1575,3 +1586,379 @@ def test_row36_opened_word_hides_empty_copy_when_history_matches_exist(
         assert page.sentences.empty.toolTip() == save_hint()
     finally:
         archive.close()
+
+
+def test_saved_sentences_speed_combo_forwards_rate_and_scales_karaoke(
+    page: WordsPage, tools: LearningTools
+) -> None:
+    """Saved Sentences offers 0.5x..2x speed, persists across refreshes,
+    forwards rate to LineSpeaker / SelectionReading, and scales karaoke."""
+    from types import SimpleNamespace
+
+    from polyglotic_desktop.app.transcript_player import (
+        PLAYBACK_SPEEDS,
+        TimedLine,
+        WordSpan,
+    )
+    from polyglotic_desktop.ports.speaker import Quality, Voice
+    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+
+    save(tools, "你好世界", "Hello world")
+    settle()
+    speed = page.sentences.speed
+    assert tuple(speed.itemData(i) for i in range(speed.count())) == PLAYBACK_SPEEDS
+    assert page.sentences.playback_rate == 1.0
+
+    # Selected speed persists across card refreshes.
+    speed.setCurrentIndex(speed.findData(0.5))
+    page.sentences.refresh()
+    settle()
+    assert page.sentences.playback_rate == 0.5
+
+    # Forwarded to LineSpeaker.listen_target / speaker.say.
+    said: list[float] = []
+    voice = Voice("v1", "Test", "zh-CN", Quality.GOOD)
+
+    class _FakeSpeaker:
+        def voices(self) -> tuple[Voice, ...]:
+            return (voice,)
+
+        def say(self, _text, _voice, rate, _sounding, _ended) -> None:
+            said.append(rate)
+
+        def stop(self) -> None:
+            pass
+
+    line_speaker = LineSpeaker(
+        _FakeSpeaker(), lambda _lang: voice, pc_voice_noticed=True
+    )
+    page.sentences.use_clips(lambda _sid: False, line_speaker)
+    row = rows(page)[0]
+    row.play.click()
+    settle()
+    assert said == [0.5]
+    assert line_speaker.active_rate == 0.5
+
+    # Forwarded to SelectionReading.toggle when no LineSpeaker is attached.
+    toggled_rates: list[float] = []
+    page.sentences.clip_speaker = None
+    page.sentences.reading = SimpleNamespace(  # type: ignore[assignment]
+        reads=lambda _o, _s: False,
+        stop=lambda: None,
+        stop_for=lambda _o: None,
+        toggle=lambda _o, _s, *, rate=1.0: toggled_rates.append(rate),
+    )
+    speed.setCurrentIndex(speed.findData(1.5))
+    row.play.click()
+    assert toggled_rates == [1.5]
+
+    # Karaoke playhead advances proportionally to playback speed.
+    now = [0.0]
+    page.sentences._clock = lambda: now[0]
+    timed = TimedLine(
+        (0, 4), 0, 2000, (WordSpan((0, 2), 0, 1000), WordSpan((2, 4), 1000, 2000))
+    )
+    page.sentences._clip_karaoke = (row, timed, 0.0, 0.5)
+    now[0] = 0.8  # 800 ms wall time at 0.5x = 400 ms media time -> first word
+    page.sentences._advance_clip_playhead()
+    assert row.original.spoken_span == (0, 2)
+    now[0] = 2.4  # 2400 ms wall time at 0.5x = 1200 ms media time -> second word
+    page.sentences._advance_clip_playhead()
+    assert row.original.spoken_span == (2, 4)
+
+    page.sentences._clip_karaoke = (row, timed, 0.0, 2.0)
+    now[0] = 0.6  # 600 ms wall time at 2.0x = 1200 ms media time -> second word
+    page.sentences._advance_clip_playhead()
+    assert row.original.spoken_span == (2, 4)
+    page.sentences._clear_clip_karaoke()
+
+
+def test_saved_sentence_translation_is_drag_selectable_and_copyable(
+    qapp: QApplication, page: WordsPage, tools: LearningTools
+) -> None:
+    """Translation labels on Saved Sentences cards support mouse selection and copy."""
+    save(tools, "你好", "Hello there")
+    settle()
+    row = rows(page)[0]
+    assert row.translation is not None
+    assert not row.is_editing
+    assert (
+        row.translation.textInteractionFlags()
+        & Qt.TextInteractionFlag.TextSelectableByMouse
+    )
+    row.translation.setSelection(0, 5)
+    assert row.translation.selectedText() == "Hello"
+    qapp.clipboard().clear()
+    QApplication.sendEvent(
+        row.translation,
+        QKeyEvent(
+            QKeyEvent.Type.KeyPress,
+            Qt.Key.Key_C,
+            Qt.KeyboardModifier.ControlModifier,
+        ),
+    )
+    assert qapp.clipboard().text() == "Hello"
+    assert not row.is_editing
+
+
+def test_copy_and_save_audio_clip_actions_follow_recording_and_export_wav(
+    qapp: QApplication,
+    page: WordsPage,
+    tools: LearningTools,
+    tmp_path: object,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Copy audio clip puts a playable .wav file URL on clipboard; Save writes to disk."""
+    import io
+    import wave
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from PySide6.QtWidgets import QFileDialog
+
+    from polyglotic_desktop.ui_next.kit.toast import current_toast
+    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+
+    assert isinstance(tmp_path, Path)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(b"\x01\x02" * 160)
+    wav_data = buf.getvalue()
+
+    save(tools, "唔該借借", "Excuse me")
+    settle()
+    row = rows(page)[0]
+    assert not row.has_clip
+    assert not row.copy_audio.isVisible() and not row.copy_audio.isEnabled()
+    assert not row.save_audio.isVisible() and not row.save_audio.isEnabled()
+
+    row.copy.trigger()
+    assert "唔該借借" in qapp.clipboard().text()
+
+    speaker = LineSpeaker(SimpleNamespace(stop=lambda: None), lambda _lang: None)
+    speaker.clip_bytes = lambda _target: (wav_data, "wav")
+    page.sentences.use_clips(lambda _sid: True, speaker)
+    settle()
+    assert row.has_clip
+    assert row.copy_audio.isVisible() and row.copy_audio.isEnabled()
+    assert row.save_audio.isVisible() and row.save_audio.isEnabled()
+
+    row.copy_audio.trigger()
+    urls = qapp.clipboard().mimeData().urls()
+    assert len(urls) == 1
+    copied_path = Path(urls[0].toLocalFile())
+    try:
+        assert copied_path.suffix == ".wav" and copied_path.exists()
+        assert copied_path.read_bytes() == wav_data
+        with wave.open(str(copied_path), "rb") as wf:
+            assert wf.getnframes() == 160 and wf.getframerate() == 16000
+        toast = current_toast()
+        assert toast is not None and toast.text() == "Audio clip copied"
+
+        out_path = tmp_path / "exported.wav"
+        monkeypatch.setattr(
+            QFileDialog, "getSaveFileName", lambda *_a, **_k: (str(out_path), "WAV")
+        )
+        row.save_audio.trigger()
+        assert out_path.read_bytes() == wav_data
+
+        cancelled = tmp_path / "cancelled.wav"
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_a, **_k: ("", ""))
+        row.save_audio.trigger()
+        assert not cancelled.exists()
+
+        speaker.clip_bytes = lambda _target: None
+        row.copy_audio.trigger()
+        assert Path(qapp.clipboard().mimeData().urls()[0].toLocalFile()) == copied_path
+        toast = current_toast()
+        assert toast is not None and toast.text() == "Could not save audio clip"
+    finally:
+        from polyglotic_desktop.ui_next.saved_parts import sentence_actions
+
+        sentence_actions._cleanup_clipboard_and_temp()
+
+
+def test_wire_sentence_playback_exports_wav_bytes_for_standalone_clip() -> None:
+    """wire_sentence_playback wires LineSpeaker.clip_bytes returning valid 16-bit WAV."""
+    import io
+    import wave
+    from types import SimpleNamespace
+
+    from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
+    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+    from polyglotic_desktop.ui_next.views.sentence_playback import PlaybackTarget
+
+    pcm = b"\x00\x01" * 320
+    speaker = LineSpeaker(SimpleNamespace(stop=lambda: None), lambda _lang: None)
+    clips = SimpleNamespace(
+        has=lambda key: key == "s1",
+        playback=lambda key: iter([(pcm, 16000)]) if key == "s1" else iter(()),
+        held_clip=lambda _s, _c: None,
+    )
+    wire_sentence_playback(
+        line_speaker=speaker,
+        local_speaker=SimpleNamespace(play_clip=lambda *_a: None),
+        word_speech=SimpleNamespace(voice=lambda *_a: None),  # type: ignore[arg-type]
+        hush=lambda *_a: None,
+        clips=clips,  # type: ignore[arg-type]
+        session_audio=None,
+        archive=None,
+        every_learner=lambda: (),
+    )
+    assert speaker.clip_bytes is not None
+    result = speaker.clip_bytes(PlaybackTarget("hi", "en", sentence_id="s1"))
+    assert result is not None
+    data, ext = result
+    assert ext == "wav"
+    with wave.open(io.BytesIO(data), "rb") as wf:
+        assert (wf.getnchannels(), wf.getsampwidth(), wf.getframerate()) == (
+            1,
+            2,
+            16000,
+        )
+        assert wf.readframes(320) == pcm
+    assert speaker.clip_bytes(PlaybackTarget("hi", "en", sentence_id="missing")) is None
+
+
+def test_resolve_clip_bytes_returns_none_on_decode_and_io_errors(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Corrupt audio, invalid rates, and IO/runtime/wave errors return None without leaking text."""
+    import wave
+    from collections.abc import Callable
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from polyglotic_desktop.core.listening.timing import CaptionId
+    from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
+    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+    from polyglotic_desktop.ui_next.views.sentence_playback import (
+        PlaybackTarget,
+    )
+
+    def make_clip_bytes(
+        clips: object,
+    ) -> Callable[[PlaybackTarget], tuple[bytes, str] | None]:
+        speaker = LineSpeaker(SimpleNamespace(stop=lambda: None), lambda _lang: None)
+        wire_sentence_playback(
+            line_speaker=speaker,
+            local_speaker=SimpleNamespace(play_clip=lambda *_a: None),
+            word_speech=SimpleNamespace(voice=lambda *_a: None),  # type: ignore[arg-type]
+            hush=lambda *_a: None,
+            clips=clips,  # type: ignore[arg-type]
+            session_audio=None,
+            archive=None,
+            every_learner=lambda: (),
+        )
+        assert speaker.clip_bytes is not None
+        return speaker.clip_bytes
+
+    target = PlaybackTarget("secret-caption", "en", sentence_id="s1")
+
+    corrupt_clips = SimpleNamespace(
+        has=lambda _k: False,
+        playback=lambda _k: iter(()),
+        held_clip=lambda _s, _c: lambda: b"not-a-wav",
+    )
+    with caplog.at_level("WARNING"):
+        assert (
+            make_clip_bytes(corrupt_clips)(
+                PlaybackTarget(
+                    "secret-caption", "en", source_id="src1", caption_id=CaptionId("c1")
+                )
+            )
+            is None
+        )
+    assert "secret-caption" not in caplog.text
+
+    for exc in (OSError("disk error"), RuntimeError("boom")):
+
+        def fail(_k: str, _exc: Exception = exc) -> object:
+            raise _exc
+
+        bad_clips = SimpleNamespace(
+            has=lambda key: key == "s1", playback=fail, held_clip=lambda _s, _c: None
+        )
+        assert make_clip_bytes(bad_clips)(target) is None
+
+    zero_rate = SimpleNamespace(
+        has=lambda key: key == "s1",
+        playback=lambda _k: iter([(b"\x00\x01" * 16, 0)]),
+        held_clip=lambda _s, _c: None,
+    )
+    assert make_clip_bytes(zero_rate)(target) is None
+
+    ok_clips = SimpleNamespace(
+        has=lambda key: key == "s1",
+        playback=lambda _k: iter([(b"\x00\x01" * 16, 16000)]),
+        held_clip=lambda _s, _c: None,
+    )
+    with patch.object(wave, "open", side_effect=wave.Error("bad header")):
+        assert make_clip_bytes(ok_clips)(target) is None
+
+
+def test_clip_temp_dir_and_cleanup_guards(
+    qapp: QApplication,
+    page: WordsPage,
+    tools: LearningTools,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Clips live in a private temp dir cleaned up after clearing only our clipboard."""
+    import os
+    import stat
+    from types import SimpleNamespace
+
+    from polyglotic_desktop.ui_next.kit.toast import current_toast
+    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+    from polyglotic_desktop.ui_next.saved_parts import sentence_actions
+
+    save(tools, "你好", "Hello")
+    settle()
+    row = rows(page)[0]
+    speaker = LineSpeaker(SimpleNamespace(stop=lambda: None), lambda _lang: None)
+    speaker.clip_bytes = lambda _target: (b"RIFFdata", "wav")
+    page.sentences.use_clips(lambda _sid: True, speaker)
+    settle()
+
+    sentence_actions._cleanup_clipboard_and_temp()
+    copied = sentence_actions.copy_audio_clip(page.sentences, row)
+    assert copied is not None
+    temp_dir = copied.parent
+    assert temp_dir.name.startswith("polyglotic-clips-")
+    assert temp_dir.exists()
+    if os.name != "nt":
+        assert stat.S_IMODE(temp_dir.stat().st_mode) == 0o700
+    assert sentence_actions._LAST_MIME is not None
+
+    # Hooking twice on the same QApplication attaches aboutToQuit once.
+    hooked = sentence_actions._HOOKED_APP
+    assert hooked is not None and hooked() is qapp
+    sentence_actions._ensure_cleanup_hook()
+    assert sentence_actions._HOOKED_APP is hooked
+
+    # Foreign clipboard content must survive cleanup while temp dir is still removed.
+    qapp.clipboard().setText("keep-me")
+    sentence_actions._cleanup_clipboard_and_temp()
+    assert sentence_actions._LAST_MIME is None
+    assert sentence_actions._CLIP_TEMP_DIR is None
+    assert not temp_dir.exists()
+    assert qapp.clipboard().text() == "keep-me"
+
+    # Our own clipboard payload is cleared and temp dir is removed.
+    copied2 = sentence_actions.copy_audio_clip(page.sentences, row)
+    assert copied2 is not None and copied2.parent.exists()
+    temp_dir2 = copied2.parent
+    sentence_actions._cleanup_clipboard_and_temp()
+    assert not temp_dir2.exists()
+    mime_after = qapp.clipboard().mimeData()
+    assert mime_after is None or not mime_after.hasUrls()
+
+    # None clipboard fails gracefully with toast and no temp dir created.
+    monkeypatch.setattr(QApplication, "clipboard", staticmethod(lambda: None))
+    assert sentence_actions.copy_audio_clip(page.sentences, row) is None
+    assert sentence_actions._CLIP_TEMP_DIR is None
+    toast = current_toast()
+    assert toast is not None and toast.text() == "Could not save audio clip"

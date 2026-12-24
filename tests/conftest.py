@@ -326,7 +326,7 @@ def _an_english_pc(monkeypatch: pytest.MonkeyPatch) -> None:
     """The learner's own languages as an English Windows has them, whatever
     the machine's are: the language lists put them
     first, and no test may follow the PC it runs on."""
-    from polyglotic_desktop.ui_next import languages
+    from polyglotic_desktop.ui_next.kit import languages
 
     monkeypatch.setattr(languages, "own_languages", lambda: ["en"])
 
@@ -341,7 +341,7 @@ def _at_the_design_sizes() -> Iterator[None]:
 
 
 def _design_sizes() -> None:
-    style = sys.modules.get("polyglotic_desktop.ui_next.style")
+    style = sys.modules.get("polyglotic_desktop.ui_next.kit.style")
     if style is None:
         return
     style.use_text_scale(1.0)
@@ -508,12 +508,10 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
 
 @pytest.fixture(scope="session", autouse=True)
 def _nothing_typed_for_real() -> Iterator[None]:
-    """Stub OS input so tests cannot type or paste into the focused application."""
-    from polyglotic_desktop.platform.linux import text_input as linux
+    """Stub OS input so tests cannot type into the focused application."""
     from polyglotic_desktop.platform.macos import text_input as macos
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(linux, "_xtest_paste", lambda window: False)
         patch.setattr(macos, "_post_if_allowed", lambda typed: 0)
         if sys.platform == "win32":
             from polyglotic_desktop.platform.windows import text_input as windows

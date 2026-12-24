@@ -41,8 +41,9 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.languages import (
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import enable_dropdown_hover
+from polyglotic_desktop.ui_next.kit.languages import (
     detect_covers,
     detect_name,
     detect_short,
@@ -128,6 +129,7 @@ class SpokenLanguageList(QWidget):
         self.items.setMaximumHeight(style.px(LIST_HEIGHT))
         self.items.setMinimumHeight(style.px(LIST_HEIGHT) // 2)
         self.items.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        enable_dropdown_hover(self.items)
         self.items.setWordWrap(True)  # a long name wraps: never a sideways scroll
         self.items.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.items.itemClicked.connect(self._clicked)

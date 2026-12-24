@@ -1,8 +1,0 @@
-{
-  "by": 31,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 166036,
-  "prior_ceiling": 166005,
-  "reason": "recover a listening session after repeated failed captions or an idle speech sender."
-}

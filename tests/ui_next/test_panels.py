@@ -138,7 +138,7 @@ def test_a_change_reaches_every_panel_and_window_within_a_click(
 def test_every_choice_is_a_tab_stop_one_at_a_time(qapp: QApplication) -> None:
     from PySide6.QtCore import Qt
 
-    from polyglotic_desktop.ui_next.controls import Segmented
+    from polyglotic_desktop.ui_next.kit.controls import Segmented
 
     choices = Segmented([("a", "A"), ("b", "B"), ("c", "C")], "a")
     choices.show()
@@ -158,7 +158,7 @@ def test_no_window_flashes_while_a_panel_is_built(qapp: QApplication) -> None:
     panel shows no window."""
     from PySide6.QtCore import QObject
 
-    from polyglotic_desktop.ui_next.controls import Row, SwitchRow
+    from polyglotic_desktop.ui_next.kit.controls import Row, SwitchRow
 
     class Windows(QObject):
         def __init__(self) -> None:
@@ -219,7 +219,7 @@ def test_one_sentence_at_most_under_a_control_in_a_rail_the_rest_on_hover(
     """The Look window had nine paragraphs under its controls. In a transcript's
     narrow rail every line is said on hover and to a screen reader; Common words only
     kept its line until it moved to Learning as word introductions."""
-    from polyglotic_desktop.ui_next.controls import Row, SwitchRow
+    from polyglotic_desktop.ui_next.kit.controls import Row, SwitchRow
 
     view = LookView(CaptionLook())
     panels = [WordLinksPanel(view), ReadingLinesPanel(view)]
@@ -240,7 +240,7 @@ def test_in_settings_every_setting_has_its_line_under_its_name(
     """In Settings' readings and links each setting's line is under its name -
     tooltips need a mouse and a wait - and its control says it to a screen reader, not
     again on hover."""
-    from polyglotic_desktop.ui_next.controls import Row, SwitchRow
+    from polyglotic_desktop.ui_next.kit.controls import Row, SwitchRow
 
     view = LookView(CaptionLook())
     panels = [WordLinksPanel(view, notes=True)]

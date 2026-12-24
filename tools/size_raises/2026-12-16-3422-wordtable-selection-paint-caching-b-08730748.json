@@ -1,8 +1,0 @@
-{
-  "by": 27,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 178672,
-  "prior_ceiling": 178645,
-  "reason": "WordTable selection/paint caching, batched sort selection, Library rename"
-}

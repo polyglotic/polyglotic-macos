@@ -1,8 +1,0 @@
-{
-  "by": 16,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 147555,
-  "prior_ceiling": 147539,
-  "reason": "preserves the live menu and synchronizes archive bookmarks while retaining the current History search batch"
-}

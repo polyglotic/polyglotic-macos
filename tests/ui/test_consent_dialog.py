@@ -36,6 +36,7 @@ from polyglotic_desktop.main.first_window import (
     usage_statistics_country,
 )
 from polyglotic_desktop.main.hub import window_theme
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.platform.linux import categories as linux_apps
 from polyglotic_desktop.platform.macos import categories as macos_apps
@@ -43,7 +44,6 @@ from polyglotic_desktop.platform.windows import categories as windows_apps
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ui.delete_learning import DeleteLearningDialog
 from polyglotic_desktop.ui.interface_language import ENGLISH, OFFERED, formats, install
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.consent import (
     ConsentDialog,
     agreement_needed,
@@ -52,7 +52,7 @@ from polyglotic_desktop.ui_next.consent import (
 from polyglotic_desktop.ui_next.consent import (
     ConsentDialog as LegacyConsentDialog,
 )
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit import style
 
 SCREENSHOTS = Path(__file__).resolve().parents[2] / "build" / "screenshots"
 

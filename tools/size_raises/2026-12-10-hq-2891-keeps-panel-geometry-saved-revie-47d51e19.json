@@ -1,8 +1,0 @@
-{
-  "by": 5,
-  "date": "2026-12-10",
-  "dimension": "files",
-  "new_ceiling": 443,
-  "prior_ceiling": 438,
-  "reason": "keeps panel geometry, saved review, word occurrences and routing outside the caption modules"
-}

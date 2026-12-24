@@ -60,10 +60,10 @@ def _at_rest(window: CaptionWindow, qapp: QApplication, limit: float = 5.0) -> N
     window at rest - on a slow machine the slide was still running when the hover's
     paint was noted."""
     end = time.monotonic() + limit
-    while window._tick_timer.isActive() and time.monotonic() < end:
+    while window._layout.tick_timer.isActive() and time.monotonic() < end:
         qapp.processEvents()
         time.sleep(0.005)
-    assert not window._tick_timer.isActive(), "the window never came to rest"
+    assert not window._layout.tick_timer.isActive(), "the window never came to rest"
 
 
 def _painted(window: CaptionWindow, qapp: QApplication) -> list[QRect]:

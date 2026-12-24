@@ -13,9 +13,9 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_lookup_card import tools
 from tests.ui_next.test_transcript_lookup import both, card, find, listed, mouse
 
-from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineActionKey
+from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey
+from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.transcript import selected_text
@@ -196,10 +196,12 @@ def test_the_right_click_menu_copies_the_selection_or_offers_the_line_s(
     _, start = find(shown, "电脑")
     menu = shown.menu_at(start.y())
     assert menu is not None
-    assert [a.text() for a in menu.actions()][:3] == [
-        "Save caption",
+    assert [a.text() for a in menu.actions()][:5] == [
         "Copy",
         "Copy what was said",
+        "Copy the translation",
+        "Edit",
+        "Save caption",
     ]
     menu.deleteLater()
     _, end = find(shown, "游戏")
@@ -256,19 +258,22 @@ def test_without_speaker_play_is_offered_only_when_line_has_a_recording(
     assert shown.line_speaker is None and shown.recorded_listen is not None
     word, start = find(shown, "电脑")
     mouse(shown, QEvent.Type.MouseMove, start)
-    assert shown._pill is not None
-    listen_button = shown._pill.buttons[LineActionKey.LISTEN]
+    assert shown._actions.pill is not None
+    listen_button = shown._actions.pill.buttons[LineActionKey.LISTEN]
     assert not listen_button.isEnabled()
 
     shown.has_recorded_line = lambda line: line.key == word.key
     menu = shown.menu_at(start.y())
     assert menu is not None
-    assert [a.text() for a in menu.actions()][:3] == [
-        "Save caption",
+    assert [a.text() for a in menu.actions()][:6] == [
         "Play the recording",
         "Copy",
+        "Copy what was said",
+        "Copy the translation",
+        "Edit",
+        "Save caption",
     ]
     menu.deleteLater()
-    shown._place_line_actions()
+    shown._actions.place_line_actions()
     assert listen_button.isEnabled()
     assert listen_button.accessibleName() == "Play the recording"

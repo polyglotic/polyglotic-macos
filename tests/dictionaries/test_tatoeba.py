@@ -3,17 +3,19 @@ import os
 import sqlite3
 import time
 import tracemalloc
+from collections.abc import Mapping
+from contextlib import closing, nullcontext
 from functools import partial
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from typing import TextIO
 
 import pytest
 from pytest import MonkeyPatch
 from tests.packs_storage import Bucket, tree_hash
-from tests.sqlite_files import disposable_directory
+from tests.sqlite_files import MemoryDatabase, disposable_directory
 from tests.tools.test_packs import sources
 from tests.tools.text_inputs import text_inputs
 from tools.dictionaries import packs, tatoeba
@@ -106,9 +108,41 @@ def _generated_selection_peak(folder: Path) -> tuple[list[Pick], int, float]:
     return picks, peak, elapsed
 
 
+@pytest.fixture(scope="module")
+def export_files() -> Mapping[str, bytes]:
+    return MappingProxyType(
+        {path.name: path.read_bytes() for path in FIXTURE.glob("*.csv")}
+    )
+
+
+@pytest.fixture(scope="module")
+def export_csv(export_files: Mapping[str, bytes]) -> Path:
+    """Every pass opens an independent text stream over the fixture bytes."""
+    return text_inputs(dict(export_files))
+
+
+@pytest.fixture
+def memory_pair_index(monkeypatch: MonkeyPatch) -> None:
+    """Small selectors own one connection per call. Leave the file-backed index
+    in place for imports and for the memory and timing budgets."""
+    folder = Path("index")
+    monkeypatch.setattr(
+        tatoeba,
+        "tempfile",
+        SimpleNamespace(TemporaryDirectory=lambda **kwargs: nullcontext(folder)),
+    )
+    # The last close discards the database between the two translation directions.
+    monkeypatch.setattr(
+        tatoeba, "sqlite3", MemoryDatabase().sqlite_for(folder / "pair.sqlite")
+    )
+
+
+@pytest.mark.usefixtures("memory_pair_index")
 @pytest.mark.parametrize("ending", [b"\n", b"\r\n", b"\textra\n", b"\textra\r\n"])
-def test_select_preserves_both_credits_in_either_direction(ending: bytes) -> None:
-    files = {path.name: path.read_bytes() for path in FIXTURE.glob("*.csv")}
+def test_select_preserves_both_credits_in_either_direction(
+    ending: bytes, export_files: Mapping[str, bytes]
+) -> None:
+    files = dict(export_files)
     files["sentences_CC0.csv"] = b"".join(
         row + ending for row in files["sentences_CC0.csv"].splitlines()
     )
@@ -131,7 +165,10 @@ def test_select_preserves_both_credits_in_either_direction(ending: bytes) -> Non
         ) == translation
 
 
-def test_picks_ranked_direct_translations_using_forms_and_lemmas() -> None:
+@pytest.mark.usefixtures("memory_pair_index")
+def test_picks_ranked_direct_translations_using_forms_and_lemmas(
+    export_csv: Path,
+) -> None:
     records = [
         EntryRecord("es:estudiar", "estudiar", "", "", (), 1),
         EntryRecord("es:espanol", "español", "", "", (), 2),
@@ -139,7 +176,7 @@ def test_picks_ranked_direct_translations_using_forms_and_lemmas() -> None:
     ]
     forms = {"estudio": ["es:estudiar"], "español": ["es:espanol"], "días": ["es:dia"]}
     picks = select(
-        FIXTURE, "es", "en", records, forms, {"estudio": "estudiar", "días": "día"}
+        export_csv, "es", "en", records, forms, {"estudio": "estudiar", "días": "día"}
     )
     assert picks[0].entry_id == "es:estudiar"
     assert ("es:espanol", 11) in [(p.entry_id, p.sentence_id) for p in picks]
@@ -147,9 +184,28 @@ def test_picks_ranked_direct_translations_using_forms_and_lemmas() -> None:
     assert picks[0].translation == "I study Spanish every day"
 
 
-def test_examples_are_additive_and_indexed(tmp_path: Path) -> None:
-    path = tmp_path / "pack.sqlite"
+@pytest.fixture(scope="module")
+def without_examples(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("uno") / "without.sqlite"
     write_dictionary(path, {}, [UNO], {"uno": [UNO.entry_id]})
+    return path
+
+
+@pytest.fixture(scope="module")
+def uno_image(without_examples: Path) -> bytes:
+    return without_examples.read_bytes()
+
+
+@pytest.fixture
+def editable_pack(tmp_path: Path, uno_image: bytes) -> Path:
+    # add_to_pack extends a file in place. Keep the original openable for comparison.
+    path = tmp_path / "pack.sqlite"
+    path.write_bytes(uno_image)
+    return path
+
+
+def test_examples_are_additive_and_indexed(editable_pack: Path) -> None:
+    path = editable_pack
     old_size = path.stat().st_size
     old = SqliteDictionary(path)
     assert old.examples(UNO.entry_id) == []
@@ -170,7 +226,7 @@ def test_examples_are_additive_and_indexed(tmp_path: Path) -> None:
             )
         ],
     )
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         assert db.execute("PRAGMA index_list(examples)").fetchone() is not None
     new = SqliteDictionary(path)
     assert new.examples(UNO.entry_id) == [
@@ -190,18 +246,10 @@ def test_examples_are_additive_and_indexed(tmp_path: Path) -> None:
     assert old_size < path.stat().st_size
 
 
-@pytest.fixture(scope="module")
-def without_examples(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    path = tmp_path_factory.mktemp("uno") / "without.sqlite"
-    write_dictionary(path, {}, [UNO], {"uno": [UNO.entry_id]})
-    return path
-
-
 def test_pack_with_examples_has_unchanged_existing_lookups(
-    tmp_path: Path, without_examples: Path
+    editable_pack: Path, without_examples: Path
 ) -> None:
-    with_examples = tmp_path / "with.sqlite"
-    write_dictionary(with_examples, {}, [UNO], {"uno": [UNO.entry_id]})
+    with_examples = editable_pack
     add_to_pack(
         with_examples,
         [
@@ -232,7 +280,9 @@ def test_pack_without_examples_returns_no_examples(without_examples: Path) -> No
     dictionary.close()
 
 
-def test_built_fixture_pack_carries_notice_and_complete_credits(tmp_path: Path) -> None:
+def test_built_fixture_pack_carries_notice_and_complete_credits(
+    tmp_path: Path, export_csv: Path
+) -> None:
     path = tmp_path / "pack.sqlite"
     record = EntryRecord("es:estudiar", "estudiar", "", "", ("study",), 1)
     write_dictionary(
@@ -242,8 +292,8 @@ def test_built_fixture_pack_carries_notice_and_complete_credits(tmp_path: Path) 
         {"estudio": [record.entry_id]},
         lemmas={"estudio": "estudiar"},
     )
-    assert add_to_existing(path, FIXTURE, "es", "en")
-    with sqlite3.connect(path) as db:
+    assert add_to_existing(path, export_csv, "es", "en")
+    with closing(sqlite3.connect(path)) as db:
         notice = dict(
             db.execute("SELECT key, value FROM info WHERE key LIKE 'tatoeba_%'")
         )
@@ -268,7 +318,7 @@ def test_built_fixture_pack_carries_notice_and_complete_credits(tmp_path: Path) 
     )
     export_text = {
         row[0]: row[2]
-        for line in (FIXTURE / "sentences_detailed.csv")
+        for line in (export_csv / "sentences_detailed.csv")
         .read_text(encoding="utf-8")
         .splitlines()
         if len(row := line.split("\t")) >= 3
@@ -282,6 +332,7 @@ def test_built_fixture_pack_carries_notice_and_complete_credits(tmp_path: Path) 
     assert examples[0].translation_licence in {LICENCE_CC_BY, LICENCE_CC0}
 
 
+@pytest.mark.usefixtures("memory_pair_index")
 def test_missing_export_authors_use_tatoeba_credit() -> None:
     files = _export_bytes(3, compact=False)
     files["sentences_detailed.csv"] = (
@@ -330,7 +381,8 @@ def test_source_language_size_does_not_scale_peak_memory() -> None:
 @pytest.mark.timing
 def test_100000_entry_example_lookup_p99_is_under_two_ms(tmp_path: Path) -> None:
     path = tmp_path / "budget.sqlite"
-    with sqlite3.connect(path) as db:
+    # Only the measured lookups need a real file. Write the finished index once.
+    with closing(sqlite3.connect(":memory:")) as db:
         db.execute(
             "CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
         )
@@ -342,6 +394,8 @@ def test_100000_entry_example_lookup_p99_is_under_two_ms(tmp_path: Path) -> None
             "INSERT INTO examples VALUES (?, 0, 'text', 'translation', ?, 'author', 'CC0 1.0', ?, 'translator', 'CC BY 2.0 FR')",
             ((f"e:{i}", i, i + 100_000) for i in range(100_000)),
         )
+        db.commit()
+        path.write_bytes(db.serialize())
     dictionary = SqliteDictionary(path)
     timings = []
     for i in range(1000):
@@ -353,19 +407,22 @@ def test_100000_entry_example_lookup_p99_is_under_two_ms(tmp_path: Path) -> None
         assert sorted(timings)[989] <= 2.0
 
 
-def _export_rows() -> tuple[dict[int, tuple[str, str]], set[int], set[tuple[int, int]]]:
+def _export_rows(
+    export_csv: Path,
+) -> tuple[dict[int, tuple[str, str]], set[int], set[tuple[int, int]]]:
     """The fixture export as Tatoeba publishes it: sentence id to (text,
     author), the CC0 ids, and the linked pairs - read here from the CSVs,
     not through tatoeba.py."""
-    with (FIXTURE / "sentences_detailed.csv").open(encoding="utf-8") as file:
+    with (export_csv / "sentences_detailed.csv").open(encoding="utf-8") as file:
         sentences = {
             int(row[0]): (row[2], row[3])
             for row in csv.reader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
         }
     cc0 = {
-        int(line) for line in (FIXTURE / "sentences_CC0.csv").read_text("utf-8").split()
+        int(line)
+        for line in (export_csv / "sentences_CC0.csv").read_text("utf-8").split()
     }
-    with (FIXTURE / "links.csv").open(encoding="utf-8") as file:
+    with (export_csv / "links.csv").open(encoding="utf-8") as file:
         links = {
             (int(a), int(b))
             for a, b in csv.reader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
@@ -374,7 +431,7 @@ def _export_rows() -> tuple[dict[int, tuple[str, str]], set[int], set[tuple[int,
 
 
 @pytest.fixture(scope="module")
-def spanish_packs(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
+def spanish_packs(tmp_path_factory: pytest.TempPathFactory, export_csv: Path) -> Bucket:
     """The Spanish fixture pack, built as `packs.py --tatoeba-export` builds a
     released one (the fixture sources of tests/tools/test_packs.py), with
     examples and without; one registry, so both carry the same IDs."""
@@ -383,7 +440,7 @@ def spanish_packs(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
     with MonkeyPatch.context() as patch:
         patch.setattr(packs, "REGISTRY", root / "registry")
         packs.REGISTRY.mkdir()
-        for name, export in (("with", FIXTURE), ("without", None)):
+        for name, export in (("with", export_csv), ("without", None)):
             out = root / name
             out.mkdir()
             packs.build(packs.PACKS["es"], paths, out, None, export)
@@ -393,11 +450,12 @@ def spanish_packs(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
 @pytest.mark.row(36)
 def test_examples_carry_their_credit_and_licence_into_the_pack(
     spanish_packs: Bucket,
+    export_csv: Path,
 ) -> None:
     out = spanish_packs.unchanged() / "with"
     path = out / "wiktes.sqlite"
     assert _pack_of(path) is not None
-    sentences, cc0, links = _export_rows()
+    sentences, cc0, links = _export_rows(export_csv)
     assert len(sentences) == 50
 
     def licence(sentence_id: int) -> str:
@@ -421,7 +479,7 @@ def test_examples_carry_their_credit_and_licence_into_the_pack(
         assert example.translation_author == (translation_author or "Tatoeba") != ""
         assert example.licence == licence(example.sentence_id)
         assert example.translation_licence == licence(example.translation_sentence_id)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         notice = dict(db.execute("SELECT key, value FROM info"))
     assert notice["tatoeba_source"] == "Tatoeba (https://tatoeba.org/)"
     assert (
@@ -439,7 +497,7 @@ def test_a_pack_without_examples_still_opens(
     root = spanish_packs.unchanged()
     path = root / "without" / "wiktes.sqlite"
     assert _pack_of(path) is not None
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         assert not db.execute(
             "SELECT 1 FROM sqlite_master WHERE name = 'examples'"
         ).fetchone()

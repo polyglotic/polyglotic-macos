@@ -50,8 +50,8 @@ from polyglotic_desktop.os_words import on_a_mac
 from polyglotic_desktop.ports.system import MicPermission, Translocation
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import Settings
-from polyglotic_desktop.ui_next import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.views.caption_window import Notice
 
 if TYPE_CHECKING:

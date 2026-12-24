@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -12,6 +13,10 @@ class HistoryDeleteError(RuntimeError):
 
 class HistoryRestoreError(RuntimeError):
     """An Undo transaction failed and may be retried."""
+
+
+class HistoryReadError(OSError):
+    """An archive read failed."""
 
 
 class HistoryWriteError(OSError):
@@ -209,7 +214,7 @@ class SessionIndex(SessionLines, Protocol):
     def set_all_sessions_kept(self) -> bool: ...
     def delete_session(self, session_id: str) -> None: ...
     def delete_unkept_sessions(
-        self, *, discard_audio: bool = True
+        self, *, discard_audio: bool = True, pinned: Collection[str] = ()
     ) -> tuple[str, ...]: ...
     def delete_session_for_undo(self, session_id: str) -> DeletedSession | None: ...
     def restore_session(self, deleted: DeletedSession) -> None: ...

@@ -13,8 +13,8 @@ from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_window import look_ink
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, TextEdge
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.tone import edge_colour
@@ -118,12 +118,12 @@ def test_dark_outlined_word_links_stay_bright_and_consistent_across_opacity(
 
     from polyglotic_desktop.core.listening.display import WordLinks
     from polyglotic_desktop.ui_next.caption.appearance import marks_panel
-    from polyglotic_desktop.ui_next.caption_layout import (
+    from polyglotic_desktop.ui_next.render.caption_layout import (
         LIGHT_LINK_CONTRAST,
         LINK_CONTRAST,
         link_ink,
     )
-    from polyglotic_desktop.ui_next.caption_marks import (
+    from polyglotic_desktop.ui_next.render.caption_marks import (
         LINK_COLORS,
         CaptionMarks,
         link_colours,

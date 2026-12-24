@@ -12,9 +12,9 @@ from PySide6.QtGui import QColor, QFont
 from tools.scene_replay.rulebook import breaks, pins
 
 from polyglotic_desktop.core.listening.display import ReadingColour, ReadingSize
-from polyglotic_desktop.ui_next import caption_layout, reading_lines
-from polyglotic_desktop.ui_next.caption_layout import Ink, _reading_colours
-from polyglotic_desktop.ui_next.caption_marks import IN_DECK, CaptionMarks
+from polyglotic_desktop.ui_next.render import caption_layout, reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import Ink, _reading_colours
+from polyglotic_desktop.ui_next.render.caption_marks import IN_DECK, CaptionMarks
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
 

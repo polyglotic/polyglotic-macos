@@ -62,8 +62,7 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.established import (
     Span,
-    per_clause,
-    spans_per_clause,
+    clause_offsets,
 )
 from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.listening.sources import SourceId
@@ -284,12 +283,11 @@ def caption_rows(
     rows: list[CaptionRow] = []
     last = len(caption.clauses) - 1
     numbered = 0  # links numbered in the clauses before: the next one's first
-    established = per_clause(caption.clauses, caption.established)
-    corrected = spans_per_clause(caption.clauses, caption.corrected)
-    for n, clause in enumerate(caption.clauses):
-        final = established[n] if caption.live else None
+    offsets = clause_offsets(caption.clauses, caption.established, caption.corrected)
+    for n, (clause, established, corrected) in enumerate(offsets):
+        final = established if caption.live else None
         shown = translation_shown(clause, caption.language, target, second)
-        settled = not (caption.live and n == last)
+        settled = not (caption.live and caption.live_tail and n == last)
         original_links: tuple[LinkedWords, ...] = ()
         translation_links: tuple[LinkedWords, ...] = ()
         if linking and shown is not None and settled:
@@ -315,7 +313,7 @@ def caption_rows(
                     starts,
                     original_links,
                     established=final,
-                    corrected=corrected[n],
+                    corrected=corrected,
                     continues=clause.original_continues,
                 )
             )
@@ -338,7 +336,7 @@ def caption_rows(
                     else 0,
                 )
             )
-    if caption.live and rows and options.trail:
+    if caption.live and caption.live_tail and rows and options.trail:
         end = rows[-1]
         rows[-1] = replace(end, text=end.text + LIVE_TRAIL)
     return rows

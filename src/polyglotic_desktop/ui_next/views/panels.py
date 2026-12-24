@@ -29,8 +29,11 @@ The views:
 Holds no caption text.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from html import escape
+from itertools import product
+from unicodedata import normalize
 
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.lexicon.pack_download import PackProgress
@@ -371,3 +374,119 @@ class LookView(Shared[CaptionLook]):
 def link_text_colours(look: CaptionLook) -> tuple[bool, bool]:
     """Whether original and translation linked words take link colours."""
     return (look.said_in_link_colours, look.translation_in_link_colours)
+
+
+_MAC_MODIFIER_ALIASES: dict[str, tuple[str, ...]] = {
+    "⌃": ("ctrl", "control"),
+    "⌥": ("opt", "option", "alt"),
+    "⇧": ("shift",),
+    "⌘": ("cmd", "command", "ctrl"),
+}
+_MAC_KEY_ALIASES: dict[str, tuple[str, ...]] = {
+    "←": ("left",),
+    "→": ("right",),
+    "↑": ("up",),
+    "↓": ("down",),
+    "↩": ("return", "enter"),
+}
+_STANDARD_MODIFIER_ORDER = ("⌘", "⌥", "⇧", "⌃")
+
+
+def _expand_mac_shortcut_part(part: str) -> list[str]:
+    """Expand one folded shortcut part containing Apple modifier or key symbols."""
+    first = next((i for i, ch in enumerate(part) if ch in _MAC_MODIFIER_ALIASES), -1)
+    if first == -1:
+        return list(_MAC_KEY_ALIASES.get(part, ()))
+    prefix, idx, mods = part[:first].strip(), first, []
+    while idx < len(part) and part[idx] in _MAC_MODIFIER_ALIASES:
+        mods.append(part[idx])
+        idx += 1
+    rest = part[idx:].strip()
+    if len(rest) > 1 and rest.startswith("+"):
+        rest = rest[1:].strip()
+    keys = _MAC_KEY_ALIASES.get(rest, (rest,)) if rest else ("",)
+    orders = [tuple(mods)]
+    if (
+        len(mods) > 1
+        and (std := tuple(sorted(mods, key=_STANDARD_MODIFIER_ORDER.index)))
+        != orders[0]
+    ):
+        orders.append(std)
+    aliases: list[str] = []
+    seen: set[str] = set()
+    for order in orders:
+        for combo in product(*(_MAC_MODIFIER_ALIASES[m] for m in order)):
+            canonical = {"ctrl" if tok == "control" else tok for tok in combo}
+            if len(canonical) < len(combo):
+                continue
+            for key in keys:
+                joined = "+".join((*combo, key) if key else combo)
+                alias = f"{prefix} {joined}" if prefix else joined
+                if alias not in seen:
+                    seen.add(alias)
+                    aliases.append(alias)
+    return aliases
+
+
+def shortcut_search_aliases(value: str) -> str:
+    """Return searchable ASCII modifier/key aliases for macOS symbol shortcuts."""
+    if not any(ch in _MAC_MODIFIER_ALIASES or ch in _MAC_KEY_ALIASES for ch in value):
+        return ""
+    return " ".join(
+        alias
+        for raw in value.split(" / ")
+        if (part := raw.strip())
+        for alias in _expand_mac_shortcut_part(part)
+    )
+
+
+def searchable_value_text(searchable: str, current: str) -> str:
+    """Build the folded search haystack combining entry metadata and current value."""
+    if not current:
+        return searchable
+    folded = normalize("NFKC", current).casefold()
+    compact = folded.replace(" + ", "+")
+    parts = [searchable, folded]
+    if compact != folded:
+        parts.append(compact)
+    if aliases := shortcut_search_aliases(folded):
+        parts.append(aliases)
+    return " ".join(parts)
+
+
+def highlight_matches(text: str, words: Sequence[str], bg: str, fg: str) -> str:
+    """Return `text` as safe HTML with every case-insensitive match of `words`
+    marked in `bg`/`fg`, merging overlapping spans cleanly."""
+    if not text or not words:
+        return escape(text, quote=False)
+    folded = normalize("NFKC", text).casefold()
+    haystack = folded if len(folded) == len(text) else text.lower()
+    spans: list[tuple[int, int]] = []
+    for word in words:
+        if not word:
+            continue
+        start = 0
+        while (pos := haystack.find(word, start)) != -1:
+            spans.append((pos, pos + len(word)))
+            start = pos + 1
+    if not spans:
+        return escape(text, quote=False)
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    parts: list[str] = []
+    cursor = 0
+    for start, end in merged:
+        if start > cursor:
+            parts.append(escape(text[cursor:start], quote=False))
+        parts.append(
+            f'<span style="background-color: {bg}; color: {fg};">'
+            f"{escape(text[start:end], quote=False)}</span>"
+        )
+        cursor = end
+    if cursor < len(text):
+        parts.append(escape(text[cursor:], quote=False))
+    return "".join(parts)

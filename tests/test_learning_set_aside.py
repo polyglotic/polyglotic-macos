@@ -11,14 +11,19 @@ from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import pytest
 from tests.learning.fakes import Clock, words_of
 from tests.learning.test_vocabulary import ENTRIES, LINE, eid, lookup
+from tests.sqlite_files import (
+    COMPACT_LEARNING_PAGE_SIZE,
+    closed_learning_image,
+    compact_learning_store,
+)
 from tests.stopped_clock import AFTER_MIDNIGHT_IN_MELBOURNE, stopped_at
+from tools.rebuild_fixtures.ladder import open_memory_store
 
-from polyglotic_desktop.adapters import sqlite_learning
+from polyglotic_desktop.adapters import sqlite_learning, sqlite_learning_files
 from polyglotic_desktop.adapters.sqlite_learning import (
     KEEP_SET_ASIDE,
     VERSION,
@@ -47,8 +52,8 @@ SENTENCE = "我的电脑又卡了"
 
 @functools.cache
 def _filled_bytes() -> bytes:
-    store = SqliteLearningStore(":memory:")
-    try:
+    """A saved sentence and enough statuses to fill several pages."""
+    with closing(compact_learning_store()) as store:
         store.save_word(
             StoredSavedWord(
                 "cedict:a", "电脑", "電腦", "diàn nǎo", "computer", SENTENCE, "My computer froze again", AT,
@@ -56,21 +61,11 @@ def _filled_bytes() -> bytes:
         )  # fmt: skip
         for n in range(400):
             store.save_status(StoredStatus(f"cedict:{n:06d}", "known", "learner", AT))
-        with TemporaryDirectory() as scratch:
-            target = Path(scratch) / "learning.sqlite"
-            with closing(sqlite3.connect(target)) as destination:
-                store._db.backup(destination)
-                destination.execute("PRAGMA journal_mode = WAL")
-            return target.read_bytes()
-    finally:
-        store.close()
+        return store._db.serialize()
 
 
 def filled(path: Path) -> None:
-    """A learning store with a saved word, its sentence, and enough
-    statuses to fill several pages."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(_filled_bytes())
+    path.write_bytes(closed_learning_image(_filled_bytes()))
 
 
 def a_folder(path: Path) -> None:
@@ -79,54 +74,59 @@ def a_folder(path: Path) -> None:
 
 
 def cut_off(path: Path) -> None:
-    filled(path)
+    image = _filled_bytes()
+    path.write_bytes(image[: len(image) // 2])
+
+
+_PAGE_OFFSET = COMPACT_LEARNING_PAGE_SIZE * 3
+_DAMAGED_PAGE = bytes(range(256)) * (COMPACT_LEARNING_PAGE_SIZE // 256)
+
+
+def overwrite_page(path: Path) -> None:
+    """Damage the existing learner's file without replacing their data."""
     with path.open("r+b") as file:
-        file.truncate(path.stat().st_size // 2)
+        file.seek(_PAGE_OFFSET)
+        file.write(_DAMAGED_PAGE)
 
 
 def overwritten_in_places(path: Path) -> None:
-    filled(path)
-    with path.open("r+b") as file:
-        file.seek(4096 * 3)
-        file.write(bytes(range(256)) * 16)
+    image = bytearray(_filled_bytes())
+    image[_PAGE_OFFSET : _PAGE_OFFSET + len(_DAMAGED_PAGE)] = _DAMAGED_PAGE
+    assert SENTENCE.encode() in image
+    path.write_bytes(image)
 
 
 def not_sqlite(path: Path) -> None:
-    path.write_bytes(b"not a database at all, just some bytes" * 200)
+    # Longer than SQLite's 100-byte header.
+    path.write_bytes(b"not a database at all, just some bytes" * 4)
 
 
 def another_sqlite_file(path: Path) -> None:
-    db = sqlite3.connect(path)
-    db.execute("CREATE TABLE forms (form TEXT, entry_id TEXT)")
-    db.commit()
-    db.close()
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("CREATE TABLE forms (form TEXT, entry_id TEXT)")
+        path.write_bytes(db.serialize())
+
+
+def _missing(path: Path, statement: str) -> None:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(_filled_bytes())
+        db.execute(statement)
+        path.write_bytes(db.serialize())
 
 
 def a_table_missing(path: Path) -> None:
-    filled(path)
-    db = sqlite3.connect(path)
-    db.execute("DROP TABLE deck_words")
-    db.commit()
-    db.close()
+    _missing(path, "DROP TABLE deck_words")
 
 
 def a_table_of_163s_missing(path: Path) -> None:
     """Version 4's listening table."""
-    filled(path)
-    db = sqlite3.connect(path)
-    db.execute("DROP TABLE daily_listening")
-    db.commit()
-    db.close()
+    _missing(path, "DROP TABLE daily_listening")
 
 
 def first_heard_missing(path: Path) -> None:
     """Version 5 adds a column, not a table: a file at version 5 without it
     failed every load, and so the start."""
-    filled(path)
-    db = sqlite3.connect(path)
-    db.execute("ALTER TABLE exposures DROP COLUMN first_heard")
-    db.commit()
-    db.close()
+    _missing(path, "ALTER TABLE exposures DROP COLUMN first_heard")
 
 
 DAMAGE: dict[str, tuple[Callable[[Path], None], LearningDataProblem]] = {
@@ -191,9 +191,8 @@ def test_one_set_aside_starts_again_at_the_latest_version_and_fills(
 
     store = open_learning_store(path)
     assert store.set_aside is not None and store.created
-    version = sqlite3.connect(path)
-    assert version.execute("PRAGMA user_version").fetchone() == (VERSION,)
-    version.close()
+    with closing(sqlite3.connect(path)) as version:
+        assert version.execute("PRAGMA user_version").fetchone() == (VERSION,)
     vocabulary = Vocabulary(store, lookup, "hsk-2025", clock)
     resynced: list[LearningEvent] = [
         WordStatusChanged(eid("酸奶"), WordStatus.KNOWN, AT),
@@ -269,18 +268,18 @@ def test_a_newer_apps_file_is_still_refused_and_left_as_it_is(
     """Told apart from a damaged one - even when a newer SQLite wrote a
     schema this one can't read, which SQLite itself calls malformed."""
     path = tmp_path / "learning.sqlite"
-    filled(path)
-    db = sqlite3.connect(path)
-    if unparseable:
-        db.execute("PRAGMA writable_schema = ON")
-        db.execute(
-            "INSERT INTO sqlite_master VALUES ('table', 'later', 'later', 0,"
-            " 'CREATE TABLE later (a SOMETHING NEW (((')"
-        )
-    db.execute(f"PRAGMA user_version = {VERSION + 1}")
-    db.commit()
-    db.close()
-    before = path.read_bytes()
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(_filled_bytes())
+        if unparseable:
+            db.execute("PRAGMA writable_schema = ON")
+            db.execute(
+                "INSERT INTO sqlite_master VALUES ('table', 'later', 'later', 0,"
+                " 'CREATE TABLE later (a SOMETHING NEW (((')"
+            )
+        db.execute(f"PRAGMA user_version = {VERSION + 1}")
+        db.commit()
+        before = db.serialize()
+    path.write_bytes(before)
 
     with pytest.raises(LearningStoreFormatError, match="version"):
         open_learning_store(path)
@@ -299,11 +298,14 @@ def test_its_wal_files_go_with_it_unchanged(tmp_path: Path) -> None:
     for n in range(20):  # these only in its log
         store.save_status(StoredStatus(f"cedict:zz{n:04d}", "known", "learner", AT))
     path = tmp_path / "learning.sqlite"
-    for end in ("", "-wal", "-shm"):
+    # The closed seed is still the main file. The new rows are only in
+    # the live log. Lose pages the log doesn't hold, as in a truncated copy.
+    original = closed_learning_image(_filled_bytes())
+    assert live.read_bytes() == original
+    path.write_bytes(original[: len(original) // 2])
+    for end in ("-wal", "-shm"):
         shutil.copyfile(f"{live}{end}", f"{path}{end}")
     store.close()
-    with path.open("r+b") as file:  # pages the log doesn't hold, gone
-        file.truncate(path.stat().st_size // 2)
     before = {end: Path(f"{path}{end}").read_bytes() for end in ("", "-wal")}
     assert before["-wal"]
 
@@ -371,7 +373,7 @@ def test_set_aside_in_this_pcs_time_and_the_oldest_by_time_go_first(
     # the clock stopped: a "today" read after the name was made was the next
     # day when the PC's midnight fell between
     now = AFTER_MIDNIGHT_IN_MELBOURNE
-    monkeypatch.setattr(sqlite_learning, "datetime", stopped_at(now))
+    monkeypatch.setattr(sqlite_learning_files, "datetime", stopped_at(now))
     store = open_learning_store(path)
     store.close()
 
@@ -392,7 +394,7 @@ def test_a_name_taken_is_never_written_over(
         def now(cls, tz: object = None) -> "Fixed":
             return cls(2026, 11, 8, 6, 30, tzinfo=UTC)
 
-    monkeypatch.setattr(sqlite_learning, "datetime", Fixed)
+    monkeypatch.setattr(sqlite_learning_files, "datetime", Fixed)
     stamp = Fixed.now().astimezone().strftime("%Y%m%dT%H%M%S%z")  # this PC's time
     taken = tmp_path / f"learning.sqlite.damaged-{stamp}"
     taken.write_bytes(b"set aside a moment ago")
@@ -430,8 +432,8 @@ def test_a_locked_file_is_raised_as_it_is(
 ) -> None:
     """Not the file's fault: setting it aside wouldn't help."""
     path = tmp_path / "learning.sqlite"
-    filled(path)
-    before = path.read_bytes()
+    before = closed_learning_image(_filled_bytes())
+    path.write_bytes(before)
 
     def locked(self: SqliteLearningStore) -> int:
         raise sqlite3.OperationalError("database is locked")
@@ -455,7 +457,7 @@ def test_deleting_the_learning_data_deletes_the_copies_set_aside(
     overwritten_in_places(path)  # a real copy: the sentence is in it
     open_learning_store(path).close()
     taken = tmp_path / "learning.sqlite.damaged-20261101T000000Z-2"
-    filled(taken)
+    taken.write_bytes(_filled_bytes())
     Path(f"{taken}-wal").write_bytes(SENTENCE.encode())
     Path(f"{taken}-shm").write_bytes(b"its index")
     orphan_log = tmp_path / "learning.sqlite.damaged-20261102T000000Z-wal"
@@ -491,12 +493,15 @@ def test_deleting_the_learning_data_deletes_the_copies_set_aside(
 
 
 def test_a_copy_that_cant_be_deleted_is_kept_and_named(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    disposable_store_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    path = tmp_path / "learning.sqlite"
-    copy = tmp_path / "learning.sqlite.damaged-20261101T000000Z"
+    # Only the damaged copy needs to exist for the failed unlink.
+    path = disposable_store_dir / "learning.sqlite"
+    copy = path.with_name("learning.sqlite.damaged-20261101T000000Z")
     copy.write_bytes(b"in use")
-    store = SqliteLearningStore(path)
+    store = open_memory_store(path)
 
     def in_use(self: Path, missing_ok: bool = False) -> None:
         raise PermissionError("in use")

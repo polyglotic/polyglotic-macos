@@ -1,10 +1,13 @@
 """Caption panel chrome, listening cues and lock geometry."""
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -19,13 +22,13 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM, SourceId
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_layout import draw_text_edge
-from polyglotic_desktop.ui_next.caption_paint import MARK_RADIUS
-from polyglotic_desktop.ui_next.caption_surface import PAD
-from polyglotic_desktop.ui_next.glyphs import Glyph, paint
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
+from polyglotic_desktop.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph, paint
+from polyglotic_desktop.ui_next.render.caption_layout import draw_text_edge
+from polyglotic_desktop.ui_next.render.caption_paint import MARK_RADIUS
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.caption_window import (
     LIGHT_ICON,
     LIGHT_PANEL,
@@ -41,6 +44,11 @@ from polyglotic_desktop.ui_next.views.contrast import (
     minimum_panel_opacity,
     readable_on,
 )
+
+if TYPE_CHECKING:
+    from PySide6.QtCore import QRect
+
+    from polyglotic_desktop.core.listening.sources import SourceId
 
 GLYPH_PX = 12
 

@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from tools import refactor_scorecard
@@ -12,8 +11,6 @@ def test_markdown_scorecard_on_temporary_tree(tmp_path: Path) -> None:
         '@pins("ink.one")\ndef test_one(): pass\n'
     )
     (tmp_path / "tests/budget_debts.py").write_text("DEBTS = (Debt(), Debt())\n")
-    (tmp_path / "tools").mkdir()
-    (tmp_path / "tools/size_raises.json").write_text(json.dumps([]))
     (tmp_path / "pyproject.toml").write_text(
         '[tool.importlinter]\n[[tool.importlinter.contracts]]\nid="one"\n'
     )
@@ -53,8 +50,6 @@ class Example:
     )
     (tmp_path / "tests/ui_next/rules").mkdir(parents=True)
     (tmp_path / "tests/budget_debts.py").write_text("", encoding="utf-8")
-    (tmp_path / "tools").mkdir()
-    (tmp_path / "tools/size_raises.json").write_text("[]", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text(
         '[tool.importlinter]\n[[tool.importlinter.contracts]]\nid="one"\n',
         encoding="utf-8",
@@ -66,73 +61,22 @@ class Example:
     assert "| `src/` Python code lines | — | 8 | — |" in table
 
 
-def raises_tree(tmp_path: Path, raises: list[dict[str, object]]) -> Path:
+def test_scorecard_keeps_layout_history_after_render_move(tmp_path: Path) -> None:
     (tmp_path / "src").mkdir()
     (tmp_path / "src/a.py").write_text("a\n", encoding="utf-8")
     (tmp_path / "tests/ui_next/rules").mkdir(parents=True)
     (tmp_path / "tests/budget_debts.py").write_text("", encoding="utf-8")
-    (tmp_path / "tools").mkdir()
-    (tmp_path / "tools/size_raises.json").write_text(json.dumps(raises), "utf-8")
     (tmp_path / "pyproject.toml").write_text(
         '[tool.importlinter]\n[[tool.importlinter.contracts]]\nid="one"\n',
         encoding="utf-8",
     )
-    return tmp_path
+    layout = tmp_path / "src/polyglotic_desktop/ui_next/render/caption_layout.py"
+    layout.parent.mkdir(parents=True)
+    layout.write_text("one\ntwo\n", encoding="utf-8")
 
-
-def test_render_names_a_total_raise_by_its_dimension(tmp_path: Path) -> None:
-    # The format written by `size_ratchet.py --raise-total` has a
-    # dimension and its prior ceiling, no file.
-    root = raises_tree(
-        tmp_path,
-        [
-            {
-                "dimension": "files",
-                "new_ceiling": 448,
-                "prior_ceiling": 446,
-                "date": "2026-12-04",
-                "reason": "x",
-            }
-        ],
-    )
-
-    table = refactor_scorecard.render(root)
-
-    assert "| total files | 448 | 2026-12-04 | x |" in table.splitlines()
-    assert "| Size raises logged | 0 | 1 | +1 |" in table
-
-
-def test_render_still_names_a_file_raise(tmp_path: Path) -> None:
-    root = raises_tree(
-        tmp_path,
-        [
-            {
-                "file": "src/polyglotic_desktop/big.py",
-                "new_ceiling": 10990,
-                "date": "2026-12-01",
-                "reason": "y",
-            }
-        ],
-    )
-
-    table = refactor_scorecard.render(root)
+    table = refactor_scorecard.render(tmp_path)
 
     assert (
-        "| `src/polyglotic_desktop/big.py` | 10,990 | 2026-12-01 | y |"
+        "| `src/polyglotic_desktop/ui_next/render/caption_layout.py` | 3,390 | 2 | -3,388 |"
         in table.splitlines()
     )
-
-
-def test_scorecard_includes_historical_and_per_change_raises(tmp_path: Path) -> None:
-    old = {"file": "src/a.py", "new_ceiling": 801, "date": "2026-12-01", "reason": "a"}
-    root = raises_tree(tmp_path, [old])
-    folder = root / "tools/size_raises"
-    folder.mkdir()
-    new = {**old, "new_ceiling": 806, "date": "2026-12-12", "reason": "b"}
-    (folder / "change.json").write_text(json.dumps(new), "utf-8")
-
-    table = refactor_scorecard.render(root)
-
-    assert "| `src/a.py` | 801 | 2026-12-01 | a |" in table
-    assert "| `src/a.py` | 806 | 2026-12-12 | b |" in table
-    assert "| Size raises logged | 0 | 2 | +2 |" in table

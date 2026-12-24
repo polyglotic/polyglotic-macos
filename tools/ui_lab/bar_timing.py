@@ -37,7 +37,7 @@ def bar(lab: Lab) -> CaptionWindow:
 def bar_state(lab: Lab) -> QWidget:
     """All the labels and controls, at the same settings as the narrow states."""
     shown = responsive_bar(lab)
-    shown.set_mic_level(0.65)
+    shown._popovers.set_mic_level(0.65)
     fit_labels(shown, StripLabels.FULL)
     return shown
 
@@ -69,12 +69,13 @@ def sizes_apart(lab: Lab) -> QWidget:
 
 
 def narrow_bar(lab: Lab) -> QWidget:
-    """At the minimum, the language chip fits as an icon."""
+    """At the 220 px minimum, secondary controls fold into the More menu."""
     shown = responsive_bar(lab)
     shown.resize(shown._minimum().width, shown.height())
     lab.pump()
-    assert shown.strip_labels is StripLabels.ICONS and shown.mic_button.isVisible()
-    assert not shown.chip.isHidden()
+    assert shown.strip_labels is StripLabels.ICONS
+    assert shown._band.overflow_button.isVisible()
+    assert shown.band.minimumSizeHint().width() <= shown.band.width()
     return shown
 
 
@@ -118,7 +119,7 @@ def overflow(lab: Lab) -> QWidget:
     # fixed controls and dot, and overflow the language chip.
     width = (
         shown.tag.dot_width
-        + shown._strip_buttons_width()
+        + shown._band.buttons_width()
         + shown.chip.iconSize().width()
         + 2 * placement.CORNER_ZONE
     )
@@ -132,11 +133,11 @@ def overflow(lab: Lab) -> QWidget:
 
 
 def narrow_menu(lab: Lab) -> QWidget:
-    """The narrowest bar still shows the mic switch, and the gear menu has no hold button."""
+    """At the narrowest bar, the More menu holds folded controls and the gear menu opens cleanly."""
     shown = bar(lab)
     shown.resize(shown._minimum().width, shown.height())
     lab.pump()
-    assert shown.mic_button.isVisible()
+    assert shown._band.overflow_button.isVisible()
     shown.toggle_settings()
     lab.pump()
     popover = shown.popover

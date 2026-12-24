@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 495,
-  "prior_ceiling": 492,
-  "reason": "extracts the speech queue, reports and shortcuts into three modules under main."
-}

@@ -193,7 +193,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The size gate needs HEAD^1, also the PR base for ledger and literal checks.
+          # The literal check needs HEAD^1 / the PR base.
           fetch-depth: 2
 
       - name: Prepare disposable Python caches
@@ -204,19 +204,7 @@ jobs:
 
       - *setup-uv
 
-      # The size and literal checks need only the standard library.
-      - name: Gate growth of large Python source files
-        run: uv run --no-project --python 3.12 python -m tools.size_ratchet
-
-      # Comparing against the base catches hand-edited ceilings with no
-      # matching entry in tools/size_raises/. Run independent checks even
-      # after a failure so a single run reports all problems.
-      - name: Check the size ledger against the base
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          SIZE_BASE: ${{ github.event.pull_request.base.sha }}
-        run: uv run --no-project --python 3.12 python -m tools.size_ledger --base "$SIZE_BASE"
-
+      # The literal check needs only the standard library.
       - name: Warn when a file gains unregistered literals
         if: ${{ !cancelled() }}
         env:

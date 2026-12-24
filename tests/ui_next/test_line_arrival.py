@@ -9,7 +9,7 @@ from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Clause
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, CaptionStyle
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout, CaptionStyle
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 
 

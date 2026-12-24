@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QDialog, QGridLayout, QLabel, QWidget
 
 from polyglotic_desktop.ports.open_beta import Region
 from polyglotic_desktop.ui.open_beta import EmailSignIn
-from polyglotic_desktop.ui_next import caption_faces, fonts
+from polyglotic_desktop.ui_next.kit import caption_faces, fonts
 from tools import app_tour as kit
 from tools.macos_quartz import SETTLE, Evidence, Pointer, centre
 

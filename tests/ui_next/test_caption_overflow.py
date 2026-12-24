@@ -25,8 +25,8 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui_next.caption_layout import char_under
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.render.caption_layout import char_under
 
 JA = "山道を歩いて川沿いの橋を渡ると、街道の先は小さな町の終着駅。"
 EN = "Follow the path down the hill, cross the bridge over the river and walk to the station in the little town."
@@ -70,7 +70,7 @@ def test_each_continuation_is_linked_and_arrives(
         shown = windows.windows["app"]
         shown.clock = clock
         shown.set_language("en")
-        monkeypatch.setattr(shown, "_readings", lambda *_: readings)
+        monkeypatch.setattr(shown._presentation, "readings", lambda *_: readings)
         shown.set_look(
             replace(
                 shown.look,

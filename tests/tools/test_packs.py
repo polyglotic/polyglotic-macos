@@ -3,14 +3,19 @@ small fixtures in the sources' real formats: Wiktionary as kaikki.org
 extracts it, JMdict as jmdict-simplified's JSON, the JLPT CSV, wordfreq."""
 
 import gzip
-import hashlib
 import json
 import shutil
+import sqlite3
 import zipfile
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import replace
+from contextlib import ExitStack, closing, contextmanager
+from dataclasses import dataclass, replace
+from functools import cache
 from io import BytesIO
 from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+from unittest.mock import patch
 
 import pytest
 from pytest import MonkeyPatch
@@ -695,10 +700,18 @@ def sources(folder: Path, language: str | None = None) -> dict[str, Path]:
         **SECOND,
         **ARABIC_DIALECTS_FIXTURE,
     }
+    empty: Path | None = None
     for code, lines in entries.items():
         name = f"kaikki-{code}"
-        if needed is None or name in needed:
+        if needed is not None and name not in needed:
+            continue
+        if lines:
             put(name, f"{code}.jsonl.gz", gzip.compress("\n".join(lines).encode()))
+        else:
+            if empty is None:
+                empty = folder / "empty.jsonl.gz"
+                empty.write_bytes(gzip.compress(b""))
+            paths[name] = empty
     put("commonvoice-fa", "commonvoice-fa.txt", COMMONVOICE_FA.encode())
     put("kaikki-zh", "zh.jsonl", "\n".join(ZH).encode())
     put("jlpt", "jlpt.csv", JLPT.encode())
@@ -746,59 +759,124 @@ def test_single_pack_uses_its_wordfreq_list(
     assert any(word in bucket for bucket in buckets[1:])
 
 
-BUILT: list[str] = []  # each pack `built` has built, by name
-BUILT_HASH: dict[Path, str] = {}  # the shared tree's hash as `built` left it
+def declared_sources(pack: packs.Pack, upstream: Mapping[str, Path]) -> dict[str, Path]:
+    # The small fixtures omit optional treebanks. Never expose a different
+    # language's inputs just because the same run builds both dictionaries.
+    return {s.name: upstream[s.name] for s in pack.sources if s.name in upstream}
 
 
-def build_counted(
-    pack: packs.Pack, paths: Mapping[str, Path], out: Path
-) -> dict[str, object]:
-    """The real `packs.build`, counted for test_the_packs_are_built_once_per_module."""
-    BUILT.append(pack.name)
-    return packs.build(pack, paths, out)
+@dataclass(frozen=True)
+class PackBuilds:
+    output: Path
+    upstream: Mapping[str, Path]
+    rank_checks: tuple[tuple[str, bool], ...]
+    digest: str
 
 
-def tree_hash(root: Path) -> str:
-    """Every file's path and bytes under root."""
-    digest = hashlib.sha256()
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        digest.update(path.relative_to(root).as_posix().encode() + b"\0")
-        digest.update(path.read_bytes())
-    return digest.hexdigest()
+@contextmanager
+def pack_outputs(folder: Path) -> Iterator[Path]:
+    """Keep each edition in SQLite through the coverage probes and metadata commit."""
+    from tests.sqlite_files import MemoryDatabase
+
+    from polyglotic_desktop.adapters import sqlite_dictionary
+    from polyglotic_desktop.adapters.read_connections import ReadConnections
+
+    pending: dict[str, tuple[MemoryDatabase, sqlite3.Connection]] = {}
+    write_dictionary = packs.write_dictionary
+    add_info = packs.add_info
+
+    class Output(Path):
+        # SqliteDictionary checks existence before opening a read-only URI.
+        def is_file(self) -> bool:
+            return self.as_uri() in pending or super().is_file()
+
+    def write(path: Path, *args: Any, **kwargs: Any) -> None:
+        database = MemoryDatabase()
+        keeper = stack.enter_context(closing(database.connect()))
+        pending[path.as_uri()] = database, keeper
+        with patch.object(sqlite_dictionary, "sqlite3", database.sqlite_for(path)):
+            write_dictionary(path, *args, **kwargs)
+
+    def reader(uri: str, *, mmap_bytes: int) -> ReadConnections:
+        # Preserve the reader's mode=ro and immutable options. Later probes
+        # open the actual file once add_info has finished the edition.
+        name, _, options = uri.partition("?")
+        if name in pending:
+            database, _keeper = pending[name]
+            uri = f"{database._uri}&{options}"
+        return ReadConnections(uri, mmap_bytes=mmap_bytes)
+
+    def finish(path: Path, values: Mapping[str, str]) -> None:
+        database, keeper = pending.pop(path.as_uri())
+        with patch.object(sqlite_dictionary, "sqlite3", database.sqlite_for(path)):
+            add_info(path, values)
+        # A separate connection must see the committed probe results in both editions.
+        assert values.items() <= set(keeper.execute("SELECT key, value FROM info"))
+        path.write_bytes(keeper.serialize())
+
+    with (
+        ExitStack() as stack,
+        patch.object(packs, "write_dictionary", write),
+        patch.object(packs, "add_info", finish),
+        patch.object(sqlite_dictionary, "ReadConnections", reader),
+    ):
+        yield Output(folder.resolve())
+        assert not pending, "missing coverage metadata"
+
+
+@pytest.fixture(scope="session")
+@cache
+def builds(test_profile: Path) -> PackBuilds:
+    # The packs workflow imports our source helpers without needing publication code.
+    from tests.packs_storage import tree_hash
+
+    # Pytest registers re-exported fixtures separately. Cache only the closed
+    # files and immutable results so UI discovery and tool checks share one build.
+    root = test_profile / "basic-packs"
+    root.mkdir()  # a second setup in this run must fail
+    paths = sources(root / "upstream")
+    out = root / "out"
+    out.mkdir()
+    checks = []
+    build = packs.build
+
+    # Count actual builds independently of the loop, including accidental repeats.
+    def counted(
+        pack: packs.Pack, inputs: Mapping[str, Path], output: Path
+    ) -> dict[str, object]:
+        # The independent byte-for-byte rebuild keeps ordinary disk connections.
+        with pack_outputs(output) as destination:
+            stats = build(pack, inputs, destination)
+        checks.append((pack.name, bool(stats["ranks pass the junk check"])))
+        return stats
+
+    with MonkeyPatch.context() as patch:
+        patch.setattr(packs, "REGISTRY", root)
+        patch.setattr(packs, "build", counted)
+        for pack in packs.PACKS.values():
+            packs.build(pack, declared_sources(pack, paths), out)
+    return PackBuilds(out, MappingProxyType(paths), tuple(checks), tree_hash(root))
 
 
 @pytest.fixture(scope="module")
-def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    root = tmp_path_factory.mktemp("built")
-    with MonkeyPatch.context() as patch:
-        patch.setattr(packs, "REGISTRY", root / "registry")
-        (root / "registry").mkdir()
-        paths = sources(root / "upstream")
-        out = root / "out"
-        out.mkdir()
-        for pack in packs.PACKS.values():
-            build_counted(pack, paths, out)
-        BUILT_HASH[root] = tree_hash(root)
-        yield out
+def built(builds: PackBuilds) -> Path:
+    return builds.output
 
 
 @pytest.fixture
-def spanish_sources(
-    built: Path, tmp_path: Path, monkeypatch: MonkeyPatch
-) -> dict[str, Path]:
-    """A rebuild can update the registry. Its sources and reference pack stay shared."""
-    registry = tmp_path / "registry"
-    registry.mkdir()
-    original = built.parent / "registry" / "wiktes.tsv"
-    if original.exists():
-        shutil.copy2(original, registry)
-    monkeypatch.setattr(packs, "REGISTRY", registry)
-    upstream = built.parent / "upstream"
-    return {
-        "kaikki-es": upstream / "es.jsonl.gz",
-        "kaikki-zh": upstream / "zh.jsonl",
-        "wordfreq": upstream / "wordfreq.whl",
-    }
+def rebuild_sources(
+    builds: PackBuilds, tmp_path: Path, monkeypatch: MonkeyPatch
+) -> Callable[[packs.Pack], dict[str, Path]]:
+    """Each rebuild can change its own registry and replace individual sources."""
+    monkeypatch.setattr(packs, "REGISTRY", tmp_path)
+
+    def inputs(pack: packs.Pack) -> dict[str, Path]:
+        original = builds.output.parent / f"{pack.name}.tsv"
+        if original.exists():
+            shutil.copyfile(original, tmp_path / original.name)
+        return declared_sources(pack, builds.upstream)
+
+    return inputs
 
 
 def test_kaikki_lines_become_entries_and_form_relations() -> None:
@@ -969,15 +1047,13 @@ def test_a_word_with_a_digit_takes_no_rank_from_its_forms() -> None:
 
 
 def test_a_pack_whose_ranks_carry_junk_fails_its_build(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    builds: PackBuilds,
+    rebuild_sources: Callable[[packs.Pack], dict[str, Path]],
+    tmp_path: Path,
+    monkeypatch: MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
-    (tmp_path / "registry").mkdir()
-    paths = sources(tmp_path / "upstream", "ru")
-    good, bad = tmp_path / "good", tmp_path / "bad"
-    good.mkdir()
-    bad.mkdir()
-    assert packs.build(packs.PACKS["ru"], paths, good)["ranks pass the junk check"]
+    russian = packs.PACKS["ru"]
+    assert dict(builds.rank_checks)[russian.name]
 
     def with_english(found: Mapping[str, Path]) -> packs.Draft:
         draft = packs.read_russian(found)
@@ -987,7 +1063,9 @@ def test_a_pack_whose_ranks_carry_junk_fails_its_build(
         return draft
 
     monkeypatch.setattr(rank_check, "LATIN_WORDS", 0)  # one is past the line
-    stats = packs.build(replace(packs.PACKS["ru"], read=with_english), paths, bad)
+    stats = packs.build(
+        replace(russian, read=with_english), rebuild_sources(russian), tmp_path
+    )
     assert stats["ranks pass the junk check"] is False
     assert "Latin-alphabet words" in str(stats["rank problems"])
 
@@ -1186,22 +1264,29 @@ def test_credits_name_each_pack_source_and_its_licence(built: Path) -> None:
 
 
 def test_a_pack_builds_byte_for_byte_the_same(
-    built: Path, tmp_path: Path, spanish_sources: dict[str, Path]
+    built: Path,
+    tmp_path: Path,
+    rebuild_sources: Callable[[packs.Pack], dict[str, Path]],
 ) -> None:
-    packs.build(packs.PACKS["es"], spanish_sources, tmp_path)
+    spanish = packs.PACKS["es"]
+    packs.build(spanish, rebuild_sources(spanish), tmp_path)
     assert (tmp_path / "wiktes.sqlite").read_bytes() == (
         built / "wiktes.sqlite"
     ).read_bytes()
 
 
 def test_an_entry_keeps_its_id_whatever_else_its_pack_keeps(
-    built: Path, tmp_path: Path, spanish_sources: dict[str, Path]
+    built: Path,
+    tmp_path: Path,
+    rebuild_sources: Callable[[packs.Pack], dict[str, Path]],
 ) -> None:
     """The same entry keeps its ID when the full pack adds a rarer word."""
     wheel = tmp_path / "wordfreq.whl"
     wheel.write_bytes(wordfreq_wheel({"es": {**FREQ["es"], 400: ["rarísimo"]}}))
-    spanish_sources["wordfreq"] = wheel
-    packs.build(packs.PACKS["es"], spanish_sources, tmp_path)
+    spanish = packs.PACKS["es"]
+    paths = rebuild_sources(spanish)
+    paths["wordfreq"] = wheel
+    packs.build(spanish, paths, tmp_path)
     basic = SqliteDictionary(built / "wiktes.sqlite")
     full = SqliteDictionary(tmp_path / "wiktes.sqlite")
     try:
@@ -1228,8 +1313,7 @@ def test_a_new_spaced_language_is_a_config_of_the_wiktionary_reader(
     `wiktionary_pack` reads its Wiktionary as French's is read - English
     meanings, IPA, inflections from form-of senses and inflection tables,
     ranked by wordfreq."""
-    monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
-    (tmp_path / "registry").mkdir()
+    monkeypatch.setattr(packs, "REGISTRY", tmp_path)
     upstream = {"wordfreq": tmp_path / "wordfreq.whl"}
     monkeypatch.setattr(coverage, "PROBE", tmp_path)
     (tmp_path / "lt.txt").write_text("De huizen, het huis.", encoding="utf-8")
@@ -1264,10 +1348,8 @@ def test_a_new_spaced_language_is_a_config_of_the_wiktionary_reader(
         wheel.writestr("wordfreq/data/large_lt.msgpack.gz", gzip.compress(data))
     stand_in = replace(sources_module.KAIKKI_FR, name="kaikki-lt")
     pack = packs.wiktionary_pack("lt", "Lithuanian", stand_in)
-    out = tmp_path / "out"
-    out.mkdir()
-    packs.build(pack, upstream, out)
-    file = SqliteDictionary(out / "wiktlt.sqlite")
+    packs.build(pack, upstream, tmp_path)
+    file = SqliteDictionary(tmp_path / "wiktlt.sqlite")
     dictionary = BasicDictionary(file, SpacedSplit("lt"), "lt")
     assert [e.headword for e in dictionary.lookup("huizen")] == ["huis"]
     assert [e.headword for e in dictionary.lookup("huisje")] == ["huis"]
@@ -1275,7 +1357,7 @@ def test_a_new_spaced_language_is_a_config_of_the_wiktionary_reader(
     assert [r.reading for r in file.records("huis")] == ["/ɦœys/"]
     assert file.info["language"] == "lt" and file.info["meanings_language"] == "en"
     assert pack.about.startswith("Wiktionary's Lithuanian words with their English")
-    assert not (out / "wiktlt-zh.sqlite").exists()  # English first
+    assert not (tmp_path / "wiktlt-zh.sqlite").exists()  # English first
     file.close()
 
 
@@ -2324,7 +2406,6 @@ def korean_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The Korean pack built from a few words as Wiktionary lists them, and
     wordfreq's Korean as it counts it: by parts."""
     tmp_path = tmp_path_factory.mktemp("korean")
-    (tmp_path / "registry").mkdir()
     (tmp_path / "ko.txt").write_text("교전 중 독일에 대한 봉쇄.", encoding="utf-8")
     words = [
         ko("대하다", "verb", sense("to pertain or relate to a topic")),
@@ -2382,13 +2463,11 @@ def korean_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
             ]
         )
         wheel.writestr("wordfreq/data/small_ko.msgpack.gz", gzip.compress(data))
-    out = tmp_path / "out"
-    out.mkdir()
     with MonkeyPatch.context() as patch:
-        patch.setattr(packs, "REGISTRY", tmp_path / "registry")
+        patch.setattr(packs, "REGISTRY", tmp_path)
         patch.setattr(coverage, "PROBE", tmp_path)
-        packs.build(packs.PACKS["ko"], paths, out)
-    return out / "wiktko.sqlite"
+        packs.build(packs.PACKS["ko"], paths, tmp_path)
+    return tmp_path / "wiktko.sqlite"
 
 
 def test_a_korean_word_opens_on_the_reading_a_caption_most_likely_means(
@@ -2450,12 +2529,23 @@ def test_a_word_wiktionary_has_only_under_its_hanja_has_its_meaning(
     file.close()
 
 
-@pytest.mark.usefixtures("spanish_sources")
-def test_the_packs_are_built_once_per_module(built: Path, tmp_path: Path) -> None:
+def test_the_packs_are_built_once_per_module(
+    builds: PackBuilds,
+    tmp_path: Path,
+    rebuild_sources: Callable[[packs.Pack], dict[str, Path]],
+) -> None:
     """Rebuilds use private outputs and registries, leaving shared inputs intact."""
-    assert sorted(BUILT) == sorted(pack.name for pack in packs.PACKS.values())
-    shared = built.parent
-    assert tree_hash(shared) == BUILT_HASH[shared]
+    from tests.packs_storage import tree_hash
+
+    assert sorted(name for name, _ in builds.rank_checks) == sorted(
+        pack.name for pack in packs.PACKS.values()
+    )
+    shared = builds.output.parent
+    assert tree_hash(shared) == builds.digest
+    spanish = rebuild_sources(packs.PACKS["es"])
+    assert "kaikki-fr" not in spanish
+    spanish["wordfreq"] = tmp_path / "other.whl"
+    assert builds.upstream["wordfreq"] != spanish["wordfreq"]
     (tmp_path / "wiktes.sqlite").write_bytes(b"written")
     (packs.REGISTRY / "wiktes.tsv").write_text("x\n", encoding="utf-8")
-    assert tree_hash(shared) == BUILT_HASH[shared]
+    assert tree_hash(shared) == builds.digest

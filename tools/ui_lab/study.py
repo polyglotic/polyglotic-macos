@@ -16,8 +16,8 @@ from polyglotic_desktop.main import (
 )
 from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
+from polyglotic_desktop.ui_next.kit.toast import hide_toast
 from polyglotic_desktop.ui_next.side_panel import SidePanel
-from polyglotic_desktop.ui_next.toast import hide_toast
 from tools.recorded_captions import clause, finished
 from tools.ui_lab.home import MadeUpApps, Memory, scaled
 from tools.ui_lab.lab import Lab, State
@@ -163,8 +163,8 @@ def together_word_links(lab: Lab) -> QWidget:
     en = Language("en")
     panel = split.findChild(SidePanel)
     assert panel is not None
-    # Deliver a linked caption into the live transcript, then click the Side
-    # panel's word-links button so both captions and the panel draw arrows.
+    # Deliver a linked caption into the live transcript, then switch the Side
+    # panel's viewing mode so both captions and the panel draw arrows.
     links = (
         WordLink((0, 1), (0, 6), True, 0.95),
         WordLink((2, 4), (17, 21), True, 0.95),
@@ -181,8 +181,9 @@ def together_word_links(lab: Lab) -> QWidget:
     )
     built.windows.apply(linked)
     built.transcripts.apply(linked)
-    if not panel.links_button.isChecked():
-        panel.links_button.click()
+    from polyglotic_desktop.ui_next.views.surface_display import SurfaceDisplayMode
+
+    panel.local_view._choose_mode(SurfaceDisplayMode.ALL_LINKS)
     panel.refresh()
     lab.pump()
     return built.hub.window

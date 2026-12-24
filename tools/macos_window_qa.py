@@ -401,7 +401,7 @@ class WindowChecks:
         yield kit.pause(1)
 
     def run(self) -> kit.Step:
-        from polyglotic_desktop.ui_next import style
+        from polyglotic_desktop.ui_next.kit import style
 
         yield from first_run()
         home = kit.hub().window

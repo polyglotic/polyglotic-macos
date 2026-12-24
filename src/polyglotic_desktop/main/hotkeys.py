@@ -29,7 +29,7 @@ from polyglotic_desktop.core.listening.hotkeys import (
 )
 from polyglotic_desktop.core.listening.hotkeys import scopes as hotkey_scopes
 from polyglotic_desktop.ports.system import HoldKey, Hotkeys
-from polyglotic_desktop.ui_next.dictation_key import (
+from polyglotic_desktop.ui_next.kit.dictation_key import (
     KeyBox,
     event_key,
     key_of,
@@ -317,7 +317,7 @@ class AppHotkeys:
             if callable(probe_fn):
                 busy = set(probe_fn(batch))
             else:
-                trial = self._hotkeys({k: _noop for k in batch})
+                trial = self._hotkeys(dict.fromkeys(batch, _noop))
                 try:
                     busy = set(trial.start())
                 finally:

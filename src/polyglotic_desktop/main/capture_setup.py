@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QTimer
 
 import polyglotic_desktop.main.window_wiring as wiring
-from polyglotic_desktop.core.listening.captions import CaptionKind
 from polyglotic_desktop.core.listening.summary import SessionAction
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.main.capture_settings import CaptureSettings
@@ -58,6 +57,18 @@ class Capture:
     settings: CaptureSettings
     looking: QTimer
     hearing: QTimer
+
+
+def wire_listening_time(desktop: DesktopApp, sources: Sources) -> None:
+    """Resolve the source once per raw arrival on the interface thread."""
+
+    def category_of(source: SourceId) -> str | None:
+        category = sources.category_of_source(source)
+        return None if category is SourceCategory.MIC else category.value
+
+    desktop.feed.record.listening_category = category_of
+    if not desktop.feed.record.owners:
+        desktop.feed.received.connect(desktop.feed.record.listened)
 
 
 def start_capture(
@@ -167,21 +178,7 @@ def start_capture(
     dictation = start_dictation(sources)
     dictating = dictation.controller
 
-    tools = desktop.tools
-    assert tools is not None
-
-    def listened(update: CaptionUpdate) -> None:
-        ours = tools.of(update.language)
-        if (
-            update.kind is CaptionKind.FINISHED
-            and ours.learns(update.language)
-            and not desktop.feed.history.is_yours(update.source_id)
-        ):
-            category = sources.category_of_source(update.source_id)
-            if category is not SourceCategory.MIC:
-                ours.vocabulary.listened(category.value)
-
-    desktop.feed.received.connect(listened)
+    wire_listening_time(desktop, sources)
 
     def follow_songs() -> None:
         songs = windows.songs_sources()

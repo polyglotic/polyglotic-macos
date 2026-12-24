@@ -141,6 +141,17 @@ def test_put_on_top_orders_the_windows_then_lifts_the_rest_above(
         ("set", 104, ABOVE),
         ("set", 105, ABOVE),
     ]
+    # Simulate Qt resetting the card level back to QT_ON_TOP_LEVEL on flag change.
+    showing[3] = Panel(104, 14, QT_ON_TOP_LEVEL)
+    done.clear()
+    mac.put_on_top([1, 2, 3], [4])
+    assert [d for d in done if d[0] == "set"] == [
+        ("set", 101, LEVEL),
+        ("set", 102, LEVEL),
+        ("set", 103, LEVEL),
+        ("set", 104, ABOVE),
+        ("set", 105, ABOVE),
+    ]
 
 
 def test_the_watch_calls_and_a_failing_call_never_reaches_macos() -> None:

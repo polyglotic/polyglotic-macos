@@ -76,6 +76,8 @@ def _open_session_audio(
     from polyglotic_desktop.ports.clips import InterruptedRecording, RecoveryChoice
 
     def choose_recovery(recording: InterruptedRecording) -> RecoveryChoice:
+        if interface.history_recovery_failed:
+            return RecoveryChoice.RETRY
         try:
             return recover_interrupted_recording(
                 archive,
@@ -91,7 +93,9 @@ def _open_session_audio(
         data / "session-recordings",
         choose_recovery=choose_recovery,
         pending_deletions=pending_deletions,
-        recover_on_open=archive.opened_existing,
+        recover_on_open=(
+            archive.opened_existing and not interface.history_recovery_failed
+        ),
     )
     for session_id in archive.pending_audio_deletions():
         session_audio.prevent_playback(session_id)

@@ -3,9 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from copy import copy
 from typing import Any, cast, overload
 
-from PySide6.QtCore import QBasicTimer, QObject, QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import (
+    QAbstractAnimation,
+    QBasicTimer,
+    QEasingCurve,
+    QObject,
+    QPointF,
+    QRectF,
+    Qt,
+    QTimer,
+    QVariantAnimation,
+)
 from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QWheelEvent
 from PySide6.QtWidgets import QScrollBar, QWidget
 
@@ -13,10 +24,10 @@ from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.perf import spans
-from polyglotic_desktop.ui_next import caption_selection as _sel
 from polyglotic_desktop.ui_next.caption import gestures
-from polyglotic_desktop.ui_next.caption_layout import Ink, LaidLine, painted_row
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
+from polyglotic_desktop.ui_next.render import caption_selection as _sel
+from polyglotic_desktop.ui_next.render.caption_layout import Ink, LaidLine, painted_row
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.card_window_defaults import VIEW_GRACE_SEC
@@ -62,6 +73,7 @@ class HoverHoldController:
         *,
         can_release: Callable[[], bool] | None = None,
         card_holds: Callable[[], bool] | None = None,
+        on_acquire: Callable[[], None] | None = None,
         on_hold: Callable[[], None] | None = None,
         after_let_in: Callable[[bool], None] | None = None,
         preserve_sticky: bool = True,
@@ -74,6 +86,7 @@ class HoverHoldController:
         self._can_hold = can_hold
         self._can_release = can_release or can_hold
         self._on_release = on_release
+        self._on_acquire = on_acquire
         self._on_hold = on_hold
         self._card_holds = card_holds or (lambda: False)
         self._after_let_in = after_let_in
@@ -129,6 +142,8 @@ class HoverHoldController:
         self.sticky = scroll.sticky if self._preserve_sticky else False
         self.anchor = scroll.anchor = anchor
         scroll.sticky = True
+        if self._on_acquire is not None:
+            self._on_acquire()
 
     def let_go(self) -> None:
         self.holding = False
@@ -222,7 +237,7 @@ def hovered_link_partners(
 ) -> list[tuple[_sel.Marked, int]]:
     """Linked spans touching ``target`` when word links are active."""
     mode = marks.word_links if word_links is None else word_links
-    if target is None or target.key != line.key or mode is WordLinks.OFF:
+    if target is None or not target.matches(line) or mode is WordLinks.OFF:
         return []
     hidden = marks.hidden_links(line)
     return [
@@ -428,3 +443,80 @@ def copy_to_clipboard(text: str) -> bool:
         return False
     QGuiApplication.clipboard().setText(text)
     return True
+
+
+LIVE_RETURN_MS = 360
+
+
+def live_return_distance(
+    scroll: Scroll,
+    lines: Sequence[Line],
+    height: Callable[[Line], float],
+    viewport_height: float,
+    gap: float,
+) -> float:
+    """Vertical pixels from the scrolled-back viewport to the live bottom."""
+    if scroll.following:
+        return 0.0
+    shown = copy(scroll).placed(lines, height, viewport_height, gap)
+    if not shown:
+        return 0.0
+    first = shown[0]
+    start = lines.index(first.line)
+    remaining = lines[start:]
+    total_height = sum(height(line) for line in remaining)
+    total_gap = max(0, len(remaining) - 1) * gap
+    return first.top + total_height + total_gap - viewport_height
+
+
+class LiveReturnGlide:
+    """Shared animated return-to-bottom sweep for caption and transcript surfaces."""
+
+    def __init__(
+        self,
+        owner: QWidget,
+        *,
+        on_step: Callable[[], None],
+        before_start: Callable[[], None] | None = None,
+        duration_ms: int = LIVE_RETURN_MS,
+    ) -> None:
+        self._owner = owner
+        self._before_start = before_start
+        self.animation = QVariantAnimation(owner)
+        self.animation.setDuration(duration_ms)
+        self.animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self.animation.valueChanged.connect(lambda _value: on_step())
+
+    @property
+    def running(self) -> bool:
+        return self.animation.state() == QAbstractAnimation.State.Running
+
+    @property
+    def offset(self) -> float:
+        return float(self.animation.currentValue()) if self.running else 0.0
+
+    def start(
+        self,
+        scroll: Scroll,
+        lines: Sequence[Line],
+        height: Callable[[Line], float],
+        viewport_height: float,
+        gap: float,
+        *,
+        reduced_motion: bool,
+    ) -> bool:
+        if reduced_motion or not self._owner.isVisible():
+            return False
+        distance = live_return_distance(scroll, lines, height, viewport_height, gap)
+        if distance <= 1.0:
+            return False
+        if self._before_start is not None:
+            self._before_start()
+        self.animation.stop()
+        self.animation.setStartValue(distance)
+        self.animation.setEndValue(0.0)
+        self.animation.start()
+        return True
+
+    def stop(self) -> None:
+        self.animation.stop()

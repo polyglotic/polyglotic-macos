@@ -14,6 +14,7 @@ from tests.ui.test_main_wiring import ChangingAppList
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_history import history_path
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.levels import (
     DEFAULT_WINDOW,
     LanguageChoices,
@@ -200,7 +201,9 @@ def test_old_file_with_every_learning_key_loads_and_keeps_them(
     path.write_text(json.dumps(old, indent=2), encoding="utf-8")
     store = JsonSettingsStore(path)
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
     try:
         window = built.hub.window
         for page in ("learning", "history"):

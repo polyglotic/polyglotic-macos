@@ -5,9 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import pytest
+from tests import packs_storage
+from tests.packs_storage import Bucket
 from tests.shell.test_shell_net import record_in_subprocess
 from tests.test_command_line import run_desktop
+
+plain_bucket = packs_storage.plain_bucket
 
 
 def test_the_normal_cli_starts_the_app_and_grabs_its_main_window(
@@ -42,21 +45,15 @@ def test_the_normal_cli_starts_the_app_and_grabs_its_main_window(
 
 
 def test_the_cli_installs_a_signed_dictionary_and_reopens_it_offline(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, plain_bucket: Bucket
 ) -> None:
     """The same profile looks up a downloaded word in two fresh processes."""
     from tests.packs_server import StandIn
-    from tests.packs_storage import publish, tiny_pack
 
-    built = tmp_path / "built"
-    signed = tmp_path / "signed"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
-    assert publish(monkeypatch, signed, built) == 0
     installed = tmp_path / "run/dictionaries/packs/wiktru-en-2026.11.14.sqlite"
     assert not installed.exists()
 
-    with StandIn(signed) as online:
+    with StandIn(plain_bucket.unchanged()) as online:
         first = record_in_subprocess(
             "signed_dictionary_install", tmp_path, pack_feed=online.base
         )

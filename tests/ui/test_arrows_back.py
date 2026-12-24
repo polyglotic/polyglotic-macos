@@ -7,8 +7,8 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.test_link_underline import TEXT, _bands, _line, _painted, _rows_with
 
 from polyglotic_desktop.core.listening.display import WordLinks
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout
 from polyglotic_desktop.ui_next.caption_window import caption_style
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
 COLOURS = replace(CaptionLook(), word_links=WordLinks.COLOURS)

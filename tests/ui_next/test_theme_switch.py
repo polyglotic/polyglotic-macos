@@ -57,7 +57,7 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
         position = QPoint(-1, -1)
         caption.pointer = lambda: position
         hub.desktop.lock_windows.setChecked(True)
-        corner = caption._lock_spot()
+        corner = caption._layout.lock_spot()
         assert corner is not None
         spot.look()
         position = corner.center()
@@ -74,6 +74,7 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
         popover = caption.popover
         assert popover is not None
         caption.close_settings()
+        page.show_section("app_language")
         info = page.language_info
         info.click()
         info.hide_note()
@@ -85,7 +86,7 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
         assert light_sheet == hub.window.sheet
         card = app.windows.card
         assert card is not None
-        transcript._build_secondary_controls()
+        transcript._strip.build_secondary_controls()
         qapp.processEvents()
 
         def check_combo_selection() -> None:
@@ -191,7 +192,7 @@ def test_hidden_transcript_waits_for_show_to_apply_text_size_and_theme(
         wire_transcripts(transcripts, hub.desktop)
         transcripts.show(APP)
         window = transcripts.shown[APP]
-        window._build_secondary_controls()
+        window._strip.build_secondary_controls()
         qapp.processEvents()
         window.hide()
         sheet, width = window.styleSheet(), window.tag.minimumWidth()

@@ -8,8 +8,8 @@ import pytest
 from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.fonts_ahead import THREAD, FontsAhead
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.fonts_ahead import THREAD, FontsAhead
 
 YAHEI, JHENGHEI = "microsoft yahei ui", "microsoft jhenghei ui"  # as Qt keeps them
 CHINESE = (YAHEI, JHENGHEI)

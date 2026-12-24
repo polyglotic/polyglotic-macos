@@ -33,7 +33,8 @@ from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.shared import EntryId, Level, WordStatus
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style, words_page
+from polyglotic_desktop.ui_next import words_page
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.lookup_card import heard_in, more_readings
 from polyglotic_desktop.ui_next.views.words import (
     MAX_ROWS,
@@ -145,18 +146,26 @@ def wait_until(predicate: Callable[[], bool], *, timeout_ms: int = 1000) -> bool
 
 def open_tab(page: WordsPage, tab: int) -> None:
     """Open the Words surface a test exercises."""
-    page.tabs.setCurrentIndex(tab)
+    page.select_tab(tab)
     settle()
-    if tab == 2:
-        wait_until(lambda: all(not s._detail_pending for s in page._progress_sections))
 
 
-def progress_parts(page: WordsPage) -> tuple[QWidget, ...]:
-    section = page.first_progress
+def _progress_page(tools: LearningTools):
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
+    progress = ProgressPage(tools)
+    tools.changed.connect(progress.learning_changed)
+    progress.resize(900, 700)
+    progress.show()
+    settle()
+    return progress
+
+
+def progress_parts(page) -> tuple[QWidget, ...]:
+    assert page.exposure_body is not None
     return (
-        section.summary,
-        section.level_card,
-        section.heard,
+        page.exposure_body,
+        page.level_card,
     )
 
 
@@ -175,157 +184,70 @@ class ShowCounter(QObject):
 
 
 def test_settled_progress_stays_settled_when_reopened(
-    page: WordsPage,
+    qapp: QApplication, tools: LearningTools
 ) -> None:
-    """Changing tabs must not restore Progress's loading line."""
-    open_tab(page, 2)
-    loading_shows = ShowCounter(page.first_progress.reading)
-    open_tab(page, 1)
-    open_tab(page, 2)
+    """Hiding and reopening Progress must not restore its loading line."""
+    progress = _progress_page(tools)
+    try:
+        loading_shows = ShowCounter(progress.reading)
+        progress.hide()
+        progress.show()
+        settle()
 
-    assert loading_shows.count == 0
-    assert not page.first_progress.reading.isVisible()
-    assert all(part.isVisible() for part in progress_parts(page))
+        assert loading_shows.count == 0
+        assert not progress.reading.isVisible()
+        assert all(part.isVisible() for part in progress_parts(progress))
+    finally:
+        progress.close()
 
 
 def test_read_ahead_stays_on_progress_and_completion_restores_all_parts(
-    page: WordsPage, tools: LearningTools
+    qapp: QApplication, tools: LearningTools
 ) -> None:
     """A reopened Progress swaps loading for every part immediately."""
     tools.reading_ahead = True
-    open_tab(page, 2)
-    open_tab(page, 1)
+    progress = _progress_page(tools)
+    try:
+        progress.hide()
+        settle()
 
-    assert not page.first_progress.reading.isVisible()
-    assert not any(part.isVisible() for part in progress_parts(page))
+        assert not progress.reading.isVisible()
+        assert not any(part.isVisible() for part in progress_parts(progress))
 
-    open_tab(page, 2)
+        progress.show()
+        settle()
 
-    assert page.first_progress.reading.isVisible()
-    assert not any(part.isVisible() for part in progress_parts(page))
+        assert progress.reading.isVisible()
+        assert not any(part.isVisible() for part in progress_parts(progress))
 
-    tools.reading_ahead = False
-    page.learning_changed()
-    settle()
+        tools.reading_ahead = False
+        progress.learning_changed()
+        settle()
 
-    assert not page.first_progress.reading.isVisible()
-    assert all(part.isVisible() for part in progress_parts(page))
+        assert not progress.reading.isVisible()
+        assert all(part.isVisible() for part in progress_parts(progress))
+    finally:
+        progress.close()
 
 
 def test_cold_progress_keeps_its_detail_hidden_while_reading_ahead(
-    page: WordsPage, tools: LearningTools
+    qapp: QApplication, tools: LearningTools
 ) -> None:
-    """Progress opened cold while read-ahead runs keeps its heard card hidden."""
+    """Progress opened cold while read-ahead runs keeps exposure hidden."""
     tools.reading_ahead = True
-    open_tab(page, 2)  # settle() waits past the one-frame reveal
+    progress = _progress_page(tools)
+    try:
+        assert progress.reading.isVisible()
+        assert not any(part.isVisible() for part in progress_parts(progress))
 
-    assert page.first_progress.reading.isVisible()
-    assert not page.first_progress.heard.isVisible()
+        tools.reading_ahead = False
+        progress.learning_changed()
+        settle()
 
-    tools.reading_ahead = False
-    page.learning_changed()
-    settle()
-
-    assert not page.first_progress.reading.isVisible()
-    assert all(part.isVisible() for part in progress_parts(page))
-
-
-def test_read_ahead_completion_waits_for_cold_progress_delay(
-    page: WordsPage, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Completion before 16 ms cannot build or reveal detail early."""
-    tools.reading_ahead = True
-    refreshes = 0
-    page.select_tab(2)
-    section = page.first_progress
-    refresh = section.heard.refresh
-    assert wait_until(lambda: not section._detail_pending)
-
-    def counted_refresh(learner: LearningTools) -> None:
-        nonlocal refreshes
-        refreshes += 1
-        refresh(learner)
-
-    monkeypatch.setattr(section.heard, "refresh", counted_refresh)
-    open_tab(page, 2)
-    section._detail_pending = True
-    section._sync_visibility()
-    QApplication.processEvents()
-
-    tools.reading_ahead = False
-    page.learning_changed()
-    QApplication.processEvents()
-
-    assert refreshes == 0
-    assert not section.heard.isVisible()
-
-    section.reveal_detail()
-
-    assert refreshes == 1
-    assert section.heard.isVisible()
-
-
-def test_cold_progress_delay_can_finish_before_read_ahead(
-    page: WordsPage, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """An elapsed delay reveals detail once read-ahead later completes."""
-    tools.reading_ahead = True
-    refreshes = 0
-    page.select_tab(2)
-    section = page.first_progress
-    refresh = section.heard.refresh
-    assert wait_until(lambda: not section._detail_pending)
-
-    def counted_refresh(learner: LearningTools) -> None:
-        nonlocal refreshes
-        refreshes += 1
-        refresh(learner)
-
-    monkeypatch.setattr(section.heard, "refresh", counted_refresh)
-    open_tab(page, 2)
-    section._detail_pending = True
-    section._sync_visibility()
-    QApplication.processEvents()
-    section.reveal_detail()
-    assert refreshes == 0
-
-    tools.reading_ahead = False
-    page.learning_changed()
-    QApplication.processEvents()
-
-    assert refreshes == 1
-    assert section.heard.isVisible()
-
-
-def test_cold_progress_delay_survives_a_sentences_round_trip(
-    page: WordsPage, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Navigation cannot cancel the cold Progress detail deferral."""
-    refreshes = 0
-    page.select_tab(2)
-    section = page.first_progress
-    refresh = section.heard.refresh
-    assert wait_until(lambda: not section._detail_pending)
-
-    def counted_refresh(learner: LearningTools) -> None:
-        nonlocal refreshes
-        refreshes += 1
-        refresh(learner)
-
-    monkeypatch.setattr(section.heard, "refresh", counted_refresh)
-    open_tab(page, 2)
-    section._detail_pending = True
-    section._sync_visibility()
-    QApplication.processEvents()
-    page.tabs.setCurrentIndex(0)
-    page.tabs.setCurrentIndex(2)
-    QApplication.processEvents()
-
-    assert refreshes == 0
-    assert not section.heard.isVisible()
-    section.reveal_detail()
-    assert refreshes == 1
-    assert section.heard.isVisible()
+        assert not progress.reading.isVisible()
+        assert all(part.isVisible() for part in progress_parts(progress))
+    finally:
+        progress.close()
 
 
 def test_read_ahead_completion_on_saved_keeps_progress_hidden(
@@ -333,38 +255,46 @@ def test_read_ahead_completion_on_saved_keeps_progress_hidden(
 ) -> None:
     """Completion refreshes data, but cannot leak Progress onto Words."""
     tools.reading_ahead = True
-    open_tab(page, 2)
-    open_tab(page, 1)
-    progress_shows = [ShowCounter(part) for part in progress_parts(page)]
+    progress = _progress_page(tools)
+    try:
+        progress.hide()
+        open_tab(page, 1)
+        progress_shows = [ShowCounter(part) for part in progress_parts(progress)]
 
-    tools.reading_ahead = False
-    page.learning_changed()
-    settle()
+        tools.reading_ahead = False
+        page.learning_changed()
+        progress.learning_changed()
+        settle()
 
-    assert not page.first_progress.reading.isVisible()
-    assert not any(part.isVisible() for part in progress_parts(page))
-    assert page.words_card.isVisible()
-    assert page.export_anki.isVisible()
-    assert all(counter.count == 0 for counter in progress_shows)
+        assert not progress.reading.isVisible()
+        assert not any(part.isVisible() for part in progress_parts(progress))
+        assert page.words_card.isVisible()
+        assert not page.export_anki.isVisible()
+        assert all(counter.count == 0 for counter in progress_shows)
+    finally:
+        progress.close()
 
 
 def test_cold_progress_and_saved_below_fold_cards_wait_one_frame(
-    page: WordsPage,
+    page: WordsPage, tools: LearningTools
 ) -> None:
-    """Progress's 16 ms first-paint deferral reveals HeardCard on the next frame."""
-    page.tabs.setCurrentIndex(2)
+    """Progress displays exposure and level cleanly."""
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
+    progress = ProgressPage(tools)
+    progress.resize(900, 700)
+    progress.show()
     QApplication.processEvents()
+    try:
+        assert progress.level_card.isVisible()
+        assert progress.exposure_body is not None and progress.exposure_body.isVisible()
 
-    assert page.first_progress.level_card.isVisible()
-    assert not page.first_progress.heard.isVisible()
-
-    assert wait_until(page.first_progress.heard.isVisible, timeout_ms=1000)
-    assert page.first_progress.heard.isVisible()
-
-    page.tabs.setCurrentIndex(1)
-    QApplication.processEvents()
-    assert page.words_card.isVisible()
-    assert page.export_anki.isVisible()
+        page.tabs.setCurrentIndex(1)
+        QApplication.processEvents()
+        assert page.words_card.isVisible()
+        assert not page.export_anki.isVisible()
+    finally:
+        progress.close()
 
 
 @pytest.fixture
@@ -383,6 +313,7 @@ def page(qapp: QApplication, tools: LearningTools) -> WordsPage:
     tools.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
+    page.select_tab(0)
     settle()
     return page
 
@@ -450,13 +381,16 @@ def test_the_lab_editing_state_returns_the_note_editor(
             close()
 
 
-def test_the_level_and_change(page: WordsPage) -> None:
-    open_tab(page, 2)
-    assert "HSK" in page.first_progress.level.text()
-    asked: list[str] = []
-    page.change_level_wanted.connect(asked.append)
-    page.first_progress.change_level.click()
-    assert asked == ["zh"]
+def test_the_level_and_change(qapp: QApplication, tools: LearningTools) -> None:
+    progress = _progress_page(tools)
+    try:
+        assert "HSK" in progress.level.text()
+        asked: list[str] = []
+        progress.change_level_wanted.connect(asked.append)
+        progress.change_level.click()
+        assert asked == ["zh"]
+    finally:
+        progress.close()
 
 
 @pytest.mark.row(37)
@@ -562,10 +496,10 @@ def test_the_list_filters_by_status_and_search(
     shown = {i.entry_id for i in page.words.words.items}
     assert shown == {entry(tools, "电脑")}
     page.search.setText("computer")
-    page._searching.timeout.emit()
+    page._table.searching.timeout.emit()
     assert [i.entry_id for i in page.words.words.items] == [entry(tools, "电脑")]
     page.search.setText("no such word")
-    page._searching.timeout.emit()
+    page._table.searching.timeout.emit()
     assert page.words.words.items == [] and page.words_note.text() == "No words match."
 
 
@@ -694,16 +628,16 @@ def test_a_search_lists_its_first_few_and_says_how_many_it_found(
     page.show_filter.buttons[3].click()  # All
     settle()
     page.search.setText("sky")
-    page._searching.timeout.emit()
+    page._table.searching.timeout.emit()
     zh = page.learners[0]
-    found = page._rows_by_language[zh.language].found(
+    found = page._table.rows_by_language[zh.language].found(
         zh.vocabulary.met_entries(None), "sky"
     )
     assert len(found) > SAVED_WORDS_ROWS
     assert len(page.words.words.items) == SAVED_WORDS_ROWS
     assert page.words_all.text() == f"Show all ({len(found)})"
     page.search.setText("天山")
-    page._searching.timeout.emit()
+    page._table.searching.timeout.emit()
     assert len(page.words.words.items) == 1
     assert not page.words_all.isVisible()  # all of it is listed
     page.close()
@@ -844,9 +778,11 @@ def test_category_rows_are_reached_between_the_tab_bar_and_new_category(
 ) -> None:
     from tests.ui_next.made_up import tab_stops
 
-    open_tab(page, 1)
+    page.show_collections()
+    settle()
     stops = tab_stops(page)
-    assert stops.index(page.tabs) < stops.index(page.export_anki)
+    assert page.export_anki in stops
+    assert page.collections_overview.new_button in stops
     assert not [w for w in stops if "category" in w.objectName()]
 
 
@@ -899,6 +835,7 @@ def test_the_csv_export_writes_the_words_and_remembers(
     path = tmp_path / "words.csv"
     chosen_file(monkeypatch, path)
     page.select_tab(1)
+    page.show_collections()
     _trigger_export(page, "words.export_csv")
     written(page)
     assert "电脑" in path.read_text(encoding="utf-8")
@@ -964,6 +901,7 @@ def test_an_export_says_how_many_words_went_and_where(
     tools.vocabulary.save(
         computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
+    page.show_collections()
     assert not page.export_result.isVisible()
     chosen_file(monkeypatch, tmp_path / "words.csv")
     _trigger_export(page, "words.export_csv")
@@ -1000,13 +938,15 @@ def test_an_export_writes_off_the_interface_thread_with_the_buttons_busy(
         assert release.wait(10)  # held until the test has looked
         return write_csv(*args)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(words_page, "write_csv", slow_write)
+    from polyglotic_desktop.ui_next.words_parts import helpers as words_helpers
+
+    monkeypatch.setattr(words_helpers, "write_csv", slow_write)
     chosen_file(monkeypatch, tmp_path / "words.csv")
     _trigger_export(page, "words.export_csv")  # returns while the file is written
     assert threads and threads[0] is not threading.main_thread()
     assert not page.export_anki.isEnabled()
     assert page.export_result.text() == "Saving words.csv…"
-    page._save_export(AnkiFormat.CSV)  # a second attempt meanwhile: ignored
+    page._export_ctrl.save_export(AnkiFormat.CSV)  # a second attempt meanwhile: ignored
     release.set()
     written(page)
     assert len(threads) == 1
@@ -1079,7 +1019,9 @@ def test_incremental_export_includes_edits_made_during_the_previous_write(
         assert release.wait(10)
         return write_csv(words, learner, path)
 
-    monkeypatch.setattr(words_page, "write_csv", waiting_write)
+    from polyglotic_desktop.ui_next.words_parts import helpers as words_helpers
+
+    monkeypatch.setattr(words_helpers, "write_csv", waiting_write)
     first = tmp_path / "first.csv"
     chosen_file(monkeypatch, first)
     _trigger_export(page, "words.export_csv")
@@ -1124,7 +1066,9 @@ def test_an_export_click_within_the_click_budget(
         return (computer,)
 
     open_tab(page, 1)
-    monkeypatch.setattr(words_page, "write_csv", slow_write)
+    from polyglotic_desktop.ui_next.words_parts import helpers as words_helpers
+
+    monkeypatch.setattr(words_helpers, "write_csv", slow_write)
     chosen_file(monkeypatch, tmp_path / "words.csv")
 
     def take() -> Sampled:
@@ -1133,7 +1077,9 @@ def test_an_export_click_within_the_click_budget(
         try:
             for _ in range(5):
                 written(page)
-                runs.append(timed(qapp, lambda: page._save_export(AnkiFormat.CSV)))
+                runs.append(
+                    timed(qapp, lambda: page._export_ctrl.save_export(AnkiFormat.CSV))
+                )
         finally:
             gc.enable()
         return Sampled(tuple(runs))
@@ -1156,6 +1102,7 @@ def test_an_export_that_cant_be_written_says_so_not_an_error(
     path.write_text("open elsewhere", encoding="utf-8")
     path.chmod(0o444)  # read-only, as a file another program holds
     open_tab(page, 1)
+    page.show_collections()
     chosen_file(monkeypatch, path)
     try:
         _trigger_export(page, "words.export_csv")
@@ -1189,6 +1136,8 @@ def test_export_for_anki_links_to_how_to_import_it(
         return True
 
     monkeypatch.setattr(QDesktopServices, "openUrl", open_url)
+    page.show_collections()
+    settle()
     assert page.export_anki.isVisible()
     page.export_anki.click()
     help_action = next(
@@ -1280,9 +1229,12 @@ def test_words_heard_while_listening_refresh_at_most_once_a_second(
 ) -> None:
     for n in range(5):  # captions finishing while the page shows
         tools.vocabulary.caption_finished(f"d{n}", tools.words_in("电脑"), False)
-    assert page._later.isActive() and page._later.interval() == HEARD_EVERY_MS
+    assert (
+        page._lifecycle.later.isActive()
+        and page._lifecycle.later.interval() == HEARD_EVERY_MS
+    )
     page.learning_changed("statuses")  # the learner's own change: at once
-    assert page._later.interval() == 0
+    assert page._lifecycle.later.interval() == 0
 
 
 def test_counts_read_as_words(qapp: QApplication) -> None:
@@ -1307,17 +1259,17 @@ def test_warm_words_show_skips_redundant_tab_counts_and_restyles_only_active_tab
     qapp: QApplication, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Warm visits skip recounting when clean, and use_sheet styles active tab only."""
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
 
     page = WordsPage(tools)
     try:
-        page.select_tab(2)
+        page.select_tab(1)
         sheet = style.stylesheet(style.current())
         page.use_sheet(sheet)
-        tab0 = page._tab_stack.widget(0)
-        tab2 = page._tab_stack.widget(2)
-        assert tab0 is not None and tab2 is not None
-        assert tab2.styleSheet() == sheet
+        tab0 = page._sentences_pane
+        tab1 = page._words_pane
+        assert tab0 is not None and tab1 is not None
+        assert tab1.styleSheet() == sheet
         assert tab0.styleSheet() == ""
 
         page.show()
@@ -1325,15 +1277,15 @@ def test_warm_words_show_skips_redundant_tab_counts_and_restyles_only_active_tab
         page.hide()
 
         count_calls = 0
-        original = page._refresh_tabs
+        original = page._table.refresh_tabs
 
         def counted_tabs() -> None:
             nonlocal count_calls
-            if page._tabs_dirty:
+            if page._lifecycle.tabs_dirty:
                 count_calls += 1
             original()
 
-        monkeypatch.setattr(page, "_refresh_tabs", counted_tabs)
+        monkeypatch.setattr(page._table, "refresh_tabs", counted_tabs)
 
         page.show()
         settle()

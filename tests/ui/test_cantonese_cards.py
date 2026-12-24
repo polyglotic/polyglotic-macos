@@ -19,7 +19,6 @@ from tests.ui.fakes import (
     close_learner_dictionaries,
     tools_beside,
 )
-from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_pack_delivery import until
 from tests.ui_next.made_up import at_one_moment, finished_updates
 from tests.ui_next.test_lookup_card import AREA, mouse, window
@@ -45,7 +44,7 @@ from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.toast import current_toast, hide_toast, toast_text
+from polyglotic_desktop.ui_next.kit.toast import current_toast, hide_toast, toast_text
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 
@@ -171,8 +170,16 @@ def test_links_are_judged_by_cantonese_words_and_their_ranks(
     assert known == ["而家", "係"]
 
 
+@pytest.fixture
+def learning_data(tmp_path: Path, _learning_schema: bytes) -> Path:
+    """Save routing is checked by reopening each language's own file."""
+    for code in ("en", "zh", "yue"):
+        main.learning_file(tmp_path, code).write_bytes(_learning_schema)
+    return tmp_path
+
+
 def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_shows(
-    qapp: QApplication, tmp_path: Path, cantonese_pack: Path
+    qapp: QApplication, learning_data: Path, cantonese_pack: Path
 ) -> None:
     """The real caption Save action follows the spoken caption even when it is hidden."""
     translations = {
@@ -180,7 +187,7 @@ def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_s
         "zh-hant": "It is fine in Mandarin.",
     }
     with contextmanager(tools_with)(
-        cantonese_pack, tmp_path / "data", ("zh", "yue")
+        cantonese_pack, learning_data, ("zh", "yue")
     ) as learner:
         windows = CaptionWindows(None, MIC, lambda: [AREA], learner=learner)
         try:
@@ -233,23 +240,21 @@ def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_s
         ("zh", translations["zh-hant"]),
     ):
         with closing(
-            open_learning_store(main.learning_file(tmp_path / "data", code))
+            open_learning_store(main.learning_file(learning_data, code))
         ) as store:
             (saved,) = store.saved_sentences()
             assert saved.original == "今天很好"
             assert saved.translation == translation
             assert saved.translation_language == "en"
-    with closing(
-        open_learning_store(main.learning_file(tmp_path / "data", "en"))
-    ) as store:
+    with closing(open_learning_store(main.learning_file(learning_data, "en"))) as store:
         assert not store.saved_sentences()
 
 
 def test_cantonese_and_traditional_mandarin_words_reopen_in_their_own_store(
-    qapp: QApplication, tmp_path: Path, cantonese_pack: Path
+    qapp: QApplication, learning_data: Path, cantonese_pack: Path
 ) -> None:
     with contextmanager(tools_with)(
-        cantonese_pack, tmp_path / "data", ("zh", "yue")
+        cantonese_pack, learning_data, ("zh", "yue")
     ) as learner:
         lookup = Lookup(learner)
         for code, word in (("yue", "而家"), ("zh-hant", "電腦")):
@@ -259,13 +264,11 @@ def test_cantonese_and_traditional_mandarin_words_reopen_in_their_own_store(
 
     for code, word in (("yue", "而家"), ("zh", "电脑")):
         with closing(
-            open_learning_store(main.learning_file(tmp_path / "data", code))
+            open_learning_store(main.learning_file(learning_data, code))
         ) as store:
             (saved,) = store.load().saved_words
             assert saved.headword == word
-    with closing(
-        open_learning_store(main.learning_file(tmp_path / "data", "en"))
-    ) as store:
+    with closing(open_learning_store(main.learning_file(learning_data, "en"))) as store:
         assert not store.load().saved_words
 
 
@@ -307,17 +310,25 @@ def without_a_pack(
 @pytest.mark.parametrize("surface", ["caption", "transcript"])
 @pytest.mark.parametrize("retry", [False, True])
 def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
-    qapp: QApplication, tmp_path: Path, surface: str, retry: bool
+    qapp: QApplication,
+    tmp_path: Path,
+    bundled_dictionaries: Path,
+    _learning_schema: bytes,
+    surface: str,
+    retry: bool,
 ) -> None:
-    data = tmp_path / "data"
+    # The first Cantonese save must create its file. English is already open
+    # when the user saves, and both languages must survive the restart.
+    data = tmp_path
+    main.learning_file(data, "en").write_bytes(_learning_schema)
     path = main.learning_file(data, "yue")
     if retry:
-        data.mkdir()
-        with closing(sqlite3.connect(path)) as newer:
+        with closing(sqlite3.connect(":memory:")) as newer:
             newer.execute(f"PRAGMA user_version = {VERSION + 1}")
-        refused = path.read_bytes()
+            refused = newer.serialize()
+        path.write_bytes(refused)
 
-    folder = dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     profiles = MemorySettingsStore({"learning": "en"})
     with without_a_pack(folder, data, profiles) as (windows, tools, _):
         assert "yue" not in tools.also and "yue" not in tools.basic

@@ -18,8 +18,8 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.ui import theme
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import DROP, Combo
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import DROP, Combo
 
 
 @pytest.fixture(params=("light", "dark"))

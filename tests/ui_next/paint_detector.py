@@ -19,8 +19,8 @@ from PySide6.QtGui import QColor, QImage, QPainter
 from tools.ui_lab import goldens
 
 from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 
 # Measurement settings
 

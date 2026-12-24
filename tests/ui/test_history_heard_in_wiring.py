@@ -86,7 +86,12 @@ def build_wired_app(
     )
     desktop = DesktopApp(store, tools, FakeAppList())
     interface = main.new_interface(
-        desktop, store, None, per_app=True, archive_path=archive_path
+        desktop,
+        store,
+        None,
+        per_app=True,
+        archive_path=archive_path,
+        history_start=KeepFor(keep_for) if history_enabled else None,
     )
     main.wire_caption_windows(interface.windows, desktop, lambda: None)
     main.wire_transcripts(interface.transcripts, desktop)

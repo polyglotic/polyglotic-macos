@@ -17,7 +17,7 @@ from tools.ui_lab import __main__ as cli
 from tools.ui_lab import goldens, lab, machines, new_parts
 
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from tools import busy_pc, start_record, timing_record
 
 

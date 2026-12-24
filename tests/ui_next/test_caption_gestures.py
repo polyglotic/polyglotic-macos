@@ -1,6 +1,9 @@
 """The same press owns the pointer until release on both reading surfaces."""
 
-from PySide6.QtCore import QEvent, QPointF
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_lookup_card import (
     card,
@@ -14,6 +17,7 @@ from tests.ui_next.test_lookup_card import (
 from tests.ui_next.test_transcript_lookup import both, listed
 from tests.ui_next.test_transcript_lookup import find as transcript_word
 
+from polyglotic_desktop.ui_next.caption import window_pointer
 from polyglotic_desktop.ui_next.caption.gestures import (
     Gestures,
     Hover,
@@ -105,19 +109,19 @@ def test_transcript_thumb_and_range_releases_do_not_pin(
     windows, transcripts = both
     shown = listed(transcripts)
     shown.bar.setSliderDown(True)
-    assert shown._gestures.state is Motion.SCROLLING
+    assert shown._input.gestures.state is Motion.SCROLLING
     mouse(shown, "move", transcript_word(shown, "电脑")[1], held=False)
     assert shown.hovered is None
     shown.bar.setSliderDown(False)
-    assert shown._gestures.state is Motion.IDLE
+    assert shown._input.gestures.state is Motion.IDLE
     _, at = transcript_word(shown, "电脑")
     mouse(shown, "press", at)
-    assert isinstance(shown._gestures.state, PinPending)
+    assert isinstance(shown._input.gestures.state, PinPending)
     end = at + QPointF(35, 0)
     mouse(shown, "move", end)
-    assert isinstance(shown._gestures.state, RangeSelect)
+    assert isinstance(shown._input.gestures.state, RangeSelect)
     mouse(shown, "release", end)
-    assert shown._gestures.state is Motion.IDLE
+    assert shown._input.gestures.state is Motion.IDLE
     assert shown.selectedText().startswith("电脑")
     assert not card(windows).pinned
 
@@ -137,3 +141,37 @@ def test_lock_and_hide_clear_active_drag(windows: CaptionWindows) -> None:
     shown.hide()
     assert shown._drag is None and not shown._pressed()
     assert shown._gestures.state is Motion.IDLE
+
+
+def test_right_click_over_child_widget_skips_line_menu() -> None:
+    held = SimpleNamespace(clear=MagicMock(), copy=MagicMock())
+    interactions = SimpleNamespace(
+        on_held=MagicMock(return_value=False),
+        line_at=MagicMock(return_value=object()),
+    )
+    window = SimpleNamespace(
+        locked=False,
+        word_actions=None,
+        held=held,
+        childAt=MagicMock(return_value=object()),
+        line_menu=MagicMock(),
+        _interactions=interactions,
+    )
+    event = SimpleNamespace(
+        button=lambda: Qt.MouseButton.RightButton,
+        position=lambda: QPointF(10, 10),
+        globalPosition=lambda: QPointF(100, 100),
+        accept=MagicMock(),
+    )
+    controller = window_pointer.PointerController(window)  # type: ignore[arg-type]
+    controller.mouse_press(event)  # type: ignore[arg-type]
+    window.line_menu.assert_not_called()
+    event.accept.assert_not_called()
+
+    menu = MagicMock()
+    window.line_menu.return_value = menu
+    window.childAt.return_value = None
+    controller.mouse_press(event)  # type: ignore[arg-type]
+    window.line_menu.assert_called_once()
+    event.accept.assert_called_once()
+    menu.popup.assert_called_once_with(QPoint(100, 100))

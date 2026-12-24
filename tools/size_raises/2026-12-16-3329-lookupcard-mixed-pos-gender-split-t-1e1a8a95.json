@@ -1,8 +1,0 @@
-{
-  "by": 8,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 174975,
-  "prior_ceiling": 174967,
-  "reason": "LookupCard mixed-POS gender split & tag dedup"
-}

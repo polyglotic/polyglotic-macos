@@ -1,31 +1,31 @@
 """Actions, widgets and layout of the caption control strip."""
 
-from collections.abc import Callable, Iterator
-from typing import TYPE_CHECKING, Protocol
+from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt, QTimer, SignalInstance
-from PySide6.QtGui import QAction, QMouseEvent
+from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
+    QMenu,
     QSizePolicy,
     QToolButton,
     QWidget,
 )
 
-from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.window_actions import WindowAction
-from polyglotic_desktop.ui_next import audio_clips, style
-from polyglotic_desktop.ui_next.above_all import CAPTION_TASKBAR
+from polyglotic_desktop.os_words import hotkeys_here
+from polyglotic_desktop.ui_next import audio_clips
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.caption.canvas import (
     BAR_CONTRAST,
     GLYPH_PX,
-    BarInk,
-    Canvas,
-    PanelInsets,
     band_bottom_y,
     band_height,
 )
+from polyglotic_desktop.ui_next.caption.view_menu import menu_style
 from polyglotic_desktop.ui_next.caption.widgets import (
     DESTINATIONS,
     STRIP_BUTTONS,
@@ -44,107 +44,66 @@ from polyglotic_desktop.ui_next.caption.wording import (
     lock_tip,
     mic_button_tip,
 )
-from polyglotic_desktop.ui_next.glyphs import Glyph, icon
-from polyglotic_desktop.ui_next.languages import in_sentence
-from polyglotic_desktop.ui_next.line_actions import LocalKeys, key_tooltip
-from polyglotic_desktop.ui_next.os_words import hotkeys_here
-from polyglotic_desktop.ui_next.strip_tips import KeptNoticeBar, StripTips
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.above_all import CAPTION_TASKBAR
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph, icon
+from polyglotic_desktop.ui_next.kit.languages import in_sentence
+from polyglotic_desktop.ui_next.kit.line_actions import (
+    key_tooltip,
+    more_actions_text,
+)
+from polyglotic_desktop.ui_next.strip_tips import StripTips
 from polyglotic_desktop.ui_next.usage import LOW_COLOUR, UsageRing
 from polyglotic_desktop.ui_next.views import placement
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.contrast import readable_on
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.caption.popovers import Popovers
-    from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+    from PySide6.QtGui import QAction, QMouseEvent
+
+    from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 
 
 def _tr(text: str) -> str:
     return QApplication.translate("CaptionWindow", text)
 
 
-class _Commands(Protocol):
-    local_keys: LocalKeys
-    unlock_keys: str
-
-    def readings(self) -> tuple[str, ...]: ...
-    def step_text(self, steps: int) -> None: ...
-    def step_translation(self, steps: int) -> None: ...
-    def match_translation_size(self) -> None: ...
-    def _sync_translation_size(self) -> None: ...
-    def toggle_settings(self, *, keyboard: bool = False) -> None: ...
-    def showMinimized(self) -> None: ...
-    def set_show_mic(self, on: bool) -> None: ...
-    def copy_all(self) -> None: ...
-    def _on_transcript_triggered(self) -> None: ...
-    @property
-    def links_wanted(self) -> SignalInstance: ...
-    @property
-    def lock_wanted(self) -> SignalInstance: ...
-    @property
-    def stop_wanted(self) -> SignalInstance: ...
-    @property
-    def report_wanted(self) -> SignalInstance: ...
-    @property
-    def start_like_this_wanted(self) -> SignalInstance: ...
-    @property
-    def ask_set_up_wanted(self) -> SignalInstance: ...
-    @property
-    def lyrics_wanted(self) -> SignalInstance: ...
-    @property
-    def all_settings_wanted(self) -> SignalInstance: ...
-    @property
-    def saved_sentences_wanted(self) -> SignalInstance: ...
-    @property
-    def join_wanted(self) -> SignalInstance: ...
-
-
-class _Window(_Commands, Protocol):
-    canvas: Canvas
-    look: CaptionLook
-    label: SourceLabel
-    choices: WindowChoices
-    host: "JoinedWindow | None"
-    hovered: bool
-    locked: bool
-    band_shown: bool
-    reporting: bool
-    kept_notice: KeptNoticeBar
-    pointer: Callable[[], QPoint]
-    _icon_chip_width: int
-    _popovers: "Popovers"
-
-    @property
-    def bar(self) -> BarInk: ...
-    @property
-    def in_study(self) -> bool: ...
-    def toggle_languages(self, *, keyboard: bool = False) -> None: ...
-    def _wake(self) -> None: ...
-    def _count_side_panel(self) -> None: ...
-    def _draw_line_action_glyphs(self) -> None: ...
-    def _sync_side_panel_button(self) -> None: ...
-    def sync_line_shortcuts(self) -> None: ...
-    def _panel_insets(self) -> PanelInsets: ...
-    def _host_controls_width(self) -> int: ...
-    def mic_offered(self) -> bool: ...
-    def _place_overlays(self) -> None: ...
-    def _pressed(self) -> bool: ...
-    def _over_band(self, pos: QPointF) -> bool: ...
-    def _hover(self, pos: QPointF) -> None: ...
-    def _band_left(self) -> None: ...
-    def _fit_band(self) -> None: ...
-
-
 FEW_ROWS = 3
 """At this many text rows or fewer, A+ says how to get more."""
 
+_KEEP_ORDER = (
+    "record",
+    "transcript",
+    "saved_sentences",
+    "mic",
+    "lock",
+    "view",
+    *(("minimise",) if CAPTION_TASKBAR else ()),
+    "report",
+)
+"""Secondary strip controls, highest keep priority first; excess folds into More."""
+
+_OVERFLOW_MENU_ORDER = (
+    "transcript",
+    "saved_sentences",
+    "mic",
+    "view",
+    "record",
+    "lock",
+    "report",
+    "minimise",
+)
+"""Display order inside the overflow menu when controls are folded."""
+
 
 class Band:
-    def __init__(self, window: _Window) -> None:
+    def __init__(self, window: CaptionWindow) -> None:
         self.window = window
         assert isinstance(window, QWidget)
         self.parent = window
         self.controls: dict[str, _CaptionAction] = {}
+        self._record_folded = False
+        self._folded: list[str] = []
+        self._overflow_menu: QMenu | None = None
 
     def timers(self, enter_ms: int, leave_ms: int) -> tuple[QTimer, QTimer]:
         self._band_in = QTimer(self.parent, singleShot=True, interval=enter_ms)
@@ -175,6 +134,20 @@ class Band:
         self.controls[name] = action
         return action
 
+    def _flag(
+        self, name: str, text: str, tip: str, emit: Callable[[bool], object]
+    ) -> None:
+        self._action(name, text, tip, checkable=True).triggered.connect(
+            lambda on: emit(bool(on))
+        )
+
+    def _prep_strip_button(self, button: QToolButton, name: str) -> QToolButton:
+        button.setObjectName(name)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setMouseTracking(True)
+        button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        return button
+
     def button(self, name: str) -> QToolButton:
         button = self.controls[name].button
         assert button is not None
@@ -186,7 +159,11 @@ class Band:
         return dict(self.strip_buttons())
 
     def strip_buttons(self) -> Iterator[tuple[str, QToolButton]]:
-        return ((name, self.button(name)) for name in STRIP_BUTTONS)
+        return (
+            (name, btn)
+            for name in STRIP_BUTTONS
+            if (btn := self.controls[name].button) is not None
+        )
 
     def _build_controls(self) -> None:
         """Every control of the window, once each, as a named action
@@ -217,13 +194,13 @@ class Band:
             "translation_smaller",
             "A-",
             _tr("Smaller translation"),
-            lambda: self.window.step_translation(-1),
+            lambda: presentation.step_translation(self.window, -1),
         )
         self._action(
             "translation_bigger",
             "A+",
             _tr("Bigger translation"),
-            lambda: self.window.step_translation(1),
+            lambda: presentation.step_translation(self.window, 1),
         )
         self._action(
             "translation_same",
@@ -231,7 +208,7 @@ class Band:
             _tr("Set the translation size equal to the caption size"),
             self.window.match_translation_size,
         )
-        self.window._sync_translation_size()
+        presentation.sync_size_controls(self.window, self.controls)
         self._action(
             "lock",
             _tr("Lock all caption windows"),
@@ -260,27 +237,25 @@ class Band:
             self.window.report_wanted.emit,
             glyph=Glyph.REPORT,
         )
-        self._action(
+        self._flag(
             "start_like_this",
             _tr("Start new windows with these languages"),
             _tr(
                 "New caption windows take this one's languages - what they "
                 "speak too, not Detect"
             ),
-            checkable=True,
-        ).triggered.connect(
-            lambda on: self.window.start_like_this_wanted.emit(bool(on))
+            self.window.start_like_this_wanted.emit,
         )
-        self._action(
+        self._flag(
             "ask_set_up",
             _tr("Ask when a window opens"),
             _tr(
                 "Each new caption window asks what its app speaks and what to "
                 "translate into, until you choose Use as my default"
             ),
-            checkable=True,
-        ).triggered.connect(lambda on: self.window.ask_set_up_wanted.emit(bool(on)))
-        self._action(
+            self.window.ask_set_up_wanted.emit,
+        )
+        self._flag(
             "lyrics",
             _tr("Lyrics"),
             _tr(
@@ -288,14 +263,14 @@ class Band:
                 "Detect. Their sound is sent even without speech, a few seconds at "
                 "a time. Off: only speech is sent"
             ),
-            checkable=True,
-        ).triggered.connect(lambda on: self.window.lyrics_wanted.emit(bool(on)))
-        self._action(
+            self.window.lyrics_wanted.emit,
+        )
+        self._flag(
             "show_mic",
             _tr("Show my speech here"),
             _tr("Your mic is sent for your captions only while this is on"),
-            checkable=True,
-        ).triggered.connect(lambda on: self.window.set_show_mic(bool(on)))
+            self.window.set_show_mic,
+        )
         self._action(
             "all_settings",
             _tr("All caption settings…"),
@@ -351,12 +326,10 @@ class Band:
         # the label takes what it needs, and is what shortens when it's narrow
         self.tag.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         row.addWidget(self.tag)
-        chip = self.chip = QToolButton(band)
-        chip.setObjectName("caption_window.band.languages")
+        chip = self.chip = self._prep_strip_button(
+            QToolButton(band), "caption_window.band.languages"
+        )
         chip.setProperty("chip", True)
-        chip.setCursor(Qt.CursorShape.PointingHandCursor)
-        chip.setMouseTracking(True)
-        chip.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         chip.clicked.connect(self.window.toggle_languages)
         row.addWidget(chip)
         self.record_button = audio_clips.RecordButton(band)
@@ -378,19 +351,31 @@ class Band:
         row.addWidget(self.mic_button)
         self.usage_ring = UsageRing(band)
         row.addWidget(self.usage_ring)
+        overflow = self.overflow_button = self._prep_strip_button(
+            QToolButton(band), "caption_window.band.more"
+        )
+        overflow.setAccessibleName(more_actions_text())
+        overflow.setToolTip(more_actions_text())
+        overflow.clicked.connect(self._open_overflow)
+        overflow.hide()
         for name in STRIP_BUTTONS:
+            if name == "links":
+                row.addWidget(self.window.local_view.button)
+                continue
+            if name == "settings":
+                row.addWidget(overflow)
             action = self.controls[name]
-            button = QToolButton(band)
-            button.setObjectName(f"caption_window.band.{name}")
+            button = self._prep_strip_button(
+                QToolButton(band), f"caption_window.band.{name}"
+            )
             button.setDefaultAction(action)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setMouseTracking(True)
-            button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             action.button = button
             row.addWidget(button)
         # the window is never active, so Qt never shows their tooltips
         self.tips = StripTips(self.parent)
         self.tips.watch(self.tag)
+        self.tips.watch(self.window.local_view.button)
+        self.tips.watch(overflow)
         for _, button in self.strip_buttons():
             self.tips.watch(button)
         self.tips.watch(self.chip)
@@ -399,16 +384,24 @@ class Band:
         self.tips.watch(self.record_button)
 
     def draw_glyphs(self) -> None:
-        """The strip's icon buttons' icons, at the text size now and in its
-        panel's colours, each as wide as its glyph was (`glyphs.text_width`)."""
-        side = style.px(GLYPH_PX)
-        ink = self.window.bar
+        """Size strip icons for the active text scale and panel palette."""
+        side, ink = style.px(GLYPH_PX), self.window.bar
+        view_button = self.window.local_view.button
+        view_button.ink = (ink.text, ink.text, ink.disabled)
+        self.window.local_view.restyle()
+        view_button.update()
         for action in self.controls.values():
             if (glyph := action.glyph) is not None:
                 action.setIcon(icon(glyph, ink.text, side, disabled=ink.disabled))
                 if action.button is not None:
                     fit_glyph(action.button, side)
-        self.window._count_side_panel()
+        self.overflow_button.setIcon(
+            icon(Glyph.MORE, ink.text, side, disabled=ink.disabled)
+        )
+        fit_glyph(self.overflow_button, side)
+        if self._overflow_menu is not None:
+            self._overflow_menu.setStyleSheet(menu_style(self.window.look.background))
+        self.window._interactions.count_side_panel()
         self.chip.setIcon(icon(Glyph.LANGUAGES, ink.text, side, disabled=ink.disabled))
         self.chip.setIconSize(QSize(side, side))
         probe = self._chip_probe
@@ -426,7 +419,7 @@ class Band:
             side,
         )
         if hasattr(self.window, "line_save_button"):
-            self.window._draw_line_action_glyphs()
+            self.window._interactions.draw_line_action_glyphs()
 
     def sync_controls(self) -> None:
         """The controls show the window's choices."""
@@ -448,7 +441,9 @@ class Band:
         # buttons, including the icons.
         for name, button in self.strip_buttons():
             button.setAccessibleName(self.controls[name].text())
-        self.window._sync_side_panel_button()
+        self.window._interactions.sync_side_panel_button(
+            self.window._panel_button_label()
+        )
         self.fit()
         self.window._popovers.refresh()
 
@@ -467,6 +462,35 @@ class Band:
             "report": self.window.reporting,
         }
 
+    def _secondary_widget(self, name: str) -> QWidget:
+        if name == "view":
+            return self.window.local_view.button
+        if name == "mic":
+            return self.mic_button
+        if name == "record":
+            return self.record_button
+        return self.button(name)
+
+    def _secondary_applicable(
+        self, name: str, base_visible: dict[str, bool] | None = None
+    ) -> bool:
+        if name == "view":
+            return True
+        if name == "mic":
+            return self.window.mic_offered()
+        if name == "record":
+            return self._record_folded or not self.record_button.isHidden()
+        visible = self._strip_visibility() if base_visible is None else base_visible
+        return visible.get(name, True)
+
+    def _essential_width(self, *, include_overflow: bool) -> int:
+        buttons: list[QWidget] = [self.button("settings"), self.button("stop")]
+        if include_overflow:
+            buttons.append(self.overflow_button)
+        if not self.usage_ring.isHidden():
+            buttons.append(self.usage_ring)
+        return STRIP_GAP_PX + sum(laid_width(b) + STRIP_GAP_PX for b in buttons)
+
     def fit(self) -> None:
         action = self.controls["saved_sentences"]
         if (self.window.host or self.window).in_study:
@@ -479,8 +503,9 @@ class Band:
             action.setText(destination)
             self.button("saved_sentences").setAccessibleName(destination)
             self.window.sync_line_shortcuts()
-        for name, visible in self._strip_visibility().items():
-            self.button(name).setVisible(visible)
+        base_visible = self._strip_visibility()
+        for name in ("settings", "stop"):
+            self.button(name).setVisible(True)
         insets = self.window._panel_insets()
         left_pad = placement.CORNER_ZONE + insets.left
         right_pad = placement.CORNER_ZONE + insets.right
@@ -491,8 +516,45 @@ class Band:
         name = in_sentence(_tr("Languages: {languages}"), languages=languages)
         label = languages + " "
         chip_width = self._chip_width(label)
-        self.mic_button.setVisible(self.window.mic_offered())
-        chip_room = width - self.buttons_width()
+        full_buttons = self.buttons_width()
+        secondary = [
+            key for key in _KEEP_ORDER if self._secondary_applicable(key, base_visible)
+        ]
+        all_fit = width >= self.tag.dot_width + full_buttons
+        kept: set[str] = set()
+        folded: list[str] = []
+        if all_fit:
+            kept.update(secondary)
+        else:
+            used = self.tag.dot_width + self._essential_width(include_overflow=True)
+            for key in secondary:
+                need = laid_width(self._secondary_widget(key)) + STRIP_GAP_PX
+                if used + need <= width:
+                    kept.add(key)
+                    used += need
+                else:
+                    folded.append(key)
+        self._folded = folded
+        for key in _KEEP_ORDER:
+            widget = self._secondary_widget(key)
+            show = key in kept
+            if key == "record":
+                if not show and not widget.isHidden():
+                    self._record_folded = True
+                    widget.setVisible(False)
+                elif show and self._record_folded:
+                    self._record_folded = False
+                    widget.setVisible(True)
+            elif widget.isHidden() == show:
+                widget.setVisible(show)
+        if "view" not in kept:
+            self.window.local_view.dismiss()
+        show_overflow = bool(folded)
+        if self.overflow_button.isHidden() == show_overflow:
+            self.overflow_button.setVisible(show_overflow)
+        if not show_overflow:
+            self.dismiss_overflow()
+        chip_room = width - full_buttons
         self.tag.show_label(self.window.label)
         tag_room = self.tag.short_width()
         tag_whole = self.tag.whole_width()
@@ -554,22 +616,85 @@ class Band:
                 if overflow_changed:
                     popover.refresh()
         if self.window.band_shown:
-            self.window._place_overlays()
+            self.window._layout.place_overlays()
 
     def buttons_width(self) -> int:
-        """Room for the fixed buttons and chip gaps. A joined window measures
-        each column before it fits, using destinations for its current host."""
-        visible = self._strip_visibility()
-        return STRIP_GAP_PX + sum(
-            laid_width(button) + STRIP_GAP_PX
-            for name, button in (
-                *self.strip_buttons(),
-                ("mic", self.mic_button),
-                ("usage", self.usage_ring),
-                ("record", self.record_button),
-            )
-            if visible.get(name, not button.isHidden())
+        """Room for all applicable strip buttons and gaps (excluding overflow)."""
+        base_visible = self._strip_visibility()
+        secondary = [
+            self._secondary_widget(name)
+            for name in _KEEP_ORDER
+            if self._secondary_applicable(name, base_visible)
+        ]
+        return self._essential_width(include_overflow=False) + sum(
+            laid_width(widget) + STRIP_GAP_PX for widget in secondary
         )
+
+    @property
+    def overflow_opened(self) -> bool:
+        return self._overflow_menu is not None and self._overflow_menu.isVisible()
+
+    def dismiss_overflow(self) -> None:
+        if self._overflow_menu is not None:
+            self._overflow_menu.close()
+
+    def _open_view_from_overflow(self) -> None:
+        self.window.local_view._open()
+        popup = self.window.local_view._menu
+        if popup is not None and popup.isVisible():
+            popup.open_under(self.overflow_button)
+
+    def _populate_overflow_menu(self, menu: QMenu) -> None:
+        menu.clear()
+        folded = set(self._folded)
+        for name in _OVERFLOW_MENU_ORDER:
+            if name not in folded:
+                continue
+            if name == "view":
+                item = menu.addAction(
+                    self.window.local_view.button.accessibleName().replace("&", "&&")
+                )
+                item.setObjectName("caption_window.band.more.view")
+                item.triggered.connect(self._open_view_from_overflow)
+                continue
+            if name in ("mic", "record"):
+                is_mic = name == "mic"
+                btn: QToolButton = self.mic_button if is_mic else self.record_button
+                label = (
+                    self.controls["show_mic"].text()
+                    if is_mic
+                    else btn.toolTip() or btn.text()
+                )
+                item = menu.addAction(label.replace("&", "&&"))
+                item.setCheckable(True)
+                item.setChecked(btn.isChecked())
+                item.setEnabled(btn.isEnabled())
+                item.triggered.connect(lambda _on=False, b=btn: b.click())
+            else:
+                src = self.controls[name]
+                item = menu.addAction(src.icon(), src.text().replace("&", "&&"))
+                item.setCheckable(src.isCheckable())
+                item.setChecked(src.isChecked())
+                item.setEnabled(src.isEnabled())
+                item.triggered.connect(lambda _on=False, a=src: a.trigger())
+            item.setObjectName(f"caption_window.band.more.{name}")
+
+    def _open_overflow(self) -> None:
+        if not self._folded:
+            return
+        if self._overflow_menu is None:
+            self._overflow_menu = QMenu(self.overflow_button)
+            self._overflow_menu.setObjectName("caption_window.band.more_menu")
+        self._overflow_menu.setStyleSheet(menu_style(self.window.look.background))
+        self._overflow_menu.setLayoutDirection(self.overflow_button.layoutDirection())
+        self._populate_overflow_menu(self._overflow_menu)
+        rect = self.overflow_button.rect()
+        at = (
+            rect.bottomRight()
+            if self.overflow_button.isRightToLeft()
+            else rect.bottomLeft()
+        )
+        self._overflow_menu.popup(self.overflow_button.mapToGlobal(at))
 
     def _chip_width(self, label: str) -> int:
         if label not in self._chip_widths:
@@ -617,8 +742,9 @@ class Band:
             self.widget.raise_()
             self.tip_text_size()
         else:
+            self.dismiss_overflow()
             self.window._popovers.close_settings()
-        self.window._place_overlays()
+        self.window._layout.place_overlays()
         if self.widget.isVisible() and not self.window._pressed():
             point = QPointF(self.parent.mapFromGlobal(self.window.pointer()))
             if self.window._over_band(point):
@@ -627,8 +753,19 @@ class Band:
         self.window._wake()
 
     def leave(self) -> None:
-        if self.window._popovers.settings_open:
+        if self.window._popovers.settings_open or self.overflow_opened:
             self._band_out.start()
+            return
+        if (
+            not self.window.locked
+            and self.parent.isVisible()
+            and self.window.caption_rect().contains(
+                self.parent.mapFromGlobal(self.window.pointer())
+            )
+        ):
+            self.window.hovered = True
+            if not self.window._still_over.isActive():
+                self.window._still_over.start()
             return
         if self.chip.isVisible():
             self.fit()  # its arrow down again
@@ -643,14 +780,18 @@ class Band:
             else hotkeys_here(_tr("Bigger captions (Ctrl+wheel)"))
         )
 
-    def strip_least(self) -> int:
-        """Room for the dot, all chip icons and fixed buttons, and the corners."""
+    def _chrome_width(self) -> int:
         insets = self.window._panel_insets()
         return (
-            self.tag.dot_width
-            + self.buttons_width()
-            + self.window._icon_chip_width
-            + 2 * placement.CORNER_ZONE
-            + insets.left
-            + insets.right
+            self.tag.dot_width + 2 * placement.CORNER_ZONE + insets.left + insets.right
         )
+
+    def full_strip_least(self) -> int:
+        """Room for the dot, language icon, all applicable strip buttons, and corners."""
+        return (
+            self._chrome_width() + self.buttons_width() + self.window._icon_chip_width
+        )
+
+    def strip_least(self) -> int:
+        """Room for the dot, essential controls, overflow button, and corners."""
+        return self._chrome_width() + self._essential_width(include_overflow=True)

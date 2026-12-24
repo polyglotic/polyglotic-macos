@@ -16,8 +16,8 @@ from tools.scene_replay.streams import line_update
 
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind, WordLinks
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.flow import CONTINUATION
 

@@ -131,6 +131,22 @@ def is_live_session(
     return True if is_live is None else is_live(header.id)
 
 
+def collected_names_for(
+    session_ids: Sequence[str],
+    session_collections: Mapping[str, Sequence[str]],
+) -> tuple[str, ...]:
+    """Return deduplicated collection names across ``session_ids`` in first-seen order."""
+    seen: set[str] = set()
+    names: list[str] = []
+    for session_id in session_ids:
+        for raw in session_collections.get(session_id, ()):
+            name = raw.strip()
+            if name and name not in seen:
+                seen.add(name)
+                names.append(name)
+    return tuple(names)
+
+
 def plan_session_deletion(
     session_ids: Sequence[str],
     members_by_id: Mapping[str, tuple[SessionHeader, ...]],

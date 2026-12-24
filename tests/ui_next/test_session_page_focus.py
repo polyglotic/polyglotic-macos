@@ -287,7 +287,7 @@ def test_session_saved_return_and_keypad_enter_activate_once_without_native_acti
         qapp.processEvents()
         session = history.session
         assert session is not None
-        if not session._split_review():
+        if not session._layout.split_review():
             QTest.mouseClick(session.narrow_review_tab, Qt.MouseButton.LeftButton)
             qapp.processEvents()
 
@@ -409,11 +409,11 @@ def test_session_new_words_return_and_keypad_enter_activate_once_and_respect_row
         qapp.processEvents()
         session = history.session
         assert session is not None
-        if not session._split_review():
+        if not session._layout.split_review():
             QTest.mouseClick(session.narrow_review_tab, Qt.MouseButton.LeftButton)
             qapp.processEvents()
 
-        words = session.new_words
+        words = session.unknown_words
         assert words.count() >= 2
         item0 = next(
             words.item(i)
@@ -483,7 +483,7 @@ def test_session_new_words_return_and_keypad_enter_activate_once_and_respect_row
         assert row1.save_button.isChecked()
         assert activated.count() == 0
 
-        # Bare Return on session.new_words jumps to line 1 once via eventFilter.
+        # Bare Return on session.unknown_words jumps to line 1 once via eventFilter.
         guard.swallowed = 0
         words.setFocus()
         words.setCurrentItem(item1)

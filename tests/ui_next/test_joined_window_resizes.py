@@ -11,10 +11,10 @@ from tests.ui.fakes import WindowStore
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import to_rect
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.views.placement import Preset, Rect
 
 QHD = Rect(0, 0, 2560, 1392)  # 2560 x 1440 without its taskbar
@@ -80,5 +80,12 @@ def test_the_joined_minimum_fits_all_icons(
     window.resize(window.minimumWidth(), window.height())
     qapp.processEvents()
     assert window.width() == window.minimumWidth() == window._minimum().width
+    for column in window.columns:
+        assert column.band.width() >= column.band.minimumSizeHint().width()
+    full = len(window.columns) * max(
+        c._band.full_strip_least() + window.controls_width(c) for c in window.columns
+    )
+    window.resize(full, window.height())
+    qapp.processEvents()
     for column in window.columns:
         assert column.chip.isVisible()

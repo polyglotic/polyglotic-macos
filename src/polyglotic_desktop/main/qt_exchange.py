@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections import deque
 from collections.abc import Callable, Collection, Iterable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from functools import partial
@@ -30,6 +31,7 @@ from polyglotic_desktop.perf.turns import short_turns
 from polyglotic_desktop.ui.learning import LearningTools
 
 if TYPE_CHECKING:
+    from polyglotic_desktop.main.status_wiring import StatusPoster
     from polyglotic_desktop.ui_next.views.lookup import LanguagesOffer
 
 log = logging.getLogger("polyglotic_desktop.main")
@@ -51,7 +53,12 @@ type OpenedLearner = tuple[LearningTools, BackgroundLearningStore]
 
 class _PackLoader(Protocol):
     def __call__(
-        self, code: str, *, data: Path, basic: dict[str, BasicDictionary]
+        self,
+        code: str,
+        *,
+        data: Path,
+        basic: dict[str, BasicDictionary],
+        status_post: Callable[[Callable[[], None]], None] | None = None,
     ) -> OpenedLearner: ...
 
 
@@ -93,6 +100,12 @@ class QtExchange(QObject):
         self._opening: dict[str, Future[OpenedLearner | None]] = {}
         self._after_opening: list[Callable[[], None]] = []
         self._pack_saves: dict[str, list[Callable[[LearningTools | None], None]]] = {}
+        self._pending_server: deque[list[LearningEvent]] = deque()
+        self._server_retry = QTimer(self)
+        self._server_retry.setSingleShot(True)
+        self._server_retry.setInterval(10)
+        self._server_retry.timeout.connect(self._pump_server)
+        self.status_poster: StatusPoster | None = None
         self._arrived.connect(self._apply, Qt.ConnectionType.QueuedConnection)
         self._deleted.connect(self._delete, Qt.ConnectionType.QueuedConnection)
 
@@ -121,7 +134,7 @@ class QtExchange(QObject):
     def open_pack(self, code: str) -> None:
         if code in self._opening or code in self.tools.also:
             return
-        future = self._worker.submit(self._load_pack, code)
+        future = self._worker.submit(self._load_pack, code, self.status_poster)
         self._opening[code] = future
         future.add_done_callback(partial(self._loaded, code))
 
@@ -168,13 +181,21 @@ class QtExchange(QObject):
         for code in tuple(self._pack_saves):
             self._opened(code)
 
-    def _load_pack(self, code: str) -> OpenedLearner | None:
+    def _load_pack(
+        self, code: str, poster: StatusPoster | None = None
+    ) -> OpenedLearner | None:
         assert self.data is not None
-        with short_turns():
-            opened = open_side_learner(
-                code,
-                partial(self._load_pack_tools, data=self.data, basic=self.tools.basic),
+        data, basic = self.data, self.tools.basic
+
+        def load(target: str) -> OpenedLearner:
+            if poster is None:
+                return self._load_pack_tools(target, data=data, basic=basic)
+            return self._load_pack_tools(
+                target, data=data, basic=basic, status_post=poster.post
             )
+
+        with short_turns():
+            opened = open_side_learner(code, load)
         if opened is None:
             return None
         other, store = opened
@@ -209,6 +230,7 @@ class QtExchange(QObject):
             self._finish_opening()
 
     def _adopt(self, other: LearningTools, store: BackgroundLearningStore) -> None:
+        other.vocabulary.adopt_status_owner_thread()
         self.tools.learn_beside(other)
         log.info(
             "learning data open: %s",
@@ -236,7 +258,17 @@ class QtExchange(QObject):
                     loaded[1].close()
         self._opening.clear()
         self._finish_opening()
-        for store in (primary, *beside):
+        self._server_retry.stop()
+        self._pending_server.clear()
+        from polyglotic_desktop.main.status_wiring import drain_vocabularies
+
+        stores = (primary, *beside)
+        drain_vocabularies(self.tools.every)
+        for store in stores:
+            store.flush()
+        if self.status_poster is not None:
+            self.status_poster.flush()
+        for store in stores:
             store.close()  # last: after every write queued, the file closed now
 
     def learning_arrived(self, events: Sequence[LearningEvent]) -> None:
@@ -247,10 +279,41 @@ class QtExchange(QObject):
 
     @Slot(object)
     def _apply(self, events: list[LearningEvent]) -> None:
-        changed = self.tools.vocabulary.apply_from_server(
-            events, lambda entry_id: entry_text(self.tools, entry_id)
-        )
-        log.info("learning from the server: %d change(s) applied", changed)
+        if not getattr(self.tools.vocabulary, "has_status_owner", False):
+            changed = self.tools.vocabulary.apply_from_server(
+                events, lambda entry_id: entry_text(self.tools, entry_id)
+            )
+            log.info("learning from the server: %d change(s) applied", changed)
+            return
+        self._pending_server.append(events)
+        self._pump_server()
+
+    def _pump_server(self) -> None:
+        from polyglotic_desktop.core.learning.status_owner import NotAdmitted
+
+        while self._pending_server:
+            events = self._pending_server.popleft()
+            try:
+                self.tools.vocabulary.apply_from_server(
+                    events,
+                    lambda entry_id: entry_text(self.tools, entry_id),
+                    done=self._server_applied,
+                )
+            except NotAdmitted:
+                if not getattr(self.tools.vocabulary, "status_owner_open", False):
+                    self._pending_server.clear()
+                    log.warning("learning from the server dropped: status owner closed")
+                    return
+                self._pending_server.appendleft(events)
+                if not self._server_retry.isActive():
+                    self._server_retry.start()
+                return
+
+    def _server_applied(self, changed: int | None) -> None:
+        if changed is not None:
+            log.info("learning from the server: %d change(s) applied", changed)
+        if self._pending_server:
+            self._pump_server()
 
     @Slot()
     def _delete(self) -> None:
@@ -270,7 +333,8 @@ class QtExchange(QObject):
         self.delete_local_clips()
         every = self.tools.every
         for each in every:
-            each.vocabulary.delete_learning_data()
+            if not each.vocabulary.run_admitted(each.vocabulary.delete_learning_data):
+                log.warning("learning delete dropped: status owner closed")
         log.info("learning data deleted on this PC: %d language(s)", len(every))
         if self.data is not None:
             delete_closed_learning_data(self.data, [each.language for each in every])

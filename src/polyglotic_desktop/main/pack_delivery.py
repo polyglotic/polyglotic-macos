@@ -47,7 +47,7 @@ from polyglotic_desktop.core.releases.identity import current
 from polyglotic_desktop.core.shared import language_rules
 from polyglotic_desktop.perf.turns import short_turns
 from polyglotic_desktop.ports.word_split import WordSplit
-from polyglotic_desktop.ui_next import caption_faces, fonts
+from polyglotic_desktop.ui_next.kit import caption_faces, fonts
 from polyglotic_desktop.ui_next.pack_row import failed_notice, ready_notice
 from polyglotic_desktop.ui_next.views.learning import InstalledPackLine, PackLine
 
@@ -59,31 +59,16 @@ if TYPE_CHECKING:
 log = logging.getLogger("polyglotic_desktop.main")
 
 PACKS = current().packs
-"""Where the dictionary packs' signed list and files are (decision 0122):
-the update storage, under `packs/`. `--packs-from` overrides it to try a
-stand-in on this PC, checked against `--packs-key` as well as `PACKS_KEYS`."""
-
-_READ_OR_NONE = (None, Problem.NOT_OFFERED)
-"""A refresh's outcomes that say whether a pack can be had: the list read,
-or none published."""
 LIST_AGAIN_SEC = 600.0
-"""Learning asks for the list again at most this often once it has one (a
-download asks for it every time)."""
 LIST_OLD_AFTER_SEC = 3600.0
-"""Refresh older lists and lists from previous runs when Learning opens."""
 PACK_OLD_CLOSED_AFTER_MS = 2000
-"""A replaced pack's file is closed this long after the new one is in: a
-lookup under way on another thread finishes on it first."""
-
 FONT_DOWNLOAD = "font:"
-"""A caption face's download's name among the downloads: `font:<pack>`."""
 
 
 def open_pack(
     path: Path, language: str, *, traditional_glosses: bool = False
 ) -> tuple[BasicDictionary, SqliteDictionary]:
-    """A pack file as its language's basic dictionary, with its word split -
-    and its file, for closing."""
+    """Open a pack SQLite file as a ``BasicDictionary`` paired with its file handle."""
     file = SqliteDictionary(path, traditional_glosses=traditional_glosses)
     # Defer pack imports until after first paint.
     from polyglotic_desktop.core.lexicon.han import HanSplit
@@ -109,13 +94,7 @@ def open_pack(
 
 
 class PackDelivery(QObject):
-    """Dictionary packs onto this PC and into the lookups (decision 0122):
-    the downloads' steps moved from their thread to this one, Learning's
-    rows kept current, each pack opened as it arrives - no restart - and
-    the one it replaces closed, then deleted.
-
-    `basic` is the lookups' own: every learner's tools read it (`LearningTools.basic`),
-    so a pack put in it is looked up from the next hover."""
+    """Manage signed dictionary packs, riders, and caption fonts without restarts."""
 
     _progress = Signal(object)  # a PackProgress, from the downloads' thread
     _installed = Signal(object, object)  # a PackOffer and its path, from there
@@ -124,13 +103,9 @@ class PackDelivery(QObject):
     _font_progress = Signal(object)
     _warmed = Signal(object)  # a pack's dictionary, its split read, from its thread
     changed = Signal()
-    """Learning's cards change: a pack in or out, or the list arrived."""
     readied = Signal(str)
-    """A language pack's word split has read its data (`ready`)."""
     line_changed = Signal(str)
-    """A language's pack line changed: its row only (`line`)."""
     notice = Signal(str)
-    """Home's notice, once (the learner isn't on Learning)."""
 
     def __init__(
         self,
@@ -155,19 +130,11 @@ class PackDelivery(QObject):
         font_folder: Path | None = None,
         font_reader: Reader | None = None,
     ) -> None:
-        """`built_in`: each language whose dictionary is built into the
-        app, and its name (`{"zh": "cedict"}`), in `built_in_folder`: its
-        riders come as riders of their own (decision 0197), for a language
-        `learning` names (the languages learned now). `explained_in`: the
-        learner's language (`meanings_wanted`), whose meanings files are
-        fetched with each dictionary and put on `explained`, which the
-        dictionaries read them through (decision 0234)."""
         super().__init__(parent)
         self.explained = explained if explained is not None else MeaningsShelf()
         self.explained_in = explained_in
         self.traditional_japanese_glosses = traditional_japanese_glosses
         self.recordings = recordings
-        """Where each open pack's recorded words go, for the speaker."""
         self.built_in = dict(built_in or {})
         self._built_in_folder = built_in_folder
         self._learning = learning
@@ -204,25 +171,19 @@ class PackDelivery(QObject):
         self._fonts_waiting: list[tuple[str, bool, bool]] = []
         self.progress: dict[str, PackProgress] = {}
         self.here: dict[str, tuple[InstalledPack, Path]] = {}
-        """The packs open for lookups, by language."""
-        self._files: dict[str, SqliteDictionary] = {}  # each one's file, to close
-        self._closing: set[Any] = set()  # replaced files waiting for their close timer
+        self._files: dict[str, SqliteDictionary] = {}
+        self._closing: set[Any] = set()
+        # Delay opening learning stores until word split data finishes warming.
         self.ready: set[str] = set()
-        """Languages whose word split data is ready. Delay opening their learning
-        stores until then to avoid competing for the interpreter on the UI thread."""
         self.offers: tuple[PackOffer, ...] | None = None
+        # A 404 means no list is published; other errors leave availability unknown.
         self.list_problem: Problem | None = None
-        """A 404 means no list is published, even if a cached copy exists.
-        Other errors leave availability unknown."""
-        self._list_asked = -LIST_AGAIN_SEC  # when Learning last asked for the list
+        self._list_asked = -LIST_AGAIN_SEC
         self._list_read: float | None = None
-        """When this run last read the list (None: not yet - the one held, if
-        any, was kept by an earlier run)."""
         self.list_checking = False
-        """Suppress negative availability messages while refreshing a stale list."""
         self.on_learning: Callable[[], bool] = lambda: False
-        """Whether the learner is looking at Learning (`main`): no notice then."""
-        self._asked: set[str] = set()  # downloads the learner asked for, this run
+        self._asked: set[str] = set()
+        self._pending: set[str] = set()
         self._warm_lock = threading.Lock()
         self._to_warm: list[BasicDictionary] = []  # packs whose split reads next
         self._warmer: threading.Thread | None = None  # the thread reading them
@@ -273,9 +234,7 @@ class PackDelivery(QObject):
         )
 
     def start(self, dictionaries_started: Callable[[], None] = lambda: None) -> None:
-        """After the first paint: the packs on this PC opened for lookups,
-        older versions left by an update deleted, and the downloads' thread
-        started (the list fetched if a learned language needs it)."""
+        """Open installed packs, prune outdated versions, and start download workers."""
         from polyglotic_desktop.adapters.pack_downloads import PackFolder
 
         folder = PackFolder(self.folder_path, self.also)
@@ -309,17 +268,18 @@ class PackDelivery(QObject):
             list_through_opener=True,
         )
         self.offers = self.deliveries.offers
+        self._pending.difference_update(self.here)
+        opened = (
+            f"{c}/{p.meanings} {p.version}" for c, (p, _) in sorted(self.here.items())
+        )
+        status = "kept" if self.offers is not None else "not fetched yet"
         log.info(
-            "dictionary packs: %s open; list %s",
-            ", ".join(
-                f"{l}/{p.meanings} {p.version}"
-                for l, (p, _) in sorted(self.here.items())
-            )
-            or "none",
-            "kept" if self.offers is not None else "not fetched yet",
+            "dictionary packs: %s open; list %s", ", ".join(opened) or "none", status
         )
         if self.on_learning():  # Learning was open before the packs were
             self.learning_opened()
+        if self._pending:
+            self._refresh_list(time.monotonic())
         dictionaries_started()
         self._start_fonts()
 
@@ -401,8 +361,10 @@ class PackDelivery(QObject):
     def wanted_list(self, codes: Sequence[str]) -> None:
         """Learning shows `codes`' cards: fetch the list if one of them is a
         basic language without its pack (its size is said)."""
+        self._pending.intersection_update(codes)
         now = time.monotonic()
-        recent = self.offers is not None and now - self._list_asked < LIST_AGAIN_SEC
+        # A failed check also redraws Learning. Leave Retry in control.
+        recent = now - self._list_asked < LIST_AGAIN_SEC
         if not recent and any(
             c not in self.here and tier_of(c) is Tier.BASIC for c in codes
         ):
@@ -424,15 +386,11 @@ class PackDelivery(QObject):
         self.deliveries.refresh()
 
     def _list_old(self) -> bool:
-        """The list held (if any) wasn't read in this run, or was read over
-        `LIST_OLD_AFTER_SEC` ago."""
         read = self._list_read
         return read is None or time.monotonic() - read >= LIST_OLD_AFTER_SEC
 
     def check_updates(self) -> None:
-        """A newer version of each pack on this PC, fetched quietly - only on
-        a connection Windows doesn't call metered; on one, Learning offers
-        Update (decision 0122)."""
+        """Fetch updates for installed packs and built-in riders off metered links."""
         if self.deliveries is None:
             return
         for language, (pack, _) in sorted(self.here.items()):
@@ -440,10 +398,7 @@ class PackDelivery(QObject):
         self.check_built_in()
 
     def check_built_in(self, *, retry: str | None = None) -> None:
-        """The recorded words of each built-in dictionary learned now
-        (decision 0197), fetched quietly if the list has newer ones than
-        this PC: as a pack's update, never on a metered connection.
-        A retry asks for the named built-in only, once its backoff is over."""
+        """Fetch newer riders for learned built-in dictionaries (or one on retry)."""
         if self.deliveries is None:
             return
         learned = set(self._learning())
@@ -476,26 +431,16 @@ class PackDelivery(QObject):
     def line(self, code: str) -> PackLine:
         here = self.here.get(code)
         if here is None and code == "ja" and "japanese" not in self.reader.splits:
-            return PackLine(
-                progress=PackProgress(
-                    code, PackStep.LIST, problem=Problem.SPLIT_UNAVAILABLE
-                )
-            )
+            problem = Problem.SPLIT_UNAVAILABLE
+            return PackLine(progress=PackProgress(code, PackStep.LIST, problem=problem))
         installed = here[0] if here is not None else None
         recorded = self._recorded.get(code)
         none_published = self.list_problem is Problem.NOT_OFFERED
         checking = self.list_checking and self._list_old()
-        offers = None if none_published else self.offers  # what can be had now
-        offer = (
-            best_offer(offers, code, self.meanings, self.reader)
-            if offers is not None
-            else None
-        )
-        update = (
-            update_for(installed, offers, self.reader)
-            if installed is not None and offers is not None
-            else None
-        )
+        known = self.offers is not None or none_published
+        offers = () if none_published else self.offers or ()
+        offer = best_offer(offers, code, self.meanings, self.reader)
+        update = update_for(installed, offers, self.reader) if installed else None
         current = (
             installed is not None
             and offer is not None
@@ -507,17 +452,14 @@ class PackDelivery(QObject):
         progress = self.progress.get(code)
         if progress is not None and progress.update and progress.problem is None:
             progress = None  # quiet, until it's in
-        newer_app = (
-            offers is not None
-            and here is None
-            and needs_newer_app(offers, code, self.meanings, self.reader)
+        if progress is None and code in self._pending:
+            progress = PackProgress(code, PackStep.LIST)
+        newer_app = here is None and needs_newer_app(
+            offers, code, self.meanings, self.reader
         )
         absent = here is None and offer is None and not newer_app
-        audio = (
-            [r for r in riders_wanted(offer, self.reader) if r.kind == "audio"]
-            if offer is not None
-            else []
-        )
+        riders = riders_wanted(offer, self.reader) if offer else ()
+        audio = [r for r in riders if r.kind == "audio"]
         return PackLine(
             size=offer.gz_size if offer is not None else 0,  # what comes down
             # Include recorded words when this app supports them (decision 0192).
@@ -534,16 +476,9 @@ class PackDelivery(QObject):
             newer_app=newer_app,
             update_size=update.gz_size if update is not None and self._metered() else 0,
             credits=self._credits(recorded, offer),
-            recorded_size=recorded.size if recorded is not None else 0,
-            # no list held, and the last try couldn't read one: unknown
-            unlisted=(
-                self.offers is None
-                and self.list_problem not in _READ_OR_NONE
-                and not checking
-            ),
-            not_offered=(offers is not None or none_published)
-            and absent
-            and not checking,
+            recorded_size=self._recorded_size(code),
+            unlisted=not known and self.list_problem is not None and not checking,
+            not_offered=known and absent and not checking,
             checking=checking and absent,
         )
 
@@ -557,9 +492,25 @@ class PackDelivery(QObject):
 
     # -- what's asked ---------------------------------------------------------------
 
+    def language_added(self, code: str) -> None:
+        """Request a basic dictionary once, after inventory and offer checks."""
+        line = self.line(code)
+        if line.installed or line.progress is not None or line.newer_app:
+            return
+        if self.deliveries is None or (self.list_checking and not line.size):
+            self._pending.add(code)
+            self.line_changed.emit(code)
+        elif line.size:
+            self.asked(code, "download")
+
     def asked(self, code: str, action: str) -> None:
         """Learning's buttons: `download`, `retry`, `anyway`, `update`,
         `cancel`, `remove`."""
+        if code in self._pending:
+            self._pending.remove(code)
+            if action == "cancel":
+                self.line_changed.emit(code)
+                return
         if self.deliveries is None:
             return
         log.info("dictionary pack %s: %s asked", code, action)
@@ -574,8 +525,7 @@ class PackDelivery(QObject):
             )
 
     def remove(self, code: str) -> None:
-        """Its pack out of the lookups, closed, and deleted from this PC - one
-        the learner downloaded; the installer's own stays (decision 0124)."""
+        """Unload, close, and remove a downloaded pack (marking bundled ones removed)."""
         if code in self.here and self.here[code][1].parent != self.folder_path:
             self._removed_bundles.add(code)
             self._removed_bundles_path.parent.mkdir(parents=True, exist_ok=True)
@@ -625,8 +575,7 @@ class PackDelivery(QObject):
 
     @Slot(object, object)
     def _in(self, offer: PackOffer, path: Path) -> None:
-        """A pack in: opened, put in the lookups in place of any older one
-        (closed a little later, then deleted)."""
+        """Open a downloaded pack and schedule removal of any replaced version."""
         from polyglotic_desktop.adapters.pack_downloads import PackFolder
 
         old = self.here.get(offer.language)
@@ -673,13 +622,15 @@ class PackDelivery(QObject):
         if problem is None:
             self._list_read = time.monotonic()
         was_checking, self.list_checking = self.list_checking, False
-        if (
-            became_current
-            or was_checking
-            or offers != self.offers
-            or problem != self.list_problem
-        ):
-            self.offers, self.list_problem = offers or self.offers, problem
+        changed = offers != self.offers or problem != self.list_problem
+        if became_current or was_checking or changed:
+            if offers is not None:
+                self.offers = offers
+            self.list_problem = problem
+            pending, self._pending = self._pending, set()
+            if problem is None:
+                for code in sorted(pending):
+                    self.language_added(code)
             self.changed.emit()
 
     def _open(self, pack: InstalledPack, path: Path) -> None:
@@ -705,8 +656,7 @@ class PackDelivery(QObject):
         self._warm(dictionary)
 
     def _warm(self, dictionary: BasicDictionary) -> None:
-        """Load word split data serially off the UI thread to limit contention
-        for the interpreter (decision 0207)."""
+        """Load word split data serially off the UI thread."""
         with self._warm_lock:
             self._to_warm.append(dictionary)
             if self._warmer is not None:
@@ -735,8 +685,6 @@ class PackDelivery(QObject):
 
     @Slot(object)
     def _ready(self, dictionary: BasicDictionary) -> None:
-        """A pack's word split has read its data: `ready`, if it's still
-        the one open for its language."""
         language = next((c for c, d in self.basic.items() if d is dictionary), None)
         if language is not None and language not in self.ready:
             self.ready.add(language)
@@ -744,10 +692,7 @@ class PackDelivery(QObject):
 
     @Slot(object, object, object)
     def _rider_in(self, offer: PackOffer | BuiltIn, rider: Rider, path: Path) -> None:
-        """A pack's recordings arrived: said from the next click on the
-        card's speaker; or its meanings in the learner's language: shown
-        from the next lookup (decision 0234). The file they replace is
-        deleted once it's closed."""
+        """Activate a newly arrived meanings or audio rider and prune outdated ones."""
         if rider.kind == "meanings":
             own = offer.meanings if isinstance(offer, PackOffer) else None
             self.explain(offer.dictionary, own)
@@ -761,6 +706,12 @@ class PackDelivery(QObject):
                 lambda: folder.remove(folder.outdated_riders()),
             )
 
+    def _search_folders(self, *, include_built_in: bool = True) -> tuple[Path, ...]:
+        folders = (self.folder_path, *self.also)
+        if include_built_in and self._built_in_folder is not None:
+            return (*folders, self._built_in_folder)
+        return folders
+
     def _recorded_size(self, code: str) -> int:
         recorded = self._recorded.get(code)
         return recorded.size if recorded is not None else 0
@@ -768,9 +719,7 @@ class PackDelivery(QObject):
     def _credits(
         self, recorded: SqliteAudio | None, offer: PackOffer | None = None
     ) -> str:
-        """The pack's credits from the list, and its recorded words' from
-        their file: who said them, under what licence (SIWIS's CC BY asks
-        for its authors and licence where French is heard)."""
+        """Combine pack offer credits with recorded-word voice/licence metadata."""
         lines = [offer.credits] if offer is not None and offer.credits else []
         if recorded is not None:
             said = (recorded.info.get("voice", ""), recorded.info.get("licence", ""))
@@ -778,29 +727,22 @@ class PackDelivery(QObject):
         return "\n".join(line for line in lines if line)
 
     def recorded_line(self, code: str) -> tuple[int, str]:
-        """A built-in dictionary's recorded words on this PC, as its card
-        says them: the file's size (0: none), and who said them."""
+        """Return ``(size_bytes, credits)`` for a built-in dictionary's audio rider."""
         if code not in self.built_in:
             return 0, ""
-        recorded = self._recorded.get(code)
-        return recorded.size if recorded is not None else 0, self._credits(recorded)
+        return self._recorded_size(code), self._credits(self._recorded.get(code))
 
     def record(self, language: str) -> None:
-        """`language`'s recorded words from its open pack's audio file - or
-        its built-in dictionary's (decision 0197) - if one is on this PC
-        (decision 0133), given to the speaker: asked as the pack opens (at
-        the start, for a built-in one), and again when an audio file
-        arrives."""
+        """Attach recorded words beside an installed pack or built-in dictionary."""
         from polyglotic_desktop.adapters.audio_file import audio_beside
 
         held = self.here.get(language)
         dictionary = held[0].dictionary if held else self.built_in.get(language)
         if dictionary is None or self.recordings is None:
             return
-        folders = (self.folder_path, *self.also)
-        if held is None and self._built_in_folder is not None:
-            folders += (self._built_in_folder,)  # one the installer brought
-        found = audio_beside(folders, dictionary)
+        found = audio_beside(
+            self._search_folders(include_built_in=held is None), dictionary
+        )
         old = self._recorded.pop(language, None)
         if found is None:
             self.recordings.use(language, "", "", None)
@@ -821,20 +763,14 @@ class PackDelivery(QObject):
             self._close_later(old)
 
     def explain(self, dictionary: str, own: str | None = None) -> None:
-        """`dictionary`'s meanings file in the learner's language, if one is
-        on this PC (decision 0234), put on the shelf its dictionary reads
-        through - as a pack opens (at the start, for a built-in one), and
-        again when a meanings file arrives. JMdict may use Chinese drafts
-        for English fallbacks in its Chinese pack."""
+        """Attach the learner-language meanings rider (with JMdict zh/zh_TW conversion)."""
         from polyglotic_desktop.adapters.meanings_file import (
             ConvertedMeanings,
             meanings_beside,
         )
 
         wanted = self.explained_in
-        folders = (self.folder_path, *self.also)
-        if self._built_in_folder is not None:
-            folders += (self._built_in_folder,)  # one the installer brought
+        folders = self._search_folders()
         found: Any = (
             meanings_beside(folders, dictionary, wanted)
             if wanted and needs_meanings_rider(dictionary, own, wanted)
@@ -889,9 +825,7 @@ class PackDelivery(QObject):
             file.close()
 
     def close(self) -> None:
-        """At the end: the downloads' thread stops after its step, and the
-        word splits' reads after the one under way; the packs' files are
-        closed."""
+        """Stop download workers and close all open pack, rider, and meanings files."""
         for worker in (self.deliveries, self.font_deliveries):
             if worker is not None:
                 worker.close()

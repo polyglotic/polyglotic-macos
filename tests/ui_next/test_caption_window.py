@@ -107,17 +107,16 @@ from polyglotic_desktop.core.listening.timing import (
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level
 from polyglotic_desktop.core.shared.open_beta import Account, Allowance, UsageWarnings
 from polyglotic_desktop.main import show_usage_meter
+from polyglotic_desktop.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.perf import trace
 from polyglotic_desktop.ports.capture import CaptureIssue, SourceCategory
 from polyglotic_desktop.ports.clips import CaptionRefs
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next import capture_status, maintenance, style
+from polyglotic_desktop.ui_next import capture_status
 from polyglotic_desktop.ui_next.caption import canvas as caption_canvas_module
 from polyglotic_desktop.ui_next.caption import panel_paint
-from polyglotic_desktop.ui_next.caption_selection import word_rects
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import (
     BAND_HEIGHT,
     DESTINATIONS,
@@ -133,15 +132,17 @@ from polyglotic_desktop.ui_next.caption_window import (
     notice_text,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.languages import not_offered_note
+from polyglotic_desktop.ui_next.kit import maintenance, style
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.languages import not_offered_note
+from polyglotic_desktop.ui_next.kit.maintenance import clock_time
+from polyglotic_desktop.ui_next.kit.toast import current_toast, hide_toast
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
-from polyglotic_desktop.ui_next.maintenance import clock_time
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
+from polyglotic_desktop.ui_next.render.caption_selection import word_rects
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.saved_sentences import SentenceRow
 from polyglotic_desktop.ui_next.settings_popover import ROWS, beside
 from polyglotic_desktop.ui_next.system_move import WM_EXITSIZEMOVE, NativeMessage
-from polyglotic_desktop.ui_next.toast import current_toast, hide_toast
 from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY,
     CaptionLook,
@@ -713,7 +714,7 @@ def test_unsave_toast_undo_restores_the_same_caption_occurrence_and_id(
     assert toast is not None
     toast.dismiss()
     assert vocabulary.sentence(sentence_id) is None
-    assert not shown.undo_unsave()
+    assert not shown._line_bookmarks.undo()
     shown.close()
 
 
@@ -1138,7 +1139,7 @@ def _on_words(window: CaptionWindow) -> QPointF:
             )
             why = {
                 "outside": not window.rect().contains(point.toPoint()),
-                "edge": bool(window._edges(point)),
+                "edge": bool(window._pointer.edges(point)),
                 "band": band.contains(point.toPoint()),
                 "no hit": window.canvas.hit(point) is None,
             }
@@ -1166,7 +1167,7 @@ def _off_words(window: CaptionWindow) -> QPointF:
     for x in range(window.width() - 40, 40, -20):
         for y in range(BAND_HEIGHT + 20, window.height() - 20, 4):
             point = QPointF(x, y)
-            if window.canvas.hit(point) is None and not window._edges(point):
+            if window.canvas.hit(point) is None and not window._pointer.edges(point):
                 return point
     raise AssertionError("no panel without words")
 
@@ -1658,7 +1659,7 @@ def _recording_strip() -> None:
             QTest.mouseClick(record, left)
         assert clips.mode(SOURCE) is None
         QTest.mouseClick(record, left)
-        least, name = window._minimum().width, chip.accessibleName()
+        least, name = window._band.full_strip_least(), chip.accessibleName()
         labels: list[str] = []
         row = [window.tag, chip, record, window.mic_button]
         rest = (window.usage_ring, *window.buttons.values())
@@ -1721,13 +1722,13 @@ def test_band_gap_keeps_globe_on_left_at_widest_icon_width(
     assert widest_icon is not None
     window.resize(widest_icon, 300)
 
-    gap_from, gap_to = window._band_gap()
+    gap_from, gap_to = window._notice_display.band_gap()
     left_widgets = [window.tag, window.chip]
     if with_stop:
         left_widgets.append(window.record_button)
     expected_left = window.band.x() + max(w.x() + w.width() for w in left_widgets)
     right_widgets = [
-        *(b for _, b in window._strip_buttons() if not b.isHidden()),
+        *(b for _, b in window._band.strip_buttons() if not b.isHidden()),
         *(c for c in (window.mic_button, window.usage_ring) if not c.isHidden()),
     ]
     expected_right = window.band.x() + min(b.x() for b in right_widgets)
@@ -1737,14 +1738,17 @@ def test_band_gap_keeps_globe_on_left_at_widest_icon_width(
 
     window.show_notice("OK")
     assert window.notice.width() <= gap_to - gap_from
-    place = window._notice_place()
+    place = window._notice_display.place()
     assert place.y() < window.caption_rect().y() + BAND_HEIGHT
     assert place.x() >= gap_from
     assert place.x() + window.notice.width() <= gap_to
 
     window.show_notice("Paused")
     if window.notice.width() > gap_to - gap_from:
-        assert window._notice_place().y() >= window.caption_rect().y() + BAND_HEIGHT
+        assert (
+            window._notice_display.place().y()
+            >= window.caption_rect().y() + BAND_HEIGHT
+        )
 
 
 @pytest.mark.parametrize("text_scale", [1.0, 2.0], ids=["100-percent", "200-percent"])
@@ -1758,7 +1762,8 @@ def test_the_strip_keeps_open_transcript_and_has_no_main_window_button(
     font.setPointSizeF(font.pointSizeF() * text_scale)
     window.setFont(font)
     window.controls["transcript"].setText("Side panel")
-    assert list(window.buttons) == ["links", *DESTINATIONS, *STRIP[1:]]
+    assert list(window.buttons) == [*DESTINATIONS, *STRIP[1:]]
+    assert "links" not in window.buttons
     assert DESTINATIONS == ("transcript", "saved_sentences")
     assert "main_window" not in window.buttons
     assert "main_window" not in window.controls
@@ -1780,11 +1785,16 @@ def test_the_strip_keeps_open_transcript_and_has_no_main_window_button(
     assert window.chip.isVisible()
     assert window.chip.x() >= window.tag.geometry().right()
     assert window.chip.x() - window.tag.geometry().right() <= 8
-    window.resize(window._minimum().width, 180)
+    window.resize(window._band.full_strip_least(), 180)
     qapp.processEvents()
     assert all(not b.isHidden() and b.width() > 0 for b in shown)
     assert window.chip.isVisible() and not window.chip.icon().isNull()
     assert window.tag.width() > 0
+    window.resize(window._minimum().width, 180)
+    qapp.processEvents()
+    assert window.band.minimumSizeHint().width() <= window.band.width()
+    assert window.buttons["settings"].isVisible()
+    assert window.buttons["stop"].isVisible()
 
 
 def test_an_alpha_testers_strip_reports_a_problem_at_every_width(
@@ -1796,7 +1806,7 @@ def test_an_alpha_testers_strip_reports_a_problem_at_every_width(
     window.set_reporting(True)
     window.hovered = True
     window._show_band(True)
-    window.resize(MIN_PANEL.width, 180)
+    window.resize(900, 180)
     qapp.processEvents()
     shown = [b for name, b in window.buttons.items() if name != "fill"]
     assert all(not b.isHidden() and b.width() > 0 for b in shown)
@@ -2363,7 +2373,7 @@ def test_kept_session_notice_answers_once_without_focus_or_caption_motion(
 def test_kept_notice_actions_remain_inside_a_narrow_caption_window(
     qapp: QApplication, text_scale: float
 ) -> None:
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
 
     previous = style.text_scale()
     style.use_text_scale(text_scale)
@@ -2392,8 +2402,8 @@ def test_end_session_card_and_kept_notice_pass_contrast_in_every_theme(
     from tests.ui.window_themes import THEMES
     from tools.ui_lab import checks
 
-    from polyglotic_desktop.ui_next import style
     from polyglotic_desktop.ui_next.end_session import EndSessionCard
+    from polyglotic_desktop.ui_next.kit import style
 
     def contrast_findings(name: str, shown: QWidget) -> list[str]:
         qapp.processEvents()
@@ -2643,26 +2653,28 @@ def test_a_faded_window_comes_back_when_the_mouse_rests_on_it(
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
     faded = _faded(qapp, clock)
-    assert faded._point_timer.isActive()
-    assert faded._point_timer.interval() == POINT_POLL_MS
+    point_timer = faded._layout.point_timer
+    assert point_timer is not None
+    assert point_timer.isActive()
+    assert point_timer.interval() == POINT_POLL_MS
     inside = faded.geometry().center()
     faded.pointer = lambda: inside
-    faded._look_for_pointer()  # passing over: one look
+    faded._layout.look_for_pointer()  # passing over: one look
     faded.pointer = lambda: QPoint(5, 5)
-    faded._look_for_pointer()
+    faded._layout.look_for_pointer()
     _settle(faded, clock)
     assert faded.alpha == 0.0
     faded.pointer = lambda: inside
     for _ in range(POINT_REST):
-        faded._look_for_pointer()
+        faded._layout.look_for_pointer()
     _settle(faded, clock)
     assert faded.pointed and faded.alpha == 1.0
-    assert faded._point_timer.isActive()  # to see it go
+    assert point_timer.isActive()  # to see it go
     faded.pointer = lambda: QPoint(5, 5)
-    faded._look_for_pointer()
+    faded._layout.look_for_pointer()
     _settle(faded, clock)
     assert not faded.pointed and faded.alpha == 0.0  # quiet: faded again
-    assert faded._point_timer.isActive()
+    assert point_timer.isActive()
     faded.close()
 
 
@@ -2672,19 +2684,21 @@ def test_a_faded_locked_window_stays_click_through_and_faded(
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
     faded = _faded(qapp, clock)
+    point_timer = faded._layout.point_timer
+    assert point_timer is not None
     inside = faded.geometry().center()
     faded.pointer = lambda: inside
     faded.set_locked(True)
-    assert not faded._point_timer.isActive()
+    assert not point_timer.isActive()
     assert faded.windowFlags() & Qt.WindowType.WindowTransparentForInput
     _settle(faded, clock)
     for _ in range(POINT_REST):
-        faded._look_for_pointer()  # (as if a look were due)
+        faded._layout.look_for_pointer()  # (as if a look were due)
     _settle(faded, clock)
     assert faded.alpha == 0.0 and not faded.pointed
     faded.set_locked(False)  # unlocked: it looks again
     _settle(faded, clock)
-    assert faded._point_timer.isActive()
+    assert point_timer.isActive()
     faded.close()
 
 
@@ -2695,14 +2709,16 @@ def test_a_window_shown_with_a_caption_doesnt_look_for_the_mouse(
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
     faded = _faded(qapp, clock)
+    point_timer = faded._layout.point_timer
+    assert point_timer is not None
     for update in finished_updates(1, start=100):
         faded.view.apply(update)
     faded.apply_changed(new_caption=True)
     _settle(faded, clock)
-    faded._look_for_pointer()
-    assert faded.alpha == 1.0 and not faded._point_timer.isActive()
+    faded._layout.look_for_pointer()
+    assert faded.alpha == 1.0 and not point_timer.isActive()
     faded.hide()
-    assert not faded._point_timer.isActive()
+    assert not point_timer.isActive()
     faded.close()
 
 
@@ -2954,7 +2970,7 @@ def test_with_windows_animations_off_the_mark_stands_still(
     window.always_shown = True
     window.set_listening(True)
     window._tick()
-    assert window._tick_timer.isActive()  # pulsing: a frame each tick
+    assert window._layout.tick_timer.isActive()  # pulsing: a frame each tick
     real_hints = caption_canvas_module.QGuiApplication.styleHints()
     accessibility = SimpleNamespace(
         motionPreference=lambda: Qt.MotionPreference.ReducedMotion,
@@ -2967,7 +2983,7 @@ def test_with_windows_animations_off_the_mark_stands_still(
         SimpleNamespace(styleHints=lambda: fake_hints),
     )
     window._tick()
-    assert not window._tick_timer.isActive()  # still: nothing moves
+    assert not window._layout.tick_timer.isActive()  # still: nothing moves
     now = [100.0]
     monkeypatch.setattr(caption_window_module.time, "monotonic", lambda: now[0])
     still = drawn()
@@ -2978,7 +2994,7 @@ def test_with_windows_animations_off_the_mark_stands_still(
     window.set_listening(False)
     window.set_listening(True)
     window._tick()
-    assert window._tick_timer.isActive()
+    assert window._layout.tick_timer.isActive()
     assert drawn() != still  # sweeping: drawn differently a moment on
 
 
@@ -3005,8 +3021,8 @@ def test_signed_out_the_windows_say_so_then_go_until_signed_in(
         each._tick()
     assert all(w.isVisible() for w in shown)
     assert shown[0].notice.text() == "Not signed in - sign in on Home"
-    assert windows._going.interval() == 6000
-    windows._going.timeout.emit()  # the notice's time is up
+    assert windows._state.going.interval() == 6000
+    windows._state.going.timeout.emit()  # the notice's time is up
     assert windows.signed_out and not any(w.isVisible() for w in shown)
     windows.show_window("a")  # Home's Captions: not while signed out
     windows.set_hidden(False)  # nor the learner's Hide all, undone
@@ -3015,7 +3031,7 @@ def test_signed_out_the_windows_say_so_then_go_until_signed_in(
     windows.set_connection(None, None)  # signed in: back, as they were
     assert all(w.isVisible() for w in windows.windows.values())
     assert len(windows.windows["a"].view.lines) == 1
-    assert windows.windows["c"]._intro_until is not None  # shown where it is
+    assert windows.windows["c"]._layout.intro_until is not None  # shown where it is
 
 
 def test_signed_out_and_hidden_stays_hidden_when_signed_in(
@@ -3024,7 +3040,7 @@ def test_signed_out_and_hidden_stays_hidden_when_signed_in(
     windows.set_captioned([("a", APP)])
     windows.set_hidden(True)
     windows.set_connection(Notice.NOT_SIGNED_IN, None)
-    windows._going.timeout.emit()
+    windows._state.going.timeout.emit()
     windows.set_connection(None, None)
     assert not windows.windows["a"].isVisible()
 
@@ -3135,7 +3151,7 @@ def test_original_only_says_so_on_the_strip(window: CaptionWindow) -> None:
     window.set_language("")
     assert window.chip.text().startswith("Detect → Original only")
     assert window.tag.toolTip() == "Discord"
-    window.resize(window._minimum().width, 180)
+    window.resize(window._band.full_strip_least(), 180)
     assert not window.chip.isHidden()
     assert "Original only" in window.chip.toolTip()
     window.set_language("en")
@@ -3166,7 +3182,6 @@ def test_the_strips_buttons_have_names_a_screen_reader_can_say(
     if sys.platform == "win32":
         assert said.pop("minimise") == "Minimise"
     assert said == {
-        "links": "Word links",
         "lock": "Lock all caption windows",
         "report": "Report a problem",
         "settings": "Settings",
@@ -3174,6 +3189,8 @@ def test_the_strips_buttons_have_names_a_screen_reader_can_say(
         "transcript": "Side panel",
         "saved_sentences": "Open in Polyglotic",
     }
+    view_button = QAccessible.queryAccessibleInterface(window.local_view.button)
+    assert view_button.text(QAccessible.Text.Name).startswith("Caption view")
     chip = QAccessible.queryAccessibleInterface(window.chip)
     assert chip.text(QAccessible.Text.Name) == "Languages: Detect → English"
 
@@ -3247,7 +3264,7 @@ def test_a_long_caption_in_a_small_window_shows_its_last_lines(
     window = window_of(qapp, captions=1, translation_size=translation_size)
     try:
         window.always_shown = True  # at rest at once, as the lab sees it
-        window.resize(MIN_PANEL.width, MIN_PANEL.height)
+        window.resize(320, MIN_PANEL.height)
         window.set_text_size(text_size)
         long = CaptionUpdate(
             CaptionId("long-1"),
@@ -3278,7 +3295,7 @@ def test_a_long_caption_in_a_small_window_shows_its_last_lines(
         assert originals[-1].top() >= top - 0.01
         assert originals[-1].bottom() <= canvas.height() - PAD + 0.01
 
-        window.resize(MIN_PANEL.width, 1600)
+        window.resize(320, 1600)
         canvas.grab()
         top = canvas.clear_top
         _, laid, rect = next(
@@ -3509,7 +3526,7 @@ def test_a_revealed_caption_strip_shows_its_move_cursor_under_a_stationary_point
     window: CaptionWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     window.setGeometry(80, 80, 900, 520)
-    gap_start, gap_end = window._band_gap()
+    gap_start, gap_end = window._notice_display.band_gap()
     point = QPoint((gap_start + gap_end) // 2, BAND_HEIGHT // 2)
     global_point = window.mapToGlobal(point)
     monkeypatch.setattr(window, "pointer", lambda: global_point)
@@ -3720,5 +3737,105 @@ def test_recording_dot_is_inset_inside_the_rounded_glass(
         glass.addRoundedRect(panel_rect, PANEL_RADIUS, PANEL_RADIUS)
         assert glass.contains(bounds.adjusted(-1, -1, 1, 1))
         assert canvas.placed and bounds.bottom() + 0.5 <= canvas.clear_top
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("side", ("right", "left"))
+def test_side_panel_toggle_keeps_band_visible_while_pointer_stays_inside(
+    window: CaptionWindow, qapp: QApplication, side: str
+) -> None:
+    """Opening SidePanel can emit a spurious leaveEvent while the pointer is still
+    over the button; the band must stay up so a second click closes it directly."""
+    window.resize(900, 260)
+    window.show()
+    qapp.processEvents()
+    window.hovered = True
+    window._show_band(True)
+    qapp.processEvents()
+    transcript_btn = window.buttons["transcript"]
+    assert transcript_btn.isVisible()
+    local = transcript_btn.mapTo(window, transcript_btn.rect().center())
+    if side == "left":
+        # Simulate left-dock resize/shift keeping the pointer inside caption_rect.
+        window.move(window.x() + 40, window.y())
+        local = transcript_btn.mapTo(window, transcript_btn.rect().center())
+    window.pointer = lambda: window.mapToGlobal(local)
+
+    toggled: list[bool] = []
+    window.transcript_wanted.connect(lambda: toggled.append(True))
+
+    transcript_btn.click()
+    window.set_side_panel_open(True)
+    window.leaveEvent(None)
+    window._band_out.timeout.emit()
+    qapp.processEvents()
+
+    assert window.band_shown
+    assert window._still_over.isActive()
+
+    # Second click closes SidePanel immediately without re-hovering.
+    transcript_btn.click()
+    window.set_side_panel_open(False)
+    assert len(toggled) == 2
+    assert window.band_shown
+
+    # Once the pointer genuinely leaves caption_rect, leave hides the band.
+    window.pointer = lambda: window.geometry().bottomRight() + QPoint(80, 80)
+    window._band_left()
+    assert not window.band_shown
+
+
+@pytest.mark.parametrize("theme_name", ("dark", "light"))
+def test_visible_panel_border_edges_and_corners_resize(
+    qapp: QApplication, theme_name: str
+) -> None:
+    """Dragging 3-4 px inside the painted border (past the 5 px shadow margin)
+    resizes both Dark and Light CaptionWindows without swallowing border clicks."""
+    from polyglotic_desktop.ui_next.caption.panel_paint import LIGHT_SHADOW_WIDTH
+
+    look = CaptionLook().with_panel(theme_name, theme_name == "dark")
+    window = window_of(qapp, captions=1, look=look)
+    try:
+        window.resize(700, 260)
+        window.show()
+        qapp.processEvents()
+        cap = window.caption_rect()
+        s = LIGHT_SHADOW_WIDTH
+        # 4 px inside every visible edge and corner hits the expected Edge.
+        assert (
+            window._pointer.edges(QPointF(cap.x() + s + 4, cap.center().y()))
+            == Edge.LEFT
+        )
+        assert (
+            window._pointer.edges(QPointF(cap.right() + 1 - s - 4, cap.center().y()))
+            == Edge.RIGHT
+        )
+        assert (
+            window._pointer.edges(QPointF(cap.center().x(), cap.y() + s + 4))
+            == Edge.TOP
+        )
+        assert (
+            window._pointer.edges(QPointF(cap.center().x(), cap.bottom() + 1 - s - 4))
+            == Edge.BOTTOM
+        )
+        assert (
+            window._pointer.edges(QPointF(cap.x() + s + 4, cap.y() + s + 4))
+            == Edge.LEFT | Edge.TOP
+        )
+        assert (
+            window._pointer.edges(
+                QPointF(cap.right() + 1 - s - 4, cap.bottom() + 1 - s - 4)
+            )
+            == Edge.RIGHT | Edge.BOTTOM
+        )
+        # Outer shadow ring stays grabbable; interior stays Edge.NONE.
+        assert (
+            window._pointer.edges(QPointF(cap.x() + 1, cap.center().y())) == Edge.LEFT
+        )
+        assert (
+            window._pointer.edges(QPointF(cap.center().x(), cap.center().y()))
+            == Edge.NONE
+        )
     finally:
         window.close()

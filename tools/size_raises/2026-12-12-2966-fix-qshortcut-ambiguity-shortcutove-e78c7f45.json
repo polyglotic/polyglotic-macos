@@ -1,8 +1,0 @@
-{
-  "by": 35,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 165823,
-  "prior_ceiling": 165788,
-  "reason": "fix QShortcut ambiguity, ShortcutOverride editing-chord guard, shifted/numpad key aliases, and SessionRecorder urgent-op batching"
-}

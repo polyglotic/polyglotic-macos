@@ -21,8 +21,6 @@ What this proves on every change to the export:
 - the learner's own notes, note types, decks and study progress untouched;
 - the CSV through Anki's importer, as the file maps itself (Basic) and
   mapped into a note type of the learner's own.
-A known gap is marked `xfail(strict=True)` with the reason: it passes the
-day it's fixed, and the marker must then go.
 
 Anki's Python side keeps note types it has read in a cache that an import
 doesn't clear, so `note_type` reads them afresh: reading the cache made a
@@ -34,8 +32,10 @@ import html
 import io
 import re
 from collections.abc import Iterator, Mapping
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -45,12 +45,13 @@ from anki.collection import (  # first: anki's own modules import each other
     Collection,
     ImportAnkiPackageRequest,
     ImportCsvRequest,
-    RustBackend,
 )
 from anki.import_export_pb2 import CsvMetadata, CsvMetadataRequest, ImportResponse
 from anki.models import NotetypeDict, NotetypeId
 from anki.notes import Note
 from tests.learning.fakes import Clock, MemoryLearningStore
+from tests.sqlite_files import disposable_directory
+from tests.test_anki_package import ImportedProfile, empty_profiles
 
 from polyglotic_desktop.adapters import anki_package
 from polyglotic_desktop.adapters.anki_package import FIELDS, GenankiDeckWriter
@@ -130,8 +131,7 @@ def _facts(entry_id: EntryId, scheme: str) -> EntryFacts | None:
     return EntryFacts(entry_id, 1, 100, False) if entry_id in TEXTS else None
 
 
-@pytest.fixture
-def learner() -> Learner:
+def _new_learner() -> Learner:
     """The app's clock, an hour ago and a minute on for each word learned:
     Anki stamps the learner's own edits with the real time, after the
     words were learned, as in the app."""
@@ -141,31 +141,32 @@ def learner() -> Learner:
 
 
 @pytest.fixture
-def anki(tmp_path: Path) -> Iterator[Collection]:
-    """A new, empty collection of our own, as a new Anki profile has."""
-    collection = Collection(str(tmp_path / "collection.anki2"))
+def learner() -> Learner:
+    return _new_learner()
+
+
+@pytest.fixture
+def anki(disposable_store_dir: Path) -> Iterator[Collection]:
+    collection = empty_profiles.open(disposable_store_dir / "collection.anki2")
     yield collection
     collection.close()
 
 
-# -- importing, as Anki's File > Import does ---------------------------------------
-
-
+@dataclass(frozen=True)
 class Files:
-    """The exports, each to a new file in the test's folder."""
+    """Anki imports synchronously by path, so each export can reuse its target."""
 
-    def __init__(self, folder: Path) -> None:
-        self.folder = folder
-        self.count = 0
+    deck: Path
+    csv: Path
 
-    def path(self, suffix: str) -> Path:
-        self.count += 1
-        return self.folder / f"export-{self.count}{suffix}"
+    @classmethod
+    def in_directory(cls, directory: Path) -> "Files":
+        return cls(directory / "export.apkg", directory / "export.csv")
 
 
 @pytest.fixture
-def files(tmp_path: Path) -> Files:
-    return Files(tmp_path)
+def files(disposable_store_dir: Path) -> Files:
+    return Files.in_directory(disposable_store_dir)
 
 
 def _write_export(learner: Learner, path: Path, kind: AnkiFormat) -> None:
@@ -182,7 +183,7 @@ def import_deck(
     """The learner's words written as the Words page writes the deck file
     (`listen` / `recall` switch on those cards), then imported with the
     options Anki's import screen starts with."""
-    path = files.path(".apkg")
+    path = files.deck
     if cards:
         export = learner.vocabulary.export_anki(learner.describe)
         listen, recall = cards.get("listen", False), cards.get("recall", False)
@@ -190,13 +191,14 @@ def import_deck(
         path.write_bytes(built)
     else:
         _write_export(learner, path, AnkiFormat.DECK)
+    empty_profiles.prepare_media(anki)
     options = anki._backend.get_import_anki_package_presets()
     request = ImportAnkiPackageRequest(package_path=str(path), options=options)
     return anki.import_anki_package(request).log
 
 
 def write_csv(learner: Learner, files: Files) -> Path:
-    path = files.path(".csv")
+    path = files.csv
     _write_export(learner, path, AnkiFormat.CSV)
     return path
 
@@ -278,14 +280,20 @@ def the_learners_own(anki: Collection) -> dict[str, Any]:
     basic = anki.new_note(note_type(anki, "Basic"))
     basic["Front"], basic["Back"] = "run", "my own card"
     anki.add_note(basic, deck)
-    anki.sched.set_due_date([hanzi.cards()[0].id], "12!")
+    anki.sched.set_due_date([hanzi.card_ids()[0]], "12!")
     return {"note types": anki.models.all_names_and_ids(), **snapshot(anki)}
 
 
 def snapshot(anki: Collection) -> dict[str, Any]:
     """The learner's notes (not ours) and their cards, and every deck."""
     theirs = {
-        g: (n.mid, n.mod, n.fields, n.tags, [card_state(anki, c.id) for c in n.cards()])
+        g: (
+            n.mid,
+            n.mod,
+            n.fields,
+            n.tags,
+            [card_state(anki, cid) for cid in n.card_ids()],
+        )
         for g, n in notes(anki).items()
         if not g.startswith("polyglotic:")
     }
@@ -300,6 +308,62 @@ def logged(log: ImportResponse.Log) -> dict[str, int]:
     names = ("new", "updated", "duplicate", "conflicting", "first_field_match",
              "missing_notetype", "missing_deck", "empty_first_field")  # fmt: skip
     return {name: len(getattr(log, name)) for name in names if getattr(log, name)}
+
+
+_Words = tuple[tuple[EntryId, str], ...]
+
+
+@cache
+def _first_import(words: _Words) -> tuple[datetime, ImportedProfile]:
+    """Only these unchanged first exports are shared. Later imports, including
+    changes to the card templates, always go through Anki in the test itself."""
+    learner = _new_learner()
+    start = learner.clock.now
+    with disposable_directory() as directory:
+        path = directory / "collection.anki2"
+        with closing(empty_profiles.open(path)) as anki:
+            for entry_id, sentence in words:
+                learner.learn(entry_id, sentence)
+            log = import_deck(anki, learner, Files.in_directory(directory))
+            assert logged(log) == {"new": len(words)}
+        return start, ImportedProfile.capture(path)
+
+
+def _after_first_import(
+    directory: Path, learner: Learner, words: _Words
+) -> Iterator[Collection]:
+    start, profile = _first_import(words)
+    # Rebuild the app side privately at the same timestamps. Anki compares
+    # modification times even when the learner exports an unchanged word.
+    learner.clock.now = start
+    for entry_id, sentence in words:
+        learner.learn(entry_id, sentence)
+    snapshot = learner.vocabulary.anki_words()
+    export = snapshot.export(learner.describe, language=learner.language)
+    learner.vocabulary.mark_exported(export.entry_ids, snapshot=snapshot)
+    with closing(profile.open(directory / "collection.anki2")) as anki:
+        found = notes(anki)
+        assert set(found) == {guid(entry_id) for entry_id, _ in words}
+        assert {key: n.mod for key, n in found.items()} == {
+            n.guid: int(n.changed.timestamp()) for n in export.notes
+        }
+        yield anki
+
+
+@pytest.fixture
+def durian_deck(disposable_store_dir: Path, learner: Learner) -> Iterator[Collection]:
+    yield from _after_first_import(
+        disposable_store_dir, learner, ((DURIAN, "他爱吃榴莲。"),)
+    )
+
+
+@pytest.fixture
+def bilingual_deck(
+    disposable_store_dir: Path, learner: Learner
+) -> Iterator[Collection]:
+    yield from _after_first_import(
+        disposable_store_dir, learner, ((DURIAN, "他爱吃榴莲。"), (RUN, "I run daily."))
+    )
 
 
 # -- the deck file -----------------------------------------------------------------
@@ -347,35 +411,40 @@ def test_the_deck_file_brings_our_note_types_decks_fields_and_tags(
 
 
 def test_one_recognise_card_a_word_and_listen_and_recall_when_asked(
-    anki: Collection, learner: Learner, files: Files, tmp_path: Path
+    anki: Collection,
+    learner: Learner,
+    files: Files,
+    disposable_store_dir: Path,
 ) -> None:
     learner.learn(DURIAN, "他爱吃榴莲。", "He loves durian.")
     learner.learn(RUN, "")  # a word put in the deck with no line
 
     import_deck(anki, learner, files)
-    durian, run = notes(anki)[guid(DURIAN)], notes(anki)[guid(RUN)]
-    assert [c.template()["name"] for c in durian.cards()] == ["Recognise"]
-    front = face(durian.cards()[0].question())
+    found = notes(anki)
+    durian_cards = found[guid(DURIAN)].cards()
+    assert [c.template()["name"] for c in durian_cards] == ["Recognise"]
+    front = face(durian_cards[0].question())
     assert '<div class="word">榴莲</div>' in front
     assert '<div class="sentence">他爱吃<b>榴莲</b>。</div>' in front
     assert "[anki:play:q:0]" in front  # the word, read by Anki's own voice
-    back = face(durian.cards()[0].answer())
+    back = face(durian_cards[0].answer())
     for shown in ("liú lián", "durian &lt;fruit&gt; &amp; more", "He loves durian."):
         assert shown in back
     # the back adds to the front, it doesn't show the word and line again
     assert back.count('<div class="word">') == 1 and back.count("他爱吃") == 1
-    run_front = face(run.cards()[0].question())
+    run_front = face(found[guid(RUN)].cards()[0].question())
     assert '<div class="word">run</div>' in run_front and "sentence" not in run_front
 
     # Into a new collection: the words haven't changed, so a deck that has
     # them keeps its notes as they are, flags too (A2 will date the choice).
-    other = Collection(str(tmp_path / "other.anki2"))
+    other = empty_profiles.open(disposable_store_dir / "other.anki2")
     try:
         learner.learn(RUN, "I run daily.", "我每天跑步。")
         import_deck(other, learner, files, listen=True, recall=True)
-        run_recall = face(notes(other)[guid(RUN)].cards()[2].question())
+        found = notes(other)
+        run_recall = face(found[guid(RUN)].cards()[2].question())
         assert "/rʌn/" not in run_recall and "run" not in run_recall  # IPA, line
-        durian = notes(other)[guid(DURIAN)]
+        durian = found[guid(DURIAN)]
         cards = {c.template()["name"]: c for c in durian.cards()}
         assert list(cards) == ["Recognise", "Listen", "Recall"]
         listen = face(cards["Listen"].question())
@@ -410,11 +479,9 @@ def test_text_arrives_in_anki_as_it_was_written(
 
 
 def test_no_media_and_nothing_for_check_database_to_find(
-    anki: Collection, learner: Learner, files: Files
+    bilingual_deck: Collection, learner: Learner, files: Files
 ) -> None:
-    learner.learn(DURIAN, "他爱吃榴莲。")
-    learner.learn(RUN, "I run daily.")
-    import_deck(anki, learner, files)
+    anki = bilingual_deck
     import_csv(anki, write_csv(learner, files))
 
     assert list(Path(anki.media.dir()).iterdir()) == []
@@ -425,11 +492,9 @@ def test_no_media_and_nothing_for_check_database_to_find(
 
 
 def test_an_updated_deck_file_updates_the_notes_rather_than_doubling_them(
-    anki: Collection, learner: Learner, files: Files
+    bilingual_deck: Collection, learner: Learner, files: Files
 ) -> None:
-    learner.learn(DURIAN, "他爱吃榴莲。")
-    learner.learn(RUN, "I run daily.")
-    import_deck(anki, learner, files)
+    anki = bilingual_deck
     cards = anki.card_count()
 
     learner.learn(DURIAN, "榴莲很臭。", "Durian stinks.")  # heard again, a new line
@@ -466,10 +531,9 @@ def test_the_learners_own_notes_decks_and_note_types_are_untouched(
 
 
 def test_study_progress_and_where_the_learner_put_a_card_are_kept(
-    anki: Collection, learner: Learner, files: Files
+    durian_deck: Collection, learner: Learner, files: Files
 ) -> None:
-    learner.learn(DURIAN, "他爱吃榴莲。")
-    import_deck(anki, learner, files)
+    anki = durian_deck
     card = notes(anki)[guid(DURIAN)].cards()[0]
     new = card_state(anki, card.id)
     assert (card.type, card.queue, card.reps) == (0, 0, 0)  # new: we bring no progress
@@ -488,11 +552,9 @@ def test_study_progress_and_where_the_learner_put_a_card_are_kept(
 
 
 def test_a_learners_own_edit_to_our_note_survives_the_word_exported_again(
-    anki: Collection, learner: Learner, files: Files
+    bilingual_deck: Collection, learner: Learner, files: Files
 ) -> None:
-    learner.learn(DURIAN, "他爱吃榴莲。")
-    learner.learn(RUN, "I run daily.")
-    import_deck(anki, learner, files)
+    anki = bilingual_deck
     durian = notes(anki)[guid(DURIAN)]
     durian["Notes"] = "smells like onions"
     durian.tags += ["favourite", "leech", "marked"]
@@ -545,13 +607,15 @@ def test_a_change_to_our_cards_reaches_a_deck_already_imported(
 
 
 def test_a_new_field_would_split_our_note_type(
-    anki: Collection, learner: Learner, files: Files, monkeypatch: pytest.MonkeyPatch
+    durian_deck: Collection,
+    learner: Learner,
+    files: Files,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Why the fields and card types never change: Anki matches a note type
     by them, and on a mismatch makes a second one and leaves every word it
     has on the first ("conflicting") - nothing would update again."""
-    learner.learn(DURIAN, "他爱吃榴莲。")
-    import_deck(anki, learner, files)
+    anki = durian_deck
 
     monkeypatch.setattr(anki_package, "FIELDS", (*FIELDS, "Example"))
     learner.learn(DURIAN, "榴莲很臭。")
@@ -584,8 +648,9 @@ def test_the_csv_maps_itself_onto_basic_with_its_guids_tags_and_deck(
     assert list(mapping.column_labels) == [""] * 8
     assert mapping.preview[0].vals[0] == "榴莲 (榴槤)"
 
-    assert logged(import_csv(anki, path)) == {"new": 3}
-    durian = notes(anki)[guid(DURIAN)]
+    assert logged(import_csv(anki, path, mapping)) == {"new": 3}
+    found = notes(anki)
+    durian = found[guid(DURIAN)]
     assert durian["Front"] == "榴莲 (榴槤)"
     assert durian["Back"] == (
         "<div>liú lián</div><div>durian &lt;fruit&gt; &amp; more</div><hr>"
@@ -593,7 +658,7 @@ def test_the_csv_maps_itself_onto_basic_with_its_guids_tags_and_deck(
     )
     assert durian.tags == ["polyglotic"]
     assert {anki.decks.name(c.did) for c in durian.cards()} == {"Polyglotic"}
-    assert notes(anki)[guid(HANG)]["Front"] == notes(anki)[guid(XING)]["Front"] == "行"
+    assert found[guid(HANG)]["Front"] == found[guid(XING)]["Front"] == "行"
 
 
 def test_an_updated_csv_updates_the_notes_rather_than_doubling_them(
@@ -645,14 +710,13 @@ def test_the_csv_into_a_note_type_of_the_learners_own(
 
 
 def test_the_csv_and_the_deck_file_never_double_a_word(
-    anki: Collection, learner: Learner, files: Files
+    durian_deck: Collection, learner: Learner, files: Files
 ) -> None:
     """The CSV's notes are Basic and the deck file's are ours: Anki finds a
     word's note by its GUID whichever file brought it, and, its note type
     being different, leaves it alone ("conflicting") - no second note, and
     no update either. A word stays the kind of note it first came as."""
-    learner.learn(DURIAN, "他爱吃榴莲。")
-    import_deck(anki, learner, files)
+    anki = durian_deck
     learner.learn(RUN, "I run daily.")
     assert logged(import_csv(anki, write_csv(learner, files))) == {
         "new": 1,
@@ -665,25 +729,31 @@ def test_the_csv_and_the_deck_file_never_double_a_word(
         "conflicting": 1,
     }
     assert anki.note_count() == 3
-    assert type_of(notes(anki)[guid(DURIAN)]) == "Polyglotic Chinese"
-    assert type_of(notes(anki)[guid(RUN)]) == "Basic"
+    found = notes(anki)
+    assert type_of(found[guid(DURIAN)]) == "Polyglotic Chinese"
+    assert type_of(found[guid(RUN)]) == "Basic"
 
 
-def old_layout(path: Path) -> Path:
+def write_old_csv(learner: Learner, files: Files) -> Path:
     """Legacy exports put the GUID in column 1 and tags in column 4."""
+    # Transform the snapshot before writing. Only the legacy layout goes to Anki.
+    snapshot = learner.vocabulary.anki_words(False, AnkiFormat.CSV)
+    export = snapshot.export(learner.describe, language=learner.language)
     head: list[str] = []
     rows: list[str] = []
-    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+    for line in io.StringIO(export.text, newline=None):
         (head if line.startswith("#") else rows).append(line)
     assert head[2] == "#guid column:8\n" and head[5] == "#tags column:3\n"
     head[2], head[5] = "#guid column:1\n", "#tags column:4\n"
-    old = path.with_name("old-" + path.name)
     table = list(csv.reader(io.StringIO("".join(rows))))
     out = io.StringIO()
     csv.writer(out, lineterminator="\n").writerows([r[-1], *r[:-1]] for r in table)
     head.append("#columns:" + ",".join(["GUID", *COLUMNS[:-1]]) + "\n")
-    old.write_text("".join(head) + "\n" + out.getvalue(), encoding="utf-8")
-    return old
+    files.csv.write_text("".join(head) + "\n" + out.getvalue(), encoding="utf-8")
+    learner.vocabulary.mark_exported(
+        export.entry_ids, AnkiFormat.CSV, snapshot=snapshot
+    )
+    return files.csv
 
 
 def test_a_csv_written_before_the_guid_moved_still_finds_its_notes(
@@ -693,9 +763,10 @@ def test_a_csv_written_before_the_guid_moved_still_finds_its_notes(
     first) and a new one (GUID last) are the same notes, either way round."""
     learner.learn(DURIAN, "他爱吃榴莲。")
     learner.learn(RUN, "I run daily.")
-    old = old_layout(write_csv(learner, files))
-    assert csv_mapping(anki, old).guid_column == 1
-    assert logged(import_csv(anki, old)) == {"new": 2}
+    old = write_old_csv(learner, files)
+    mapping = csv_mapping(anki, old)
+    assert mapping.guid_column == 1
+    assert logged(import_csv(anki, old, mapping)) == {"new": 2}
     assert notes(anki)[guid(DURIAN)]["Front"] == "榴莲 (榴槤)"
 
     learner.learn(DURIAN, "榴莲很臭。")
@@ -704,7 +775,7 @@ def test_a_csv_written_before_the_guid_moved_still_finds_its_notes(
         "duplicate": 1,
     }
     learner.learn(RUN, "Run!")
-    assert logged(import_csv(anki, old_layout(write_csv(learner, files)))) == {
+    assert logged(import_csv(anki, write_old_csv(learner, files))) == {
         "updated": 1,
         "duplicate": 1,
     }
@@ -712,10 +783,10 @@ def test_a_csv_written_before_the_guid_moved_still_finds_its_notes(
 
 
 @pytest.fixture
-def chinese_anki(tmp_path: Path) -> Iterator[Collection]:
+def chinese_anki(disposable_store_dir: Path) -> Iterator[Collection]:
     """A new collection made by an Anki set to Chinese: Basic is 问答题, its
     fields 正面 and 背面."""
-    collection = Collection(str(tmp_path / "zh.anki2"), RustBackend(["zh_CN"]))
+    collection = empty_profiles.open(disposable_store_dir / "zh.anki2", "zh_CN")
     yield collection
     collection.close()
 

@@ -11,12 +11,12 @@ from polyglotic_desktop.core.listening.hotkeys import DICTATE, Hotkey, HotkeySco
 from polyglotic_desktop.core.listening.hotkeys import keys as hotkey_keys
 from polyglotic_desktop.core.listening.hotkeys import scopes as hotkey_scopes
 from polyglotic_desktop.main.hotkeys import AppHotkeys, LocalHotkeys
-from polyglotic_desktop.ui_next.dictation_key import key_words
+from polyglotic_desktop.os_words import platform
 from polyglotic_desktop.ui_next.home import own_hotkey
 from polyglotic_desktop.ui_next.hotkeys_card import (
     hotkey_names as settings_hotkey_names,
 )
-from polyglotic_desktop.ui_next.os_words import platform
+from polyglotic_desktop.ui_next.kit.dictation_key import key_words
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QApplication

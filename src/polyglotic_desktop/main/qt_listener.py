@@ -228,6 +228,8 @@ class QtListener(QObject):
         """`account`: the Account page the session's sign-in state goes to."""
         super().__init__(desktop)
         self.desktop = desktop
+        # A late worker callback still belongs to the original feed's drain.
+        self._feed = desktop.feed
         self.pipeline = pipeline
         self.updates = updates
         self.account = account
@@ -272,7 +274,7 @@ class QtListener(QObject):
             return
         if self.mandarin is not None:
             update = self.mandarin.caption(update)
-        self.desktop.feed.worker_ingress(update)  # queued to the Qt thread
+        self._feed.worker_ingress(update)  # queued to the Qt thread
 
     def pace_changed(self, live_interval_min: float | None) -> None:
         if self.pipeline is not None:
@@ -300,7 +302,7 @@ class QtListener(QObject):
 
     def caption_dropped(self, caption_id: CaptionId) -> None:
         # Queue the end after all pending updates to this caption.
-        self.desktop.feed.end(caption_id)
+        self._feed.end(caption_id)
 
     def connection_stalled(self, stalled: bool) -> None:
         self._stalled.emit(stalled)

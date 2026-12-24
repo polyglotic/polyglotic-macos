@@ -21,10 +21,11 @@ and the shared handbook disagree, the shared handbook wins. Flag the conflict.
   `polyglotic-docs/product/mvp.md`. Fix small things in the files you
   touch and note bigger ones in the pull request.
 - **One outcome per change**, on its own branch, as a pull request. Never
-  commit or push to `main`. Role-based independent review and maintainer
-  acceptance gate every merge once CI passes on the exact head commit
-  (`polyglotic-docs/engineering/working-with-agents.md`). Merge each
-  reviewed pull request directly into `main` (decision 0311).
+  commit or push to `main`. Maintainer acceptance gates every merge once
+  required CI passes on the exact head commit; independent review is used
+  when a change carries higher risk
+  (`polyglotic-docs/engineering/working-with-agents.md`). Merge each pull
+  request directly into `main` (decision 0311).
 - **When requirements change, the domain changes first:** the glossary
   and domain rules (`polyglotic-docs/glossary.md`,
   `polyglotic-docs/architecture/desktop.md`), a decision record here if
@@ -66,11 +67,10 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 - import-linter checks the import rules. **Loosen a contract only with a
   decision record** in `docs/decisions/` saying why. A changed decision
   gets a new record that replaces the old one.
-- **Facade compatibility snapshots:** split modules track their public import
-  surface in `tests/facades/<module>.txt`, enforced by
-  `tests/test_facades.py`. Import directly from the owning submodule (including
-  for monkeypatches), run `tests/test_facades.py` after import edits, and run
-  `python -m tools.facades --update` only for intentional facade changes.
+- **Module ownership and patch guard:** import directly from the owning
+  submodule (including for monkeypatches). `tests/facades/patch_guard.py`
+  and `tests/test_patch_guard.py` reject patches aimed at facades that
+  never read the patched name.
 
 ## The protocol
 
@@ -85,11 +85,11 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
   read Server through Git, accept `--remote <name>` (e.g. `agent-https`), and
   compare bytes; `tests/test_usage_events_fit_the_plan.py` enforces matching
   `MANIFEST.txt` commits.
-- **Proof manifest merge-commit rule:** after committing example changes, run
-  `python -m tools.proof fixtures update` because the proof manifest records
-  the exact Desktop commit SHA that modified each example. Preserve that commit
-  via a merge commit; do not squash-merge or rebase after updating without
-  regenerating the manifest.
+- **Proof manifest merge-commit rule:** After committing changes to any
+  tracked proof fixture, including protocol examples and generated README
+  files, run `python -m tools.proof fixtures update`. The manifest pins the
+  last commit that changed each fixture. Preserve those commits with a merge
+  commit. Squashing or rebasing requires regenerating the manifest.
 - Keep `connection/listening.py`'s timeline fallback on `live` (never
   `instant`), and remove expired tracking-plan exceptions in
   `tests/test_usage_events_fit_the_plan.py` when Server adopts them.
@@ -117,7 +117,7 @@ CI triggers below apply to the development repository ([decision 0311](docs/deci
 Use [manual Mac checks](.github/workflows/macos.yml) in the macOS snapshot.
 
 Ready, non-stacked pull requests from the development repository need both Linux jobs.
-`Static checks (Linux)` covers size, lint, format, types and import rules.
+`Static checks (Linux)` covers lint, format, types and import rules.
 `Checks (Linux)` runs functional and dictionary tests. Keep behavioral
 assertions in the functional suite even when also measuring a budget. Linux
 timings run on `v*` tags, on PRs targeting `release/*` and on demand
@@ -249,8 +249,8 @@ manual latency, CPU, or measured ratio checks.
 ## Pull requests
 
 No review checklist is pasted into pull requests: automatic checks run on
-their own (`polyglotic-docs/engineering/ci.md`) and role-based
-independent review plus maintainer acceptance check the change against
+their own (`polyglotic-docs/engineering/ci.md`) and maintainer acceptance
+(with independent review when risk warrants it) checks the change against
 `polyglotic-docs/engineering/standards.md` and
 `polyglotic-docs/engineering/working-with-agents.md` before merging. Say
 what the change's one outcome is, what was and wasn't tested, and any

@@ -27,7 +27,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QToolButton, QWidget
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.views.caption_window import NOTICE_KEYCAP_GAP_PX
 
 REST_MS = 500
@@ -309,9 +309,12 @@ class KeptNoticeBar(QWidget):
         change_label: str,
         ok_label: str,
         sheet: str,
-        on_answer: Callable[[bool], None],
+        on_restore: Callable[[bool], None],
     ) -> None:
         super().__init__(parent)
+        self._on_restore = on_restore
+        self._answer: Callable[[bool], None] | None = None
+        self._band_was_shown = False
         self.setObjectName(f"{prefix}.kept_notice")
         self.setStyleSheet(sheet)
         row = QHBoxLayout(self)
@@ -327,9 +330,30 @@ class KeptNoticeBar(QWidget):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         row.addWidget(self.change)
         row.addWidget(self.ok)
-        self.change.clicked.connect(lambda: on_answer(True))
-        self.ok.clicked.connect(lambda: on_answer(False))
+        self.change.clicked.connect(lambda: self._respond(True))
+        self.ok.clicked.connect(lambda: self._respond(False))
         self.hide()
+
+    def show_for(self, answer: Callable[[bool], None], *, band_shown: bool) -> None:
+        """Record the pending callback and band visibility, then show the banner."""
+        self._answer = answer
+        self._band_was_shown = band_shown
+        self.show()
+
+    def dismiss(self) -> None:
+        """Hide the banner and restore prior band visibility if a notice was active."""
+        if self._answer is None:
+            return
+        self._answer = None
+        was_shown = self._band_was_shown
+        self.hide()
+        self._on_restore(was_shown)
+
+    def _respond(self, change: bool) -> None:
+        answer = self._answer
+        self.dismiss()
+        if answer is not None:
+            answer(change)
 
     def copy_texts_from(self, other: "KeptNoticeBar") -> None:
         self.label.setText(other.label.text())

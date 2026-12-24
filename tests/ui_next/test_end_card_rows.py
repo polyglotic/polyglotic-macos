@@ -32,13 +32,16 @@ from PySide6.QtWidgets import (
 )
 from tests import budget_judge, linux_click
 from tests.learning.fakes import Clock
+from tests.sqlite_files import MemoryDatabase
+from tests.sqlite_files import memory_database as learning_database
 from tests.test_anki_package import read_apkg
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui_next.history_seed import history_archive
+from tests.ui_next.test_history_rows import shared_history
 from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.ui_lab import reference
 
 from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.listening.caption_feed import CaptionSessionRecord
 from polyglotic_desktop.app.sessions import CaptionArchiveSubscription, caption_archive
 from polyglotic_desktop.core.history import (
@@ -64,14 +67,18 @@ from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
+from polyglotic_desktop.ui_next.kit.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.session_review import SessionReview
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.placement import Preset, Rect
 from tools import busy_pc
+
+# A separate fixture name gives Learning its own database. shared_history
+# already uses the default memory_database for the recorder and its readers.
+__all__ = ["learning_database", "shared_history"]
 
 NOW = datetime(2026, 11, 29, tzinfo=UTC)
 VIDEO = SourceId("video")
@@ -94,7 +101,7 @@ def _history(
         KeepFor.FOREVER, frozenset({"player.exe"}) if never_keep else frozenset()
     )
     history = caption_archive(
-        lambda: SqliteHistory(path, rules=rules),
+        lambda: history_archive(path, rules=rules),
         rules=rules,
         now=now or (lambda: NOW),
         enabled=True,
@@ -181,7 +188,7 @@ def _kept(history: CaptionArchiveSubscription, path: Path) -> tuple[int, list[st
     """Sessions and line texts in a freshly opened archive."""
     assert history.recorder.flush()
     history.close()
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
+    archive = history_archive(path)
     try:
         sessions = archive._db.execute("SELECT count(*) FROM sessions").fetchone()[0]
         lines = [
@@ -402,6 +409,7 @@ def test_review_panel_exports_the_sessions_saved_line(
     panel = _reviewed(end)
     export = _export(panel)
     assert export is not None and export.isEnabled()
+    # Read the package written by the panel's export worker.
     path = tmp_path / "review.apkg"
     with patch.object(QFileDialog, "getSaveFileName", return_value=(str(path), "")):
         QTest.mouseClick(export, Qt.MouseButton.LeftButton)
@@ -420,9 +428,9 @@ def test_review_panel_exports_the_sessions_saved_line(
 
 @pytest.mark.row(108)
 def test_undo_with_review_showing_keeps_the_panel_review(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
-    with _reviewable(qapp, history_file) as end:
+    with _reviewable(qapp, shared_history) as end:
         assert end.line is not None
         _click(end.card, "caption.end_session.dont_keep")
         _click(end.card, "caption.end_session.undo")
@@ -534,6 +542,7 @@ def test_each_end_reviews_in_the_panel_and_keeps_what_it_says(
     """Every way a session ends, with Record's audio where it was kept: the
     card's words, the panel's review, and what the archive, the recording
     and the learner's saves hold once the card goes."""
+    # Reopen the archive and the actual Opus recording after the card closes.
     never = path == "saved-only"
     with _reviewable(
         qapp, history_file, never_keep=never, recording_dir=None if never else tmp_path
@@ -612,26 +621,26 @@ def test_the_card_says_kept_with_dont_keep_asks_nothing_and_takes_no_focus(
 
 @pytest.mark.row(107)
 def test_doing_nothing_keeps_the_session_and_its_lines(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     with (
-        closing(_history(history_file)) as history,
+        closing(_history(shared_history)) as history,
         closing(_windows(qapp, PLAYER)) as windows,
     ):
         cards = _end(history, windows)
 
         _card_goes(cards)
 
-        assert _kept(history, history_file) == (1, [LINE])
+        assert _kept(history, shared_history) == (1, [LINE])
 
 
 @pytest.mark.row(108)
 @pytest.mark.row(110)
 def test_dont_keep_shows_not_kept_with_undo_and_the_lines_go_when_the_card_goes(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     with (
-        closing(_history(history_file)) as history,
+        closing(_history(shared_history)) as history,
         closing(_windows(qapp, PLAYER)) as windows,
     ):
         (card,) = _end(history, windows)
@@ -640,7 +649,7 @@ def test_dont_keep_shows_not_kept_with_undo_and_the_lines_go_when_the_card_goes(
 
         assert _quiet_line(card) == ["Not kept", "·", "Undo"]
         assert history.recorder.flush()
-        live = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+        live = history_archive(shared_history)
         try:  # Don't keep alone deletes nothing yet
             assert [r[0] for r in live._db.execute("SELECT original FROM lines")] == [
                 LINE
@@ -648,15 +657,15 @@ def test_dont_keep_shows_not_kept_with_undo_and_the_lines_go_when_the_card_goes(
         finally:
             live.close()
         _card_goes([card])
-        assert _kept(history, history_file)[1] == []
+        assert _kept(history, shared_history)[1] == []
 
 
 @pytest.mark.row(108)
 def test_undo_while_the_card_shows_keeps_everything(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     with (
-        closing(_history(history_file)) as history,
+        closing(_history(shared_history)) as history,
         closing(_windows(qapp, PLAYER)) as windows,
     ):
         (card,) = _end(history, windows)
@@ -666,21 +675,19 @@ def test_undo_while_the_card_shows_keeps_everything(
         assert _quiet_line(card) == ["Session kept in History", "·", "Don't keep"]
         _card_goes([card])
 
-        assert _kept(history, history_file) == (1, [LINE])
+        assert _kept(history, shared_history) == (1, [LINE])
 
 
 @pytest.mark.row(108)
 @pytest.mark.row(110)
 def test_what_was_saved_from_a_session_stays_saved_after_dont_keep(
-    qapp: QApplication, history_file: Path, learning_file: Path
+    qapp: QApplication, shared_history: Path, learning_database: MemoryDatabase
 ) -> None:
-    from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
     from polyglotic_desktop.ports.learning import (
         StoredSentence,
         StoredSentencePart,
     )
 
-    learning = SqliteLearningStore(learning_file)
     saved = StoredSentence(
         "saved-line-1",
         LINE,
@@ -689,10 +696,11 @@ def test_what_was_saved_from_a_session_stays_saved_after_dont_keep(
         "en",
         NOW,
     )
-    learning.save_sentence(saved)
-    learning.close()
+    # Check committed saves through a fresh connection after the discard.
+    with closing(learning_database.open_learning()) as learning:
+        learning.save_sentence(saved)
     with (
-        closing(_history(history_file)) as history,
+        closing(_history(shared_history)) as history,
         closing(_windows(qapp, PLAYER)) as windows,
     ):
         (card,) = _end(history, windows)
@@ -700,12 +708,9 @@ def test_what_was_saved_from_a_session_stays_saved_after_dont_keep(
         _click(card, "caption.end_session.dont_keep")
         _card_goes([card])
 
-        assert _kept(history, history_file)[1] == []  # the session's lines went
-    learning = SqliteLearningStore(learning_file)
-    try:
+        assert _kept(history, shared_history)[1] == []  # the session's lines went
+    with closing(learning_database.open_learning()) as learning:
         assert learning.saved_sentences() == [saved]
-    finally:
-        learning.close()
 
 
 @pytest.mark.row(86)
@@ -741,10 +746,10 @@ def test_the_first_session_ends_with_the_same_card_as_any_other(
 
 @pytest.mark.row(108)
 def test_two_windows_one_dont_keep_reads_not_kept_on_both(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     with (
-        closing(_history(history_file, two_sources=True)) as history,
+        closing(_history(shared_history, two_sources=True)) as history,
         closing(_windows(qapp, PLAYER, OTHER)) as windows,
     ):
         first, second = _end(history, windows)
@@ -759,7 +764,7 @@ def test_two_windows_one_dont_keep_reads_not_kept_on_both(
         _click(second, "caption.end_session.dont_keep")
         assert _quiet_line(second) == ["Not kept", "·", "Undo"]
         _card_goes([first, second])
-        assert _kept(history, history_file)[1] == []
+        assert _kept(history, shared_history)[1] == []
 
 
 @pytest.mark.row(108)
@@ -767,10 +772,10 @@ def test_two_windows_one_dont_keep_reads_not_kept_on_both(
     "close_first", [False, True], ids=["both-open", "first-closed"]
 )
 def test_undo_on_the_other_window_keeps_the_session(
-    qapp: QApplication, history_file: Path, close_first: bool
+    qapp: QApplication, shared_history: Path, close_first: bool
 ) -> None:
     with (
-        closing(_history(history_file, two_sources=True)) as history,
+        closing(_history(shared_history, two_sources=True)) as history,
         closing(_windows(qapp, PLAYER, OTHER)) as windows,
     ):
         first, second = _end(history, windows)
@@ -788,13 +793,13 @@ def test_undo_on_the_other_window_keeps_the_session(
             assert _quiet_line(first) == ["Not kept", "·", "Undo"]
             _card_goes([first, second])
 
-        assert _kept(history, history_file)[1] == [OTHER_LINE]
+        assert _kept(history, shared_history)[1] == [OTHER_LINE]
 
 
 @pytest.mark.row(108)
-def test_one_end_deletes_once(qapp: QApplication, history_file: Path) -> None:
+def test_one_end_deletes_once(qapp: QApplication, shared_history: Path) -> None:
     with (
-        closing(_history(history_file, two_sources=True)) as history,
+        closing(_history(shared_history, two_sources=True)) as history,
         closing(_windows(qapp, PLAYER, OTHER)) as windows,
     ):
         first_id = history.session_id_for(PLAYER[1])
@@ -812,15 +817,15 @@ def test_one_end_deletes_once(qapp: QApplication, history_file: Path) -> None:
         _card_goes([first, second])
 
         assert deleted == [first_id]
-        assert _kept(history, history_file)[1] == [OTHER_LINE]
+        assert _kept(history, shared_history)[1] == [OTHER_LINE]
 
 
 @pytest.mark.row(108)
 def test_first_card_finishing_does_not_delete_while_second_still_offers_undo(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     with (
-        closing(_history(history_file, two_sources=True)) as history,
+        closing(_history(shared_history, two_sources=True)) as history,
         closing(_windows(qapp, PLAYER, OTHER)) as windows,
     ):
         first, second = _end(history, windows)
@@ -832,7 +837,7 @@ def test_first_card_finishing_does_not_delete_while_second_still_offers_undo(
         assert second.isVisible()
         assert _quiet_line(second) == ["Not kept", "·", "Undo"]
         assert history.recorder.flush()
-        archive = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+        archive = history_archive(shared_history)
         try:
             lines = [
                 row[0] for row in archive._db.execute("SELECT original FROM lines")
@@ -844,15 +849,15 @@ def test_first_card_finishing_does_not_delete_while_second_still_offers_undo(
         assert _quiet_line(second) == ["Session kept in History", "·", "Don't keep"]
         _card_goes([second])
 
-        assert _kept(history, history_file)[1] == [OTHER_LINE]
+        assert _kept(history, shared_history)[1] == [OTHER_LINE]
 
 
 @pytest.mark.row(108)
 def test_reopened_window_offers_undo_until_the_shared_timer_expires(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     with (
-        closing(_history(history_file, two_sources=True)) as history,
+        closing(_history(shared_history, two_sources=True)) as history,
         closing(_windows(qapp, PLAYER, OTHER)) as windows,
     ):
         first, second = _end(history, windows)
@@ -869,7 +874,7 @@ def test_reopened_window_offers_undo_until_the_shared_timer_expires(
         assert not second.isVisible()
         assert first.isVisible() and first._timer.isActive()
         _card_goes([first])
-        assert _kept(history, history_file) == (2, [OTHER_LINE, LINE])
+        assert _kept(history, shared_history) == (2, [OTHER_LINE, LINE])
 
 
 def test_session_end_releases_its_timer_when_the_windows_stay_open(
@@ -898,16 +903,16 @@ def test_closing_caption_windows_end_cards_and_review_stops_all_timers(
         joined._band_out.start()
         joined._still_over.start()
         for window in end.windows.windows.values():
-            window._tick_timer.start()
-            window._wake_timer.start(5000)
+            window._layout.tick_timer.start()
+            window._layout.wake_timer.start(5000)
             window._hold_timer.start(5000)
             window._bar_idle_timer.start(5000)
             window._band_in.start()
             window._band_out.start()
-        end.windows._going.start()
-        end.windows._dialog_open.start()
-        end.windows._mic_levels.start()
-        end.windows._hidden_tick.start()
+        end.windows._state.going.start()
+        end.windows._state.dialog_open.start()
+        end.windows._hints.mic_levels.start()
+        end.windows._state.hidden_tick.start()
         end.windows._save.start()
         tracked = [
             *end.windows.windows.values(),
@@ -926,12 +931,12 @@ def test_closing_caption_windows_end_cards_and_review_stops_all_timers(
         joined = end.windows.joined_window
         assert joined is not None and joined.columns
         for column in joined.columns:
-            column._tick_timer.start()
+            column._layout.tick_timer.start()
         assert any(card._timer.isActive() for card in end.cards)
         joined.close()
         assert not [t for t in joined.findChildren(QTimer) if t.isActive()]
         for column in joined.columns:
-            assert not column._tick_timer.isActive()
+            assert not column._layout.tick_timer.isActive()
             assert not [t for t in column.findChildren(QTimer) if t.isActive()]
         for card in end.cards:
             assert not card._timer.isActive()

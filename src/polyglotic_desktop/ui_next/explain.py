@@ -27,8 +27,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QWidget
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Combo
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import Combo
 
 NOTE_MEASURE = 40
 """Tooltip line length in average characters (30-50) for readability."""
@@ -70,14 +70,29 @@ class _Note(QLabel):
         """`text` (plain), after `title` in bold when there is one, sized to
         `NOTE_MEASURE` characters a line at most."""
         theme = style.current()
+        bg, fg, head, border = (
+            theme["SURFACE_2"],
+            theme["TEXT_DIM"],
+            theme["TEXT"],
+            "none",
+        )
+        owner = self.parentWidget()
+        custom = owner.property("noteColors") if owner is not None else None
+        if isinstance(custom, tuple) and len(custom) == 4:
+            bg, fg, head, border = (
+                custom[0],
+                custom[1],
+                custom[2],
+                f"1px solid {custom[3]}",
+            )
         self.setStyleSheet(
-            f"QLabel#explain\\.note {{ background: {theme['SURFACE_2']};"
-            f" color: {theme['TEXT_DIM']}; border: none;"
+            f"QLabel#explain\\.note {{ background: {bg};"
+            f" color: {fg}; border: {border};"
             f" border-radius: 12px; font-size: {style.px(NOTE_TEXT)}px; }}"
         )
         self.ensurePolished()
         heading = (
-            f'<b style="color: {theme["TEXT"]}">{escape(title, quote=False)}</b><br>'
+            f'<b style="color: {head}">{escape(title, quote=False)}</b><br>'
             if title
             else ""
         )

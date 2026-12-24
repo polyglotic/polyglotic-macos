@@ -280,12 +280,11 @@ def test_progress_change_opens_languages_level_list(qapp: QApplication) -> None:
     interface = main.new_interface(desktop, store, tools, per_app=True)
     try:
         interface.hub.show_learning()
-        assert interface.hub.words is not None
-        interface.hub.window.go_to("words")
-        interface.hub.words.select_tab(2)
+        assert interface.hub.progress is not None
+        interface.hub.window.go_to("progress")
         settle()
-        assert interface.hub.words.first_progress.change_level.text() == "Change"
-        interface.hub.words.first_progress.change_level.click()
+        assert interface.hub.progress.change_level.text() == "Change"
+        interface.hub.progress.change_level.click()
         settle()
         assert interface.hub.window.stack.currentWidget() is interface.hub.learning
         zh_card = next(c for c in interface.hub.learning.cards if c.code == "zh")

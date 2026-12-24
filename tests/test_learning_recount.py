@@ -2,12 +2,14 @@
 and withdrawals from two sources."""
 
 import random
-import sqlite3
 from collections import Counter
+from contextlib import closing
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from tests.learning.closed_store import read_closed_store
+from tests.sqlite_files import MemoryDatabase
 from tools.rebuild_fixtures.learning import learners_day
 
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -89,11 +91,41 @@ def _recount(standing: dict) -> dict[str, tuple]:
 
 @pytest.mark.parametrize("seed", SEEDS)
 def test_the_stored_counts_equal_a_plain_recount(
-    seed: int, learning_file: Path
+    seed: int, memory_database: MemoryDatabase
 ) -> None:
+    # Each replay gets a private database. Closing the writer before opening
+    # a new connection exposes missing commits even without a file.
+    with closing(memory_database.open_learning()) as store:
+        expected = _play_and_recount(store, seed)
+    with closing(memory_database.open_learning()) as reopened:
+        _check_recount(reopened, expected)
+
+
+def test_the_recount_survives_a_disk_restart(
+    tmp_path: Path, _learning_schema: bytes
+) -> None:
+    path = tmp_path / "learning.sqlite"
+    path.write_bytes(_learning_schema)
+    with closing(SqliteLearningStore(path)) as store:
+        expected = _play_and_recount(store, 20)
+        assert Path(f"{path}-wal").stat().st_size > 0
+
+    # A normal reopen can recover a leftover WAL and hide a missed checkpoint.
+    with read_closed_store(path) as db:
+        rows = db.execute(
+            "SELECT entry_id, heard, heard_by_you FROM exposures "
+            "WHERE heard != 0 OR heard_by_you != 0"
+        )
+        assert {entry: (heard, yours) for entry, heard, yours in rows} == {
+            entry: counts[:2] for entry, counts in expected.items()
+        }
+    with closing(SqliteLearningStore(path)) as reopened:
+        _check_recount(reopened, expected)
+
+
+def _play_and_recount(store: SqliteLearningStore, seed: int) -> dict[str, tuple]:
     facts = {f.entry_id: f for f in ENTRIES}
     now = [START]
-    store = SqliteLearningStore(learning_file)
     vocabulary = Vocabulary(
         store,
         lambda entry_id, scheme: facts.get(entry_id),
@@ -102,11 +134,11 @@ def test_the_stored_counts_equal_a_plain_recount(
         day_of=learners_day,
     )
     standing = _replay(vocabulary, random.Random(seed), now)
-    store.close()
     assert now[0].date() == UTC_DAY and learners_day(now[0]) == LEARNERS_DAY
-    expected = _recount(standing)
+    return _recount(standing)
 
-    store = SqliteLearningStore(learning_file)  # what the file holds, read again
+
+def _check_recount(store: SqliteLearningStore, expected: dict[str, tuple]) -> None:
     stored = {
         e.entry_id: (
             e.heard,
@@ -120,10 +152,11 @@ def test_the_stored_counts_equal_a_plain_recount(
         if e.heard or e.heard_by_you
     }
     daily = dict(store.daily_exposures(UTC_DAY))
-    store.close()
+    # Check the raw day strings on the reopened store too. The adapter's
+    # readers deliberately omit invalid dates.
+    days = {
+        day for (day,) in store._db.execute("SELECT DISTINCT day FROM daily_exposures")
+    }
     assert stored == expected
     assert daily == {e: counts[0] for e, counts in expected.items() if counts[0]}
-    db = sqlite3.connect(learning_file)
-    days = {day for (day,) in db.execute("SELECT DISTINCT day FROM daily_exposures")}
-    db.close()
     assert days <= {UTC_DAY.isoformat()}

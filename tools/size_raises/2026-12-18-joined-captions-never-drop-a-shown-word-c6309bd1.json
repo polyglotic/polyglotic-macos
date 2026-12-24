@@ -1,8 +1,0 @@
-{
-  "by": 45,
-  "date": "2026-12-18",
-  "dimension": "physical_lines",
-  "new_ceiling": 179061,
-  "prior_ceiling": 179016,
-  "reason": "Joined captions never drop a shown word lower: carried rows hold where their words were shown, take words only from rows at or below their resting place, and a retained row's leftover words wait; a join's predecessors are counted once."
-}

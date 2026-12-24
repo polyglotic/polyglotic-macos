@@ -1,9 +1,7 @@
 """Check that settings saved by one version remain usable by the other."""
 
 import json
-import os
 import subprocess
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -11,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tools.settings_corpus.reopen import (
     RELEASE_WRITERS,
+    release_command,
 )
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -90,9 +89,9 @@ def test_every_key_before_the_switch_is_still_a_setting() -> None:
 
 
 def test_the_build_before_the_switch_runs_after_this_one_and_loses_nothing(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, memory_json_settings: JsonSettingsStore
 ) -> None:
-    store = JsonSettingsStore(tmp_path / "settings.json")
+    store = memory_json_settings
     store.save(BEFORE_THE_SWITCH)  # a learner of the older build
 
     # this build runs: the settings migrated, then changed in the new interface
@@ -151,17 +150,9 @@ _ROLLBACK_CHECK_SCRIPT = """
 import json
 import sys
 from dataclasses import fields, replace
-from pathlib import Path
-
-old_src, in_path, out_path = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), Path(sys.argv[3])
-sys.path.insert(0, str(old_src))
-import polyglotic_desktop
 from polyglotic_desktop.ui.settings import _INVALID, _valid, AppSettings
 
-loaded_from = Path(polyglotic_desktop.__file__).resolve()
-assert loaded_from.is_relative_to(old_src), loaded_from
-
-stored = json.loads(in_path.read_text(encoding="utf-8"))
+stored = json.load(sys.stdin)
 defaults = AppSettings()
 rejected = {
     f.name: stored[f.name]
@@ -175,8 +166,7 @@ known = {f.name for f in fields(AppSettings)}
 unknown = {k: v for k, v in stored.items() if k not in known}
 changed = replace(value, transcript_ask_at_quit=not value.transcript_ask_at_quit)
 saved = {**unknown, **changed.to_stored()}
-out_path.write_text(json.dumps(saved), encoding="utf-8")
-print(json.dumps({
+report = {
     "hotkeys": value.hotkeys,
     "dictation_key": value.dictation_key,
     "respeak_key": value.respeak_key,
@@ -190,33 +180,17 @@ print(json.dumps({
     "type_what": value.type_what,
     "saved_hotkeys": saved["hotkeys"],
     "unknown_keys": sorted(unknown),
-}))
+}
+json.dump({"report": report, "saved": saved}, sys.stdout)
 """
 
 
 def _run_release_reader(
-    old_src: Path, stored: dict[str, object], tmp_path: Path, stem: str
+    old_src: Path, stored: dict[str, object]
 ) -> tuple[dict[str, object], dict[str, object]]:
-    in_path = tmp_path / f"{stem}_in.json"
-    out_path = tmp_path / f"{stem}_out.json"
-    in_path.write_text(json.dumps(stored), encoding="utf-8")
-    env = {
-        **os.environ,
-        "PYTHONPATH": str(old_src),
-        "PYTHONDONTWRITEBYTECODE": "1",
-    }
     done = subprocess.run(
-        [
-            sys.executable,
-            "-B",
-            "-c",
-            _ROLLBACK_CHECK_SCRIPT,
-            str(old_src),
-            str(in_path),
-            str(out_path),
-        ],
-        cwd=tmp_path,
-        env=env,
+        release_command(old_src, _ROLLBACK_CHECK_SCRIPT),
+        input=json.dumps(stored),
         capture_output=True,
         text=True,
         check=False,
@@ -224,13 +198,12 @@ def _run_release_reader(
     assert done.returncode == 0, (
         f"0.1.12 reader failed:\nSTDOUT:\n{done.stdout}\nSTDERR:\n{done.stderr}"
     )
-    report = json.loads(done.stdout)
-    after = json.loads(out_path.read_text(encoding="utf-8"))
-    return report, after
+    result = json.loads(done.stdout)
+    return result["report"], result["saved"]
 
 
 def test_rollback_to_0_1_12_keeps_hotkeys_and_settings_and_round_trips(
-    tmp_path: Path, release_source: Callable[[str], Path]
+    release_source: Callable[[str], Path],
 ) -> None:
     """0.1.12 (`c51062c4a`) reading a settings file written by 0.1.13 must
     accept every existing key without resetting `hotkeys` or hold keys, and
@@ -285,7 +258,7 @@ def test_rollback_to_0_1_12_keeps_hotkeys_and_settings_and_round_trips(
     assert v13_new_keys.dictation_key == "semicolon"
     assert {key: v13_on_disk[key] for key in retired} == retired
 
-    report, after = _run_release_reader(old_src, v13_on_disk, tmp_path, "new_keys")
+    report, after = _run_release_reader(old_src, v13_on_disk)
     assert report["hotkeys"] == legacy_hotkeys
     assert report["saved_hotkeys"] == legacy_hotkeys
     assert report["theme"] == "glaze"
@@ -314,9 +287,7 @@ def test_rollback_to_0_1_12_keeps_hotkeys_and_settings_and_round_trips(
     }
     legacy_store = MemorySettingsStore(v13_legacy_stored)
     Settings(legacy_store).update(locked=True)
-    report2, after2 = _run_release_reader(
-        old_src, legacy_store.values, tmp_path, "legacy_hold"
-    )
+    report2, after2 = _run_release_reader(old_src, legacy_store.values)
     assert report2["hotkeys"] == legacy_hotkeys
     assert report2["dictation_key"] == "f10"
     assert report2["respeak_key"] == "f7"

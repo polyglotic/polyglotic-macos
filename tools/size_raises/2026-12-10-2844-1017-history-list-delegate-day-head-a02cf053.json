@@ -1,8 +1,0 @@
-{
-  "by": 501,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 145576,
-  "prior_ceiling": 145075,
-  "reason": "History list delegate, day headers, rows, and app search"
-}

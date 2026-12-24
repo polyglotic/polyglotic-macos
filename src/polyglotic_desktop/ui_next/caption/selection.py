@@ -7,13 +7,11 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPointF
-
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.selection import Place, Selection
 from polyglotic_desktop.ui_next.caption.gestures import RangeSelect
 from polyglotic_desktop.ui_next.caption.pointer_state import _Selecting
-from polyglotic_desktop.ui_next.caption_selection import (
+from polyglotic_desktop.ui_next.render.caption_selection import (
     CharacterHit,
     HeldSelection,
     Marked,
@@ -28,6 +26,8 @@ from polyglotic_desktop.ui_next.views.transcript import (
 )
 
 if TYPE_CHECKING:
+    from PySide6.QtCore import QPointF
+
     from polyglotic_desktop.ui_next.caption.canvas import Canvas
 
 type Bounds = tuple[int, int, int, int]
@@ -88,7 +88,9 @@ class CaptionSelection:
         )
 
     def hold_word(self, word: Marked) -> RowKind | None:
-        shown = self.canvas.shown_row(word.key, word.row, (word.start, word.end))
+        shown = self.canvas._layout.shown_row(
+            word.key, word.row, (word.start, word.end)
+        )
         if shown is None:
             return None
         row = shown[1].row
@@ -105,7 +107,7 @@ class CaptionSelection:
         anchor = selecting.anchor
         word = anchor.word
         canvas = self.canvas
-        shown = canvas.shown_row(word.key, word.row, (word.start, word.end))
+        shown = canvas._layout.shown_row(word.key, word.row, (word.start, word.end))
         if shown is None:
             return False
         line, row, origin = shown
@@ -122,10 +124,10 @@ class CaptionSelection:
             selecting.across = False
             self.held.clear()
         # Wrapped rows can put the caret in a different visual fragment.
-        fragment = canvas.shown_row(word.key, word.row, (to.char, to.char + 1))
+        fragment = canvas._layout.shown_row(word.key, word.row, (to.char, to.char + 1))
         if fragment is not None:
             _, row, origin = fragment
-        current = canvas.char_at(row, origin, pos)
+        current = canvas._layout.char_at(row, origin, pos)
         low, high = sorted((anchor.anchor, current))
         selection = Marked(
             word.key, word.row, low, min(high + 1, len(line.rows[row.index].text))

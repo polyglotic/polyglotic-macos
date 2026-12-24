@@ -11,8 +11,19 @@ articles vary by sound or are absent (``it``, Slavic, ``hi``, ``ar``, ``el``,
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from polyglotic_desktop.ports.dictionary import Gender
+
+
+@dataclass(frozen=True)
+class GenderBadge:
+    """One individual grammatical gender pill to display."""
+
+    gender: Gender
+    label: str
+    plural: bool = False
+
 
 _ORDER: tuple[Gender, ...] = (
     Gender.MASCULINE,
@@ -146,6 +157,57 @@ def gender_tag(language: str | None, genders: Sequence[Gender]) -> str:
         suffix = gender_abbr(ordered) if has_base else "pl."
         return f"{article} ({suffix})"
     return article
+
+
+def gender_badges(
+    language: str | None, genders: Sequence[Gender]
+) -> tuple[GenderBadge, ...]:
+    """Return separate deduplicated gender badges in canonical display order."""
+    ordered = normalize_genders(genders)
+    if not ordered:
+        return ()
+    lang = base_language(language)
+    is_plural = Gender.PLURAL_ONLY in ordered
+    base_genders = tuple(g for g in ordered if g is not Gender.PLURAL_ONLY)
+    if is_plural:
+        if not base_genders:
+            if lang == "de":
+                return (GenderBadge(Gender.PLURAL_ONLY, "die (pl.)", plural=True),)
+            if lang == "nl":
+                return (GenderBadge(Gender.PLURAL_ONLY, "de (pl.)", plural=True),)
+            if lang == "fr":
+                return (GenderBadge(Gender.PLURAL_ONLY, "les (pl.)", plural=True),)
+            return (GenderBadge(Gender.PLURAL_ONLY, "pl.", plural=True),)
+        plural_map = _PLURAL_ARTICLES.get(lang)
+        if plural_map:
+            badges: list[GenderBadge] = []
+            seen: set[str] = set()
+            for gender in base_genders:
+                label = plural_map.get(gender) or f"{_ABBR[gender]} pl."
+                if label not in seen:
+                    seen.add(label)
+                    badges.append(GenderBadge(gender, label, plural=True))
+            return tuple(badges)
+        if lang in {"de", "nl", "fr"}:
+            article = "die" if lang == "de" else "de" if lang == "nl" else "les"
+            return tuple(
+                GenderBadge(gender, f"{article} ({_ABBR[gender]} pl.)", plural=True)
+                for gender in base_genders
+            )
+        return tuple(
+            GenderBadge(gender, f"{_ABBR[gender]} pl.", plural=True)
+            for gender in base_genders
+        )
+    singular_map = _SINGULAR_ARTICLES.get(lang)
+    if not singular_map:
+        return tuple(GenderBadge(gender, _ABBR[gender]) for gender in base_genders)
+    chosen: dict[str, GenderBadge] = {}
+    for gender in base_genders:
+        label = singular_map.get(gender) or _ABBR[gender]
+        existing = chosen.get(label)
+        if existing is None or gender is Gender.COMMON:
+            chosen[label] = GenderBadge(gender, label)
+    return tuple(chosen.values())
 
 
 def with_article(language: str | None, headword: str, genders: Sequence[Gender]) -> str:

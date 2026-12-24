@@ -1,8 +1,0 @@
-{
-  "by": 3,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 502,
-  "prior_ceiling": 499,
-  "reason": "Extract learning sync, local voices and pack startup into three modules."
-}

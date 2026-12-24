@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-16",
-  "file": "src/polyglotic_desktop/platform/clip_recorder.py",
-  "new_ceiling": 1116,
-  "reason": "combine Save Strip clip bounds with clip_recorder updates"
-}

@@ -18,11 +18,12 @@ from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui_next import transcript_canvas, transcript_window
+from polyglotic_desktop.ui_next import transcript_window
 from polyglotic_desktop.ui_next.caption_window import DESTINATIONS, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineAction, LineActionKey
+from polyglotic_desktop.ui_next.kit.line_actions import LineAction, LineActionKey
 from polyglotic_desktop.ui_next.side_panel import SidePanel
+from polyglotic_desktop.ui_next.surfaces import canvas_paint
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.captions import Line
@@ -169,15 +170,18 @@ def test_saved_tab_empty_says_how_to_save_with_the_current_key(
             for action in declared(**state)
         )
 
-    monkeypatch.setattr(transcript_canvas, "declared_line_actions", rebound)
+    monkeypatch.setattr(canvas_paint, "declared_line_actions", rebound)
     shown = attached.open()
     shown.saved_tab.click()
     attached.qapp.processEvents()
     assert shown.list.saved_only
-    text = shown.list.empty_text()
+    text = shown.list._paint.empty_text()
     assert f"press {save_key} on a caption" in text, text
     shown.transcript_tab.click()
-    assert shown.list.empty_text() == "Nothing yet - finished captions collect here."
+    assert (
+        shown.list._paint.empty_text()
+        == "Nothing yet - finished captions collect here."
+    )
 
 
 def replace_key(action: LineAction, key: str) -> LineAction:

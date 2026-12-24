@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 from tools.ui_lab import design, lab
 from tools.ui_lab.checks import Finding, TextPiece
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 
 @pytest.fixture

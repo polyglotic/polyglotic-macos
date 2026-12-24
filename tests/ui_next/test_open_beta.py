@@ -50,8 +50,8 @@ from polyglotic_desktop.ui.open_beta import (
     request_sign_in_region,
     sign_in_region,
 )
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Card
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import Card
 from polyglotic_desktop.ui_next.upgrade import (
     Billing,
     ChangeResult,

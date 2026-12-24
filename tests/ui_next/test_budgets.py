@@ -17,7 +17,6 @@ from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import (
     Canvas,
     CaptionWindow,
@@ -25,6 +24,7 @@ from polyglotic_desktop.ui_next.caption_window import (
     _Drag,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.transcript_window import (
     CaptionLineCanvas,
     TranscriptWindow,

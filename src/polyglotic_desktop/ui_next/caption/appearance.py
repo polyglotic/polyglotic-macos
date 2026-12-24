@@ -1,32 +1,32 @@
 """How a caption window sizes its panel and draws its captions."""
 
+from __future__ import annotations
+
 from collections.abc import Callable
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont
-from PySide6.QtWidgets import QWidget
 
 from polyglotic_desktop.core.listening.display import LongLines, WordLinks
-from polyglotic_desktop.ui_next import reading_lines, style
 from polyglotic_desktop.ui_next.caption.canvas import (
     LINE_ACTION_BORDER,
     LINE_ACTION_MARGIN,
     shown_links,
 )
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import (
     LINK_GAP_PX,
     LINK_PX,
     CaptionStyle,
     Ink,
 )
-from polyglotic_desktop.ui_next.caption_marks import Panel
-from polyglotic_desktop.ui_next.caption_paint import MARK_RADIUS
+from polyglotic_desktop.ui_next.render.caption_marks import Panel
+from polyglotic_desktop.ui_next.render.caption_paint import MARK_RADIUS
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, TextEdge
-from polyglotic_desktop.ui_next.views.contrast import (
-    luminance,
-    minimum_panel_opacity,
-)
+from polyglotic_desktop.ui_next.views.contrast import luminance, minimum_panel_opacity
 from polyglotic_desktop.ui_next.views.flow import Cut, FlowOptions
 from polyglotic_desktop.ui_next.views.lab import Join
 from polyglotic_desktop.ui_next.views.placement import Size
@@ -35,6 +35,9 @@ from polyglotic_desktop.ui_next.views.tone import (
     reading_weight,
     vibrant,
 )
+
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QWidget
 
 CORRECTION = "#f0a070"
 """Warm highlight for quiet corrections (decision 0228).
@@ -184,9 +187,7 @@ def toned(ink: Ink, look: CaptionLook) -> Ink:
         return ink
 
     def vivid(colour: QColor | None) -> QColor | None:
-        if colour is None:
-            return None
-        return QColor(vibrant(colour.name(), look.vibrance))
+        return None if colour is None else QColor(vibrant(colour.name(), look.vibrance))
 
     def row(colour: QColor) -> QColor:
         return QColor(

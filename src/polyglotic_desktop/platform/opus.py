@@ -24,17 +24,21 @@ OPUS_BITRATE = 24_000  # target, bits per second (VBR: speech averages ~21k)
 _MIN_BITRATE, _BITRATE_RANGE = 6_000, 250_000  # libsndfile's mapping
 
 
+def opus_compression_level(bitrate_bps: int) -> float:
+    """libsndfile's compression_level for a target Opus bitrate in bit/s."""
+    return min(1.0, max(0.0, 1.0 - (bitrate_bps - _MIN_BITRATE) / _BITRATE_RANGE))
+
+
 def encode_ogg_opus(audio: Audio, bitrate: int = OPUS_BITRATE) -> bytes:
     """16kHz mono float audio as one self-contained Ogg Opus stream."""
     out = io.BytesIO()
-    level = 1.0 - (bitrate - _MIN_BITRATE) / _BITRATE_RANGE
     sf.write(
         out,
         audio,
         VAD_SAMPLE_RATE,
         format="OGG",
         subtype="OPUS",
-        compression_level=level,
+        compression_level=opus_compression_level(bitrate),
     )
     return _trim_tags(out.getvalue())
 

@@ -7,6 +7,7 @@ import json
 from threading import Event
 
 import numpy as np
+import pytest
 
 from polyglotic_desktop.app.transcript_player import (
     RecordedSession,
@@ -167,3 +168,29 @@ def test_recorded_session_playback_respects_end_ms_slice() -> None:
     freqs = np.fft.rfftfreq(len(heard), 1.0 / VAD_SAMPLE_RATE)
     peak_hz = float(freqs[np.argmax(np.abs(np.fft.rfft(heard)))])
     assert abs(peak_hz - 440.0) < 15.0
+
+
+@pytest.mark.parametrize("end_ms", [999, 1000, 1001])
+def test_saved_sentence_timings_clips_leading_edge_words(end_ms: int) -> None:
+    words_json = json.dumps(
+        [
+            {"original": [0, 3], "start_ms": 500, "end_ms": end_ms},
+            {"original": [4, 7], "start_ms": 1100, "end_ms": 1600},
+        ]
+    )
+    timed = saved_sentence_timings(
+        "red fox",
+        words_json=words_json,
+        start_ms=500,
+        end_ms=1600,
+        clip_duration_ms=600,
+        clip_start_ms=1000,
+    )
+    expected = [(0, 3), (4, 7)] if end_ms > 1000 else [(4, 7)]
+    assert [word.span for word in timed.words] == expected
+    hit = current_word((timed,), 0)
+    if end_ms > 1000:
+        assert hit is not None and hit.span == (0, 3)
+        assert (timed.words[0].start_ms, timed.words[0].end_ms) == (0, 1)
+    else:
+        assert hit is None

@@ -1,8 +1,0 @@
-{
-  "by": 241,
-  "date": "2026-12-16",
-  "dimension": "physical_lines",
-  "new_ceiling": 174472,
-  "prior_ceiling": 174231,
-  "reason": "unified timeline speech/silence map, saved markers, smart 750ms navigation"
-}

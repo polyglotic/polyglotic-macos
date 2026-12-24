@@ -50,9 +50,9 @@ from polyglotic_desktop.ports.speaker import Ended, Quality, Sounding, Spoken, V
 from polyglotic_desktop.ports.word_classes import WordClass
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import Settings
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.views.caption_window import (
     CaptionLook,
     TextEdge,

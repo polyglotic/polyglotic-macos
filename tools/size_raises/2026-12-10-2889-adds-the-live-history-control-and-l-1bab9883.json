@@ -1,8 +1,0 @@
-{
-  "by": 470,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 149776,
-  "prior_ceiling": 149306,
-  "reason": "adds the live History control and lazy Sessions exclusion editor"
-}

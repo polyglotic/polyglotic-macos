@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-06",
-  "file": "src/polyglotic_desktop/ui_next/caption/canvas.py",
-  "new_ceiling": 1899,
-  "reason": "extracts the existing live caption renderer into its designated split package"
-}

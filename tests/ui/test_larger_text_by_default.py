@@ -10,7 +10,7 @@ from polyglotic_desktop.ui.settings import (
     AppSettings,
     Settings,
 )
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 
 SIZE = "interface_text_size"
 STEPS_0_1_9 = {"smaller": 0.9, "normal": 1.0, "larger": 1.2, "largest": 1.45}

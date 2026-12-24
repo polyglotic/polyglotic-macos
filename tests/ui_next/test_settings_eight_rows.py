@@ -26,12 +26,12 @@ from tools.recorded_captions import MIC
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import Panels
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ui.settings import Settings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.controls import Card
+from polyglotic_desktop.ui_next.kit.controls import Card
 from polyglotic_desktop.ui_next.main_window import MainWindow
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.settings_page import GROUPS, ROW_ORDER, SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (

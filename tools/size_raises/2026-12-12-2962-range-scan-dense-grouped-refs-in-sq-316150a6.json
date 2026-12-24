@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-12",
-  "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
-  "new_ceiling": 1436,
-  "reason": "range-scan dense grouped refs in SqliteHistory.lines_for_refs to keep 4000-line grouped first paint under 100 ms"
-}

@@ -1,8 +1,0 @@
-{
-  "by": 64,
-  "date": "2026-12-08",
-  "dimension": "physical_lines",
-  "new_ceiling": 141721,
-  "prior_ceiling": 141657,
-  "reason": "renders the approved native Home listening card and reflows the existing source controls at narrow widths. The measured 64-line feature increase moves no implementation between modules."
-}

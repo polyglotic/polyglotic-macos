@@ -25,9 +25,9 @@ from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+from polyglotic_desktop.ui_next.kit.toast import Toast
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER
-from polyglotic_desktop.ui_next.toast import Toast
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 
 APP_WINDOWS: tuple[type[QWidget], ...] = (
@@ -128,7 +128,9 @@ def walked(qapp: QApplication) -> Iterator[Walked]:
                     hub.settings.show_section(section)
                     qapp.processEvents()
                     result.visited.append(f"settings/{section}")
-            if key == "history":
+            if key == "words":
+                hub.window.go_to("history")
+                qapp.processEvents()
                 assert history.open_session("one")
                 qapp.processEvents()
                 session = history.session

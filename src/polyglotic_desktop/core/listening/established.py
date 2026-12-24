@@ -29,7 +29,7 @@ before the caption is finished:
 Holds caption text: never log it.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from difflib import SequenceMatcher
 
 from polyglotic_desktop.core.listening.captions import Clause
@@ -137,13 +137,7 @@ def corrected(
 def per_clause(clauses: Sequence[Clause], count: int) -> tuple[int, ...]:
     """How many characters at the start of each clause's original lie in
     the first `count` of the clauses' text."""
-    out = []
-    start = 0
-    for clause in clauses:
-        length = len(clause.original)
-        out.append(max(0, min(length, count - start)))
-        start += length
-    return tuple(out)
+    return tuple(n for _, n, _ in clause_offsets(clauses, count, ()))
 
 
 def spans_per_clause(
@@ -151,16 +145,25 @@ def spans_per_clause(
 ) -> tuple[tuple[Span, ...], ...]:
     """`spans` of the clauses' text, clause by clause, each in its own
     original's count."""
-    out = []
+    return tuple(fixed for _, _, fixed in clause_offsets(clauses, 0, spans))
+
+
+def clause_offsets(
+    clauses: Sequence[Clause], count: int, spans: Sequence[Span]
+) -> Iterator[tuple[Clause, int, tuple[Span, ...]]]:
+    """Sweep the ordered, disjoint corrections and established prefix together."""
     start = 0
+    index = 0
     for clause in clauses:
         end = start + len(clause.original)
-        out.append(
-            tuple(
-                (max(a, start) - start, min(b, end) - start)
-                for a, b in spans
-                if a < end and b > start
-            )
-        )
+        fixed = []
+        while index < len(spans) and spans[index][0] < end:
+            a, b = spans[index]
+            left, right = max(a, start), min(b, end)
+            if left < right:
+                fixed.append((left - start, right - start))
+            if b > end:
+                break
+            index += 1
+        yield clause, max(0, min(end, count) - start), tuple(fixed)
         start = end
-    return tuple(out)

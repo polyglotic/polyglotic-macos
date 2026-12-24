@@ -191,13 +191,3 @@ def keyboard_window() -> int:
 
 def window_is_ours(_window: int) -> bool:
     return window_list.front_pid() == os.getpid()
-
-
-def type_text_for(text: str, window: int) -> bool:
-    """Type only while the intended external window still has focus."""
-    return bool(
-        window
-        and keyboard_window() == window
-        and not window_is_ours(window)
-        and type_text(text)
-    )

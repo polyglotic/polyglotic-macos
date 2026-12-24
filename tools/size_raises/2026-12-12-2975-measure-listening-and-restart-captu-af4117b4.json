@@ -1,8 +1,0 @@
-{
-  "by": 125,
-  "date": "2026-12-12",
-  "dimension": "physical_lines",
-  "new_ceiling": 168716,
-  "prior_ceiling": 168591,
-  "reason": "measure listening and restart capture before reconnecting after unsent speech."
-}

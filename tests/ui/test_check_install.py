@@ -263,7 +263,7 @@ def test_checkbox_tick_check_fails_when_no_svg_tick_renders(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A missing SVG plugin can leave the checkbox blank."""
-    from polyglotic_desktop.ui_next import style
+    from polyglotic_desktop.ui_next.kit import style
 
     assert diagnostics.check_checkbox_tick(main._diagnostic_services()) is True
     monkeypatch.setattr(style, "tick", lambda _colour: "")

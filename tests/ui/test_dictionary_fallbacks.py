@@ -22,7 +22,7 @@ from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.lexicon.entries import DictionaryEntry
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.lookup_card import WIDTH, LookupCard, answered_by
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 
@@ -181,12 +181,12 @@ def test_the_card_names_the_dictionary_that_answered(
         card.model.show(
             "brunch", LookupContext("vamos al brunch"), True, (9, 15), "es", ("en",)
         )
-        painted = card._lay_out(card.model.card(), style.px(WIDTH))
+        painted = card.card_layout.lay_out(card.model.card(), style.px(WIDTH))
         lines = [b.layout.text() for b in painted.blocks]
         assert answered_by("en") == "From the English dictionary"
         assert "From the English dictionary" in lines
         card.model.show("casa", LookupContext("mi casa"), True, (3, 7), "es", ("en",))
-        painted = card._lay_out(card.model.card(), style.px(WIDTH))
+        painted = card.card_layout.lay_out(card.model.card(), style.px(WIDTH))
         assert not any(b.layout.text().startswith("From the") for b in painted.blocks)
     finally:
         card.close()

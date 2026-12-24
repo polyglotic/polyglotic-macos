@@ -1,22 +1,21 @@
-"""Caption hover, line actions, bookmarks, copying and word lookup."""
+"""Caption hover, line actions, bookmarks, copying, and word-lookup controller."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import datetime
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
+from weakref import WeakSet
 
-from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QFontMetricsF, QPainter
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import QColor, QFontMetricsF
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from shiboken6 import isValid
 
-from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.transcript import as_text
 from polyglotic_desktop.core.listening.window_actions import WindowAction
-from polyglotic_desktop.ui_next import canvas_host, style
-from polyglotic_desktop.ui_next.above_all import to_qrect
+from polyglotic_desktop.ui_next import canvas_host
 from polyglotic_desktop.ui_next.caption import gestures
 from polyglotic_desktop.ui_next.caption.appearance import line_action_radius
 from polyglotic_desktop.ui_next.caption.canvas import (
@@ -34,22 +33,28 @@ from polyglotic_desktop.ui_next.caption.panel_paint import (
 from polyglotic_desktop.ui_next.caption.pointer_state import _PointerHit
 from polyglotic_desktop.ui_next.caption.widgets import fit_glyph
 from polyglotic_desktop.ui_next.caption_copy import copy_line_with_translations
-from polyglotic_desktop.ui_next.caption_layout import Ink, LaidLine
-from polyglotic_desktop.ui_next.caption_paint import MARK_RADIUS, paint_saved_mark
-from polyglotic_desktop.ui_next.caption_selection import (
-    CharacterHit,
-    Marked,
-    marked_from_hit,
-)
-from polyglotic_desktop.ui_next.caption_surface import PAD
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.languages import shown_name
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.above_all import to_qrect
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.languages import shown_name
+from polyglotic_desktop.ui_next.kit.line_actions import (
     LineAction,
     key_tooltip,
     listen_action,
 )
-from polyglotic_desktop.ui_next.resize_handle import CURSORS
+from polyglotic_desktop.ui_next.kit.resize_handle import CURSORS
+from polyglotic_desktop.ui_next.render.caption_layout import Ink, LaidLine
+from polyglotic_desktop.ui_next.render.caption_paint import (
+    MARK_RADIUS,
+    paint_saved_mark,
+    same_saved_sentence,
+)
+from polyglotic_desktop.ui_next.render.caption_selection import (
+    CharacterHit,
+    Marked,
+    marked_from_hit,
+)
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views import placement
 from polyglotic_desktop.ui_next.views.captions import Line, line_time
 from polyglotic_desktop.ui_next.views.lookup import WordAt
@@ -57,721 +62,618 @@ from polyglotic_desktop.ui_next.views.sentence_playback import target_for_line
 from polyglotic_desktop.ui_next.views.sentences import line_sentence, saved_key
 
 if TYPE_CHECKING:
-    from PySide6.QtCore import SignalInstance
-    from PySide6.QtWidgets import QToolButton
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QPainter
 
-    from polyglotic_desktop.core.listening.captions import Language
-    from polyglotic_desktop.core.listening.sources import SourceId
-    from polyglotic_desktop.ports.history import LineRef
-    from polyglotic_desktop.ui_next.caption.canvas import BarInk, Canvas
-    from polyglotic_desktop.ui_next.caption.panel_paint import PanelInsets
-    from polyglotic_desktop.ui_next.caption.pointer_state import _Drag, _Selecting
-    from polyglotic_desktop.ui_next.caption.selection import CaptionSelection
-    from polyglotic_desktop.ui_next.caption.widgets import (
-        _CaptionAction,
-        _OverlayScrollBar,
-    )
-    from polyglotic_desktop.ui_next.caption_selection import HeldSelection
-    from polyglotic_desktop.ui_next.joined_window import JoinedWindow
-    from polyglotic_desktop.ui_next.line_action_pill import LineActionPill
-    from polyglotic_desktop.ui_next.line_actions import LocalKeys
-    from polyglotic_desktop.ui_next.line_bookmarks import LineBookmarkController
-    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
-    from polyglotic_desktop.ui_next.live_pill import LivePill
-    from polyglotic_desktop.ui_next.lookup_card import LookupCard
+    from polyglotic_desktop.core.listening.caption_model import Words
+    from polyglotic_desktop.ui_next.caption_window import CaptionWindow as _Window
     from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
-    from polyglotic_desktop.ui_next.strip_tips import NoticeLabel
-    from polyglotic_desktop.ui_next.surface_playback import SurfacePlaybackBinder
-    from polyglotic_desktop.ui_next.system_move import SystemMove
-    from polyglotic_desktop.ui_next.views.caption_window import (
-        CaptionLook,
-        WindowChoices,
-    )
-    from polyglotic_desktop.ui_next.views.captions import CaptionLines, Labels
-    from polyglotic_desktop.ui_next.views.lookup import Learner
-    from polyglotic_desktop.ui_next.views.placement import Rect
-    from polyglotic_desktop.ui_next.views.sentences import SavedLines
 
+_DIRTY_LINE_ACTIONS: WeakSet[QWidget] = WeakSet()
 
-class _Window(Protocol):
-    band: QWidget
-    notice: NoticeLabel
-    card: LookupCard | None
-    choices: WindowChoices
-    controls: dict[str, _CaptionAction]
-    held: HeldSelection
-    labels: Labels
-    learner: Learner | None
-    line_actions: LineActionPill
-    line_for: Callable[[object], LineRef | None]
-    local_keys: LocalKeys
-    _hovered_line: int | None
-    _line_bookmarks: LineBookmarkController
-    _panel_word_count: int
-    _playback: SurfacePlaybackBinder
-    _saved_occurrences: SavedLines
-    _selection: CaptionSelection
-    _side_panel_open: bool
-    _unsaved_occurrences: set[tuple[int, str, int]]
-    canvas: Canvas
-    locked: bool
-    look: CaptionLook
-    host: JoinedWindow | None
-    pill: LivePill
-    save_strip: SaveStripWidget | None
-    scroll_bar: _OverlayScrollBar
-    band_shown: bool
-    _gestures: gestures.Gestures[_Selecting]
 
-    @property
-    def line_edit_button(self) -> QToolButton: ...
-    @property
-    def line_listen_button(self) -> QToolButton: ...
-    @property
-    def line_save_button(self) -> QToolButton: ...
-    @property
-    def _drag(self) -> _Drag | None: ...
-    @property
-    def _selecting(self) -> _Selecting | None: ...
-    @property
-    def view(self) -> CaptionLines: ...
-    def caption_rect(self) -> QRect: ...
-    def _panel_insets(self) -> PanelInsets: ...
-    @property
-    def bar(self) -> BarInk: ...
-    @property
-    def line_speaker(self) -> LineSpeaker | None: ...
-    @property
-    def _system_move(self) -> SystemMove: ...
-    @property
-    def edit_line_wanted(self) -> SignalInstance: ...
-    @property
-    def transcript_line_wanted(self) -> SignalInstance: ...
-    @property
-    def transcript_wanted(self) -> SignalInstance: ...
-    def _canvas_position(self, pos: QPointF) -> QPointF: ...
-    def _copy_notice(self, count: int) -> None: ...
-    def _fit_band(self) -> None: ...
-    def _over_band(self, pos: QPointF) -> bool: ...
-    def _pointer_hit(self, pos: QPointF) -> _PointerHit: ...
-    def _second(self) -> Language | None: ...
-    def _sources(self) -> tuple[SourceId, ...]: ...
-    def _speaker(self, line: Line) -> str: ...
-    def _strip_button(self, name: str) -> QToolButton: ...
-    def area_at(self, rect: QRect) -> Rect: ...
-    def close_settings(self) -> None: ...
-    def copy_line(self, key: int) -> None: ...
-    def copy_line_with_heading(self, key: int) -> None: ...
-    def copy_line_with_translation(self, key: int) -> None: ...
-    def copy_text(self, lines: Sequence[Line]) -> str: ...
-    def open_save_strip(self, key: int) -> SaveStripWidget | None: ...
-    def placed(self) -> list[tuple[Line, LaidLine, QRectF]]: ...
-    def save_line(self, key: int) -> bool: ...
-    def word_at(self, marked: Marked) -> WordAt | None: ...
+class InteractionsController:
+    """Owns hover-line selection, panel word count, and line-action interactions."""
 
+    def __init__(self, window: _Window) -> None:
+        self.window = window
+        self.panel_word_count = 0
+        self.clicked_line: int | None = None
 
-def style_line_actions(window: _Window) -> None:
-    if not hasattr(window, "line_actions"):
-        return
-    ink = window.bar
-    bg = QColor(window.look.background)
-    alpha = max(window.look.opacity, 0.88)
-    button_side = style.px(LINE_ACTION_SIDE)
-    hover_bg = "rgba(20,24,32,0.08)" if ink.light else f"rgba({ink.shade},0.18)"
-    pressed_bg = "rgba(20,24,32,0.14)" if ink.light else f"rgba({ink.shade},0.28)"
-    sheet = f"""
-QWidget#caption_window\\.line_actions {{
-  background: rgba({bg.red()},{bg.green()},{bg.blue()},{alpha:.2f});
-  border: {LINE_ACTION_BORDER}px solid rgba({ink.shade},0.18);
-  border-radius: {MARK_RADIUS}px;
-}}
-QToolButton {{
-  background: transparent; color: {ink.text}; border: 1px solid transparent;
-  border-radius: {line_action_radius()}px; padding: 0;
-  min-width: {button_side}px; min-height: {button_side}px;
-  max-width: {button_side}px; max-height: {button_side}px;
-}}
-QToolButton:hover:enabled {{ background: {hover_bg}; }}
-QToolButton:pressed:enabled {{ background: {pressed_bg}; }}
-QToolButton:focus {{ border-color: {ink.text}; }}
-"""
-    if window.line_actions.styleSheet() != sheet:
-        window.line_actions.setStyleSheet(sheet)
-
-
-def bookmarks_changed(window: _Window) -> None:
-    count_side_panel(window)
-    draw_line_action_glyphs(window)
-    window.canvas.update()
-
-
-def count_side_panel(window: _Window) -> None:
-    columns = window.host.columns if window.host is not None else (window,)
-    sources = {source for column in columns for source in column._sources()}
-    count = sum(source in sources for source, _ in window._saved_occurrences)
-    count += window._panel_word_count
-    button = window._strip_button("transcript")
-    count_text = str(count) if count else ""
-    changed = button.text() != count_text
-    button.setText(count_text)
-    button.setToolButtonStyle(
-        Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-        if count
-        else Qt.ToolButtonStyle.ToolButtonIconOnly
-    )
-    if count:
-        button.setFixedWidth(button.sizeHint().width())
-    else:
-        fit_glyph(button, style.px(GLYPH_PX))
-    if changed and hasattr(window, "_icon_chip_width"):
-        window._fit_band()
-
-
-def set_panel_word_count(window: _Window, count: int) -> None:
-    if count != window._panel_word_count:
-        window._panel_word_count = count
-        count_side_panel(window)
-
-
-def draw_line_action_glyphs(window: _Window) -> None:
-    ink = window.bar
-    key = window._hovered_line
-    window.line_actions.sync_overlay(
-        key is not None and saved_line(window, key),
-        line_listen_action(window),
-        window.local_keys,
-        text=ink.text,
-        disabled=ink.disabled,
-        side=style.px(GLYPH_PX),
-        button_side=style.px(LINE_ACTION_SIDE),
-    )
-
-
-def sync_side_panel_button(window: _Window, label: str) -> None:
-    action = window.controls.get("transcript")
-    if action is None:
-        return
-    action.setChecked(window._side_panel_open)
-    tip = key_tooltip(
-        label, window.local_keys.window_key_label(WindowAction.SIDE_PANEL)
-    )
-    action.setToolTip(tip)
-    if action.button is not None:
-        action.button.setAccessibleName(label)
-        action.button.setToolTip(tip)
-        action.button.update()
-
-
-def sync_line_shortcuts(window: _Window, panel_label: str) -> None:
-    draw_line_action_glyphs(window)
-    sync_side_panel_button(window, panel_label)
-    window.controls["saved_sentences"].setToolTip(
-        key_tooltip(
-            window.controls["saved_sentences"].text(),
-            window.local_keys.window_key_label(WindowAction.OPEN),
-        )
-    )
-
-
-def set_karaoke_words(window: _Window, words: dict[int, list[Words]]) -> None:
-    if words != window.canvas.said_now:
-        window.canvas.said_now = words
-        window.canvas.update()
-
-
-def line_listen_action(window: _Window) -> LineAction:
-    key = window._hovered_line
-    line = line_by_key(window, key) if key is not None else None
-    speaker = window.line_speaker
-    target = (
-        target_for_line(line, window._saved_occurrences, window.line_for)
-        if line is not None and speaker is not None
-        else None
-    )
-    if target is None or speaker is None:
-        return listen_action(False, recording=False)
-    return listen_action(
-        speaker.playing_target(target), recording=speaker.has_recording(target)
-    )
-
-
-def sync_line_listen(window: _Window) -> None:
-    window.line_listen_button.setEnabled(window.line_speaker is not None)
-    draw_line_action_glyphs(window)
-
-
-def line_save_glyph(window: _Window) -> Glyph:
-    key = getattr(window, "_hovered_line", None)
-    return (
-        Glyph.SAVE_FILLED if key is not None and saved_line(window, key) else Glyph.SAVE
-    )
-
-
-def hoverable_line_at(window: _Window, hit: _PointerHit) -> Line | None:
-    """The padded caption block eligible for the tint and side buttons."""
-    if (
-        window.locked
-        or visible_save_strip(window) is not None
-        or hit.over_band
-        or hit.divider is not None
-        or hit.edges
-    ):
-        return None
-    y = hit.canvas_pos.y()
-    if y < window.canvas.clear_top:
-        return None
-    for line, _, rect in window.placed():
-        if rect.top() - HOVER_BLOCK_PAD_Y <= y < rect.bottom() + HOVER_BLOCK_PAD_Y:
-            return line
-    return None
-
-
-def set_hovered_line(window: _Window, key: int | None) -> None:
-    if key == window._hovered_line:
-        return
-    was = window._hovered_line
-    window._hovered_line = key
-    sync_line_listen(window)
-    window.canvas.hovered_line = key
-    repaint_line_keys(window, was, key)
-    place_line_actions(window)
-    if (was is None) != (key is None):
-        watch_line_keys(window, key is not None)
-
-
-def place_line_actions(window: _Window) -> None:
-    box = window.line_actions
-    key = window._hovered_line
-    if (
-        key is None
-        or window.locked
-        or visible_save_strip(window) is not None
-        or window._drag is not None
-        or window._selecting is not None
-    ):
-        if box.isVisible():
-            box.hide()
-        return
-    hovered = next(
-        ((line, rect) for line, _, rect in window.placed() if line.key == key), None
-    )
-    if hovered is None:
-        if box.isVisible():
-            box.hide()
-        return
-    target = line_actions_rect(window, *hovered)
-    window.line_save_button.setEnabled(window.learner is not None)
-    window.line_listen_button.setEnabled(window.line_speaker is not None)
-    window.line_edit_button.setEnabled(window.learner is not None)
-    if box.geometry() != target:
-        box.setGeometry(target)
-    if not box.isVisible():
-        box.show()
-        if window.band.isVisible():
-            box.stackUnder(window.band)
-        else:
-            box.raise_()
-        if window.pill.isVisible():
-            window.pill.raise_()
-        if window.notice.isVisible():
-            window.notice.raise_()
-
-
-def line_actions_rect(window: _Window, line: Line, found: QRectF) -> QRect:
-    found = found.translated(QPointF(window.canvas.pos()))
-    # Your own speech sits on the right (`own_right`) with its header
-    # there: the pill goes on the left so it never covers the text.
-    on_left = line.by_you and window.canvas.engine.style.own_right
-    size = window.line_actions.sizeHint()
-    caption = window.caption_rect()
-    insets = window._panel_insets()
-    min_top = caption.y() + max(
-        float(band_bottom_y(window.look.background) + 2)
-        if window.band_shown
-        else float(insets.top + 2),
-        window.canvas.clear_top,
-    )
-    y = round(max(min_top, found.top() + 2.0))
-    if y + size.height() > caption.bottom() - 1:
-        y = max(caption.y() + 2, caption.bottom() - size.height() - 1)
-    right = min(
-        caption.right() - placement.EDGE_ZONE - 1,
-        round(found.right() + bookmark_reserve() + HOVER_BLOCK_PAD_X) - 2,
-    )
-    if window.scroll_bar.isVisible():
-        right = min(right, window.scroll_bar.x() - 2)
-    x = max(caption.x() + PAD, right - size.width())
-    if on_left:
-        x = caption.x() + PAD
-    return QRect(x, y, size.width(), size.height())
-
-
-def paint_saved_marks(
-    window: _Window,
-    painter: QPainter,
-    placed: Sequence[tuple[Line, LaidLine, QRectF]],
-    is_saved: Callable[[Line], bool],
-) -> None:
-    if not window._saved_occurrences:
-        return
-    side = style.px(GLYPH_PX)
-    button = window.line_save_button.geometry()
-    btn_w = button.width() or style.px(LINE_ACTION_SIDE)
-    btn_h = button.height() or style.px(LINE_ACTION_SIDE)
-    inset = LINE_ACTION_BORDER + LINE_ACTION_MARGIN
-    colour = QColor(window.bar.text)
-    for line, _, rect in placed:
-        if not is_saved(line) or (
-            line.key == window._hovered_line and window.line_actions.isVisible()
-        ):
-            continue
-        bar = line_actions_rect(window, line, rect).translated(-window.canvas.pos())
-        on_left = line.by_you and window.canvas.engine.style.own_right
-        slot_x = bar.left() + inset if on_left else bar.right() + 1 - inset - btn_w
-        paint_saved_mark(
-            painter,
-            slot_x + (btn_w - side) / 2,
-            bar.top() + inset + (btn_h - side) / 2,
-            side,
-            colour,
-        )
-
-
-def paint_hover_time(
-    window: _Window,
-    painter: QPainter,
-    placed: Sequence[tuple[Line, LaidLine, QRectF]],
-    ink: Ink,
-) -> tuple[QRectF | None, str]:
-    if (
-        window._hovered_line is None
-        or window.locked
-        or visible_save_strip(window) is not None
-    ):
-        return None, ""
-    found = next(
-        ((ln, r) for ln, _, r in placed if ln.key == window._hovered_line), None
-    )
-    if found is None:
-        return None, ""
-    line, rect = found
-    text = line_time(line)
-    font = style.ui_font()
-    font.setPixelSize(style.px(12))
-    width = QFontMetricsF(font).horizontalAdvance(text) + 12.0
-    bar = line_actions_rect(window, line, rect).translated(-window.canvas.pos())
-    on_left = line.by_you and window.canvas.engine.style.own_right
-    x = (bar.right() + 5.0) if on_left else (bar.left() - 4.0 - width)
-    x = max(float(PAD), min(x, window.canvas.width() - PAD - width))
-    box = QRectF(x, float(bar.top()), width, float(bar.height()))
-    painter.save()
-    ink.paint_time(painter, text, font, box)
-    painter.restore()
-    return box, text
-
-
-def watch_line_keys(window: _Window, on: bool) -> None:
-    """Only an explicit selection may poll for copy outside this app."""
-    assert isinstance(window, QWidget)
-    app = QApplication.instance()
-    if app is not None:
-        if on:
-            app.installEventFilter(window)
-        else:
-            app.removeEventFilter(window)
-
-
-def hover(window: _Window, pos: QPointF, hit: _PointerHit | None = None) -> None:
-    assert isinstance(window, QWidget)
-    hit = window._pointer_hit(pos) if hit is None else hit
-    if hit.divider is not None:
-        window.setCursor(Qt.CursorShape.SplitHCursor)
-        unhover(window)
-        return
-    if hit.edges:
-        window.setCursor(CURSORS.get(hit.edges, Qt.CursorShape.SizeAllCursor))
-        unhover(window)
-        return
-    idle = Qt.CursorShape.SizeAllCursor if hit.over_band else Qt.CursorShape.ArrowCursor
-    if visible_save_strip(window) is not None:
-        window.setCursor(idle)
-        unhover_word(window)
-        if window.card is not None:
-            window.card.dismiss_for(window)
-        return
-    block = hoverable_line_at(window, hit)
-    set_hovered_line(window, block.key if block is not None else None)
-    word, _ = gestures.hover_targets(window.learner, hit.character, composed=True)
-    if word is None:
-        window.setCursor(idle)
-        unhover_word(window)
-        return
-    window.setCursor(Qt.CursorShape.PointingHandCursor)
-    if word != window.canvas.hovered:
-        was = window.canvas.hovered
-        window.canvas.hovered = word
-        repaint_lines(window, was, word)
-    gestures.hover_card(window, window.card, word, window.word_at)
-
-
-def line_at(window: _Window, pos: QPointF) -> Line | None:
-    if window._over_band(pos):
-        return None
-    for line, _, rect in window.placed():
-        if rect.top() <= pos.y() < rect.bottom():
-            return line
-    return None
-
-
-def finished_lines(window: _Window) -> list[Line]:
-    return [line for line in window.canvas.lines_in_view() if not line.live]
-
-
-def copy_text(window: _Window, lines: Sequence[Line], *, respoken: str) -> str:
-    target, second = window.choices.target, window._second()
-    languages = (
-        []
-        if target is None
-        else [target]
-        if second is None or second == target
-        else [target, second]
-    )
-    names = {str(code): shown_name(str(code)) for code in languages}
-    zone = datetime.now().astimezone().tzinfo  # the times this PC shows
-    seconds = {} if target is None or second is None else {target: second}
-    return as_text(
-        window.view.captions_of(lines),
-        languages,
-        names,
-        window.labels.you.name,
-        zone,
-        seconds=seconds,
-        respoken=respoken,
-    )
-
-
-def copy_all(window: _Window) -> None:
-    _copy(window, finished_lines(window))
-
-
-def copy_line_with_translation(window: _Window, key: int) -> None:
-    assert isinstance(window, QWidget)
-    copy_line_with_translations(
-        window,
-        window.view,
-        finished_lines(window),
-        key,
-        window.choices.target,
-        window._second(),
-    )
-
-
-def copy_line_with_heading(window: _Window, key: int) -> None:
-    _copy(window, [line for line in finished_lines(window) if line.key == key])
-
-
-def line_menu(
-    window: _Window, line: Line, *, copy: str, translated: str, headed: str
-) -> QMenu:
-    """The three deliberately distinct right-click copy forms."""
-    assert isinstance(window, QWidget)
-    menu = QMenu(window)
-    menu.addAction(copy, lambda: window.copy_line(line.key))
-    menu.addAction(translated, lambda: window.copy_line_with_translation(line.key))
-    menu.addAction(headed, lambda: window.copy_line_with_heading(line.key))
-    return menu
-
-
-def line_by_key(window: _Window, key: int) -> Line | None:
-    return canvas_host.line_by_key(window.view.lines, key)
-
-
-def show_hovered_line_in_transcript(window: _Window) -> None:
-    if window._hovered_line is not None:
-        line = line_by_key(window, window._hovered_line)
-        if line is None:
-            window.transcript_wanted.emit()
-        else:
-            window.transcript_line_wanted.emit(line.caption_id)  # its stable identity
-
-
-def edit_hovered_line(window: _Window) -> None:
-    if window._hovered_line is not None:
-        edit_line(window, window._hovered_line)
-
-
-def edit_line(window: _Window, key: int) -> bool:
-    if window.learner is None or (line := line_by_key(window, key)) is None:
-        return False
-    window.edit_line_wanted.emit(line.caption_id)
-    return True
-
-
-def listen_hovered_line(window: _Window) -> None:
-    assert isinstance(window, QWidget)
-    if window._hovered_line is None:
-        return
-    line = line_by_key(window, window._hovered_line)
-    if line is not None and window.line_speaker is not None:
-        window.line_speaker.listen_line(
-            line, window._saved_occurrences, over=window, line_for=window.line_for
-        )
-
-
-def save_line(window: _Window, key: int, *, at: QPoint | None = None) -> bool:
-    if not isValid(window) or window.learner is None:
-        return False
-    line = line_by_key(window, key)
-    if line is None:
-        return False
-    saved_line(window, key)
-    found = line_sentence(line, window._speaker, window.view.caption)
-    return found is not None and window._line_bookmarks.toggle(line, found, at)
-
-
-def saved_line(window: _Window, key: int) -> bool:
-    """Recover older bookmarks once per durable History reference."""
-    line = line_by_key(window, key)
-    if line is None or window.learner is None:
-        return False
-    occurrence_key = saved_key(line)
-    if occurrence_key in window._saved_occurrences:
-        return True
-    original = next((row for row in line.rows if row.kind is RowKind.ORIGINAL), None)
-    vocabulary = window.learner.of(
-        str(original.language) if original is not None else None
-    ).vocabulary
-    reference = window.line_for(line.caption_id)
-    if reference is None:
-        return False
-    occurrence = (id(vocabulary), reference.session_id, reference.line_number)
-    if occurrence in window._unsaved_occurrences:
-        return False
-    sentence = vocabulary.sentence_saved_at(reference.session_id, reference.line_number)
-    if sentence is None:
-        window._unsaved_occurrences.add(occurrence)
-        return False
-    window._saved_occurrences[occurrence_key] = (vocabulary, sentence.id)
-    return True
-
-
-def visible_save_strip(window: _Window) -> SaveStripWidget | None:
-    strip = window.save_strip
-    if strip is not None and isValid(strip) and strip.isVisible():
-        return strip
-    return None
-
-
-def close_save_strip(window: _Window) -> None:
-    strip = window.save_strip
-    if strip is not None and isValid(strip):
-        strip.close_strip()
-    window.save_strip = None
-
-
-def save_hovered_line(window: _Window) -> None:
-    if window._hovered_line is None:
-        return
-    if saved_line(window, window._hovered_line):
-        window.save_line(window._hovered_line)
-    else:
-        window.open_save_strip(window._hovered_line)
-
-
-def sentence_save_state(window: _Window, key: int) -> bool | None:
-    return canvas_host.sentence_save_state(
-        window.view.lines,
-        key,
-        window.learner,
-        lambda line: saved_line(window, line.key),
-        window._speaker,
-        window.view.caption,
-    )
-
-
-def _copy(window: _Window, lines: Sequence[Line]) -> None:
-    window.close_settings()
-    copied = canvas_host.copy_to_clipboard(window.copy_text(lines) if lines else "")
-    window._copy_notice(len(lines) if copied else 0)
-
-
-def marked_at(window: _Window, pos: QPointF) -> Marked | None:
-    return marked(window, window.canvas.hit(window._canvas_position(pos)))
-
-
-def marked(window: _Window, hit: CharacterHit | None) -> Marked | None:
-    return marked_from_hit(window.learner, hit, composed=True)
-
-
-def word_at(window: _Window, marked: Marked) -> WordAt | None:
-    top = window.canvas.clear_top
-    viewport = QRectF(
-        0.0,
-        top,
-        float(window.canvas.width()),
-        max(0.0, PAD + window.canvas._view_height() - top),
-    )
-    return canvas_host.word_at_marked(
-        window.canvas,
-        marked,
-        window.view,
-        window.placed(),
-        viewport,
-        lambda word: window.area_at(to_qrect(word)),
-        composed=True,
-    )
-
-
-def repaint_line_keys(window: _Window, *keys: int | None) -> None:
-    for key in keys:
-        if key is None:
-            continue
-        area = window.canvas.line_area(key)
-        if area is None:
-            window.canvas.update()
+    def style_line_actions(self, *, force: bool = False) -> None:
+        w = self.window
+        if not hasattr(w, "line_actions"):
             return
-        window.canvas.update(area)
+        box = w.line_actions
+        if not force and not box.isVisible() and box.styleSheet():
+            _DIRTY_LINE_ACTIONS.add(box)
+            return
+        _DIRTY_LINE_ACTIONS.discard(box)
+        ink = w.bar
+        bg = QColor(w.look.background)
+        alpha = max(w.look.opacity, 0.88)
+        button_side = style.px(LINE_ACTION_SIDE)
+        hover_bg = "rgba(20,24,32,0.08)" if ink.light else f"rgba({ink.shade},0.18)"
+        pressed_bg = "rgba(20,24,32,0.14)" if ink.light else f"rgba({ink.shade},0.28)"
+        sheet = (
+            f"QWidget#caption_window\\.line_actions {{ background: rgba({bg.red()},{bg.green()},{bg.blue()},{alpha:.2f});"
+            f" border: {LINE_ACTION_BORDER}px solid rgba({ink.shade},0.18); border-radius: {MARK_RADIUS}px; }}\n"
+            f"QToolButton {{ background: transparent; color: {ink.text}; border: 1px solid transparent;"
+            f" border-radius: {line_action_radius()}px; padding: 0; min-width: {button_side}px; min-height: {button_side}px;"
+            f" max-width: {button_side}px; max-height: {button_side}px; }}\n"
+            f"QToolButton:hover:enabled {{ background: {hover_bg}; }} QToolButton:pressed:enabled {{ background: {pressed_bg}; }}"
+            f" QToolButton:focus {{ border-color: {ink.text}; }}"
+        )
+        if box.styleSheet() != sheet:
+            box.setStyleSheet(sheet)
 
+    def bookmarks_changed(self) -> None:
+        self.count_side_panel()
+        self.draw_line_action_glyphs()
+        self.window.canvas.update()
 
-def repaint_lines(window: _Window, *changed: Marked | Line | None) -> None:
-    """Repaint just the affected lines so hovering stays cheap even with arrows."""
-    repaint_line_keys(
-        window, *(each.key if each is not None else None for each in changed)
-    )
+    def count_side_panel(self) -> None:
+        w = self.window
+        columns = w.host.columns if w.host is not None else (w,)
+        sources = {source for column in columns for source in column._sources()}
+        count = sum(source in sources for source, _ in w._saved_occurrences)
+        count += self.panel_word_count
+        button = w._band.button("transcript")
+        count_text = str(count) if count else ""
+        changed = button.text() != count_text
+        button.setText(count_text)
+        button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+            if count
+            else Qt.ToolButtonStyle.ToolButtonIconOnly
+        )
+        if count:
+            button.setFixedWidth(button.sizeHint().width())
+        else:
+            fit_glyph(button, style.px(GLYPH_PX))
+        if changed and hasattr(w, "_icon_chip_width"):
+            w._fit_band()
 
+    def set_panel_word_count(self, count: int) -> None:
+        if count != self.panel_word_count:
+            self.panel_word_count = count
+            self.count_side_panel()
 
-def unhover_word(window: _Window) -> None:
-    assert isinstance(window, QWidget)
-    if window.canvas.hovered is not None:
-        before = window.canvas.hovered
-        window.canvas.hovered = None
-        repaint_lines(window, before)
-    gestures.hover_card(window, window.card, None, window.word_at)
+    def draw_line_action_glyphs(self) -> None:
+        w = self.window
+        ink = w.bar
+        key = w._pointer.hovered_line
+        w.line_actions.sync_overlay(
+            key is not None and self.saved_line(key),
+            self.line_listen_action(),
+            w.local_keys,
+            text=ink.text,
+            disabled=ink.disabled,
+            side=style.px(GLYPH_PX),
+            button_side=style.px(LINE_ACTION_SIDE),
+        )
 
+    def sync_side_panel_button(self, label: str) -> None:
+        w = self.window
+        action = w.controls.get("transcript")
+        if action is None:
+            return
+        action.setChecked(w._side_panel_open)
+        tip = key_tooltip(label, w.local_keys.window_key_label(WindowAction.SIDE_PANEL))
+        action.setToolTip(tip)
+        if action.button is not None:
+            action.button.setAccessibleName(label)
+            action.button.setToolTip(tip)
+            action.button.update()
 
-def unhover(window: _Window) -> None:
-    unhover_word(window)
-    set_hovered_line(window, None)
+    def sync_line_shortcuts(self, panel_label: str) -> None:
+        w = self.window
+        self.draw_line_action_glyphs()
+        self.sync_side_panel_button(panel_label)
+        w.controls["saved_sentences"].setToolTip(
+            key_tooltip(
+                w.controls["saved_sentences"].text(),
+                w.local_keys.window_key_label(WindowAction.OPEN),
+            )
+        )
 
+    def set_karaoke_words(self, words: dict[int, list[Words]]) -> None:
+        w = self.window
+        if words != w.canvas.said_now:
+            w.canvas.said_now = words
+            w.canvas.update()
 
-def let_go_of_word(window: _Window) -> None:
-    window._gestures.drag_window(None)
-    window._system_move.reset()
-    window._gestures.end_selection()
-    window._gestures.end_scroll()
-    window.canvas.selection = None
-    window.held.clear()
-    unhover(window)
+    def line_listen_action(self) -> LineAction:
+        w = self.window
+        key = w._pointer.hovered_line
+        line = self.line_by_key(key) if key is not None else None
+        speaker = w.line_speaker
+        target = (
+            target_for_line(line, w._saved_occurrences, w.line_for)
+            if line is not None and speaker is not None
+            else None
+        )
+        if target is None or speaker is None:
+            return listen_action(False, recording=False)
+        return listen_action(
+            speaker.playing_target(target), recording=speaker.has_recording(target)
+        )
 
+    def sync_line_listen(self) -> None:
+        self.window.line_listen_button.setEnabled(self.window.line_speaker is not None)
+        self.draw_line_action_glyphs()
 
-def held_changed(window: _Window) -> None:
-    window.canvas.update()
-    window._playback.stop_reading()
+    def line_save_glyph(self) -> Glyph:
+        key = self.window._pointer.hovered_line
+        return (
+            Glyph.SAVE_FILLED
+            if key is not None and self.saved_line(key)
+            else Glyph.SAVE
+        )
 
+    def hoverable_line_at(self, hit: _PointerHit) -> Line | None:
+        """The padded caption block eligible for the tint and side buttons."""
+        w = self.window
+        if (
+            w.locked
+            or self.visible_save_strip() is not None
+            or hit.over_band
+            or hit.divider is not None
+            or hit.edges
+        ):
+            return None
+        y = hit.canvas_pos.y()
+        if y < w.canvas.clear_top:
+            return None
+        for line, _, rect in w.placed():
+            if rect.top() - HOVER_BLOCK_PAD_Y <= y < rect.bottom() + HOVER_BLOCK_PAD_Y:
+                return line
+        return None
 
-def on_held(window: _Window, pos: QPointF) -> bool:
-    return (
-        pos.y() >= window.canvas.clear_top
-        and not window._over_band(pos)
-        and window._selection.contains(window._canvas_position(pos))
-    )
+    def set_hovered_line(self, key: int | None) -> None:
+        w = self.window
+        if key == w._pointer.hovered_line:
+            return
+        was, w._pointer.hovered_line = w._pointer.hovered_line, key
+        self.sync_line_listen()
+        w.canvas.hovered_line = key
+        self.repaint_line_keys(was, key)
+        self.place_line_actions()
+        if (was is None) != (key is None):
+            self.watch_line_keys(key is not None)
+
+    def place_line_actions(self) -> None:
+        w = self.window
+        box = w.line_actions
+        key = w._pointer.hovered_line
+        if (
+            key is None
+            or w.locked
+            or self.visible_save_strip() is not None
+            or w._drag is not None
+            or w._selecting is not None
+        ):
+            if box.isVisible():
+                box.hide()
+            return
+        hovered = next(
+            ((line, rect) for line, _, rect in w.placed() if line.key == key), None
+        )
+        if hovered is None:
+            if box.isVisible():
+                box.hide()
+            return
+        target = self.line_actions_rect(*hovered)
+        w.line_save_button.setEnabled(w.learner is not None)
+        w.line_listen_button.setEnabled(w.line_speaker is not None)
+        w.line_edit_button.setEnabled(w.learner is not None)
+        if box.geometry() != target:
+            box.setGeometry(target)
+        if not box.isVisible():
+            if box in _DIRTY_LINE_ACTIONS:
+                self.style_line_actions(force=True)
+            box.show()
+            box.stackUnder(w.band) if w.band.isVisible() else box.raise_()
+            if w.pill.isVisible():
+                w.pill.raise_()
+            if w.notice.isVisible():
+                w.notice.raise_()
+
+    def line_actions_rect(self, line: Line, found: QRectF) -> QRect:
+        w = self.window
+        found = found.translated(QPointF(w.canvas.pos()))
+        on_left = line.by_you and w.canvas.engine.style.own_right
+        size = w.line_actions.sizeHint()
+        caption = w.caption_rect()
+        insets = w._scroll.window_insets()
+        min_top = caption.y() + max(
+            float(band_bottom_y(w.look.background) + 2)
+            if w.band_shown
+            else float(insets.top + 2),
+            w.canvas.clear_top,
+        )
+        y = round(max(min_top, found.top() + 2.0))
+        if y + size.height() > caption.bottom() - 1:
+            y = max(caption.y() + 2, caption.bottom() - size.height() - 1)
+        right = min(
+            caption.right() - placement.EDGE_ZONE - 1,
+            round(found.right() + bookmark_reserve() + HOVER_BLOCK_PAD_X) - 2,
+        )
+        if w.scroll_bar.isVisible():
+            right = min(right, w.scroll_bar.x() - 2)
+        x = (
+            caption.x() + PAD
+            if on_left
+            else max(caption.x() + PAD, right - size.width())
+        )
+        return QRect(x, y, size.width(), size.height())
+
+    def paint_saved_marks(
+        self,
+        painter: QPainter,
+        placed: Sequence[tuple[Line, LaidLine, QRectF]],
+        is_saved: Callable[[Line], bool],
+    ) -> None:
+        w = self.window
+        if not w._saved_occurrences:
+            return
+        side = style.px(GLYPH_PX)
+        button = w.line_save_button.geometry()
+        btn_w = button.width() or style.px(LINE_ACTION_SIDE)
+        btn_h = button.height() or style.px(LINE_ACTION_SIDE)
+        inset = LINE_ACTION_BORDER + LINE_ACTION_MARGIN
+        colour = QColor(w.bar.text)
+        prev_saved: Line | None = None
+        for line, _, rect in placed:
+            if not is_saved(line):
+                prev_saved = None
+                continue
+            is_continuation = prev_saved is not None and same_saved_sentence(
+                w._saved_occurrences, prev_saved, line
+            )
+            prev_saved = line
+            if is_continuation or (
+                line.key == w._pointer.hovered_line and w.line_actions.isVisible()
+            ):
+                continue
+            bar = self.line_actions_rect(line, rect).translated(-w.canvas.pos())
+            on_left = line.by_you and w.canvas.engine.style.own_right
+            slot_x = bar.left() + inset if on_left else bar.right() + 1 - inset - btn_w
+            paint_saved_mark(
+                painter,
+                slot_x + (btn_w - side) / 2,
+                bar.top() + inset + (btn_h - side) / 2,
+                side,
+                colour,
+            )
+
+    def paint_hover_time(
+        self,
+        painter: QPainter,
+        placed: Sequence[tuple[Line, LaidLine, QRectF]],
+        ink: Ink,
+    ) -> tuple[QRectF | None, str]:
+        w = self.window
+        if (
+            w._pointer.hovered_line is None
+            or w.locked
+            or self.visible_save_strip() is not None
+        ):
+            return None, ""
+        found = next(
+            ((ln, r) for ln, _, r in placed if ln.key == w._pointer.hovered_line), None
+        )
+        if found is None:
+            return None, ""
+        line, rect = found
+        text = line_time(line)
+        font = style.ui_font()
+        font.setPixelSize(style.px(12))
+        width = QFontMetricsF(font).horizontalAdvance(text) + 12.0
+        bar = self.line_actions_rect(line, rect).translated(-w.canvas.pos())
+        on_left = line.by_you and w.canvas.engine.style.own_right
+        x = (bar.right() + 5.0) if on_left else (bar.left() - 4.0 - width)
+        x = max(float(PAD), min(x, w.canvas.width() - PAD - width))
+        box = QRectF(x, float(bar.top()), width, float(bar.height()))
+        painter.save()
+        ink.paint_time(painter, text, font, box)
+        painter.restore()
+        return box, text
+
+    def watch_line_keys(self, on: bool) -> None:
+        """Only an explicit selection may poll for copy outside this app."""
+        w = self.window
+        assert isinstance(w, QWidget)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(w) if on else app.removeEventFilter(w)
+
+    def hover(self, pos: QPointF, hit: _PointerHit | None = None) -> None:
+        w = self.window
+        assert isinstance(w, QWidget)
+        hit = w._pointer.pointer_hit(pos) if hit is None else hit
+        if hit.divider is not None:
+            w.setCursor(Qt.CursorShape.SplitHCursor)
+            self.unhover()
+            return
+        if hit.edges:
+            w.setCursor(CURSORS.get(hit.edges, Qt.CursorShape.SizeAllCursor))
+            self.unhover()
+            return
+        idle = (
+            Qt.CursorShape.SizeAllCursor
+            if hit.over_band
+            else Qt.CursorShape.ArrowCursor
+        )
+        if self.visible_save_strip() is not None:
+            w.setCursor(idle)
+            self.unhover_word()
+            if w.card is not None:
+                w.card.dismiss_for(w)
+            return
+        block = self.hoverable_line_at(hit)
+        self.set_hovered_line(block.key if block is not None else None)
+        word, _ = gestures.hover_targets(w.learner, hit.character, composed=True)
+        if word is None:
+            w.setCursor(idle)
+            self.unhover_word()
+            return
+        w.setCursor(Qt.CursorShape.PointingHandCursor)
+        if word != w.canvas.hovered:
+            was = w.canvas.hovered
+            w.canvas.hovered = word
+            self.repaint_lines(was, word)
+        gestures.hover_card(w, w.card, word, self.word_at)
+
+    def line_at(self, pos: QPointF) -> Line | None:
+        w = self.window
+        if w._over_band(pos):
+            return None
+        for line, _, rect in w.placed():
+            if rect.top() <= pos.y() < rect.bottom():
+                return line
+        return None
+
+    def finished_lines(self) -> list[Line]:
+        return [line for line in self.window.canvas.lines_in_view() if not line.live]
+
+    def copy_text(self, lines: Sequence[Line], *, respoken: str) -> str:
+        w = self.window
+        target, second = w.choices.target, w._second()
+        languages = (
+            []
+            if target is None
+            else [target]
+            if second is None or second == target
+            else [target, second]
+        )
+        names = {str(code): shown_name(str(code)) for code in languages}
+        zone = datetime.now().astimezone().tzinfo  # the times this PC shows
+        seconds = {} if target is None or second is None else {target: second}
+        return as_text(
+            w.view.parent_captions_of(lines),
+            languages,
+            names,
+            w.labels.you.name,
+            zone,
+            seconds=seconds,
+            respoken=respoken,
+        )
+
+    def copy_all(self) -> None:
+        self._copy(self.finished_lines())
+
+    def copy_line_with_translation(self, key: int) -> None:
+        w = self.window
+        assert isinstance(w, QWidget)
+        copy_line_with_translations(
+            w, w.view, self.finished_lines(), key, w.choices.target, w._second()
+        )
+
+    def copy_line_with_heading(self, key: int) -> None:
+        self._copy([line for line in self.finished_lines() if line.key == key])
+
+    def line_menu(
+        self, line: Line, *, copy: str, translated: str, headed: str
+    ) -> QMenu:
+        """The three deliberately distinct right-click copy forms."""
+        w = self.window
+        assert isinstance(w, QWidget)
+        menu = QMenu(w)
+        from polyglotic_desktop.ui_next.caption.view_menu import menu_style
+
+        menu.setStyleSheet(menu_style(w.look.background))
+        menu.addAction(copy, lambda: w.copy_line(line.key))
+        menu.addAction(translated, lambda: self.copy_line_with_translation(line.key))
+        menu.addAction(headed, lambda: self.copy_line_with_heading(line.key))
+        return menu
+
+    def line_by_key(self, key: int) -> Line | None:
+        return canvas_host.line_by_key(self.window.view.lines, key)
+
+    def show_hovered_line_in_transcript(self) -> None:
+        w = self.window
+        if w._pointer.hovered_line is not None:
+            line = self.line_by_key(w._pointer.hovered_line)
+            if line is None:
+                w.transcript_wanted.emit()
+            else:
+                w.transcript_line_wanted.emit(line.caption_id)
+
+    def edit_hovered_line(self) -> None:
+        if self.window._pointer.hovered_line is not None:
+            self.edit_line(self.window._pointer.hovered_line)
+
+    def edit_line(self, key: int) -> bool:
+        w = self.window
+        if w.learner is None or (line := self.line_by_key(key)) is None:
+            return False
+        w.edit_line_wanted.emit(line.caption_id)
+        return True
+
+    def listen_hovered_line(self) -> None:
+        w = self.window
+        assert isinstance(w, QWidget)
+        if w._pointer.hovered_line is None:
+            return
+        line = self.line_by_key(w._pointer.hovered_line)
+        if line is not None and w.line_speaker is not None:
+            w.line_speaker.listen_line(
+                line, w._saved_occurrences, over=w, line_for=w.line_for
+            )
+
+    def save_line(self, key: int, *, at: QPoint | None = None) -> bool:
+        w = self.window
+        if not isValid(w) or w.learner is None:
+            return False
+        line = self.line_by_key(key)
+        if line is None:
+            return False
+        self.saved_line(key)
+        found = line_sentence(line, w._speaker, w.view.caption)
+        return found is not None and w._line_bookmarks.toggle(line, found, at)
+
+    def saved_line(self, key: int) -> bool:
+        """Recover older bookmarks once per durable History reference."""
+        w = self.window
+        line = self.line_by_key(key)
+        if line is None or w.learner is None:
+            return False
+        occurrence_key = saved_key(line)
+        if occurrence_key in w._saved_occurrences:
+            return True
+        original = next(
+            (row for row in line.rows if row.kind is RowKind.ORIGINAL), None
+        )
+        vocabulary = w.learner.of(
+            str(original.language) if original is not None else None
+        ).vocabulary
+        reference = w.line_for(line.caption_id)
+        if reference is None:
+            return False
+        occurrence = (id(vocabulary), reference.session_id, reference.line_number)
+        if occurrence in w._unsaved_occurrences:
+            return False
+        sentence = vocabulary.sentence_saved_at(
+            reference.session_id, reference.line_number
+        )
+        if sentence is None:
+            w._unsaved_occurrences.add(occurrence)
+            return False
+        w._saved_occurrences[occurrence_key] = (vocabulary, sentence.id)
+        return True
+
+    def visible_save_strip(self) -> SaveStripWidget | None:
+        strip = self.window.save_strip
+        if strip is not None and isValid(strip) and strip.isVisible():
+            return strip
+        return None
+
+    def close_save_strip(self) -> None:
+        strip = self.window.save_strip
+        if strip is not None and isValid(strip):
+            strip.close_strip()
+        self.window.save_strip = None
+
+    def save_hovered_line(self) -> None:
+        key = self.window._pointer.hovered_line
+        if key is None:
+            return
+        self.save_line(key) if self.saved_line(key) else self.window.open_save_strip(
+            key
+        )
+
+    def sentence_save_state(self, key: int) -> bool | None:
+        w = self.window
+        return canvas_host.sentence_save_state(
+            w.view.lines,
+            key,
+            w.learner,
+            lambda line: self.saved_line(line.key),
+            w._speaker,
+            w.view.caption,
+        )
+
+    def _copy(self, lines: Sequence[Line]) -> None:
+        self.window.close_settings()
+        copied = canvas_host.copy_to_clipboard(
+            self.window.copy_text(lines) if lines else ""
+        )
+        self.window._keys_controller.copy_notice(len(lines) if copied else 0)
+
+    def marked_at(self, pos: QPointF) -> Marked | None:
+        return self.marked(self.window.canvas.hit(self.window._canvas_position(pos)))
+
+    def marked(self, hit: CharacterHit | None) -> Marked | None:
+        return marked_from_hit(self.window.learner, hit, composed=True)
+
+    def word_at(self, marked: Marked) -> WordAt | None:
+        w = self.window
+        top = w.canvas.clear_top
+        viewport = QRectF(
+            0.0,
+            top,
+            float(w.canvas.width()),
+            max(0.0, PAD + w.canvas._view_height() - top),
+        )
+        return canvas_host.word_at_marked(
+            w.canvas,
+            marked,
+            w.view,
+            w.placed(),
+            viewport,
+            lambda word: w.area_at(to_qrect(word)),
+            composed=True,
+        )
+
+    def repaint_line_keys(self, *keys: int | None) -> None:
+        w = self.window
+        for key in keys:
+            if key is None:
+                continue
+            area = w.canvas._layout.line_area(key)
+            if area is None:
+                w.canvas.update()
+                return
+            w.canvas.update(area)
+
+    def repaint_lines(self, *changed: Marked | Line | None) -> None:
+        """Repaint just the affected lines so hovering stays cheap even with arrows."""
+        self.repaint_line_keys(
+            *(each.key if each is not None else None for each in changed)
+        )
+
+    def unhover_word(self) -> None:
+        w = self.window
+        assert isinstance(w, QWidget)
+        if w.canvas.hovered is not None:
+            before = w.canvas.hovered
+            w.canvas.hovered = None
+            self.repaint_lines(before)
+        gestures.hover_card(w, w.card, None, self.word_at)
+
+    def unhover(self) -> None:
+        self.unhover_word()
+        self.set_hovered_line(None)
+
+    def let_go_of_word(self) -> None:
+        w = self.window
+        w._gestures.drag_window(None)
+        w._system_move.reset()
+        w._gestures.end_selection()
+        w._gestures.end_scroll()
+        w.canvas.selection = None
+        w.held.clear()
+        self.unhover()
+
+    def held_changed(self) -> None:
+        self.window.canvas.update()
+        self.window._playback.stop_reading()
+
+    def on_held(self, pos: QPointF) -> bool:
+        w = self.window
+        return (
+            pos.y() >= w.canvas.clear_top
+            and not w._over_band(pos)
+            and w._selection.contains(w._canvas_position(pos))
+        )

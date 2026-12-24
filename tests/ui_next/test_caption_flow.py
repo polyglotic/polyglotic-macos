@@ -37,9 +37,13 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui_next import caption_layout
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import (
+    CaptionWindow,
+    caption_style,
+)
+from polyglotic_desktop.ui_next.render import caption_layout
+from polyglotic_desktop.ui_next.render.caption_layout import (
     CJK_FAMILIES,
     LINK_MARK,
     CaptionLayout,
@@ -47,11 +51,7 @@ from polyglotic_desktop.ui_next.caption_layout import (
     Ink,
     LaidLine,
 )
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, link_colour
-from polyglotic_desktop.ui_next.caption_window import (
-    CaptionWindow,
-    caption_style,
-)
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks, link_colour
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
@@ -187,8 +187,8 @@ def test_link_fade_uses_both_visible_words_and_clock(
                 actual.getRgbF() == pytest.approx(plain.getRgbF())
                 for plain, actual, _ in glyphs
             )
-    dirty = window.canvas.link_area(line.key)
-    whole = window.canvas.line_area(line.key)
+    dirty = window.canvas._layout.link_area(line.key)
+    whole = window.canvas._layout.line_area(line.key)
     assert dirty is not None and whole is not None
     assert whole.contains(dirty) and dirty != whole
     # The timer owns the terminal repaint: crossing the deadline removes the
@@ -219,7 +219,7 @@ def test_link_fade_uses_both_visible_words_and_clock(
     assert connector_frames[0] == pytest.approx(0.0)
     assert connector_frames[1] == pytest.approx(connector_frames[2] / 2, abs=1 / 255)
     assert frames[0] != frames[1] != frames[2]
-    assert not window._tick_timer.isActive()
+    assert not window._layout.tick_timer.isActive()
 
 
 def test_staggered_link_fades_only_dirty_the_links_still_finishing(
@@ -238,8 +238,8 @@ def test_staggered_link_fades_only_dirty_the_links_still_finishing(
     first, second = sorted(window.frames._link_fades)[:2]
     window.frames._link_fades = {first: 30.0, second: 30.35}
     window.frames._link_fades_pending = {first, second}
-    first_area = window.canvas.link_area(line.key, {(first[1], first[2])})
-    second_area = window.canvas.link_area(line.key, {(second[1], second[2])})
+    first_area = window.canvas._layout.link_area(line.key, {(first[1], first[2])})
+    second_area = window.canvas._layout.link_area(line.key, {(second[1], second[2])})
     assert first_area is not None and second_area is not None
 
     updated = []
@@ -263,7 +263,7 @@ def test_staggered_link_fades_only_dirty_the_links_still_finishing(
     window._tick()
     assert not window.frames._link_fades_pending
     assert updated == [second_area]
-    assert not window._tick_timer.isActive()
+    assert not window._layout.tick_timer.isActive()
 
 
 def test_link_fade_repaint_and_scroll_do_not_restart(qapp: QApplication) -> None:

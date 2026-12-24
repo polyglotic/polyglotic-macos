@@ -198,6 +198,31 @@ def test_a_stray_tap_drops_the_mic(rig: Rig) -> None:
     assert rig.signs[-1] == Said.TOO_SHORT.value
 
 
+def test_failed_earlier_piece_keeps_target_and_surfaces_failure(rig: Rig) -> None:
+    rig.hold(2.0)
+    assert rig.mic.on_piece is not None
+    rig.window = OTHER_WINDOW  # focus moved after release, before pieces arrive
+    rig.mic.on_piece(MicPiece(rig.mic.hold, 100.0, 101.0, None, False, mic_failed=True))
+    assert rig.dictating.dictation.stage.value == "working"
+    assert rig.sent == []
+
+    # Final piece must still target WINDOW captured at release, not OTHER_WINDOW.
+    rig.mic.last_piece(101.0, 102.0, b"ogg")
+    assert len(rig.sent) == 1
+    rig.window = WINDOW
+    rig.answer("Recovered.")
+    assert rig.typed == ["Recovered. "]
+    assert rig.signs[-1] == Said.TYPED.value
+
+    # If the final piece yields no text, NO_MIC is reported instead of NOTHING_HEARD.
+    rig.hold(2.0)
+    assert rig.mic.on_piece is not None
+    rig.mic.on_piece(MicPiece(rig.mic.hold, 104.0, 105.0, None, False, mic_failed=True))
+    rig.mic.last_piece(105.0, 106.0, b"ogg")
+    rig.answer(kind=CaptionKind.WITHDRAWN)
+    assert rig.signs[-1] == Said.NO_MIC.value
+
+
 def test_mic_use_is_reported_for_the_hold_and_the_tail(rig: Rig) -> None:
     """The hold reports its microphone use for selection reading.
     at once again for a hold dropped, a tap, Esc or a shortcut."""
@@ -395,7 +420,7 @@ def test_nothing_heard_and_no_answer_are_said(rig: Rig) -> None:
     assert rig.forgotten == 1
 
 
-def test_australian_spelling_follows_the_setting(qapp: QApplication) -> None:
+def test_saved_australian_spelling_is_ignored(qapp: QApplication) -> None:
     rig = Rig(dictation_australian=True)
     try:
         rig.hold(1.0)
@@ -406,8 +431,7 @@ def test_australian_spelling_follows_the_setting(qapp: QApplication) -> None:
         rig.close()
 
 
-def test_english_set_is_typed_as_english_whatever_the_label(qapp: QApplication) -> None:
-    """The server's language label determines which fillers to remove."""
+def test_fillers_follow_detection_despite_saved_english(qapp: QApplication) -> None:
     rig = Rig(dictation_language="en", dictation_australian=True)
     try:
         rig.hold(1.0)
@@ -524,7 +548,7 @@ def test_the_sign_says_listening_working_and_why_nothing_was_typed(
         sign.show_state(Said.TYPED.value)  # typed: nothing to say
         assert not sign.isVisible()
         for said in Said:
-            if said not in (Said.TYPED, Said.OWN_WINDOW, Said.COPIED):
+            if said is not Said.TYPED:
                 assert said_text(said.value), said
     finally:
         shiboken6.delete(sign)

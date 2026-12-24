@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QLabel,
-    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
@@ -15,8 +14,10 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.core.learning.levels import LINKS_FROM
 from polyglotic_desktop.core.listening.display import JapaneseReading, LanguageLabel
-from polyglotic_desktop.ui_next import controls
-from polyglotic_desktop.ui_next.controls import (
+from polyglotic_desktop.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
+from polyglotic_desktop.ui_next.kit import controls
+from polyglotic_desktop.ui_next.kit.controls import (
     INSET,
     Card,
     Flow,
@@ -24,9 +25,18 @@ from polyglotic_desktop.ui_next.controls import (
     SwitchRow,
     label,
 )
-from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
-from polyglotic_desktop.ui_next.languages import in_sentence, language_name
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.form import (
+    choose_data,
+    column,
+    fill,
+    follow,
+    line,
+    named,
+    note,
+    title_line,
+)
+from polyglotic_desktop.ui_next.kit.languages import in_sentence, language_name
+from polyglotic_desktop.ui_next.kit.list_chrome import action_button, clear_layout
 from polyglotic_desktop.ui_next.settings_accordion import (  # noqa: F401 - re-exported for callers
     GROUP_ICON_SIZE,
     GROUP_NAME_WIDTH,
@@ -48,26 +58,9 @@ def _trn(text: str, n: int) -> str:
     return QApplication.translate("Settings", text, None, n)
 
 
-def _set_combo_data(combo: DescribedCombo, data: object) -> None:
-    index = max(0, combo.findData(data))
-    blocked = combo.blockSignals(True)
-    combo.setCurrentIndex(index)
-    combo.blockSignals(blocked)
-
-
-def _action_button(text: str, name: str, clicked: Callable[[], None]) -> QPushButton:
-    button = QPushButton(text)
-    button.setObjectName(name)
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.clicked.connect(clicked)
-    return button
-
-
 def _mark_row(widget: QWidget, name: str, title: str) -> None:
-    widget.setObjectName(name)
-    widget.setProperty("settingsRow", True)
+    named(widget, name, title, settingsRow=True)
     widget.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-    widget.setAccessibleName(title)
 
 
 def _subrow(
@@ -75,14 +68,9 @@ def _subrow(
 ) -> tuple[QFrame, QVBoxLayout, InfoButton]:
     frame = QFrame()
     _mark_row(frame, name, title)
-    col = QVBoxLayout(frame)
-    col.setContentsMargins(INSET, 8, INSET, 8)
-    col.setSpacing(6)
-    head = Flow()
-    head.addWidget(label(title, "RowTitle", wrap=True))
+    col = column(frame, margins=(INSET, 8, INSET, 8), spacing=6)
     info = InfoButton(info_text, info_name)
-    head.addWidget(info)
-    col.addLayout(head)
+    col.addLayout(line(label(title, "RowTitle", wrap=True), info, inset=False))
     return frame, col, info
 
 
@@ -175,9 +163,9 @@ class LanguageLabelCard(Card):
     def __init__(self, look: LookView, parent: QWidget | None = None) -> None:
         super().__init__(_tr("Its language"), parent=parent)
         self._look = look
-        self.combo = DescribedCombo()
-        self.combo.setObjectName("settings.language_label")
-        self.combo.setAccessibleName(_tr("Its language"))
+        self.combo = named(
+            DescribedCombo(), "settings.language_label", _tr("Its language")
+        )
         for choice in LANGUAGE_LABELS:
             self.combo.add_choice(
                 language_label_words(choice), choice, language_label_note(choice)
@@ -195,45 +183,31 @@ class LanguageLabelCard(Card):
             ),
             "settings.language_label_info",
         )
-        assert self.title is not None
-        self.column.removeWidget(self.title)
-        line = Flow()
-        line.setContentsMargins(INSET, 0, INSET, 0)
-        line.addWidget(self.title)
-        line.addWidget(self.language_label_info)
-        line.add_widget(self.combo, stretch=1)
-        self.column.insertLayout(0, line)
-        stop = look.subscribe(self._sync)
-        self.destroyed.connect(lambda *_: stop())
+        title_line(self, self.combo, expand=True, info=self.language_label_info)
+        follow(self, look.subscribe, self._sync)
 
     def _sync(self) -> None:
-        _set_combo_data(self.combo, self._look.value.language_label)
+        choose_data(self.combo, self._look.value.language_label)
 
 
 def focus_home_control(home_page: QWidget, key: str) -> None:
     """Reach a visible Home control even after a hidden page has reflowed."""
     scroll = getattr(home_page, "page", home_page)
-    names: tuple[str, ...]
-    if key == "pace":
-        # Review sits beside the summary. Before the first session Recent
-        # is hidden, so offer the real captioning control on Home instead.
-        names = ("home.just_ended.review", "home.last_session.open", "picker.start")
-    else:
-        names = {
-            "microphone": ("sound.mics", "sound.speakers"),
-            "own_speech": ("sound.my_speech", "sound.speakers"),
-        }.get(key, ("sound.speakers",))
-    for name in names:
-        target = scroll.findChild(QWidget, name)
-        if target is not None and target.isVisible():
-            break
-    else:
+    names = {
+        "pace": ("home.just_ended.review", "home.last_session.open", "picker.start"),
+        "microphone": ("sound.mics", "sound.speakers"),
+        "own_speech": ("sound.my_speech", "sound.speakers"),
+    }.get(key, ("sound.speakers",))
+    target = next(
+        (w for n in names if (w := scroll.findChild(QWidget, n)) and w.isVisible()),
+        None,
+    )
+    if target is None:
         return
 
     def land() -> None:
         if isinstance(scroll, QScrollArea):
-            inner = scroll.widget()
-            if inner is not None and (layout := inner.layout()) is not None:
+            if (inner := scroll.widget()) and (layout := inner.layout()):
                 layout.activate()
             scroll.ensureWidgetVisible(target)
         if target.focusPolicy() != Qt.FocusPolicy.NoFocus:
@@ -254,30 +228,20 @@ class MandarinScriptCard(Card):
         )
         _mark_row(self, "settings.mandarin_card", title)
         self._languages = session_languages
-        self.mandarin_script = Segmented(
-            [
-                (False, _tr("Simplified ({sample})").format(sample="汉字")),
-                (True, _tr("Traditional ({sample})").format(sample="漢字")),
-            ],
-            session_languages.value.traditional,
+        choices = [
+            (False, _tr("Simplified ({sample})").format(sample="汉字")),
+            (True, _tr("Traditional ({sample})").format(sample="漢字")),
+        ]
+        self.mandarin_script = named(
+            Segmented(choices, session_languages.value.traditional),
+            "settings.languages.mandarin_script",
+            title,
         )
-        self.mandarin_script.setObjectName("settings.languages.mandarin_script")
-        self.mandarin_script.setAccessibleName(title)
         self.mandarin_script.changed.connect(
             lambda on: session_languages.set_traditional(bool(on))
         )
-        assert self.title is not None
-        self.column.removeWidget(self.title)
-        line = Flow()
-        line.setContentsMargins(INSET, 0, INSET, 0)
-        line.addWidget(self.title)
-        line.add_stretch()
-        line.add_widget(self.mandarin_script)
-        self.column.insertLayout(0, line)
-        if self.subtitle is not None:
-            self.subtitle.setContentsMargins(INSET, 0, INSET, 0)
-        stop = session_languages.subscribe(self.refresh)
-        self.destroyed.connect(lambda *_: stop())
+        title_line(self, self.mandarin_script)
+        follow(self, session_languages.subscribe, self.refresh)
 
     def refresh(self) -> None:
         self.mandarin_script.set_value(self._languages.value.traditional)
@@ -302,38 +266,26 @@ class SoundLinkCard(Card):
         super().__init__(title)
         _mark_row(self, "settings.listening_card", title)
         self._mandarin = mandarin_card
-        self.open_sound = _action_button(
-            _tr("Open Sound on Home"), "settings.listening.open_sound", open_sound
+        self.open_sound = action_button(
+            _tr("Open Sound on Home"),
+            "settings.listening.open_sound",
+            clicked=open_sound,
         )
-        sound_row = Flow()
-        sound_row.setContentsMargins(INSET, 0, INSET, 0)
-        sound_copy = label(
-            _tr(
-                "Speakers, microphone and your own speech live on Home, in its Sound card."
-            ),
-            "Dim",
-            wrap=True,
+        msg = _tr(
+            "Speakers, microphone and your own speech live on Home, in its Sound card."
         )
-        sound_copy.setObjectName("settings.listening.sound_note")
-        sound_row.addWidget(sound_copy)
-        sound_row.add_stretch()
-        sound_row.addWidget(self.open_sound)
-        self.add(sound_row)
+        row = line(note(msg, "settings.listening.sound_note", "Dim"))
+        row.add_stretch()
+        row.addWidget(self.open_sound)
+        self.add(row)
 
     @property
     def mandarin_script(self) -> Segmented | None:
         return self._mandarin.mandarin_script if self._mandarin is not None else None
 
-    def refresh(self) -> None:
-        if self._mandarin is not None:
-            self._mandarin.refresh()
-
-    def mandarin_words(self) -> str:
-        return self._mandarin.mandarin_words() if self._mandarin is not None else ""
-
     def summary(self) -> str:
         sound = _tr("Sound on Home")
-        script = self.mandarin_words()
+        script = self._mandarin.mandarin_words() if self._mandarin else ""
         return f"{sound} · {script}" if script else sound
 
 
@@ -344,26 +296,18 @@ class SessionsExtras(QWidget):
     side_panel_tab_chosen = Signal(str)
     open_transcript_on_close_chosen = Signal(bool)
 
-    def __init__(
-        self,
-        parent: QWidget | None = None,
-    ) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("settings.sessions_extras")
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(12)
-
+        col = column(self, spacing=12)
         self.side_panel_row = QFrame()
         _mark_row(
             self.side_panel_row, "settings.sessions.side_panel", _tr("Side panel")
         )
-        panel_col = QVBoxLayout(self.side_panel_row)
-        panel_col.setContentsMargins(INSET, 8, INSET, 8)
-        panel_col.setSpacing(6)
-        self.side_panel_tab = DescribedCombo()
-        self.side_panel_tab.setObjectName("settings.side_panel_tab")
-        self.side_panel_tab.setAccessibleName(_tr("Side panel tab"))
+        panel_col = column(self.side_panel_row, margins=(INSET, 8, INSET, 8), spacing=6)
+        self.side_panel_tab = named(
+            DescribedCombo(), "settings.side_panel_tab", _tr("Side panel tab")
+        )
         for tab in SIDE_PANEL_TABS:
             self.side_panel_tab.add_choice(
                 side_panel_tab_words(tab), tab, side_panel_tab_note(tab)
@@ -381,23 +325,21 @@ class SessionsExtras(QWidget):
             ),
             "settings.sessions.side_panel_info",
         )
-        panel_line = Flow()
-        panel_line.addWidget(label(_tr("Side panel"), "RowTitle", wrap=True))
-        panel_line.addWidget(self.side_panel_info)
-        panel_line.add_widget(self.side_panel_tab, stretch=1)
-        panel_col.addLayout(panel_line)
-        panel_note = label(
-            _tr(
-                "Drag a caption window's side panel edge to set its side and "
-                "width; each window remembers its own."
-            ),
-            "Dim",
-            wrap=True,
+        panel_line = line(
+            label(_tr("Side panel"), "RowTitle", wrap=True),
+            self.side_panel_info,
+            inset=False,
         )
-        panel_note.setObjectName("settings.sessions.side_panel_note")
-        panel_col.addWidget(panel_note)
-        column.addWidget(self.side_panel_row)
-
+        panel_line.add_widget(self.side_panel_tab, stretch=1)
+        side_note = _tr(
+            "Drag a caption window's side panel edge to set its side and "
+            "width; each window remembers its own."
+        )
+        fill(
+            panel_col,
+            panel_line,
+            note(side_note, "settings.sessions.side_panel_note", "Dim"),
+        )
         self.open_on_close_row = QFrame()
         open_on_close_label = _tr("Open the transcript when a caption window closes")
         _mark_row(
@@ -405,24 +347,21 @@ class SessionsExtras(QWidget):
             "settings.sessions.open_on_close",
             open_on_close_label,
         )
-        close_col = QVBoxLayout(self.open_on_close_row)
-        close_col.setContentsMargins(0, 4, 0, 4)
-        close_col.setSpacing(0)
+        close_note = _tr(
+            "Shows the session's transcript and review when you close a caption "
+            "window that had lines."
+        )
         self.open_transcript_on_close = SwitchRow(
-            open_on_close_label,
-            _tr(
-                "Shows the session's transcript and review when you close a caption "
-                "window that had lines."
-            ),
-            "settings.open_transcript_on_close",
+            open_on_close_label, close_note, "settings.open_transcript_on_close"
         )
         self.open_transcript_on_close.switch.setChecked(True)
         self.open_transcript_on_close.switch.toggled.connect(
             self.open_transcript_on_close_chosen
         )
-        close_col.addWidget(self.open_transcript_on_close)
-        column.addWidget(self.open_on_close_row)
-
+        fill(
+            column(self.open_on_close_row, margins=(0, 4, 0, 4)),
+            self.open_transcript_on_close,
+        )
         self.own_speech_row, own_col, self.own_speech_info = _subrow(
             "settings.sessions.own_speech",
             _tr("Your own speech"),
@@ -440,20 +379,20 @@ class SessionsExtras(QWidget):
             ),
             "settings.sessions.own_speech_info",
         )
-        own_note = label(
-            _tr(
-                "Lines you speak are kept in History only while Show my speech "
-                "is on, under the same Keep sessions choice."
-            ),
-            "Dim",
-            wrap=True,
+        own_col.addWidget(
+            note(
+                _tr(
+                    "Lines you speak are kept in History only while Show my speech "
+                    "is on, under the same Keep sessions choice."
+                ),
+                "settings.sessions.own_speech_note",
+                "Dim",
+            )
         )
-        own_note.setObjectName("settings.sessions.own_speech_note")
-        own_col.addWidget(own_note)
-        column.addWidget(self.own_speech_row)
+        fill(col, self.side_panel_row, self.open_on_close_row, self.own_speech_row)
 
     def show_side_panel_tab(self, tab: str) -> None:
-        _set_combo_data(self.side_panel_tab, tab)
+        choose_data(self.side_panel_tab, tab)
 
     def show_open_transcript_on_close(self, on: bool) -> None:
         self.open_transcript_on_close.switch.set_quietly(on)
@@ -468,9 +407,7 @@ class WordsExtras(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(10)
+        col = column(self, spacing=10)
         self.link_limits_row, limits_col, self.link_limits_info = _subrow(
             "look.link_limits",
             _tr("Per-language link limits"),
@@ -480,13 +417,10 @@ class WordsExtras(QWidget):
             ).format(low=f"{min(LINKS_FROM):,}", high=f"{max(LINKS_FROM):,}"),
             "look.link_limits_info",
         )
-        self._link_limits_box = QVBoxLayout()
-        self._link_limits_box.setContentsMargins(0, 0, 0, 0)
-        self._link_limits_box.setSpacing(6)
+        self._link_limits_box = column(spacing=6)
         limits_col.addLayout(self._link_limits_box)
         self.link_limit_combos: dict[str, DescribedCombo] = {}
         self.show_language_limits(())
-        column.addWidget(self.link_limits_row)
         self.readings_row, readings_col, self.readings_info = _subrow(
             "look.words_readings",
             _tr("Readings"),
@@ -496,17 +430,17 @@ class WordsExtras(QWidget):
             ),
             "look.words_readings_info",
         )
-        readings_line = Flow()
-        self.readings_summary = label("", "Dim", wrap=True)
-        self.readings_summary.setObjectName("look.words_readings_summary")
-        readings_line.addWidget(self.readings_summary)
-        readings_line.add_stretch()
-        self.open_readings = _action_button(
-            _tr("Reading options…"), "look.open_readings", self.readings_wanted.emit
+        self.readings_summary = note("", "look.words_readings_summary", "Dim")
+        self.open_readings = action_button(
+            _tr("Reading options…"),
+            "look.open_readings",
+            clicked=self.readings_wanted.emit,
         )
+        readings_line = line(self.readings_summary, inset=False)
+        readings_line.add_stretch()
         readings_line.addWidget(self.open_readings)
         readings_col.addLayout(readings_line)
-        column.addWidget(self.readings_row)
+        fill(col, self.link_limits_row, self.readings_row)
 
     def event(self, event: QEvent) -> bool:
         """QLabel wraps between words. Break a longer run at grapheme boundaries."""
@@ -530,33 +464,23 @@ class WordsExtras(QWidget):
         codes = [code for code, _ in limits]
         if codes and codes == list(self.link_limit_combos):
             for code, limit in limits:
-                _set_combo_data(self.link_limit_combos[code], limit)
+                choose_data(self.link_limit_combos[code], limit)
             return
-        while self._link_limits_box.count():
-            old = self._link_limits_box.takeAt(0)
-            if old is not None and (widget := old.widget()) is not None:
-                widget.hide()
-                widget.deleteLater()
+        clear_layout(self._link_limits_box)
         self.link_limit_combos = {}
         if not limits:
-            note = label(
-                _tr(
-                    "Each language you add on Languages uses its own level until "
-                    "you pick a word limit here."
-                ),
-                "Dim",
-                wrap=True,
+            empty = _tr(
+                "Each language you add on Languages uses its own level until "
+                "you pick a word limit here."
             )
-            note.setObjectName("look.link_limits_empty")
-            self._link_limits_box.addWidget(note)
+            self._link_limits_box.addWidget(
+                note(empty, "look.link_limits_empty", "Dim")
+            )
             return
         for code, limit in limits:
             name = language_name(code)
-            combo = DescribedCombo()
-            combo.setObjectName(f"look.link_limit.{code}")
-            combo.setAccessibleName(
-                in_sentence(_tr("Link limit for {language}"), language=name)
-            )
+            spoken = in_sentence(_tr("Link limit for {language}"), language=name)
+            combo = named(DescribedCombo(), f"look.link_limit.{code}", spoken)
             combo.add_choice(
                 _tr("Your level"),
                 None,
@@ -567,21 +491,20 @@ class WordsExtras(QWidget):
                     _trn("Past %Ln word(s)", count),
                     count,
                     _trn(
-                        "Skips the %Ln commonest word(s) and links rarer words.",
-                        count,
+                        "Skips the %Ln commonest word(s) and links rarer words.", count
                     ),
                 )
-            combo.setCurrentIndex(max(0, combo.findData(limit)))
+            choose_data(combo, limit)
             combo.activated.connect(
                 lambda _i, c=code, b=combo: self.language_link_limit_chosen.emit(
                     c, b.currentData()
                 )
             )
-            line = QWidget()
-            row = Flow(line)
+            row_box = QWidget()
+            row = Flow(row_box)
             row.addWidget(label(name, "Dim", wrap=True))
             row.add_widget(combo, stretch=1)
-            self._link_limits_box.addWidget(line)
+            self._link_limits_box.addWidget(row_box)
             self.link_limit_combos[code] = combo
 
     def refresh_readings(self, look: CaptionLook) -> None:

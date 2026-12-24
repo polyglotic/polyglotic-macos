@@ -40,9 +40,9 @@ from tools.ui_lab import __main__ as cli
 from tools.ui_lab import checks, goldens, lab, new_parts
 from tools.ui_lab.checks import Finding, Waiver
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_layout import LATIN_FAMILIES
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import MainWindow
+from polyglotic_desktop.ui_next.render.caption_layout import LATIN_FAMILIES
 
 
 @pytest.fixture
@@ -911,7 +911,7 @@ import os, sys
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6.QtGui import QFont, QFontDatabase, QFontInfo, QTextLayout
 from tools.ui_lab import lab
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 app = lab.application()
 assert app.font().family() == "Segoe UI", app.font().family()
 assert QFontInfo(app.font()).family() == "Segoe UI"
@@ -1043,7 +1043,7 @@ def test_outlined_text_on_transparent_scene_is_recognised_by_its_halo(
     from PySide6.QtCore import QPointF
     from PySide6.QtGui import QColor, QFont, QImage, QPainter, QTextLayout
 
-    from polyglotic_desktop.ui_next.caption_layout import draw_text_edge
+    from polyglotic_desktop.ui_next.render.caption_layout import draw_text_edge
     from polyglotic_desktop.ui_next.views.caption_window import TextEdge
 
     def render(outlined: bool) -> QImage:

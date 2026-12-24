@@ -17,6 +17,7 @@ from tests.ui.test_consent_dialog import SCREENSHOTS
 
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.main import window_theme
+from polyglotic_desktop.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui import sign_in
 from polyglotic_desktop.ui.interface_language import ENGLISH, formats, install
 from polyglotic_desktop.ui.sign_in import (
@@ -25,8 +26,7 @@ from polyglotic_desktop.ui.sign_in import (
     SignInProblem,
     confirm_sign_out,
 )
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
+from polyglotic_desktop.ui_next.kit import style
 
 
 def settle(qapp: QApplication, dialog: SignInDialog, timeout: float = 5.0) -> None:

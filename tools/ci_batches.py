@@ -8,10 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-NEEDS_RELEASE_TAGS = ("tests/test_schema_versions.py",)
-"""The Windows and macOS jobs fetch the release history for these checks."""
-
-
 SERIAL_QUIT = "tests/shell/test_stalled_scan.py"
 """A correctness deadline that needs a batch of its own after parallel work."""
 
@@ -38,10 +34,7 @@ def make_plan(root: Path, batches: int) -> list[list[str]]:
             (root / name).stat().st_size
             * (SHELL_WEIGHT if name.startswith("tests/shell/") else 1),
         )
-        for name in sorted(
-            files.difference(NEEDS_RELEASE_TAGS, {SERIAL_QUIT}),
-            key=lambda s: s.split("/"),
-        )
+        for name in sorted(files - {SERIAL_QUIT}, key=lambda s: s.split("/"))
     ]
     total = sum(weight for _, weight in items) or 1
     count = max(1, min(batches, len(items)))

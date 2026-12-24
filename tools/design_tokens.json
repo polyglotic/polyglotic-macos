@@ -1,0 +1,132 @@
+{
+  "colour_encoding": "sRGB #RRGGBB",
+  "dark": {
+    "ACCENT": "#e9ecf1",
+    "ACCENT_HOVER": "#ffffff",
+    "ACCENT_TEXT": "#11151d",
+    "BG": "#11151d",
+    "BORDER": "#2a3140",
+    "DANGER": "#ff8a80",
+    "FOCUS": "#ff8fbe",
+    "MARKER": "#5c2440",
+    "NAV_ACCOUNT": "#b28ee8",
+    "NAV_HISTORY": "#4dbcc7",
+    "NAV_HOME": "#6fa3eb",
+    "NAV_LEARNING": "#5ac896",
+    "NAV_WORDS": "#e0a45c",
+    "SIDEBAR": "#141922",
+    "SUCCESS": "#6fcf97",
+    "SURFACE": "#181d27",
+    "SURFACE_2": "#1f2532",
+    "SURFACE_3": "#232b3a",
+    "TEXT": "#e9ecf1",
+    "TEXT_DIM": "#a3abb9",
+    "TEXT_FAINT": "#8c95a5",
+    "WARNING": "#f2c14e"
+  },
+  "heading_family": "Literata",
+  "light": {
+    "ACCENT": "#172033",
+    "ACCENT_HOVER": "#2b3753",
+    "ACCENT_TEXT": "#f5f6f7",
+    "BG": "#f5f6f7",
+    "BORDER": "#d8dce3",
+    "DANGER": "#b42318",
+    "FOCUS": "#b0185a",
+    "MARKER": "#ffa8cc",
+    "NAV_ACCOUNT": "#663ab3",
+    "NAV_HISTORY": "#0e6b74",
+    "NAV_HOME": "#265dad",
+    "NAV_LEARNING": "#196f4a",
+    "NAV_WORDS": "#965710",
+    "SIDEBAR": "#eceef2",
+    "SUCCESS": "#1d6b45",
+    "SURFACE": "#ffffff",
+    "SURFACE_2": "#eef0f4",
+    "SURFACE_3": "#e1e5ee",
+    "TEXT": "#172033",
+    "TEXT_DIM": "#4b5568",
+    "TEXT_FAINT": "#5d6678",
+    "WARNING": "#8a5a00"
+  },
+  "minimum_text_px": 12,
+  "rules": {
+    "ink.a-link-is-one-colour": {
+      "applies": [
+        "panel",
+        "joined"
+      ],
+      "digest": "3542a9816f82",
+      "statement": "With word links on, a linked word and its counterpart in the other row are\ndrawn in the same colour, each underlined in it."
+    },
+    "ink.fainter-while-spoken": {
+      "applies": [
+        "panel",
+        "joined"
+      ],
+      "digest": "761744fef803",
+      "statement": "A caption still being spoken is drawn fainter than a finished one. The\nmoment it is finished it is drawn in full ink."
+    },
+    "ink.links-clear-of-the-text": {
+      "applies": [
+        "panel",
+        "joined"
+      ],
+      "digest": "fc602ffb51c9",
+      "statement": "No word link is drawn in a colour that looks like its rows' own text. A link\ncolour too near the text colour or the translation colour is skipped, and\nthe next takes its turn: on the Classic look the orange is skipped, beside\nthe gold translation."
+    },
+    "ink.no-links-while-spoken": {
+      "applies": [
+        "panel",
+        "joined"
+      ],
+      "digest": "35368dc73003",
+      "statement": "The clause still being spoken has no word links. Its links come when it is\nfinished, or when the next clause begins; clauses of the same caption that\nare already finished keep theirs."
+    },
+    "ink.own-colours": {
+      "applies": [
+        "panel",
+        "joined"
+      ],
+      "digest": "01e2ac94a1c9",
+      "statement": "What was said is drawn in the look's text colour and its translation in the\nlook's translation colour: white and gold on the Classic look. Every row\nkeeps its kind's colour, whatever the window."
+    },
+    "movement.no-sideways-slide": {
+      "applies": [
+        "panel",
+        "joined",
+        "transcript"
+      ],
+      "digest": "cb67c4bbde66",
+      "statement": "Text never slides in from the side. A new row appears in its own place, and\nrows already on screen do not travel left or right."
+    },
+    "movement.the-approved-glide": {
+      "applies": [
+        "panel",
+        "joined",
+        "transcript"
+      ],
+      "digest": "d4b0f5675e02",
+      "statement": "When captions move up to make room, they glide. They never move faster than\n300 px a second, and never jump (more than 6 px in a single frame). A change\nthat comes while they are gliding joins the same glide."
+    },
+    "movement.words-never-fall": {
+      "applies": [
+        "panel",
+        "joined",
+        "transcript"
+      ],
+      "digest": "a8948db5a386",
+      "statement": "Text that is on screen never moves down. When unsure text is revised to\nsomething shorter, or taken away, the space it held stays as a gap. New text\nfills the gap first; otherwise everything moves up to make room. The gap\ncloses only when more text arrives, or when you scroll, resize the window or\nchange the text size."
+    },
+    "wrapping.every-row-is-a-single-line": {
+      "applies": [
+        "panel",
+        "joined",
+        "transcript"
+      ],
+      "digest": "13bbf45c6314",
+      "statement": "Each row of a caption is one line of text. A caption too long for the window\ncarries on in a new row of its own, under the first. A row is never wrapped\ninside itself."
+    }
+  },
+  "version": 1
+}

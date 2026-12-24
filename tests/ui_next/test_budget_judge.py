@@ -23,8 +23,8 @@ SLOW = 0.06
 
 
 DRAWING_CACHES = (
-    ("polyglotic_desktop.ui_next.reading_lines", "_DRAWN"),
-    ("polyglotic_desktop.ui_next.caption_layout", "_RUNS"),
+    ("polyglotic_desktop.ui_next.render.reading_lines", "_DRAWN"),
+    ("polyglotic_desktop.ui_next.render.caption_layout", "_RUNS"),
     ("polyglotic_desktop.ui_next.main_window", "_SIDEBAR_PIXMAPS"),
 )
 """The module caches a test leaves behind, by module and name."""

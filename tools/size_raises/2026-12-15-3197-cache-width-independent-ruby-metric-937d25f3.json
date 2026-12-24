@@ -1,8 +1,0 @@
-{
-  "by": 158,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 170123,
-  "prior_ceiling": 169965,
-  "reason": "cache width-independent ruby/metrics/placed in ReadingSentenceLabel and batch multi-row reconcile in SavedSentences to eliminate 2-3.7 s Words -> Sentences UI freeze"
-}

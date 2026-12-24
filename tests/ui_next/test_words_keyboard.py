@@ -43,15 +43,15 @@ from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.ports.learning import StoredSentence
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import list_keys
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.selection_reading import SelectionReading
-from polyglotic_desktop.ui_next.toast import (
+from polyglotic_desktop.ui_next.kit import list_keys
+from polyglotic_desktop.ui_next.kit.toast import (
     current_toast,
     hide_toast,
     show_toast,
     toast_text,
 )
+from polyglotic_desktop.ui_next.selection_reading import SelectionReading
 from polyglotic_desktop.ui_next.views.list_selection import (
     UNDO_TOAST_SEC,
     WORDS_PAGE_STEP,
@@ -119,6 +119,7 @@ def _show_sqlite_words(tools: LearningTools) -> WordsPage:
     tools.changed.connect(words.learning_changed)
     words.resize(900, 700)
     words.show()
+    words.select_tab(0)
     settle()
     return words
 
@@ -443,6 +444,7 @@ def test_clean_quit_flushes_words_undo_before_clips_close(
     tools.changed.connect(words_page.learning_changed)
     words_page.resize(900, 700)
     words_page.show()
+    words_page.select_tab(0)
     words_page.activateWindow()
 
     clips_closed = False
@@ -933,9 +935,11 @@ def test_unified_words_open_details_and_run_icon_actions_on_click(
     edited: list[EntryId] = []
     opened: list[EntryId] = []
     monkeypatch.setattr(
-        page, "_edit_note", lambda _learner, eid, _cell=None: edited.append(eid)
+        page._detail, "edit_note", lambda _learner, eid, _cell=None: edited.append(eid)
     )
-    monkeypatch.setattr(page, "open_word", lambda eid, _lang=None: opened.append(eid))
+    monkeypatch.setattr(
+        page._detail, "open_word", lambda eid, _lang=None: opened.append(eid)
+    )
 
     # Clicking Word or Meaning opens the word detail view.
     row0_id = table.words.items[0].entry_id
@@ -1096,7 +1100,7 @@ def test_saved_words_bar_removes_two_without_building_progress(
         vocabulary.save(entry(tools, word), word, word, "", word, LookupContext(""))
     settle()
     open_tab(page, 1)
-    assert page.ask_remove == page._ask_remove
+    assert page.ask_remove == page._detail.ask_remove
     page.ask_remove = Mock(return_value=True)
 
     table = page.words
@@ -1290,7 +1294,7 @@ def test_caption_window_click_on_line_copies_with_ctrl_c_and_hover_never_focuses
     shown.host = host
     try:
         mouse(shown, "move", line_spot, held=True)
-        assert shown._clicked_line is None
+        assert shown._interactions.clicked_line is None
         host.drag_to.assert_called_once()
     finally:
         shown.host = None

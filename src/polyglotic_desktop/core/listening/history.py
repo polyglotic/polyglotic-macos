@@ -11,13 +11,9 @@ protocol.md's caption updates:
 
 Every caption keeps a `key` for as long as it's shown - through its live
 updates, its finishing and joins - so a view updates what it drew rather
-than drawing it afresh. The last `MAX_HISTORY` captions are kept - or
-as many as asked, and with `keep_for` only those that first appeared in
-that many seconds (a transcript's "the last 3 hours");
-`set_limits` changes both while captions arrive. If asked
-(`keep_earlier`), the finished captions that dropped off before them are
-kept as text, for writing out the whole session (a transcript's Copy all
-and Save) - and a raised limit takes them back.
+than drawing it afresh. A history keeps the newest `max_captions`
+captions (`MAX_HISTORY` by default). With `keep_earlier`, older finished
+captions stay available as text for Copy all and Save.
 
 **Never blank:** a translation stays until a new one arrives. If a live
 update comes without a clause's translation that the previous version had
@@ -58,7 +54,7 @@ import itertools
 from collections import OrderedDict, deque
 from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -67,6 +63,7 @@ from polyglotic_desktop.core.listening.captions import (
     Language,
     WordLink,
 )
+from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.core.listening.established import (
     Span,
     corrected,
@@ -120,6 +117,8 @@ class Caption:
     corrected: tuple[Span, ...] = ()
     respoken: bool = False
     replaces: tuple[int, ...] = ()
+    live_tail: bool = True
+    """A singleton display copy may precede the live parent's growing end."""
 
     @property
     def original(self) -> str:
@@ -144,6 +143,7 @@ class Change:
     caption: Caption | None = None
     removed: tuple[int, ...] = ()
     dropped_front: int = 0
+    restored: tuple[Caption, ...] = ()
 
 
 def join_text(pieces: Iterable[str]) -> str:
@@ -201,18 +201,14 @@ class CaptionHistory:
         clock: Callable[[], datetime] | None = None,
         max_captions: int = MAX_HISTORY,
         keep_earlier: int = 0,
-        keep_for: float | None = None,
     ) -> None:
         """`your_sources`: the sources that are the user's own mic - their
         captions are "by you". `max_captions`: at most this many kept;
-        `keep_for`: and only those that first appeared in the last this
-        many seconds (None: however long ago). `keep_earlier`: how many
-        finished captions that drop off the front are kept in `earlier`
+        `keep_earlier`: how many older finished captions to keep as text
         (the oldest of those go first)."""
         self._yours = frozenset(your_sources)
         self._clock = clock if clock is not None else _utc_now
         self._max = max_captions
-        self._keep_for = keep_for
         self.earlier: deque[Caption] = deque(maxlen=keep_earlier)
         """Finished captions dropped off the front, oldest first, as text:
         no word links, no first version - what writing them out needs.
@@ -243,11 +239,18 @@ class CaptionHistory:
         return self._captions_cache
 
     def caption(self, caption_id: CaptionId) -> Caption | None:
-        return self._by_id.get(caption_id)
+        found = self._by_id.get(caption_id)
+        if found is not None:
+            return found
+        parent = parent_caption_id(caption_id)
+        return self._by_id.get(parent) if parent != caption_id else None
 
     def dismissed(self, caption_id: CaptionId) -> bool:
         """Whether a withdrawal or permanent audio join already retired this ID."""
-        return caption_id in self._gone
+        if caption_id in self._gone:
+            return True
+        parent = parent_caption_id(caption_id)
+        return parent != caption_id and parent in self._gone
 
     def ended(self, caption_id: CaptionId) -> CaptionUpdate | None:
         """The update that ends `caption_id` when its finished caption won't
@@ -278,36 +281,22 @@ class CaptionHistory:
         low, high = SETTLE_RANGE
         self._settle_after = min(high, max(low, seconds))
 
-    @property
-    def limits(self) -> tuple[int, float | None]:
-        """At most how many captions are kept, and for how many seconds
-        (None: however long ago they appeared)."""
-        return self._max, self._keep_for
-
-    def set_limits(self, max_captions: int, keep_for: float | None = None) -> Change:
-        """Keeps at most `max_captions`, and with `keep_for` only those that
-        first appeared in the last that many seconds - from now: what's
-        past the new limits drops off the front at once (finished captions
-        into `earlier`, if it keeps any); under a raised limit the captions
-        that dropped off before come back from `earlier`, newest first,
-        while they're within it - as text (no word links)."""
-        if (max_captions, keep_for) == self.limits:
+    def set_limits(self, max_captions: int) -> Change:
+        """Resize the history, restoring the newest text from `earlier`
+        when the new limit leaves room. The change lists restored captions
+        newest first."""
+        if max_captions == self._max:
             return Change()
-        self._max, self._keep_for = max_captions, keep_for
-        before = len(self._captions)
-        oldest = self._oldest_kept()
-        taken: list[Caption] = []
-        while (
-            self.earlier
-            and before + len(taken) < self._max
-            and (oldest is None or self.earlier[-1].started_at >= oldest)
-        ):
-            taken.append(self.earlier.pop())
-        if taken:
+        self._max = max_captions
+        restore = min(len(self.earlier), max_captions - len(self._captions))
+        if restore > 0:
+            taken = tuple(self.earlier.pop() for _ in range(restore))
+            # Prepending the newest first restores the original key order.
             self._captions.extendleft(taken)
-            self._position_offset -= len(taken)
+            self._position_offset -= restore
             self._reindex()
             self.version += 1
+            return Change(restored=taken)
         dropped = self._drop_off_the_front()
         if dropped:
             self.version += 1
@@ -321,8 +310,15 @@ class CaptionHistory:
         or None if it went (withdrawn) or the update came too late."""
         return self.apply_change(update).caption
 
-    def apply_change(self, update: CaptionUpdate) -> Change:
-        """Apply an update and describe the small part of history it changed."""
+    def apply_change(
+        self,
+        update: CaptionUpdate,
+        *,
+        finished: Caption | None = None,
+        freeze: Callable[[tuple[Clause, ...], CaptionUpdate], tuple[Clause, ...]]
+        | None = None,
+    ) -> Change:
+        """Apply once. A view can take the session's already settled finish."""
         if update.caption_id in self._gone:
             return Change()
         if update.kind is CaptionKind.WITHDRAWN:
@@ -340,16 +336,25 @@ class CaptionHistory:
         )
         shown = [self._captions[position] for position in positions]
         heard = _speech_heard(update)
-        clauses, stable = self._settled(update, shown, heard, now.timestamp())
-        if current is not None:
-            clauses = keep_translations(current.clauses, clauses, live)
+        if finished is None:
+            clauses, stable = self._settled(update, shown, heard, now.timestamp())
+            if current is not None:
+                clauses = keep_translations(current.clauses, clauses, live)
+            if freeze:
+                clauses = freeze(clauses, update)
+            fixed = (
+                corrected(current.clauses, current.established, clauses)
+                if current is not None and current.live
+                else ()
+            )
+            respoken = update.respoken or (current is not None and current.respoken)
+        else:
+            clauses = finished.clauses
+            fixed = finished.corrected
+            respoken = finished.respoken
+            stable = Stable().after("", shown_text(clauses), now.timestamp())
         established = (
             kept_established(update.clauses, update.established, clauses) if live else 0
-        )
-        fixed = (
-            corrected(current.clauses, current.established, clauses)
-            if current is not None and current.live
-            else ()
         )
         caption = Caption(
             key=0,  # set by _place
@@ -364,7 +369,7 @@ class CaptionHistory:
             updated_at=now,
             established=established,
             corrected=fixed,
-            respoken=update.respoken or (current is not None and current.respoken),
+            respoken=respoken,
             replaces=tuple(dict.fromkeys(c.key for c in shown)) if replaced else (),
         )
         if len(positions) > 1:
@@ -378,10 +383,8 @@ class CaptionHistory:
         self._heard[update.caption_id] = heard
         dropped = self._drop_off_the_front()
         self.version += 1
-        removed: tuple[int, ...] = ()
-        if replaced:
-            removed = tuple(dict.fromkeys(c.key for c in shown if c.key != placed.key))
-        return Change(placed, removed, dropped)
+        # _place keeps the first of the distinct keys in display order.
+        return Change(placed, placed.replaces[1:], dropped)
 
     def _settled(
         self,
@@ -446,22 +449,9 @@ class CaptionHistory:
         self._reindex()
         return placed
 
-    def _oldest_kept(self) -> datetime | None:
-        """The earliest a kept caption may have first appeared, now
-        (`keep_for`); None: any time."""
-        if self._keep_for is None:
-            return None
-        return self._clock() - timedelta(seconds=self._keep_for)
-
     def _drop_off_the_front(self) -> int:
-        """The oldest captions past `max_captions`, or that first appeared
-        longer than `keep_for` ago, go - the finished ones into `earlier`,
-        if it keeps any. True if any went."""
+        """Drop the excess captions, keeping finished ones in `earlier`."""
         cut = max(0, len(self._captions) - self._max)
-        oldest = self._oldest_kept()
-        if oldest is not None:
-            while cut < len(self._captions) and self._captions[cut].started_at < oldest:
-                cut += 1
         if not cut:
             return 0
         dropped = [self._captions.popleft() for _ in range(cut)]

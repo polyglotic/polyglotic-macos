@@ -37,11 +37,12 @@ FILES = (
     # the surface and renderer files (ADR-009's context)
     "ui_next/caption_window.py",
     "ui_next/caption/canvas.py",
-    "ui_next/caption_layout.py",
+    "ui_next/render/caption_layout.py",
+    "ui_next/surfaces/canvas_paint.py",
     "ui_next/transcript_canvas.py",
     "ui_next/transcript_window.py",
-    "ui_next/reading_lines.py",
-    "ui_next/caption_marks.py",
+    "ui_next/render/reading_lines.py",
+    "ui_next/render/caption_marks.py",
     # the caption rows before any window sees them
     "core/listening/display.py",
     # the plain views the surfaces import to decide a caption's look
@@ -52,15 +53,18 @@ FILES = (
     "ui_next/views/cards.py",
     "ui_next/views/dwell.py",
     "ui_next/views/flow.py",
+    "ui_next/views/flow_pieces.py",
     "ui_next/views/lab.py",
+    "ui_next/views/link_geometry.py",
     "ui_next/views/links.py",
     "ui_next/views/placement.py",
+    "ui_next/views/row_geometry.py",
     "ui_next/views/scroll.py",
     "ui_next/views/sentences.py",
     "ui_next/views/tone.py",
     # three smaller files
-    "ui_next/caption_surface.py",
-    "ui_next/caption_selection.py",
+    "ui_next/render/caption_surface.py",
+    "ui_next/render/caption_selection.py",
     "ui_next/joined_window.py",
 )
 """The display's files, as ADR-009 names them: the surface files, the
@@ -70,17 +74,19 @@ join the display later are in `LATER`."""
 LATER = (
     "ui_next/views/scene_orchestrator.py",
     "ui_next/views/caption_viewport.py",
-    "ui_next/line_action_pill.py",
+    "ui_next/kit/line_action_pill.py",
     "ui_next/line_bookmarks.py",
     "ui_next/surface_playback.py",
-    "ui_next/above_all.py",
+    "ui_next/kit/above_all.py",
     "ui_next/system_move.py",
-    "ui_next/caption_paint.py",
+    "ui_next/render/caption_paint.py",
     "ui_next/canvas_host.py",
-    "ui_next/caption_notices.py",
-    "ui_next/live_pill.py",
+    "ui_next/render/caption_notices.py",
+    "ui_next/render/live_pill.py",
     "ui_next/caption/appearance.py",
     "ui_next/caption/band.py",
+    "ui_next/caption/canvas_layout.py",
+    "ui_next/caption/canvas_paint.py",
     "ui_next/caption/frames.py",
     "ui_next/caption/gestures.py",
     "ui_next/caption/interactions.py",
@@ -93,6 +99,17 @@ LATER = (
     "ui_next/caption/selection.py",
     "ui_next/caption/widgets.py",
     "ui_next/caption/wording.py",
+    "ui_next/caption/window_init.py",
+    "ui_next/caption/window_keys.py",
+    "ui_next/caption/window_layout.py",
+    "ui_next/caption/window_pointer.py",
+    "ui_next/caption/window_settings.py",
+    "ui_next/render/caption_compose.py",
+    "ui_next/render/caption_links.py",
+    "ui_next/render/caption_types.py",
+    "ui_next/render/stream_canvas.py",
+    "ui_next/views/stream_frame.py",
+    "ui_next/views/transcript_glide.py",
 )
 """Display files newer than ADR-009's count; listed the same way."""
 
@@ -334,6 +351,11 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
         "notices, questions and set-up prompts beside the captions",
     ),
     (
+        "caption/window_settings.py",
+        r"^set_spoken_language$",
+        "notices, questions and set-up prompts beside the captions",
+    ),
+    (
         "caption/popovers.py",
         r"^Popovers\.(ask_set_up|show_set_up)$",
         "notices, questions and set-up prompts beside the captions",
@@ -357,6 +379,11 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
         "actions on a line: copy, save, look up, say it",
     ),
     (
+        "caption/window_keys.py",
+        r"^copy_notice$",
+        "actions on a line: copy, save, look up, say it",
+    ),
+    (
         "caption/interactions.py",
         r"^(copy_\w+|_copy|save_line|use_say_it|finished_lines|line_by_key)$",
         "actions on a line: copy, save, look up, say it",
@@ -373,6 +400,21 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
             r"^CaptionWindow\.(_primary|_area|area_at|area_now|_start_place|_set_place|"
             r"_minimum|move_by|_edges|set_host|changeEvent|batch_settings)$"
         ),
+        "where the window itself sits on the screen",
+    ),
+    (
+        "caption/window_layout.py",
+        r"^(start_place|minimum_size|handle_change_event)$",
+        "where the window itself sits on the screen",
+    ),
+    (
+        "caption/window_pointer.py",
+        r"^edges$",
+        "where the window itself sits on the screen",
+    ),
+    (
+        "caption/window_settings.py",
+        r"^set_host$",
         "where the window itself sits on the screen",
     ),
     (

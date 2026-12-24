@@ -280,6 +280,43 @@ def _raw_entries(vocab: Vocabulary, show: WordShow) -> Sequence[EntryId]:
     return vocab.met_entries(None)
 
 
+def _top_across[K: (tuple[float, int], tuple[int, int, EntryId], AzKey)](
+    matched_by_lang: Sequence[tuple[WordsLearner, Sequence[EntryId]]],
+    limit: int | None,
+    select: Callable[
+        [WordsLearner, Sequence[EntryId]], tuple[list[EntryId], Mapping[EntryId, K]]
+    ],
+) -> list[UnifiedWord]:
+    """Take the top `limit` entries across one or more learners using `select`."""
+    if len(matched_by_lang) == 1:
+        learner, matched = matched_by_lang[0]
+        top, _ = select(learner, matched)
+        return [UnifiedWord(learner.language, eid) for eid in top]
+    pool: list[tuple[K, UnifiedWord]] = []
+    for learner, matched in matched_by_lang:
+        top, keys = select(learner, matched)
+        lang = learner.language
+        pool.extend((keys[eid], UnifiedWord(lang, eid)) for eid in top)
+    pool.sort(key=itemgetter(0))
+    if limit is not None:
+        pool = pool[:limit]
+    return [item for _, item in pool]
+
+
+def _pick_by_key[K: (tuple[float, int], tuple[int, int, EntryId])](
+    matched: Sequence[EntryId],
+    keys: Mapping[EntryId, K],
+    limit: int | None,
+    *,
+    preordered: bool = False,
+) -> list[EntryId]:
+    if preordered:
+        return list(matched[:limit]) if limit is not None else list(matched)
+    if limit is not None and len(matched) > limit:
+        return heapq.nsmallest(limit, matched, key=keys.__getitem__)
+    return sorted(matched, key=keys.__getitem__)
+
+
 def word_list_page(
     learners: Sequence[WordsLearner],
     rows_by_language: Mapping[str, WordRows],
@@ -290,98 +327,42 @@ def word_list_page(
     query: str = "",
     limit: int | None = None,
 ) -> tuple[list[UnifiedWord], int]:
-    """Filter and take up to `limit` sorted words across open languages.
-
-    Uses per-language cached sort keys (`WordsIndex` and `WordRows`) and
-    `heapq.nsmallest` so only the displayed slice is ordered, returning
-    `(shown, total_matching)`.
-    """
-    chosen = [
-        learner
-        for learner in learners
-        if language is None or learner.language == language
-    ]
+    """Filter and take up to `limit` sorted words across open languages."""
     trimmed = query.strip()
     matched_by_lang: list[tuple[WordsLearner, Sequence[EntryId]]] = []
     total = 0
-    for learner in chosen:
+    for learner in learners:
+        if language is not None and learner.language != language:
+            continue
         raw = _raw_entries(learner.vocabulary, show)
-        matched: Sequence[EntryId] = (
+        matched = (
             rows_by_language[learner.language].found(raw, trimmed) if trimmed else raw
         )
         total += len(matched)
         if matched:
             matched_by_lang.append((learner, matched))
-
     if not matched_by_lang:
         return [], 0
-
     if sort is WordSort.RECENT:
-        if len(matched_by_lang) == 1:
-            learner, matched = matched_by_lang[0]
-            keys = learner.vocabulary.recent_keys()
-            top = (
-                heapq.nsmallest(limit, matched, key=keys.__getitem__)
-                if limit is not None and len(matched) > limit
-                else sorted(matched, key=keys.__getitem__)
-            )
-            return [UnifiedWord(learner.language, eid) for eid in top], total
-        recent_pool: list[tuple[tuple[float, int], UnifiedWord]] = []
-        for learner, matched in matched_by_lang:
-            keys = learner.vocabulary.recent_keys()
-            top = (
-                heapq.nsmallest(limit, matched, key=keys.__getitem__)
-                if limit is not None and len(matched) > limit
-                else list(matched)
-            )
-            lang = learner.language
-            recent_pool.extend((keys[eid], UnifiedWord(lang, eid)) for eid in top)
-        recent_pool.sort(key=itemgetter(0))
-        if limit is not None:
-            recent_pool = recent_pool[:limit]
-        return [item for _, item in recent_pool], total
-
+        fn = lambda lr, m: (
+            _pick_by_key(m, (k := lr.vocabulary.recent_keys()), limit),
+            k,
+        )
+        return _top_across(matched_by_lang, limit, fn), total
     if sort is WordSort.MOST_HEARD:
-        preordered = show is not WordShow.SAVED
-        if len(matched_by_lang) == 1:
-            learner, matched = matched_by_lang[0]
-            if preordered:
-                top = list(matched[:limit]) if limit is not None else list(matched)
-            else:
-                heard_keys = learner.vocabulary.most_heard_keys()
-                top = (
-                    heapq.nsmallest(limit, matched, key=heard_keys.__getitem__)
-                    if limit is not None and len(matched) > limit
-                    else sorted(matched, key=heard_keys.__getitem__)
-                )
-            return [UnifiedWord(learner.language, eid) for eid in top], total
-        heard_pool: list[tuple[tuple[int, int, EntryId], UnifiedWord]] = []
-        for learner, matched in matched_by_lang:
-            heard_keys = learner.vocabulary.most_heard_keys()
-            if preordered:
-                top = list(matched[:limit]) if limit is not None else list(matched)
-            elif limit is not None and len(matched) > limit:
-                top = heapq.nsmallest(limit, matched, key=heard_keys.__getitem__)
-            else:
-                top = list(matched)
-            lang = learner.language
-            heard_pool.extend((heard_keys[eid], UnifiedWord(lang, eid)) for eid in top)
-        heard_pool.sort(key=itemgetter(0))
-        if limit is not None:
-            heard_pool = heard_pool[:limit]
-        return [item for _, item in heard_pool], total
-
-    # WordSort.AZ
-    if len(matched_by_lang) == 1:
-        learner, matched = matched_by_lang[0]
-        top, _ = rows_by_language[learner.language].top_az(matched, limit)
-        return [UnifiedWord(learner.language, eid) for eid in top], total
-    az_pool: list[tuple[AzKey, UnifiedWord]] = []
-    for learner, matched in matched_by_lang:
-        lang = learner.language
-        top, az_keys = rows_by_language[lang].top_az(matched, limit)
-        az_pool.extend((az_keys[eid], UnifiedWord(lang, eid)) for eid in top)
-    az_pool.sort(key=itemgetter(0))
-    if limit is not None:
-        az_pool = az_pool[:limit]
-    return [item for _, item in az_pool], total
+        pre = show is not WordShow.SAVED
+        fn2 = lambda lr, m: (
+            _pick_by_key(
+                m, (k := lr.vocabulary.most_heard_keys()), limit, preordered=pre
+            ),
+            k,
+        )
+        return _top_across(matched_by_lang, limit, fn2), total
+    return (
+        _top_across(
+            matched_by_lang,
+            limit,
+            lambda lr, m: rows_by_language[lr.language].top_az(m, limit),
+        ),
+        total,
+    )

@@ -1,9 +1,11 @@
 """Check History initialization and recovery through the app's startup wiring."""
 
+import json
 import multiprocessing
 import sys
 import threading
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from multiprocessing.synchronize import Event
@@ -33,12 +35,12 @@ from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import new_interface, wire_history
 from polyglotic_desktop.main.history_startup import release_archive_path
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.history_page import HistoryPage
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 
 
 @pytest.fixture
@@ -49,6 +51,14 @@ def local_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = history_path()
     assert tmp_path in path.parents
     return path
+
+
+@pytest.fixture
+def empty_archive(local_data: Path, _history_schema: bytes) -> Path:
+    # Startup checks file identity when the worker joins the UI connection.
+    local_data.parent.mkdir(parents=True)
+    local_data.write_bytes(_history_schema)
+    return local_data
 
 
 def finished(source: SourceId, text: str) -> CaptionUpdate:
@@ -80,7 +90,7 @@ def test_off_by_default_the_start_builds_no_file_thread_or_subscription(
     desktop = DesktopApp(store, None, ChangingAppList())
     assert desktop.settings.value.history_enabled is False
     threads = history_threads()
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(desktop, store, None, per_app=True, history_start=None)
     built.windows.set_captioned([("Made-up player", SourceId("app-1"))])
     built.transcripts.apply(finished(SourceId("app-1"), "made-up finished line"))
     built.transcripts.show("Made-up player")
@@ -104,8 +114,32 @@ def test_off_by_default_the_start_builds_no_file_thread_or_subscription(
     assert not local_data.exists() and not local_data.parent.exists()
 
 
-def test_on_at_start_live_retention_changes_storage_and_all_retention_words(
+def test_omitted_decision_keeps_archive_closed(
     qapp: QApplication, local_data: Path
+) -> None:
+    store = MemorySettingsStore({"learning": "zh", "history_enabled": True})
+    threads = history_threads()
+    with (
+        closing(DesktopApp(store, None, ChangingAppList())) as desktop,
+        closing(
+            new_interface(desktop, store, None, per_app=True, archive_path=local_data)
+        ) as built,
+    ):
+        assert desktop.settings.value.history_enabled is True
+        assert built.history_archive is None
+        assert built.history is None
+        assert built.history_page is None
+        assert built.transcripts._finished_caption is None
+        assert not built.windows.recording_available
+        assert not built.hub.settings.audio_clips.recording_available
+        assert built.hub.settings.history_restart_note.isHidden()
+        assert history_threads() == threads
+        assert not local_data.exists()
+    assert not local_data.exists()
+
+
+def test_on_at_start_live_retention_changes_storage_and_all_retention_words(
+    qapp: QApplication, empty_archive: Path
 ) -> None:
     store = MemorySettingsStore(
         {
@@ -115,7 +149,9 @@ def test_on_at_start_live_retention_changes_storage_and_all_retention_words(
         }
     )
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
     history = built.history
     assert history is not None
     built.windows.set_captioned([("Made-up player", SourceId("app-1"))])
@@ -169,7 +205,7 @@ def test_on_at_start_live_retention_changes_storage_and_all_retention_words(
     built.close()
     desktop.close()
 
-    archive = history_archive(local_data)
+    archive = history_archive(empty_archive)
     try:
         assert archive._db.execute("SELECT original FROM lines").fetchall() == [
             ("kept forever",),
@@ -186,7 +222,14 @@ def test_separate_profile_owns_history_and_flushes_an_open_transcript_on_quit(
     store = MemorySettingsStore({"learning": "zh", "history_enabled": True})
     desktop = DesktopApp(store, None, ChangingAppList())
     path = tmp_path / "trial" / "history.db"
-    built = new_interface(desktop, store, None, per_app=True, archive_path=path)
+    built = new_interface(
+        desktop,
+        store,
+        None,
+        per_app=True,
+        archive_path=path,
+        history_start=KeepFor.FOREVER,
+    )
     assert built.history is not None and built.history_page is not None
     source = SourceId("app-1")
     built.windows.set_captioned([("Made-up player", source)])
@@ -213,7 +256,7 @@ def test_separate_profile_owns_history_and_flushes_an_open_transcript_on_quit(
 
 
 def test_switched_on_every_apps_lines_are_kept_through_the_real_wiring(
-    qapp: QApplication, local_data: Path
+    qapp: QApplication, empty_archive: Path
 ) -> None:
     store = MemorySettingsStore({"learning": "zh", "history_enabled": True})
     zoom = PlayingApp(30, "Zoom.exe", True, SourceCategory.CALL, "Zoom")
@@ -221,7 +264,9 @@ def test_switched_on_every_apps_lines_are_kept_through_the_real_wiring(
     other_process = PlayingApp(41, "player.exe", True, SourceCategory.GAME)
     apps = ChangingAppList(zoom, player, other_process)
     desktop = DesktopApp(store, None, apps)
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
     history = built.history
     assert history is not None
     sources = sources_with_sample(FakePipeline(), apps)
@@ -234,7 +279,7 @@ def test_switched_on_every_apps_lines_are_kept_through_the_real_wiring(
     assert history.recorder.flush()
     built.close()
     desktop.close()
-    archive = history_archive(local_data)
+    archive = history_archive(empty_archive)
     try:
         rows = archive._db.execute(
             "SELECT s.app_category, s.source_id, l.original FROM lines l"
@@ -252,13 +297,15 @@ def test_switched_on_every_apps_lines_are_kept_through_the_real_wiring(
 
 def test_empty_history_start_button_sends_one_production_captioning_command(
     qapp: QApplication,
-    local_data: Path,
+    empty_archive: Path,
 ) -> None:
     store = MemorySettingsStore(
         {"learning": "zh", "history_enabled": True, "whole_system": False}
     )
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
     page = built.hub.window.findChild(HistoryPage)
     assert page is not None and page.empty.isVisibleTo(page)
     changes: list[bool] = []
@@ -274,13 +321,15 @@ def test_empty_history_start_button_sends_one_production_captioning_command(
 
 
 def test_history_page_choices_reach_the_recorder_through_real_wiring(
-    qapp: QApplication, local_data: Path
+    qapp: QApplication, empty_archive: Path
 ) -> None:
     store = MemorySettingsStore({"learning": "zh", "history_enabled": True})
     player = PlayingApp(40, "player.exe", True, SourceCategory.VIDEO)
     apps = ChangingAppList(player)
     desktop = DesktopApp(store, None, apps)
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
     history = built.history
     assert history is not None
     page = built.hub.window.findChild(HistoryPage)
@@ -297,7 +346,7 @@ def test_history_page_choices_reach_the_recorder_through_real_wiring(
 
     built.close()
     desktop.close()
-    archive = history_archive(local_data)
+    archive = history_archive(empty_archive)
     try:
         assert archive.list_sessions() == []
     finally:
@@ -308,14 +357,9 @@ def test_keep_them_preserves_the_whole_archive_after_reopen(
     qapp: QApplication, local_data: Path, tmp_path: Path
 ) -> None:
     settings_path = tmp_path / "settings.json"
-    seed_store = JsonSettingsStore(settings_path)
-    Settings(seed_store).update(
-        learning="zh",
-        history_enabled=True,
-        history_keep_for=KeepFor.FOREVER.value,
-        history_never_keep_from=("game-before.exe",),
+    _seed_history_settings(
+        settings_path, KeepFor.FOREVER, history_never_keep_from=("game-before.exe",)
     )
-    seed_store.close()
 
     def header(number: int) -> SessionHeader:
         started = datetime(2026, 1, 1, tzinfo=UTC) + timedelta(minutes=number)
@@ -349,7 +393,9 @@ def test_keep_them_preserves_the_whole_archive_after_reopen(
 
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
     try:
         history = built.history
         page = built.hub.window.findChild(HistoryPage)
@@ -389,7 +435,13 @@ def test_keep_them_preserves_the_whole_archive_after_reopen(
 
     reopened_store = JsonSettingsStore(settings_path)
     reopened_desktop = DesktopApp(reopened_store, None, ChangingAppList())
-    reopened = new_interface(reopened_desktop, reopened_store, None, per_app=True)
+    reopened = new_interface(
+        reopened_desktop,
+        reopened_store,
+        None,
+        per_app=True,
+        history_start=KeepFor.NEVER,
+    )
     try:
         assert reopened_desktop.settings.value.history_keep_for == KeepFor.NEVER.value
         reopened_archive = reopened.history_archive
@@ -422,19 +474,25 @@ def test_keep_them_preserves_the_whole_archive_after_reopen(
         reopened_store.close()
 
 
-def _seed_history_settings(path: Path, keep_for: KeepFor) -> None:
-    with closing(JsonSettingsStore(path)) as store:
-        Settings(store).update(
-            learning="zh",
-            history_enabled=True,
-            history_keep_for=keep_for.value,
-        )
+def _seed_history_settings(path: Path, keep_for: KeepFor, **choices: object) -> None:
+    # Build the initial profile in memory. The app must still read and
+    # persist the real file so a fresh store can check the committed choice.
+    store = MemorySettingsStore()
+    Settings(store).update(
+        learning="zh",
+        history_enabled=True,
+        history_keep_for=keep_for.value,
+        **choices,
+    )
+    path.write_text(json.dumps(store.load()), encoding="utf-8")
 
 
 def _add_player_session(
     archive: SqliteHistory, session_id: str, text: str, *, kept: bool
 ) -> SessionHeader:
     stamp = datetime(2026, 1, 1, tzinfo=UTC).isoformat()
+    # Leave both kept and unkept sessions open so startup must recover
+    # the full batch without changing which rows a later Delete removes.
     header = SessionHeader(
         session_id, stamp, None, "video", "synthetic-player.exe", "en", "", "", kept
     )
@@ -459,6 +517,14 @@ def _hold_keep(
     return claimed, release
 
 
+@contextmanager
+def _pending_archive(path: Path) -> Iterator[SqliteHistory]:
+    # The pending operation and its recovery need the same real profile.
+    with closing(history_archive()) as seed:
+        yield seed
+        save_history(seed, path)
+
+
 def test_claimed_keep_stays_pending_until_commit(
     qapp: QApplication,
     local_data: Path,
@@ -467,16 +533,18 @@ def test_claimed_keep_stays_pending_until_commit(
 ) -> None:
     settings_path = tmp_path / "claimed-settings.json"
     _seed_history_settings(settings_path, KeepFor.FOREVER)
-    with closing(history_archive()) as seeded:
+    with _pending_archive(local_data) as seeded:
         old = _add_player_session(
             seeded, "claimed-old", "claimed invented words", kept=False
         )
-        save_history(seeded, local_data)
 
     claimed, release = _hold_keep(monkeypatch)
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
+    assert built.recovered_orphans == {old.id}
     page = built.hub.window.findChild(HistoryPage)
     assert page is not None
     page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
@@ -536,16 +604,18 @@ def test_close_while_keep_is_pending_leaves_a_consistent_archive(
 ) -> None:
     settings_path = tmp_path / "closing-settings.json"
     _seed_history_settings(settings_path, KeepFor.FOREVER)
-    with closing(history_archive()) as seeded:
+    with _pending_archive(local_data) as seeded:
         old = _add_player_session(
             seeded, "closing-old", "closing invented words", kept=False
         )
-        save_history(seeded, local_data)
 
     claimed, release = _hold_keep(monkeypatch)
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+    )
+    assert built.recovered_orphans == {old.id}
     page = built.hub.window.findChild(HistoryPage)
     assert page is not None
     page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
@@ -588,7 +658,7 @@ def test_close_drains_pending_delete_before_qt_completion(
     """Interface.close owns the worker result even before Qt delivers its signal."""
     settings_path = tmp_path / f"closing-delete-{delete_fails}.json"
     _seed_history_settings(settings_path, KeepFor.DAYS_30)
-    with closing(history_archive()) as seeded:
+    with _pending_archive(local_data) as seeded:
         for row_id, kept in (("closing-unkept", False), ("closing-kept", True)):
             _add_player_session(seeded, row_id, f"{row_id} words", kept=kept)
         if delete_fails:
@@ -597,11 +667,13 @@ def test_close_drains_pending_delete_before_qt_completion(
                 "WHEN OLD.keep=0 BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
             )
             seeded._db.commit()
-        save_history(seeded, local_data)
 
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=KeepFor.DAYS_30
+    )
+    assert built.recovered_orphans == {"closing-unkept", "closing-kept"}
     page = built.hub.window.findChild(HistoryPage)
     assert page is not None
     page.delete_existing.click()
@@ -618,7 +690,9 @@ def test_close_drains_pending_delete_before_qt_completion(
     expected_rows = (
         {"closing-unkept", "closing-kept"} if delete_fails else {"closing-kept"}
     )
-    assert {row.id for row in archive.list_sessions()} == expected_rows
+    rows = archive.list_sessions()
+    assert {row.id for row in rows} == expected_rows
+    assert {row.id for row in rows if row.keep} == {"closing-kept"}
     archive.close()
     reopened_store.close()
 
@@ -641,7 +715,7 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
     )
     settings_path = tmp_path / "failed-then-delete-settings.json"
     _seed_history_settings(settings_path, saved_choice)
-    with closing(history_archive()) as seeded:
+    with _pending_archive(local_data) as seeded:
         for number in range(1_001):
             _add_player_session(
                 seeded,
@@ -665,11 +739,14 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
             )
         seeded._db.commit()
         assert not seeded.index_search_chunk(10_000)
-        save_history(seeded, local_data)
 
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())
-    built = new_interface(desktop, store, None, per_app=True)
+    built = new_interface(
+        desktop, store, None, per_app=True, history_start=saved_choice
+    )
+    expected_ids = {*(f"unmarked-{number}" for number in range(1_001)), "kept-control"}
+    assert built.recovered_orphans == expected_ids
     page = built.hub.window.findChild(HistoryPage)
     assert page is not None
     assert page.kept.text() == kept_label
@@ -699,11 +776,12 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
     check = SqliteHistory(local_data, rules=Retention(saved_choice))
     rows = check.list_sessions(limit=2_000)
     assert len(rows) == 1_002
-    assert {row.id for row in rows} == {
-        *(f"unmarked-{number}" for number in range(1_001)),
-        "kept-control",
-    }
+    assert {row.id for row in rows} == expected_ids
+    assert all(row.ended_at == row.started_at for row in rows)
     assert {row.id for row in rows if row.keep} == {"kept-control"}
+    assert [line.session_id for line in check.search_lines("words 500")] == [
+        "unmarked-500"
+    ]
     if not failure_during_keep:
         check._db.execute("DROP TRIGGER fail_delete")
         check._db.commit()
@@ -738,13 +816,16 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
     assert archive.open_at("kept-control", 0)[0].original == (
         "kept control invented words"
     )
+    assert [line.session_id for line in archive.search_lines("invented")] == [
+        "kept-control"
+    ]
     archive.close()
     reopened_store.close()
 
 
 def test_keep_them_serializes_with_search_indexing(
     qapp: QApplication,
-    local_data: Path,
+    empty_archive: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -759,7 +840,7 @@ def test_keep_them_serializes_with_search_indexing(
     def gated_index(archive: SqliteHistory) -> bool:
         # The writer can also idle once at startup, before the first caption.
         if (
-            archive.path != local_data
+            archive.path != empty_archive
             or indexing.is_set()
             or not archive.session_count()
         ):
@@ -773,18 +854,14 @@ def test_keep_them_serializes_with_search_indexing(
         return more
 
     def observed_mark(archive: SqliteHistory) -> bool:
-        if archive.path == local_data:
+        if archive.path == empty_archive:
             calls.append(("keep started", threading.current_thread()))
         return mark_all(archive)
 
     settings_path = tmp_path / "indexing-settings.json"
-    with closing(JsonSettingsStore(settings_path)) as seed:
-        Settings(seed).update(
-            learning="zh",
-            history_enabled=True,
-            history_keep_for=KeepFor.FOREVER.value,
-            kept_session_notice_shown=True,
-        )
+    _seed_history_settings(
+        settings_path, KeepFor.FOREVER, kept_session_notice_shown=True
+    )
 
     player = PlayingApp(40, "player.exe", True, SourceCategory.VIDEO)
     apps = ChangingAppList(player)
@@ -792,7 +869,11 @@ def test_keep_them_serializes_with_search_indexing(
         monkeypatch.context() as patch,
         closing(JsonSettingsStore(settings_path)) as store,
         closing(DesktopApp(store, None, apps)) as desktop,
-        closing(new_interface(desktop, store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop, store, None, per_app=True, history_start=KeepFor.FOREVER
+            )
+        ) as built,
     ):
         history = built.history
         page = built.history_page
@@ -857,7 +938,11 @@ def test_keep_them_serializes_with_search_indexing(
     with (
         closing(JsonSettingsStore(settings_path)) as restored,
         closing(DesktopApp(restored, None, ChangingAppList())) as app,
-        closing(new_interface(app, restored, None, per_app=True)) as restarted,
+        closing(
+            new_interface(
+                app, restored, None, per_app=True, history_start=KeepFor.NEVER
+            )
+        ) as restarted,
     ):
         assert app.settings.value.history_keep_for == KeepFor.NEVER.value
         reopened = restarted.history_archive
@@ -896,7 +981,15 @@ def test_new_interface_relocates_legacy_windows_archive_before_opening(
     )
     with (
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
-        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
     ):
         assert built.history_archive is not None
         assert built.history_archive.path == local_data
@@ -947,7 +1040,15 @@ def test_new_interface_falls_back_to_legacy_windows_archive_on_relocation_error(
     # Launch 1: relocation fails -> falls back to legacy, never creates empty target DB.
     with (
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
-        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
     ):
         assert built.history_archive is not None
         assert built.history_archive.path == legacy
@@ -961,7 +1062,15 @@ def test_new_interface_falls_back_to_legacy_windows_archive_on_relocation_error(
     block_rename = False
     with (
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
-        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
     ):
         assert built.history_archive is not None
         assert built.history_archive.path == local_data
@@ -1118,7 +1227,14 @@ def test_moved_legacy_fallback_cannot_be_recreated_before_interface_open(
     with (
         closing(DesktopApp(settings, None, ChangingAppList())) as desktop,
         closing(
-            new_interface(desktop, settings, None, True, archive_path=selected)
+            new_interface(
+                desktop,
+                settings,
+                None,
+                True,
+                archive_path=selected,
+                history_start=KeepFor.FOREVER,
+            )
         ) as ui,
     ):
         assert ui.history_archive is None
@@ -1167,7 +1283,15 @@ def test_new_interface_reunites_resumed_wal_on_relocation_error_and_recovers(
     # Launch 2: resumed move fails -> reunites WAL with legacy, opens both sessions, saves s2-kept.
     with (
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
-        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
     ):
         assert built.history_archive is not None
         assert built.history_archive.path == legacy
@@ -1188,7 +1312,15 @@ def test_new_interface_reunites_resumed_wal_on_relocation_error_and_recovers(
     block_legacy = False
     with (
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
-        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
     ):
         assert built.history_archive is not None
         assert built.history_archive.path == local_data
@@ -1258,7 +1390,15 @@ def test_new_interface_fails_closed_when_legacy_wal_remains_split_and_recovers(
     with (
         caplog.at_level("WARNING"),
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
-        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
     ):
         assert built.history_archive is None
         assert built.windows.recording_available is False
@@ -1293,7 +1433,12 @@ def test_new_interface_fails_closed_when_legacy_wal_remains_split_and_recovers(
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
         closing(
             new_interface(
-                desktop, settings_store, None, per_app=True, archive_path=legacy
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                archive_path=legacy,
+                history_start=KeepFor.FOREVER,
             )
         ) as built,
     ):
@@ -1306,7 +1451,15 @@ def test_new_interface_fails_closed_when_legacy_wal_remains_split_and_recovers(
     block_both = False
     with (
         closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
-        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                None,
+                per_app=True,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as built,
     ):
         assert built.history_archive is not None
         assert built.history_archive.path == local_data

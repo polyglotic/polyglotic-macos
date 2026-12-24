@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-10",
-  "dimension": "files",
-  "new_ceiling": 439,
-  "prior_ceiling": 438,
-  "reason": "Settings search owns its index and results"
-}

@@ -13,10 +13,11 @@ page, only one of six sections was visible, yet a theme change restyled
 would have moved their controls to the end of the Tab order.
 
 [MainWindow](../../src/polyglotic_desktop/ui_next/main_window.py) calls
-`use_sheet` on pages implementing `InParts`. [Words](../../src/polyglotic_desktop/ui_next/words_page.py)
-and [Study](../../src/polyglotic_desktop/ui_next/study_page.py) implement it.
-[Settings](0306-settings-are-nine-rows-retired-values-stay-on-disk.md)
-no longer uses the old sections and receives a page stylesheet.
+`use_sheet` on pages implementing `InParts`. [Words](../../src/polyglotic_desktop/ui_next/words_page.py),
+[Study](../../src/polyglotic_desktop/ui_next/study_page.py) and
+[Settings](../../src/polyglotic_desktop/ui_next/settings_page.py) implement it;
+Settings uses `SheetParts` in `kit/form.py` so collapsed accordion bodies and
+the hidden finder are styled only when revealed.
 
 Revisit a page's opt-in if a part misses theme changes or applying the
 sheet to individual widgets costs more than styling the page. The

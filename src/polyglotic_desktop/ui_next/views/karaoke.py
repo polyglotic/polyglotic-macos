@@ -174,11 +174,10 @@ def saved_sentence_timings(
     for word in raw_words:
         a = max(word.span[0], offset) - offset
         b = min(word.span[1], text_end) - offset
-        if a >= b:
-            continue
-        w_start = max(0, min(duration - 1, word.start_ms - origin_ms))
-        w_end = max(w_start + 1, min(duration, word.end_ms - origin_ms))
-        shifted.append(WordSpan((a, b), w_start, w_end))
+        w_start = max(0, word.start_ms - origin_ms)
+        w_end = min(duration, word.end_ms - origin_ms)
+        if a < b and w_start < w_end:
+            shifted.append(WordSpan((a, b), w_start, w_end))
     if not shifted:
         return whole
     return TimedLine((0, len(text)), 0, duration, tuple(shifted))

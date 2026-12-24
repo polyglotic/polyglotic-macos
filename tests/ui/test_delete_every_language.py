@@ -4,17 +4,19 @@ import sqlite3
 import threading
 import time
 from collections.abc import Callable
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.fake_server import wait_until
 from tests.lexicon.sample import chinese_sample, english_sample
-from tests.test_learning_set_aside import DAMAGE
+from tests.test_learning_set_aside import AT, DAMAGE
 from tests.ui.fakes import tools_beside, tools_for
+from tools.rebuild_fixtures.ladder import open_memory_store
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
@@ -30,8 +32,8 @@ from polyglotic_desktop.core.lexicon.entries import (
 )
 from polyglotic_desktop.core.shared import LearningEvent, WordStatus
 from polyglotic_desktop.main.qt_exchange import QtExchange
+from polyglotic_desktop.ports.learning import StoredStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.words_page import WordsPage
 
 ZH_SENTENCE = "周末一起去打游戏吧"
 EN_SENTENCE = "They run every weekend"
@@ -67,14 +69,9 @@ class Opened:
     """`main`'s learning tools on the sample dictionaries: Chinese, and each
     other full language opened beside it as `main` opens them."""
 
-    def __init__(self, tmp_path: Path, folder: Path, damaged: bool = False) -> None:
+    def __init__(self, data: Path, folder: Path) -> None:
         self.folder = folder
-        self.data = tmp_path / "data"
-        self.data.mkdir()
-        if damaged:  # Simulate a damaged copy for each language.
-            make, _ = DAMAGE["cut off"]
-            make(main.learning_file(self.data, "zh"))
-            make(main.learning_file(self.data, "en"))
+        self.data = data
         self.tools, store = main.learner_tools(self.folder, False, self.data)
         self.stores: list[BackgroundLearningStore] = [store]
 
@@ -110,7 +107,10 @@ def on_disk(data: Path) -> bytes:
 def test_every_open_language_and_its_copies_set_aside_are_deleted(
     qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
-    opened = Opened(tmp_path, bundled_dictionaries, damaged=True)
+    make, _ = DAMAGE["cut off"]
+    for code in ("zh", "en"):
+        make(main.learning_file(tmp_path, code))
+    opened = Opened(tmp_path, bundled_dictionaries)
     opened.open_beside("en")
     try:
         zh, en = opened.tools, opened.tools.of("en")
@@ -120,8 +120,9 @@ def test_every_open_language_and_its_copies_set_aside_are_deleted(
         for store in opened.stores:
             store.flush()
         assert sum(s.set_aside_copies() for s in opened.stores) == 2  # the dialog's
-        assert ZH_SENTENCE.encode() in on_disk(opened.data)
-        assert EN_SENTENCE.encode() in on_disk(opened.data)
+        before = on_disk(opened.data)
+        assert ZH_SENTENCE.encode() in before
+        assert EN_SENTENCE.encode() in before
 
         opened.delete_here()
 
@@ -137,6 +138,7 @@ def test_every_open_language_and_its_copies_set_aside_are_deleted(
         opened.close()
 
 
+@pytest.mark.usefixtures("in_memory_learning")
 def test_local_deletion_includes_a_learner_still_opening(
     qapp: QApplication,
     bundled_dictionaries: Path,
@@ -187,15 +189,23 @@ def test_local_deletion_includes_a_learner_still_opening(
         exchanged.deleteLater()
 
 
+@pytest.fixture
+def language_files(tmp_path: Path, compact_learning_schema: bytes) -> Path:
+    """Private stores for the checks that search every file for deleted text."""
+    for code in ("zh", "en"):
+        main.learning_file(tmp_path, code).write_bytes(compact_learning_schema)
+    return tmp_path
+
+
 def test_a_language_not_open_is_deleted_too(
     qapp: QApplication,
     bundled_dictionaries: Path,
-    tmp_path: Path,
+    language_files: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Include languages no longer studied and packs no longer installed (decision
     0175)."""
-    before = Opened(tmp_path, bundled_dictionaries)
+    before = Opened(language_files, bundled_dictionaries)
     before.open_beside("en")
     try:
         en = before.tools.of("en")
@@ -203,20 +213,16 @@ def test_a_language_not_open_is_deleted_too(
 
     finally:
         before.close()
-    newer = main.learning_file(tmp_path / "data", "ru")  # from a newer app
-    db = sqlite3.connect(newer)
-    db.execute("PRAGMA user_version = 99")
-    db.execute("CREATE TABLE kept (word TEXT)")
-    db.execute("INSERT INTO kept VALUES ('слово')")
-    db.commit()
-    db.close()
-    assert EN_SENTENCE.encode() in on_disk(tmp_path / "data")
+    newer = main.learning_file(language_files, "ru")  # from a newer app
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA user_version = 99")
+        db.execute("CREATE TABLE kept (word TEXT)")
+        db.execute("INSERT INTO kept VALUES ('слово')")
+        db.commit()
+        newer.write_bytes(db.serialize())
+    assert EN_SENTENCE.encode() in on_disk(language_files)
 
-    opened = Opened.__new__(Opened)  # the next run: Chinese only
-    opened.data = tmp_path / "data"
-    opened.folder = bundled_dictionaries
-    opened.tools, store = main.learner_tools(opened.folder, False, opened.data)
-    opened.stores = [store]
+    opened = Opened(language_files, bundled_dictionaries)  # the next run: Chinese only
     try:
         opened.delete_here()
         held = on_disk(opened.data)
@@ -225,10 +231,7 @@ def test_a_language_not_open_is_deleted_too(
         assert "learning-ru.sqlite couldn't be deleted" in caplog.text
     finally:
         opened.close()
-    again = Opened.__new__(Opened)
-    again.data, again.folder = opened.data, opened.folder
-    again.tools, store = main.learner_tools(again.folder, False, again.data)
-    again.stores = [store]
+    again = Opened(language_files, bundled_dictionaries)
     again.open_beside("en")
     try:
         en = again.tools.of("en")
@@ -239,9 +242,9 @@ def test_a_language_not_open_is_deleted_too(
 
 
 def test_a_language_opened_during_the_run_is_deleted_too(
-    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, language_files: Path
 ) -> None:
-    opened = Opened(tmp_path, bundled_dictionaries)
+    opened = Opened(language_files, bundled_dictionaries)
     try:
         learned(opened.tools, "电脑", ZH_SENTENCE)
         opened.open_beside("en")  # "Learn it" on Learning, after the start
@@ -254,11 +257,12 @@ def test_a_language_opened_during_the_run_is_deleted_too(
         opened.close()
 
 
+@pytest.mark.usefixtures("in_memory_learning")
 def test_an_open_but_empty_language_is_deleted_without_a_fault(
     qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
     opened = Opened(tmp_path, bundled_dictionaries)
-    opened.open_beside("en")  # English's file new: nothing in it yet
+    opened.open_beside("en")  # English is new: nothing in it yet
     try:
         en = opened.tools.of("en")
         deleted: list[str] = []
@@ -277,12 +281,12 @@ def test_an_open_but_empty_language_is_deleted_without_a_fault(
 def test_one_that_cant_be_deleted_is_named_and_the_others_still_go(
     qapp: QApplication,
     bundled_dictionaries: Path,
-    tmp_path: Path,
+    language_files: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """English's file busy (not damaged): its data stays in it, and it says
     so - Home's notice names English; Chinese's is deleted all the same."""
-    opened = Opened(tmp_path, bundled_dictionaries)
+    opened = Opened(language_files, bundled_dictionaries)
     opened.open_beside("en")
     try:
         zh, en = opened.tools, opened.tools.of("en")
@@ -373,40 +377,32 @@ def test_nothing_is_sent_again_after_the_deletion(qapp: QApplication) -> None:
 def test_words_and_the_marks_empty_at_once_in_every_language(
     qapp: QApplication,
 ) -> None:
+    from polyglotic_desktop.ui_next.progress import ProgressPage
+
     zh, en = chinese(), english()
     zh.learn_beside(en)
     learned(zh, "电脑", ZH_SENTENCE)
     learned(en, "run", EN_SENTENCE)
-    page = WordsPage(list(zh.every))
+    page = ProgressPage(list(zh.every))
     zh.changed.connect(page.learning_changed)  # every language's, as `main` does
     try:
         page.resize(900, 700)
         page.show()
         settle()
         assert zh.vocabulary.saved_words and en.vocabulary.saved_words
-        QTest.mouseClick(
-            page.tabs,
-            Qt.MouseButton.LeftButton,
-            pos=page.tabs.tabRect(2).center(),
-        )
-        assert page.tabs.currentIndex() == 2
         _wait_until_qt(
-            lambda: (
-                bool(page._progress_sections)
-                and all(sec.heard.words_met > 0 for sec in page._progress_sections)
-            )
+            lambda: int(page.exposure._unique_value.text().replace(",", "")) > 0
         )
-        assert len(page._progress_sections) == 2
-        assert all(sec.heard.words_met > 0 for sec in page._progress_sections)
+        assert int(page.exposure._unique_value.text().replace(",", "")) > 0
 
         deleted_here(zh)
         _wait_until_qt(
-            lambda: [sec.heard.words_met for sec in page._progress_sections] == [0, 0],
+            lambda: page.exposure._unique_value.text() == "0",
             timeout=0.2,
         )
 
         assert not zh.vocabulary.saved_words and not en.vocabulary.saved_words
-        assert [sec.heard.words_met for sec in page._progress_sections] == [0, 0]
+        assert page.exposure._unique_value.text() == "0"
     finally:
         page.close()
         page.deleteLater()
@@ -417,22 +413,31 @@ def test_a_copy_set_aside_that_cant_be_deleted_says_so_too(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A locked backup makes deletion incomplete even if the main store was cleared."""
-    from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
-
+    # Only the failed unlink needs a file. The worker still runs the real reset.
     path = tmp_path / "learning-en.sqlite"
     copy = tmp_path / "learning-en.sqlite.damaged-20261101T000000Z"
     copy.write_bytes(b"in use")
-    store = BackgroundLearningStore(lambda: SqliteLearningStore(path))
-    told: list[str] = []
-    store.on_deleted = lambda: told.append("deleted")
-    store.on_not_deleted = lambda: told.append("left")
 
     def in_use(self: Path, missing_ok: bool = False) -> None:
         raise PermissionError("in use")
 
-    monkeypatch.setattr(Path, "unlink", in_use)
-    store.delete_learning_data()
-    store.flush()
-    monkeypatch.undo()
-    store.close()
-    assert copy.exists() and told == ["deleted", "left"]
+    with (
+        closing(BackgroundLearningStore(lambda: open_memory_store(path))) as store,
+        monkeypatch.context() as locked,
+    ):
+        status = StoredStatus("ecdict:run", "known", "learner", AT)
+        store.save_status(status)
+        assert store.load().statuses == [status]
+        told: list[str] = []
+        store.on_deleted = lambda: told.append("deleted")
+        store.on_not_deleted = lambda: told.append("left")
+
+        locked.setattr(Path, "unlink", in_use)
+        # On retry the locked backup is all that remains and must still be reported.
+        for _ in range(2):
+            told.clear()
+            store.delete_learning_data()
+            store.flush()
+            assert store.load().statuses == []
+            assert told == ["deleted", "left"]
+    assert copy.exists()

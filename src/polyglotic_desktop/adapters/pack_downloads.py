@@ -1,26 +1,16 @@
-"""Dictionary packs onto this PC (decision 0122): the folder they're kept
-in, and their downloads - one at a time, on a thread of their own, never
-on the interface thread.
+"""Dictionary packs onto this PC: storage folder and single-worker downloads.
 
-A download, in steps (`core.lexicon.pack_download.Step`):
-1. the list, fetched and checked against its signature (`PackList`);
-2. free space for the rest of the file;
-3. the gzipped file into `<name>.gz.part` beside the packs, carried on
-   from where an earlier try stopped (`signed_feed.fetch_to`'s `Range`),
-   paused on a connection Windows calls metered unless the learner said
-   go on;
-4. the whole download checked against the list's size and SHA-256, then
-   unpacked into `<name>.part` (never past the list's size) and that
-   checked against its own - a file that fails is deleted;
-5. opened as the dictionary the list says (language, meanings, tier and
-   version from its own `info`), then renamed to its published name and
-   its credits written beside it.
+Steps (`core.lexicon.pack_download.Step`):
+1. fetch and verify the signed list (`PackList`);
+2. check free space for the archive and unpacked file;
+3. stream `<name>.gz.part` with `Range` resume (`signed_feed.fetch_to`),
+   pausing on metered connections unless allowed;
+4. verify downloaded size/SHA-256, unpack to `<name>.part` capped at the
+   listed size, and verify the unpacked file (refused files are deleted);
+5. open and match `info` metadata, move into place, and write credits.
 
-A connection lost, the storage failing or no data for `STALL_SEC` is
-tried again by itself (`retry_after`), each try from where the last
-stopped. Every step goes to the log as content-free facts - the pack, its
-version, bytes, the HTTP status, the try, how long - never an address or
-a path, so a problem report shows what happened.
+Transient failures retry automatically (`retry_after`) from the last byte.
+Logs carry content-free facts only (never URLs or paths).
 """
 
 import gzip
@@ -38,6 +28,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
+from typing import NoReturn
 
 from polyglotic_desktop.adapters.pack_list import PackList, PackListNotTrusted
 from polyglotic_desktop.adapters.signed_feed import OpenUrl, fetch_to
@@ -105,6 +96,14 @@ def failure_of(error: BaseException) -> str:
     return type(error).__name__ + (f" (errno {number})" if number else "")
 
 
+def _all_rider_suffixes() -> tuple[str, ...]:
+    return tuple(s for suffixes in RIDER_SUFFIXES.values() for s in suffixes)
+
+
+def _matches_size(path: Path, size: int) -> bool:
+    return path.is_file() and path.stat().st_size == size
+
+
 def _sha256(path: Path, on_block: Callable[[int], None]) -> str:
     digest = hashlib.sha256()
     done = 0
@@ -159,10 +158,8 @@ def _pack_of(path: Path) -> InstalledPack | None:
 
 
 class PackFolder:
-    """The packs on this PC: one folder (`main.packs_folder`, decision
-    0089), each file read by its own `info` - no second record to drift
-    from it. `also`: folders read too, never written (the installer's own
-    packs, decision 0124)."""
+    """Packs on this PC: one writable folder read by each file's `info`, plus
+    read-only `also` folders (e.g. bundled installer packs)."""
 
     def __init__(self, folder: Path, also: Iterable[Path] = ()) -> None:
         self.folder = folder
@@ -213,13 +210,16 @@ class PackFolder:
         found: dict[tuple[str, str], tuple[InstalledPack, Path]] = {}
         local: set[Path] = set()
         for folder in (self.folder, *self.also):
-            for path in sorted(folder.glob("*.sqlite")) if folder.is_dir() else ():
-                if folder != self.folder and not self._verified_bundled(path):
+            if not folder.is_dir():
+                continue
+            bundled = folder != self.folder
+            for path in sorted(folder.glob("*.sqlite")):
+                if bundled and not self._verified_bundled(path):
                     continue
                 pack = _pack_of(path)
                 if pack is None:
                     continue
-                if folder == self.folder:
+                if not bundled:
                     local.add(path)
                 key = (pack.language, pack.meanings)
                 held = found.get(key)
@@ -234,9 +234,7 @@ class PackFolder:
         return self.inventory()[0]
 
     def remove(self, paths: Iterable[Path]) -> int:
-        """Deletes `paths` (in the folder, never `also`); the bytes freed. A
-        file Windows won't let go of yet stays, and goes at a later start
-        (`inventory`)."""
+        """Delete writable-folder `paths` (never `also`) and return bytes freed."""
         freed = 0
         for path in paths:
             if path.parent != self.folder:
@@ -251,27 +249,23 @@ class PackFolder:
         return freed
 
     def riders(self, dictionary: str) -> list[Path]:
-        """`dictionary`'s rider files in the folder (never `also`): its
-        recordings and its meanings files, of any version."""
+        """`dictionary`'s rider files in the writable folder (never `also`)."""
         if not self.folder.is_dir():
             return []
         return sorted(
             path
-            for suffixes in RIDER_SUFFIXES.values()
-            for suffix in suffixes
+            for suffix in _all_rider_suffixes()
             for path in self.folder.glob(f"{dictionary}-*{suffix}")
         )
 
     def outdated_riders(self) -> list[Path]:
-        """Rider files in the folder a newer version of the same file
-        supersedes (`<dictionary>[-<language>]-<version>.<kind>`): left when
-        a pack's update brought new ones."""
+        """Rider files superseded by a newer `<name>-<version>.<kind>`."""
+        if not self.folder.is_dir():
+            return []
         newest: dict[tuple[str, str], tuple[tuple[int, ...], Path]] = {}
         every: list[tuple[tuple[str, str], Path]] = []
-        for suffix in (s for suffixes in RIDER_SUFFIXES.values() for s in suffixes):
-            for path in (
-                sorted(self.folder.glob(f"*{suffix}")) if self.folder.is_dir() else ()
-            ):
+        for suffix in _all_rider_suffixes():
+            for path in sorted(self.folder.glob(f"*{suffix}")):
                 name, _, version = path.name[: -len(suffix)].rpartition("-")
                 key, order = (name, suffix), version_key(version) or ()
                 every.append((key, path))
@@ -288,8 +282,7 @@ class PackFolder:
         return self.folder / (offer.file + ".part")
 
     def drop_parts(self, offer: PackOffer) -> None:
-        """Other versions' downloads cut short, of `offer`'s pack: never to be
-        carried on from (and any unpacking left by an end mid-way)."""
+        """Remove partial downloads for other versions of `offer`'s pack."""
         prefix = f"{offer.dictionary}-{offer.meanings}-"
         for part in self.folder.glob(prefix + "*.part"):
             if part != self.part(offer):
@@ -313,12 +306,7 @@ class Wanted:
 
 
 class PackDeliveries:
-    """Downloads packs one at a time on a thread of its own, reporting each
-    step (`on_progress`, from that thread) and handing each installed pack
-    over (`on_installed`, from that thread too: the caller moves both to
-    its own). `metered`: whether Windows calls the connection metered.
-    `on_listed`: each checked list, including during a download, or the
-    list kept when an explicit refresh fails and its reason."""
+    """Single-worker pack downloader; callbacks run on the worker thread."""
 
     def __init__(
         self,
@@ -391,10 +379,8 @@ class PackDeliveries:
         built_in: str = "",
         font: str = "",
     ) -> None:
-        """`language`'s pack in `meanings`; with `built_in` (a dictionary's
-        name), that built-in dictionary's riders instead, quietly; with
-        `font` (a caption face's name), its files, `language` naming the
-        download (`font_download`)."""
+        """`language`'s pack in `meanings`, a `built_in` dictionary's riders
+        (quietly), or a caption `font`'s files."""
         update = update or bool(built_in)
         with self._lock:
             self._cancelled.discard(language)
@@ -460,10 +446,13 @@ class PackDeliveries:
         with self._lock:
             return language in self._cancelled
 
+    def _metered_blocked(self, wanted: Wanted) -> bool:
+        return not wanted.metered_ok and not self._go_on and self._metered()
+
     def _allow_metered(
         self, wanted: Wanted, progress: PackProgress | None = None, done: int = 0
     ) -> None:
-        if not wanted.metered_ok and not self._go_on and self._metered():
+        if self._metered_blocked(wanted):
             if progress is not None:
                 self._last[wanted.language] = replace(
                     progress, step=Step.DOWNLOADING, done=done
@@ -471,13 +460,7 @@ class PackDeliveries:
             raise PackFailed(Problem.METERED)
 
     def _refresh(self) -> None:
-        """The list read again for Learning - whatever goes wrong, said in
-        the log and handed over as the list kept (None if there's none) with
-        why it wasn't read (`on_listed`'s problem: `NOT_OFFERED` for none
-        published, a 404 - so Learning says no dictionary is ready rather
-        than promise one), and asked again the next time
-        Learning wants it: a refresh never ends this thread (a list refused,
-        missing, or a failure of any kind)."""
+        """Refresh the list without ever ending the worker thread."""
         try:
             self._list()
         except PackFailed as failed:
@@ -487,9 +470,7 @@ class PackDeliveries:
             self._listed(self.offers, Problem.OFFLINE)
 
     def _list(self) -> tuple[PackOffer, ...]:
-        """The list fetched and checked; a failure is a `PackFailed`. None
-        published is `NOT_OFFERED` - "not ready yet", calmly: the state
-        before the first upload, and for an old app after a new list format."""
+        """Fetch and verify the list; 404 maps to `NOT_OFFERED`."""
         started = self._clock()
         try:
             offers = self._packs.fetch()
@@ -690,16 +671,11 @@ class PackDeliveries:
     def _riders(
         self, wanted: Wanted, offer: PackOffer | BuiltIn, progress: PackProgress
     ) -> None:
-        """The pack's (or a built-in dictionary's) riders this app wants and
-        hasn't got (decision 0133),
-        each downloaded and checked as the pack was, quietly: the pack is in
-        use already, so nothing is said, and one that fails is tried again
-        with the next day's check (or the next time its pack is asked for).
-        On a metered connection none is fetched unless the learner said go on."""
+        """Quietly fetch missing riders for `offer`; skips on metered unless allowed."""
         quiet = replace(progress, update=True)
         for rider in riders_wanted(offer, self.reader, self.explained_in):
             path = self.folder.folder / rider.file
-            if path.is_file() and path.stat().st_size == rider.size:
+            if _matches_size(path, rider.size):
                 continue
             try:
                 self._allow_metered(wanted)
@@ -725,9 +701,7 @@ class PackDeliveries:
             self._rider(offer, rider, path)
 
     def _font(self, wanted: Wanted, progress: PackProgress) -> None:
-        """A caption face's files (its riders) this app reads and hasn't
-        got, downloaded and checked as a pack's are, one after another, each
-        step said as one download's; then done."""
+        """Download missing files for a caption face with combined progress."""
         self._report(progress, force=True)
         self._list()
         # The list last read is the authority for published caption faces.
@@ -743,7 +717,7 @@ class PackDeliveries:
         self.folder.folder.mkdir(parents=True, exist_ok=True)
         for rider in riders:
             path = self.folder.folder / rider.file
-            if not (path.is_file() and path.stat().st_size == rider.size):
+            if not _matches_size(path, rider.size):
                 self._allow_metered(wanted, progress, done)
                 self._download(wanted, rider, progress, offset=done)
                 log.info("caption face %s: %s is in", offer.font, rider.file)
@@ -804,9 +778,7 @@ class PackDeliveries:
         progress: PackProgress,
         offset: int,
     ) -> None:
-        """`offer`'s file into `part` from byte `have`; said as `progress`,
-        `offset` bytes of it done before this file (a caption face's
-        files are one download)."""
+        """Stream `offer` into `part` from byte `have` (`offset` tracks multi-file faces)."""
         language = wanted.language
         rate = Rate()
         started = self._clock()
@@ -841,7 +813,7 @@ class PackDeliveries:
             self._report(state)
             if done >= next_metered:
                 next_metered = done + METERED_EVERY
-                if not wanted.metered_ok and not self._go_on and self._metered():
+                if self._metered_blocked(wanted):
                     return False
             return True
 
@@ -882,8 +854,7 @@ class PackDeliveries:
             raise PackFailed(Problem.OFFLINE)  # the connection ended early
 
     def _open(self, offer: PackOffer, part: Path, progress: PackProgress) -> Path:
-        """The download checked whole, unpacked, the unpacked file checked,
-        opened as the pack the list says, then put in place."""
+        """Verify unpacked pack metadata matches `offer`, install it, and write credits."""
         language = offer.language
         self._report(
             replace(progress, step=Step.OPENING, done=offer.size, total=offer.size),
@@ -914,21 +885,22 @@ class PackDeliveries:
         progress: PackProgress,
         language: str,
     ) -> Path:
-        """A download (a pack's, or a rider's) checked whole against the
-        list, unpacked, and the unpacked file checked: where it is, still
-        under its unpacking name. Anything else is deleted and refused."""
+        """Verify `part` against the list, unpack into `.part`, and verify again."""
+
+        def refuse(reason: str, *paths: Path, detail: str = "deleted") -> NoReturn:
+            for path in paths:
+                path.unlink(missing_ok=True)
+            log.warning("dictionary pack %s: %s: %s", language, reason, detail)
+            raise PackFailed(Problem.FILE_REFUSED) from None
+
         started = self._clock()
         if part.stat().st_size != offer.gz_size:
-            part.unlink(missing_ok=True)
-            log.warning("dictionary pack %s: not the list's size: deleted", language)
-            raise PackFailed(Problem.FILE_REFUSED)
+            refuse("not the list's size", part)
         checking = replace(progress, step=Step.CHECKING, done=0, total=offer.gz_size)
         self._report(checking, force=True)
         digest = _sha256(part, lambda done: self._report(replace(checking, done=done)))
         if digest != offer.gz_sha256:
-            part.unlink(missing_ok=True)
-            log.warning("dictionary pack %s: not the list's SHA-256: deleted", language)
-            raise PackFailed(Problem.FILE_REFUSED)
+            refuse("not the list's SHA-256", part)
         unpacked = self.folder.unpacking(offer)
         checking = replace(checking, done=0, total=offer.size)
         try:
@@ -939,19 +911,10 @@ class PackDeliveries:
                 lambda done: self._report(replace(checking, done=done)),
             )
         except (OSError, EOFError, zlib.error) as e:  # BadGzipFile is an OSError
-            unpacked.unlink(missing_ok=True)
-            part.unlink(missing_ok=True)
-            log.warning(
-                "dictionary pack %s: not unpacked: %s", language, type(e).__name__
-            )
-            raise PackFailed(Problem.FILE_REFUSED) from None
+            refuse("not unpacked", unpacked, part, detail=type(e).__name__)
         part.unlink(missing_ok=True)
         if unpacked.stat().st_size != offer.size or digest != offer.sha256:
-            unpacked.unlink(missing_ok=True)
-            log.warning(
-                "dictionary pack %s: unpacked, not the list's: deleted", language
-            )
-            raise PackFailed(Problem.FILE_REFUSED)
+            refuse("unpacked, not the list's", unpacked)
         log.info(
             "dictionary pack %s: checked and unpacked (%.1f s)",
             language,
@@ -960,8 +923,7 @@ class PackDeliveries:
         return unpacked
 
     def _report(self, progress: PackProgress, force: bool = False) -> None:
-        """Hands progress over - at most every `REPORT_EVERY_SEC` while bytes
-        arrive; a step's start always."""
+        """Emit progress on forced step transitions or at most every `REPORT_EVERY_SEC`."""
         now = self._clock()
         if force or now - self._reported >= REPORT_EVERY_SEC:
             self._reported = now

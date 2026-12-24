@@ -36,9 +36,9 @@ from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import Transcripts
@@ -196,7 +196,7 @@ def rail_toggles(lab: Lab, shown: TranscriptWindow) -> None:
         lab.time("rail", toggle, budget=budgets.CLICK)
 
     def slide(width: int) -> None:  # a frame of the rail sliding in
-        shown._rail_width(width)
+        shown._rail.set_rail_width(width)
         layout = shown.layout()
         if layout is not None:
             layout.activate()  # the list narrowed in this frame
@@ -209,7 +209,7 @@ def rail_toggles(lab: Lab, shown: TranscriptWindow) -> None:
             partial(slide, RAIL_WIDTH * n // 10),
             budget=budgets.FRAME,
         )
-    shown._show_rail(shown.choices.rail_open, animate=False)
+    shown._rail.show_rail(shown.choices.rail_open, animate=False)
 
 
 # -- the states --------------------------------------------------------------------------
@@ -235,9 +235,9 @@ def lines_1000(lab: Lab) -> QWidget:
     )
     gc.collect()  # a collection due from earlier work isn't the rail's
     for _ in makers:  # the rail's panels, one per turn; then laid out, drawn
-        lab.time("rail_prepare_step", unshown._make_panel, budget=budgets.SLOT)
-    lab.time("rail_prepare_step", unshown._predraw_rail, budget=budgets.SLOT)
-    lab.time("rail_prepare_step", unshown._predraw_rail, budget=budgets.SLOT)
+        lab.time("rail_prepare_step", unshown._rail.make_panel, budget=budgets.SLOT)
+    lab.time("rail_prepare_step", unshown._rail.predraw_rail, budget=budgets.SLOT)
+    lab.time("rail_prepare_step", unshown._rail.predraw_rail, budget=budgets.SLOT)
     unshown.deleteLater()
     lab.time("open_first", open_window)  # recorded: the first window's first show
     lab.time("open", open_window, budget=budgets.CLICK)  # another app's
@@ -413,7 +413,7 @@ def lookup(lab: Lab) -> QWidget:
 
     def hovered() -> None:
         word = _word(shown, next(words))
-        shown.list._hover(word)
+        shown.list._input.hover(word)
         card._show_pending()  # the hover delay, gone by
 
     def pinned() -> None:

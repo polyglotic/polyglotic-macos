@@ -149,7 +149,7 @@ class AccountStatus:
             and value.plan not in ("alpha", "beta_free")
         ):
             # Only announce a known paid plan while the main window is visible.
-            from polyglotic_desktop.ui_next.toast import show_toast
+            from polyglotic_desktop.ui_next.kit.toast import show_toast
             from polyglotic_desktop.ui_next.upgrade import plan_name
 
             name = plan_name(value.plan)

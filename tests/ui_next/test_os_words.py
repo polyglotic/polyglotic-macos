@@ -10,7 +10,7 @@ import pytest
 
 from polyglotic_desktop import os_words as ui_os_words
 from polyglotic_desktop.core.listening.hotkeys import Platform
-from polyglotic_desktop.ui_next import os_words
+from polyglotic_desktop.ui_next.kit import line_actions
 from polyglotic_desktop.ui_next.sound_card import default_name
 
 SOURCE = Path(__file__).resolve().parents[2] / "src" / "polyglotic_desktop"
@@ -67,7 +67,11 @@ NAMES_WINDOWS = re.compile(r"\bWindows\b|\btray\b|Task Manager|\bWin\b|Microsoft
 """What Linux mustn't say: Windows' own names (a PC is a PC on Linux too)."""
 
 
-@pytest.mark.parametrize("module", [os_words, ui_os_words])
+def test_line_actions_use_the_platform_wording_module() -> None:
+    assert line_actions.os_words is ui_os_words
+
+
+@pytest.mark.parametrize("module", [line_actions.os_words, ui_os_words])
 def test_a_mac_reads_its_own_words(
     monkeypatch: pytest.MonkeyPatch, module: object
 ) -> None:
@@ -78,7 +82,7 @@ def test_a_mac_reads_its_own_words(
     assert pick("PC", "Mac") == "Mac"
 
 
-@pytest.mark.parametrize("module", [os_words, ui_os_words])
+@pytest.mark.parametrize("module", [line_actions.os_words, ui_os_words])
 def test_linux_reads_its_own_words_where_the_pcs_name_windows(
     monkeypatch: pytest.MonkeyPatch, module: object
 ) -> None:
@@ -164,9 +168,9 @@ def test_a_mac_names_the_hotkeys_its_own_way(
 ) -> None:
     """Control+Command on a Mac, in every language."""
     monkeypatch.setattr(sys, "platform", "win32")
-    assert os_words.hotkeys_here(text) == text
+    assert line_actions.os_words.hotkeys_here(text) == text
     monkeypatch.setattr(sys, "platform", "darwin")
-    assert os_words.hotkeys_here(text) == mac
+    assert line_actions.os_words.hotkeys_here(text) == mac
 
 
 @pytest.mark.parametrize(
@@ -189,8 +193,8 @@ def test_linux_names_its_own_hotkeys(
 ) -> None:
     """Ctrl+Alt+Shift on Linux (decision 0293), in every language."""
     monkeypatch.setattr(sys, "platform", "linux")
-    assert os_words.platform() is Platform.LINUX
-    assert os_words.hotkeys_here(text) == linux
+    assert line_actions.os_words.platform() is Platform.LINUX
+    assert line_actions.os_words.hotkeys_here(text) == linux
 
 
 @pytest.mark.parametrize(
@@ -203,7 +207,7 @@ def test_each_os_tells_core_its_own(
     from polyglotic_desktop import os_words as ui_os_words
 
     monkeypatch.setattr(sys, "platform", system)
-    assert os_words.platform() is platform
+    assert line_actions.os_words.platform() is platform
     assert ui_os_words.platform() is platform
 
 

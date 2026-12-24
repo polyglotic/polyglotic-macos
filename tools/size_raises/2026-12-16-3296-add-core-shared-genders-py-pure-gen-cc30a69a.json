@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-16",
-  "dimension": "files",
-  "new_ceiling": 473,
-  "prior_ceiling": 472,
-  "reason": "add core/shared/genders.py pure gender formatting helper"
-}

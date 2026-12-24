@@ -17,6 +17,7 @@ import soundfile as sf
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea
+from tests.ui_next.history_memory_clips import memory_clips  # noqa: F401 - shared fixture
 from tools.recorded_captions import MIC
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -142,6 +143,9 @@ class _MemoryLearning:
 
     def learns(self, _language: str | None) -> bool:
         return True
+
+    def is_basic(self, _language: str | None) -> bool:
+        return False
 
     def knowledge_of(self, _language: str | None) -> None:
         return None
@@ -493,19 +497,25 @@ def test_03_plus_line_buttons_extend_both_sides(qapp: QApplication) -> None:
         strip.close()
 
 
+@pytest.fixture
+def session_audio(tmp_path: Path) -> SessionAudio:
+    # Live spans are encoded into Opus files. Deleted-session cases also need
+    # a private missing recording path so playback can fall back to owned FLAC.
+    return SessionAudio(tmp_path / "session-audio")
+
+
 def test_04_clip_start_end_equal_selected_words_times_and_owned_clip_reflects_range(
-    tmp_path: Path,
+    session_audio: SessionAudio,
+    clip_store: ClipStore,
 ) -> None:
     session_id = "sess-rec-4"
     sample_lines = _sample_session_lines(session_id)
     history = _live_history(session_id, sample_lines)
 
-    session_audio = SessionAudio(tmp_path / "session-audio")
     stretch = session_audio.open(session_id, "app", "Video", start_ms=0)
     stretch.write(_sine_pcm(9.0))
     stretch.close()
 
-    clip_store = ClipStore(tmp_path / "clips.sqlite")
     recorder = ClipRecorder(clip_store, session_audio=session_audio)
     learner = _MemoryLearning()
     learner.use_owned_clips(recorder, history)
@@ -784,9 +794,9 @@ def test_08_edit_in_strip_propagates_to_transcript_and_reverse(
             qapp.processEvents()
             assert transcript.lines[0].rows[0].text == "Yesterday at a calf"
 
-            # Reverse: edit via TranscriptEditing, then open strip -> strip shows edit!
+            # Reverse: edit via transcript model, then open strip -> strip shows edit!
             strip.close_strip()
-            tw.list.editing._host.set_edit(
+            transcript.set_edit(
                 raw_line,
                 TranscriptEdit(
                     "Yesterday at a coffee shop", "Yesterday at a cafe", True
@@ -865,7 +875,6 @@ def test_10_old_saved_sentences_load_unchanged_after_v16_migration(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "learning.sqlite"
-    store = SqliteLearningStore(path)
     legacy = StoredSentence(
         "legacy-1",
         "Old whole sentence.",
@@ -877,15 +886,14 @@ def test_10_old_saved_sentences_load_unchanged_after_v16_migration(
         line_number=7,
         spoken_language="en",
     )
-    store.save_sentence(legacy)
-    store.close()
-
-    # Downgrade DB back to v15 (drop v16 side table, set user_version = 15).
-    db = sqlite3.connect(path, autocommit=False)
-    db.execute("DROP TABLE saved_sentence_spans")
-    db.execute("PRAGMA user_version = 15")
-    db.commit()
-    db.close()
+    # Build the v15 fixture in memory. Migration, reopen and secure deletion
+    # below all use the same real file on ordinary storage.
+    with closing(SqliteLearningStore(":memory:")) as store:
+        store.save_sentence(legacy)
+        db = store._db
+        db.execute("DROP TABLE saved_sentence_spans")
+        db.execute("PRAGMA user_version = 15")
+        path.write_bytes(db.serialize())
 
     # A v15 sentence must survive migration even though it has no span.
     migrated = SqliteLearningStore(path)
@@ -1574,19 +1582,26 @@ def test_16_word_strip_bar_mouse_drag_handles_move_across_caption_breaks(
 
 
 def test_17_session_delete_follows_3051_choice_and_restores_span_on_undo(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QCheckBox, QMessageBox
+    from tests.lexicon.sample import english_sample
 
+    from polyglotic_desktop.core.lexicon.english import EnglishDictionary
+    from polyglotic_desktop.ui.learning import LearningTools
     from polyglotic_desktop.ui_next.history_page import HistoryPage
-    from polyglotic_desktop.ui_next.toast import hide_toast
+    from polyglotic_desktop.ui_next.kit.toast import hide_toast
 
     rules = Retention(KeepFor.FOREVER)
     archive = SqliteHistory(Path(":memory:"), rules=rules)
-    clip_store = ClipStore(tmp_path / "del-clips.sqlite")
     clips = ClipRecorder(clip_store, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning()
+    store = SqliteLearningStore(":memory:")
+    learner = LearningTools(
+        Vocabulary(store, lambda _eid, _scheme: None, "en-frequency", lambda: AT),
+        EnglishDictionary(english_sample()),
+        pack="en",
+    )
     learner.vocabulary.sentence_clips = clips
     pcm = np.zeros(1600, dtype=np.int16)
 
@@ -1665,12 +1680,7 @@ def test_17_session_delete_follows_3051_choice_and_restores_span_on_undo(
 
         QTimer.singleShot(25, click)
 
-    page = HistoryPage(
-        archive,
-        vocabulary=learner.vocabulary,
-        now=AT,
-        zone=QTimeZone(b"UTC"),
-    )
+    page = HistoryPage(archive, learner=learner, now=AT, zone=QTimeZone(b"UTC"))
     page.resize(800, 500)
     page.show()
     qapp.processEvents()
@@ -1726,7 +1736,7 @@ def test_17_session_delete_follows_3051_choice_and_restores_span_on_undo(
         hide_toast()
         page.close()
         clips.close()
-        learner.close()
+        store.close()
         archive.close()
 
 
@@ -1767,8 +1777,7 @@ def _sine_pcm(seconds: float, rate: int = 16_000) -> np.ndarray:
 
 def _start_session_recording(rec: ClipRecorder, sid: str) -> None:
     rec.start("app", "Video", session_id=sid, session_origin=0.0)
-    for sec in range(6):
-        rec.frame("app", float(sec), _sine_pcm(1.0))
+    rec.frame("app", 0.0, _sine_pcm(6.0))
     rec.drain()
 
 
@@ -1827,10 +1836,9 @@ def _recorded_playback(
 
 
 def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
-    cs = ClipStore(tmp_path / "p3_clips.sqlite")
-    rec = ClipRecorder(cs, clock=lambda: 0.0, label_of=lambda _: "Video")
+    rec = ClipRecorder(clip_store, clock=lambda: 0.0, label_of=lambda _: "Video")
     learner = _MemoryLearning()
     learner.vocabulary.sentence_clips = rec
 
@@ -1854,11 +1862,11 @@ def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
         assert len(learner.vocabulary.sentences) == 1
         saved = learner.vocabulary.sentences[0]
 
-        cs.replace_recording(
+        clip_store.replace_recording(
             Recording(saved.id, "sess-p3", 1.0, ClipMode.SENTENCE, "Video", 0),
             [(0, flac((_sine_pcm(1.0) * 32767).astype(np.int16)))],
         )
-        assert cs.has(saved.id)
+        assert clip_store.has(saved.id)
 
         # Unsave line 1 -> clears BOTH line 1 and line 2 bookmarks for this sentence.
         win.save_line(line1.key)
@@ -1872,11 +1880,11 @@ def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
         qapp.processEvents()
         rec.drain()
 
-        assert win.undo_unsave()
+        assert win._line_bookmarks.undo()
         qapp.processEvents()
         rec.drain()
         assert learner.vocabulary.sentence(saved.id) is not None
-        assert cs.has(saved.id)
+        assert clip_store.has(saved.id)
 
         # Overlapping second Save Strip commit on line 2 ("How are you?") must NOT be dropped.
         count_before = len(learner.vocabulary.sentences)
@@ -1894,9 +1902,10 @@ def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
         learner.close()
 
 
-def test_20_corrupt_optional_span_column_degrades_gracefully(tmp_path: Path) -> None:
-    path = tmp_path / "p1_corrupt.sqlite"
-    store = SqliteLearningStore(path)
+def test_20_corrupt_optional_span_column_degrades_gracefully(
+    learning_file: Path,
+) -> None:
+    # A separate connection damages the span before the learner reopens it.
     sent = StoredSentence(
         "s-plain",
         "Legacy whole sentence.",
@@ -1912,21 +1921,18 @@ def test_20_corrupt_optional_span_column_degrades_gracefully(tmp_path: Path) -> 
         line_number=4,
         spoken_language="en",
     )
-    store.save_sentence(sent)
-    store.close()
+    with closing(SqliteLearningStore(learning_file)) as store:
+        store.save_sentence(sent)
 
-    db = sqlite3.connect(path)
-    db.execute(
-        "INSERT INTO saved_sentence_spans "
-        "(sentence_id, start_line_id, start_word_index, end_line_id, end_word_index, "
-        "clip_start_ms, clip_end_ms, edited_text) "
-        "VALUES ('s-plain', '4', 'NOT_AN_INT', '4', 2, 100, 200, NULL)"
-    )
-    db.commit()
-    db.close()
+    with closing(sqlite3.connect(learning_file)) as db, db:
+        db.execute(
+            "INSERT INTO saved_sentence_spans "
+            "(sentence_id, start_line_id, start_word_index, end_line_id, end_word_index, "
+            "clip_start_ms, clip_end_ms, edited_text) "
+            "VALUES ('s-plain', '4', 'NOT_AN_INT', '4', 2, 100, 200, NULL)"
+        )
 
-    reopened = SqliteLearningStore(path)
-    try:
+    with closing(SqliteLearningStore(learning_file)) as reopened:
         loaded = reopened.saved_sentences()
         assert len(loaded) == 1
         assert loaded[0].id == "s-plain"
@@ -1935,19 +1941,20 @@ def test_20_corrupt_optional_span_column_degrades_gracefully(tmp_path: Path) -> 
         assert loaded[0].end_word_index == 2
         assert loaded[0].clip_start_ms == 100
         assert loaded[0].clip_end_ms == 200
-    finally:
-        reopened.close()
 
 
-def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -> None:
+def test_21_live_pending_span_replace(
+    session_audio: SessionAudio, clip_store: ClipStore
+) -> None:
     # Adjust replaces a pending span before session recording stops.
     sid = "sess-live-21a"
     sample = _sample_session_lines(sid)
     history = _live_history(sid, sample)
-    sa = SessionAudio(tmp_path / "p21a_audio")
-    cs = ClipStore(tmp_path / "p21a_clips.sqlite")
     recorder = ClipRecorder(
-        cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
+        clip_store,
+        session_audio=session_audio,
+        clock=lambda: 0.0,
+        label_of=lambda _: "Video",
     )
     learner = _MemoryLearning()
     learner.use_owned_clips(recorder, history)
@@ -1970,11 +1977,11 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
             clip_end_ms=2800,
         )
         recorder.drain()
-        cs.replace_recording(
+        clip_store.replace_recording(
             Recording(saved.id, sid, 1.0, ClipMode.SENTENCE, "Video", 0),
             [(0, flac((_sine_pcm(0.85) * 32767).astype(np.int16)))],
         )
-        assert cs.has(saved.id)
+        assert clip_store.has(saved.id)
 
         learner.vocabulary.adjust_sentence(
             saved.id,
@@ -2008,20 +2015,22 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
         learner.close()
         history.close()
 
-    # With Clipping, Adjust must replace a clip that already exists.
-    cs2 = ClipStore(tmp_path / "p21b_clips.sqlite")
-    rec2 = ClipRecorder(cs2, label_of=lambda _: "Video")
-    learner2 = _MemoryLearning()
-    learner2.use_owned_clips(rec2, None)
-    try:
-        rec2.set_clipping(True)
-        for sec in range(5):
-            rec2.frame("app", float(sec), _sine_pcm(1.0))
-        rec2.mark("app", "c-1", 0.5, 1.5)
-        rec2.mark("app", "c-2", 1.6, 2.8)
-        rec2.drain()
 
-        saved2 = learner2.vocabulary.save_sentence(
+def test_21b_sentence_mode_adjust_replaces_an_existing_clip(
+    clip_store: ClipStore,
+) -> None:
+    # With Clipping, Adjust must replace a clip that already exists.
+    rec = ClipRecorder(clip_store, label_of=lambda _: "Video")
+    learner = _MemoryLearning()
+    learner.use_owned_clips(rec, None)
+    try:
+        rec.set_clipping(True)
+        rec.frame("app", 0.0, _sine_pcm(5.0))
+        rec.mark("app", "c-1", 0.5, 1.5)
+        rec.mark("app", "c-2", 1.6, 2.8)
+        rec.drain()
+
+        saved = learner.vocabulary.save_sentence(
             (SentencePart("hello world", "hello world"),),
             "hello world",
             "hello world",
@@ -2029,15 +2038,15 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
             spoken_language="en",
             captions=(("app", "c-1"),),
         )
-        rec2.drain()
-        before_flac = rec2.sentence_flac(saved2.id)
+        rec.drain()
+        before_flac = rec.sentence_flac(saved.id)
         assert before_flac is not None
         before_dur = round(
             len(sf.read(io.BytesIO(before_flac), dtype="float32")[0]) / 16000 * 1000
         )
 
-        learner2.vocabulary.adjust_sentence(
-            saved2.id,
+        learner.vocabulary.adjust_sentence(
+            saved.id,
             (
                 SentencePart("hello world", "hello world"),
                 SentencePart("second line", "second line"),
@@ -2047,37 +2056,38 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
             spoken_language="en",
             captions=(("app", "c-1"), ("app", "c-2")),
         )
-        rec2.drain()
-        after_flac = rec2.sentence_flac(saved2.id)
+        rec.drain()
+        after_flac = rec.sentence_flac(saved.id)
         assert after_flac is not None
         after_dur = round(
             len(sf.read(io.BytesIO(after_flac), dtype="float32")[0]) / 16000 * 1000
         )
         assert after_dur > before_dur + 500
     finally:
-        rec2.close()
-        learner2.close()
+        rec.close()
+        learner.close()
 
 
 def test_22_deleted_session_adjust_preserves_text_clip_bounds_and_plays_owned_clip(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
 ) -> None:
     sid = "sess-p22"
-    cs = ClipStore(tmp_path / "p22_clips.sqlite")
-    sa = SessionAudio(tmp_path / "p22_audio")
     rec = ClipRecorder(
-        cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
+        clip_store,
+        session_audio=session_audio,
+        clock=lambda: 0.0,
+        label_of=lambda _: "Video",
     )
     learner = _MemoryLearning()
     learner.use_owned_clips(rec, None)
-    saved, orig_flac = _save_with_owned_clip(learner, cs, sid)
+    saved, orig_flac = _save_with_owned_clip(learner, clip_store, sid)
 
     strip_lines = session_context_lines(saved, None)
     state = SaveStripState.from_saved_sentence(strip_lines, saved)
     assert state.selected_original() == "cafe by chance I ran"
     assert state.clip_span() == (1950, 3500)
 
-    speaker, line_speaker, _ = _recorded_playback(learner, rec, sa, None)
+    speaker, line_speaker, _ = _recorded_playback(learner, rec, session_audio, None)
     strip = SaveStripWidget(state, line_speaker=line_speaker)
     strip.show()
     qapp.processEvents()
@@ -2112,7 +2122,7 @@ def _wire_archive_rows(
 
 
 def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
 ) -> None:
     sid = "sess-p23"
     sample = _sample_session_lines(sid)[:3]
@@ -2173,10 +2183,11 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
         assert (after.clip_start_ms, after.clip_end_ms) == (1200, 2800)
 
     # Until recording stops, playback must use the live span.
-    sa = SessionAudio(tmp_path / "p23_audio")
-    cs = ClipStore(tmp_path / "p23_clips.sqlite")
     rec = ClipRecorder(
-        cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
+        clip_store,
+        session_audio=session_audio,
+        clock=lambda: 0.0,
+        label_of=lambda _: "Video",
     )
     learner3 = _MemoryLearning()
     learner3.use_owned_clips(rec, history)
@@ -2203,7 +2214,7 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
         rec.drain()
         assert not rec.has(pending.id)
 
-        _, line_speaker, _ = _recorded_playback(learner3, rec, sa, history)
+        _, line_speaker, _ = _recorded_playback(learner3, rec, session_audio, history)
         target = PlaybackTarget(
             text=pending.original, language="en", sentence_id=pending.id
         )
@@ -2247,8 +2258,8 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
         page.save_strip.prev_line_button.click()
         page.save_strip.save_button.click()
         qapp.processEvents()
-        assert 1 in page._saved_sentence_lines
-        assert 2 not in page._saved_sentence_lines
+        assert 1 in page._nav.marked_lines
+        assert 2 not in page._nav.marked_lines
 
         # Esc must also undo the write to History.
         assert page.open_at_line(1)
@@ -2485,10 +2496,9 @@ def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
 
 
 def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
-    cs = ClipStore(tmp_path / "p28_clips.sqlite")
-    rec = ClipRecorder(cs, clock=lambda: 0.0, label_of=lambda _: "Video")
+    rec = ClipRecorder(clip_store, clock=lambda: 0.0, label_of=lambda _: "Video")
     learner = _MemoryLearning()
     learner.vocabulary.sentence_clips = rec
     with (
@@ -2521,7 +2531,7 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
         QTest.keyClick(strip_a, Qt.Key.Key_Return)
         qapp.processEvents()
         s_a = learner.vocabulary.sentences[0]
-        cs.replace_recording(
+        clip_store.replace_recording(
             Recording(s_a.id, "sess-28", 1.0, ClipMode.SENTENCE, "Video", 0),
             [(0, flac((_sine_pcm(1.0) * 32767).astype(np.int16)))],
         )
@@ -2537,7 +2547,7 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
         qapp.processEvents()
         rec.drain()
         assert learner.vocabulary.sentence(s_a.id) is not None
-        assert cs.has(s_a.id)
+        assert clip_store.has(s_a.id)
         assert saved_key(t1) in tw.list._saved_occurrences
         assert saved_key(t2) in tw.list._saved_occurrences
 
@@ -2564,15 +2574,16 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
 
 
 def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
 ) -> None:
     sid = "sess-p29"
     sample = _sample_session_lines(sid)[:3]
     history = _live_history(sid, sample)
-    sa = SessionAudio(tmp_path / "p29_audio")
-    cs = ClipStore(tmp_path / "p29_clips.sqlite")
     rec = ClipRecorder(
-        cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
+        clip_store,
+        session_audio=session_audio,
+        clock=lambda: 0.0,
+        label_of=lambda _: "Video",
     )
     learner = _MemoryLearning()
     learner.use_owned_clips(rec, history)
@@ -2643,20 +2654,21 @@ def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
 
 
 def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
 ) -> None:
     sid = "sess-deleted-30"
     history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     header = _session_header(sid)
     history.add_lines(header, _sample_session_lines(sid))
 
-    sa = SessionAudio(tmp_path / "p30_audio")
-    cs = ClipStore(tmp_path / "p30_clips.sqlite")
     rec = ClipRecorder(
-        cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
+        clip_store,
+        session_audio=session_audio,
+        clock=lambda: 0.0,
+        label_of=lambda _: "Video",
     )
     learner = _MemoryLearning()
-    _save_with_owned_clip(learner, cs, sid)
+    _save_with_owned_clip(learner, clip_store, sid)
 
     # Delete a session and let the undo period expire before checking the recording.
     deleted = history.delete_session_for_undo(sid)
@@ -2664,7 +2676,9 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
     history.complete_audio_deletion(sid)
     assert not history.audio_deletion_pending(sid)
 
-    speaker, line_speaker, has_clip = _recorded_playback(learner, rec, sa, history)
+    speaker, line_speaker, has_clip = _recorded_playback(
+        learner, rec, session_audio, history
+    )
     seen_targets: list[PlaybackTarget] = []
     real_resolver = line_speaker.recording_resolver
     assert real_resolver is not None
@@ -3027,3 +3041,276 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         page.close()
         learner.close()
         history.close()
+
+
+def test_save_strip_play_surfaces_no_voice_feedback_when_unavailable(
+    qapp: QApplication,
+) -> None:
+    from polyglotic_desktop.ui_next.kit.toast import current_toast
+
+    lines = build_strip_lines_from_session(
+        [
+            SessionLine(
+                "s1",
+                1,
+                "",
+                "Hello world.",
+                "Hola mundo.",
+                spoken_language="en",
+                start_ms=None,
+                end_ms=None,
+            )
+        ]
+    )
+    state = SaveStripState(lines, 0, lines[0].words[-1].index)
+
+    # Without a LineSpeaker at all, Play shows feedback instead of failing silently.
+    no_speaker = SaveStripWidget(state, line_speaker=None)
+    no_speaker.show()
+    qapp.processEvents()
+    try:
+        assert not no_speaker.play_selection()
+        assert no_speaker.play_button.toolTip()
+        toast = current_toast()
+        assert toast is not None and toast.isVisible()
+    finally:
+        no_speaker.close()
+
+    # With a LineSpeaker that has no matching voice, Play explains the missing voice.
+    fake_speaker = _FakeSpeaker()
+    silent = LineSpeaker(fake_speaker, lambda _lang: None, pc_voice_noticed=True)
+    strip = SaveStripWidget(state, line_speaker=silent)
+    strip.show()
+    qapp.processEvents()
+    try:
+        assert not strip.play_selection()
+        assert strip.play_button.toolTip()
+        assert "voice" in strip.play_button.toolTip().lower()
+        toast = current_toast()
+        assert toast is not None and toast.isVisible()
+    finally:
+        strip.close()
+
+    # Stopping an active playback does NOT raise a no-voice error tooltip.
+    class _HeldSpeaker(_FakeSpeaker):
+        def say(
+            self,
+            text: str,
+            voice: Voice,
+            rate: float,
+            sounding: Sounding,
+            ended: Ended,
+        ) -> None:
+            self.spoken.append((text, voice.language))
+            sounding(0.0, 0.5)
+
+    active_speaker = _HeldSpeaker()
+    voiced = LineSpeaker(
+        active_speaker,
+        lambda lang: Voice("en-voice", "English", lang or "en"),
+        pc_voice_noticed=True,
+    )
+    playing = SaveStripWidget(state, line_speaker=voiced)
+    playing.show()
+    qapp.processEvents()
+    try:
+        assert playing.play_selection()
+        assert not playing.play_selection()  # stops active playback
+        assert playing.play_button.toolTip() == ""
+    finally:
+        playing.close()
+
+
+def test_edge_autoscroll_step_bounds() -> None:
+    from polyglotic_desktop.ui_next.save_strip import edge_autoscroll_step
+
+    assert edge_autoscroll_step(60.0, 120.0) == 0
+    assert edge_autoscroll_step(24.0, 120.0) == 0
+    assert edge_autoscroll_step(96.0, 120.0) == 0
+    assert edge_autoscroll_step(0.0, 120.0) == -16
+    assert edge_autoscroll_step(-50.0, 120.0) == -16
+    assert edge_autoscroll_step(120.0, 120.0) == 16
+    assert edge_autoscroll_step(200.0, 120.0) == 16
+    assert -16 <= edge_autoscroll_step(18.0, 120.0) <= -4
+    assert 4 <= edge_autoscroll_step(102.0, 120.0) <= 16
+    assert edge_autoscroll_step(50.0, 0.0) == 0
+    # Tiny viewport clamps edge zone to half height without crashing.
+    assert edge_autoscroll_step(10.0, 20.0) == 0
+    assert edge_autoscroll_step(0.0, 20.0) == -16
+    assert edge_autoscroll_step(20.0, 20.0) == 16
+
+
+def _lazy_ten_line_strip() -> tuple[SaveStripWidget, list[int]]:
+    from polyglotic_desktop.ui_next.views.save_strip import (
+        StripLine,
+        reindex_strip_lines,
+    )
+
+    def make_line(idx: int) -> StripLine:
+        text = f"Sentence {idx} has several clear spoken words."
+        row = SessionLine(
+            "lazy-drag",
+            idx + 1,
+            "2026-01-01T00:00:00+00:00",
+            text,
+            f"Translation {idx}",
+            start_ms=idx * 2000,
+            end_ms=idx * 2000 + 1800,
+        )
+        return build_strip_lines_from_session([row])[0]
+
+    before_cursor = [3]
+    after_cursor = [6]
+    loads: list[int] = []
+
+    def load_before(count: int) -> list[StripLine]:
+        out: list[StripLine] = []
+        for _ in range(count):
+            if before_cursor[0] < 0:
+                break
+            loads.append(before_cursor[0])
+            out.insert(0, make_line(before_cursor[0]))
+            before_cursor[0] -= 1
+        return out
+
+    def load_after(count: int) -> list[StripLine]:
+        out: list[StripLine] = []
+        for _ in range(count):
+            if after_cursor[0] > 9:
+                break
+            loads.append(after_cursor[0])
+            out.append(make_line(after_cursor[0]))
+            after_cursor[0] += 1
+        return out
+
+    initial = reindex_strip_lines([make_line(4), make_line(5)])
+    state = SaveStripState(
+        initial,
+        initial[0].words[0].index,
+        initial[0].words[-1].index,
+        load_before=load_before,
+        load_after=load_after,
+    )
+    return SaveStripWidget(state), loads
+
+
+def test_drag_end_into_bottom_edge_autoscrolls_and_expands_one_step_per_cooldown(
+    qapp: QApplication,
+) -> None:
+    strip, _loads = _lazy_ten_line_strip()
+    strip.resize(340, 260)
+    strip.show()
+    qapp.processEvents()
+    try:
+        bar = strip.word_bar
+        scroll = bar._scroll
+        vbar = scroll.verticalScrollBar()
+        now = [10.0]
+        bar._monotonic = lambda: now[0]
+        assert bar._drag_context_range is None
+        initial_line_count = len(strip.state.lines)
+
+        QTest.mousePress(
+            bar, Qt.MouseButton.LeftButton, pos=bar._end_handle.center().toPoint()
+        )
+        # Move past bottom edge of viewport to trigger autoscroll.
+        below_vp = bar._from_viewport_pos(
+            QPointF(80.0, float(scroll.viewport().height()) + 20.0)
+        )
+        QTest.mouseMove(bar, below_vp.toPoint())
+        assert bar._autoscroll_timer.isActive()
+
+        # Tick before cooldown: scrolls down but does NOT expand context yet.
+        now[0] = 10.10
+        bar._on_autoscroll_tick()
+        assert len(strip.state.lines) == initial_line_count
+
+        # Drive scrollbar to bottom if needed, then cross one cooldown -> expands by 1 line only.
+        for _ in range(40):
+            if vbar.value() == vbar.maximum():
+                break
+            bar._on_autoscroll_tick()
+        assert vbar.value() == vbar.maximum()
+        assert len(strip.state.lines) == initial_line_count
+
+        now[0] = 10.30
+        bar._on_autoscroll_tick()
+        assert len(strip.state.lines) == initial_line_count + 1
+
+        # Multiple rapid ticks inside the next cooldown do NOT expand again.
+        for dt in (10.35, 10.40, 10.50):
+            now[0] = dt
+            bar._on_autoscroll_tick()
+        assert len(strip.state.lines) == initial_line_count + 1
+
+        # Next cooldown expands by exactly one more line.
+        for _ in range(40):
+            if vbar.value() == vbar.maximum():
+                break
+            bar._on_autoscroll_tick()
+        now[0] = 10.65
+        bar._on_autoscroll_tick()
+        assert len(strip.state.lines) == initial_line_count + 2
+
+        # Moving back into the middle stops the autoscroll timer immediately.
+        mid_vp = bar._from_viewport_pos(
+            QPointF(80.0, float(scroll.viewport().height()) / 2.0)
+        )
+        QTest.mouseMove(bar, mid_vp.toPoint())
+        assert not bar._autoscroll_timer.isActive()
+    finally:
+        strip.close_strip()
+        assert not strip.word_bar._autoscroll_timer.isActive()
+
+
+def test_drag_start_into_top_edge_prepends_with_scroll_anchor_and_stops_on_hide(
+    qapp: QApplication,
+) -> None:
+    strip, _loads = _lazy_ten_line_strip()
+    strip.resize(340, 260)
+    strip.show()
+    qapp.processEvents()
+    try:
+        bar = strip.word_bar
+        scroll = bar._scroll
+        vbar = scroll.verticalScrollBar()
+        now = [20.0]
+        bar._monotonic = lambda: now[0]
+
+        # Move selection to the very first loaded line so top edge expansion prepends lazily.
+        QTest.mousePress(
+            bar, Qt.MouseButton.LeftButton, pos=bar._start_handle.center().toPoint()
+        )
+        above_vp = bar._from_viewport_pos(QPointF(80.0, -20.0))
+        QTest.mouseMove(bar, above_vp.toPoint())
+        assert bar._autoscroll_timer.isActive()
+
+        for _ in range(40):
+            if vbar.value() == vbar.minimum():
+                break
+            bar._on_autoscroll_tick()
+        assert vbar.value() == vbar.minimum()
+        # Move start to first visible word inside loaded line 0 so ensure_context prepends.
+        first_word, first_rect = bar._word_rects[0]
+        strip.state.set_start(first_word.index)
+        anchor_key = (first_word.line_key, first_word.word_index)
+        anchor_vp_y_before = bar._to_viewport_pos(first_rect.topLeft()).y()
+        old_lines = len(strip.state.lines)
+
+        now[0] = 20.35
+        bar._on_autoscroll_tick()
+        qapp.processEvents()
+        assert len(strip.state.lines) == old_lines + 1
+        # Scrollbar adjusted so the previously first word stays anchored in the viewport.
+        anchor_rect_after = next(
+            r for w, r in bar._word_rects if (w.line_key, w.word_index) == anchor_key
+        )
+        anchor_vp_y_after = bar._to_viewport_pos(anchor_rect_after.topLeft()).y()
+        assert abs(anchor_vp_y_after - anchor_vp_y_before) <= 2.0
+
+        # Hiding the widget stops the autoscroll timer immediately.
+        assert bar._autoscroll_timer.isActive()
+        bar.hide()
+        assert not bar._autoscroll_timer.isActive()
+    finally:
+        strip.close_strip()

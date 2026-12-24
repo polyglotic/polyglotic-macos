@@ -35,10 +35,10 @@ BACKLOG_BYTES = tunable(
 # keeps libopus's defaults for DTX and in-band FEC (both off for local files).
 OPUS_BITRATE_KBPS = tunable(
     "audio_clips.opus_bitrate_kbps",
-    48,
+    64,
     "kbit/s",
     (12, 64),
-    source="Preserve music and consonants in kept mono audio, about 22 MB per hour",
+    source="Preserve music and consonants in kept mono audio, about 29 MB per hour",
 )
 SESSION_GAP_FILL_SECONDS = tunable(
     "audio_clips.session_gap_fill_seconds",

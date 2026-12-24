@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -62,14 +63,10 @@ def open_live(
     return live
 
 
-def lines(path: Path) -> list[tuple[str, str]]:
-    archive = SqliteHistory(path, rules=Retention())
-    try:
-        return archive._db.execute(
-            "SELECT sessions.source_id, original FROM sessions JOIN lines ON id=session_id ORDER BY at, sessions.source_id"
-        ).fetchall()
-    finally:
-        archive.close()
+def lines(archive: SqliteHistory) -> list[tuple[str, str]]:
+    return archive._db.execute(
+        "SELECT sessions.source_id, original FROM sessions JOIN lines ON id=session_id ORDER BY at, sessions.source_id"
+    ).fetchall()
 
 
 def test_two_sources_and_microphone_are_separate_kept_sessions(
@@ -107,20 +104,17 @@ def test_two_sources_and_microphone_are_separate_kept_sessions(
     # Own speech attaches to the active non-mic session
     # ("video") instead of spawning a separate "mic" session, while "video"
     # and "system" remain separate kept sessions.
-    assert lines(history_file) == [
-        ("video", "one"),
-        ("video", "mine"),
-        ("video", "two"),
-        ("system", "mixed"),
-    ]
-    archive = SqliteHistory(history_file, rules=Retention())
-    try:
+    with closing(SqliteHistory(history_file, rules=Retention())) as archive:
+        assert lines(archive) == [
+            ("video", "one"),
+            ("video", "mine"),
+            ("video", "two"),
+            ("system", "mixed"),
+        ]
         assert {row.source_id: row.app_category for row in archive.list_sessions()} == {
             "video": "browser",
             "system": "system",
         }
-    finally:
-        archive.close()
 
 
 def test_finished_caption_identity_is_the_number_written(history_file: Path) -> None:
@@ -149,7 +143,11 @@ def test_finished_caption_identity_is_the_number_written(history_file: Path) -> 
         archive.close()
 
 
-def test_dont_keep_and_never_keep_app_write_nothing(tmp_path: Path) -> None:
+def test_dont_keep_and_never_keep_app_write_nothing(
+    disposable_store_dir: Path, _history_schema: bytes
+) -> None:
+    # Each worker gets an empty archive. Reopen after close to catch any
+    # excluded lines committed during shutdown without rebuilding six schemas.
     for name, source_id, rules in (
         ("off", "browser", Retention(KeepFor.NEVER)),
         (
@@ -166,7 +164,8 @@ def test_dont_keep_and_never_keep_app_write_nothing(tmp_path: Path) -> None:
         ),
         ("system", WHOLE_SYSTEM, Retention(never_keep_from=frozenset({WHOLE_SYSTEM}))),
     ):
-        path = tmp_path / f"{name}.db"
+        path = disposable_store_dir / f"{name}.db"
+        path.write_bytes(_history_schema)
         clock = Clock()
         live = open_live(path, clock, rules)
 
@@ -189,7 +188,8 @@ def test_dont_keep_and_never_keep_app_write_nothing(tmp_path: Path) -> None:
         )
         live(update(source_id, "nothing"))
         live.close()
-        assert lines(path) == []
+        with closing(SqliteHistory(path, rules=Retention())) as archive:
+            assert lines(archive) == []
 
 
 def test_source_facts_never_exposes_opaque_app_id() -> None:

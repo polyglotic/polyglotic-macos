@@ -8,15 +8,15 @@ from PySide6.QtCore import QEvent, QPoint, QTimeZone
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
 from tests.ui_next.history_seed import chinese_video, history_archive, review_lines
 from tests.ui_next.made_up import OTHER_APP, at_one_moment, finished_updates
+from tests.ui_next.test_caption_line_action_order import NOW, _send_hover, _theme
 from tests.ui_next.test_hover_copy_save import _confirm_strip
-from tests.ui_next.test_light_mode_caption_polish_3212 import _light_look, _render
-from tests.ui_next.test_preview29_fixes_3410 import NOW, _send_hover, _theme
+from tests.ui_next.test_light_mode_caption_polish import _light_look, _render
 from tests.ui_next.test_side_panel import Session
 from tests.ui_next.test_transcript_window import DISCORD, made_up
 
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.kit.toast import hide_toast
 from polyglotic_desktop.ui_next.session_page import SessionPage
-from polyglotic_desktop.ui_next.toast import hide_toast
 from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -177,6 +177,9 @@ def test_side_panel_row_hover(qapp: QApplication, dark: bool, study: bool) -> No
         panel.set_theme(_theme(dark))
         panel.follow_look(CaptionLook() if dark else _light_look())
         panel.tabs["transcript"].click()
+        # Sample the fully opened page, independently of the animation clock.
+        panel.dock_reveal.setCurrentTime(panel.dock_reveal.duration())
+        assert panel.graphicsEffect() is None
         _check_hover(panel, panel.canvas, dark)
 
 

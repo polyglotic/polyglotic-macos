@@ -22,6 +22,7 @@ from tests.ui_next.test_save_strip_budgets import (
 )
 
 from polyglotic_desktop.core.listening.captions import Language
+from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.save_strip_hosts import (
@@ -64,7 +65,9 @@ def test_caption_window_open_windows_archive_reads_and_expands_lazily(
         closing(_make_200_caption_window(qapp, learner, rows)) as win,
     ):
         win.line_for = lambda cid: (
-            LineRef(sid, int(str(cid)[2:])) if str(cid).startswith("c-") else None
+            LineRef(sid, int(parent[2:]))
+            if (parent := parent_caption_id(str(cid))).startswith("c-")
+            else None
         )
 
         def tracked_archive(ref: LineRef) -> SessionLine | None:
@@ -177,7 +180,9 @@ def test_transcript_window_open_windows_archive_reads(qapp: QApplication) -> Non
         closing(_show_transcript(transcript, learner)) as tw,
     ):
         tw.list.line_for = lambda cid: (
-            LineRef(sid, int(str(cid)[2:])) if str(cid).startswith("c-") else None
+            LineRef(sid, int(parent[2:]))
+            if (parent := parent_caption_id(str(cid))).startswith("c-")
+            else None
         )
 
         def tracked_archive(ref: LineRef) -> SessionLine | None:
@@ -217,7 +222,9 @@ def test_handle_drag_reuses_cached_layout_and_loads_next_context_on_release(
         closing(_make_200_caption_window(qapp, learner, rows)) as win,
     ):
         win.line_for = lambda cid: (
-            LineRef(sid, int(str(cid)[2:])) if str(cid).startswith("c-") else None
+            LineRef(sid, int(parent[2:]))
+            if (parent := parent_caption_id(str(cid))).startswith("c-")
+            else None
         )
         win.archive_row_for = lambda ref: (
             found[0]

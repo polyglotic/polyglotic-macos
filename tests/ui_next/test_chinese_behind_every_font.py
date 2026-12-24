@@ -14,9 +14,9 @@ from tools.ui_lab import lab
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout
-from polyglotic_desktop.ui_next.fonts import caption_families
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.fonts import caption_families
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout
 
 YAHEI, JHENGHEI = "Microsoft YaHei UI", "Microsoft JhengHei UI"
 
@@ -86,8 +86,8 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6.QtGui import QFont, QTextLayout
 from PySide6.QtWidgets import QApplication, QMenu, QToolTip
 from tools.ui_lab import lab
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_layout import CJK_FAMILIES, LATIN_FAMILIES
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.render.caption_layout import CJK_FAMILIES, LATIN_FAMILIES
 
 def faces(text, font):
     layout = QTextLayout(text, font)

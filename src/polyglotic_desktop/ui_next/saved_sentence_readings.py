@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Sequence
+from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
@@ -17,107 +17,58 @@ from PySide6.QtGui import (
     QTextLayout,
     QTextOption,
 )
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QWidget
 
 from polyglotic_desktop.core.lexicon.readings import Reading
-from polyglotic_desktop.core.listening.display import JapaneseReading
-from polyglotic_desktop.ui_next import reading_lines, style
-from polyglotic_desktop.ui_next.views.lookup import Learner
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.saved_parts.reading_selection import (
+    SelectableRubyMixin,
+    _word_bounds,
+)
+from polyglotic_desktop.ui_next.saved_parts.readings_source import (
+    DEFAULT_READING_APPEARANCE,
+    ReadingAppearance,
+    ReadingColorizer,
+    SentenceReadings,
+)
 
-ReadingColorizer = Callable[
-    [str, Sequence[reading_lines.Placed], QColor, style.Theme],
-    Sequence[QColor | None],
+__all__ = [
+    "DEFAULT_READING_APPEARANCE",
+    "ReadingAppearance",
+    "ReadingColorizer",
+    "ReadingSentenceLabel",
+    "SentenceReadings",
+    "_word_bounds",
 ]
 
-
-@dataclass(frozen=True, slots=True)
-class ReadingAppearance:
-    """Appearance hook for saved-sentence readings and Colour readings."""
-
-    colour_readings: bool = False
-    reading_colour: str | None = None
-    colour_for: ReadingColorizer | None = None
-    share: float = reading_lines.SHARE
-
-
-DEFAULT_READING_APPEARANCE = ReadingAppearance()
 _METRICS_KEPT = 32
 """Per-label cached (width -> (widest, height)) entries before clearing."""
+_MAX_WIDTH = 10**9
+_LEFT_BEARINGS_KEPT = 256
+_LEFT_BEARINGS: dict[tuple[str, str], float] = {}
 
 
-class SentenceReadings:
-    """Manages reading-line lookup and Colour readings options for Words."""
-
-    def __init__(self, learner: Learner | None, default_language: str = "") -> None:
-        self._learner = learner
-        self.default_language = default_language
-        self.enabled_languages: frozenset[str] | None = None
-        self.japanese = JapaneseReading.KANA
-        self.reading_past = False
-        self.respelling_past = True
-        self.appearance = ReadingAppearance()
-        self._source = self._build_source()
-
-    def _build_source(self) -> reading_lines.Readings | None:
-        if self._learner is None:
-            return None
-        return reading_lines.source_of(
-            self._learner,
-            past=self.reading_past,
-            respelling_past=self.respelling_past,
-            japanese=self.japanese,
-        )
-
-    def configure(
-        self,
-        *,
-        enabled_languages: Iterable[str] | None = None,
-        japanese: JapaneseReading | None = None,
-        reading_past: bool | None = None,
-        respelling_past: bool | None = None,
-        appearance: ReadingAppearance | None = None,
-    ) -> bool:
-        changed = False
-        if enabled_languages is not None:
-            languages = frozenset(enabled_languages)
-            if languages != self.enabled_languages:
-                self.enabled_languages = languages
-                changed = True
-        rebuild = False
-        if japanese is not None and japanese is not self.japanese:
-            self.japanese = japanese
-            rebuild = True
-        if reading_past is not None and reading_past != self.reading_past:
-            self.reading_past = reading_past
-            rebuild = True
-        if respelling_past is not None and respelling_past != self.respelling_past:
-            self.respelling_past = respelling_past
-            rebuild = True
-        if rebuild:
-            self._source = self._build_source()
-            changed = True
-        if appearance is not None and appearance != self.appearance:
-            self.appearance = appearance
-            changed = True
-        return changed
-
-    def for_sentence(self, text: str, spoken_code: str) -> tuple[Reading, ...]:
-        if self._source is None or not text:
-            return ()
-        lang = spoken_code or self.default_language
-        code = reading_lines.language_of(lang)
-        if code is None:
-            return ()
-        if self.enabled_languages is None:
-            if code == "en":
-                return ()
-        elif code not in self.enabled_languages:
-            return ()
-        found = self._source(text, lang)
-        return tuple(found) if found else ()
+def _leading_pad(ruby: reading_lines.Ruby | None) -> float:
+    """Keep left-edge pinyin/diacritics (e.g. 'duì') inside the paint rect."""
+    if ruby is None or not ruby.readings:
+        return 0.0
+    pad = float(style.px(4))
+    first = ruby.readings[0].text
+    if first:
+        key = (ruby.font.key(), first[0])
+        bearing = _LEFT_BEARINGS.get(key)
+        if bearing is None:
+            if len(_LEFT_BEARINGS) >= _LEFT_BEARINGS_KEPT:
+                _LEFT_BEARINGS.clear()
+            bearing = QFontMetricsF(ruby.font).leftBearing(first[0])
+            _LEFT_BEARINGS[key] = bearing
+        if bearing < 0.0:
+            pad = max(pad, math.ceil(-bearing) + 1.0)
+    return pad
 
 
-class ReadingSentenceLabel(QLabel):
+class ReadingSentenceLabel(SelectableRubyMixin):
     """Original sentence label that draws readings above text and underlines
     spoken words during Listen while staying a plain QLabel for text/selection."""
 
@@ -159,11 +110,12 @@ class ReadingSentenceLabel(QLabel):
         self._plain_bmp = True
         self._band = 0.0
         self._below_band = 0.0
+        self._min_lead = 0.0
         self._metrics_cache: dict[int, tuple[float, float]] = {}
-        self._single_line_min: tuple[int, float, float] | None = None
+        self._width_ranges: list[tuple[int, int, float, float]] = []
         self._layout: QTextLayout | None = None
         self._layout_width = -1
-        self._layout_single = False
+        self._layout_range: tuple[int, int] = (0, -1)
         self._layout_metrics: tuple[float, float] = (0.0, 0.0)
         self._placed: (
             tuple[
@@ -174,13 +126,16 @@ class ReadingSentenceLabel(QLabel):
         ) = None
         self._min_hint: QSize | None = None
         self._last_height = -1
-        if self._needs_layout_height():
+        self._sel_anchor: int | None = None
+        self._sel_head: int | None = None
+        self._selecting = False
+        self._needs_layout = bool(self._readings) or (
+            self._underline_links and bool(self._links)
+        )
+        if self._needs_layout:
             policy = self.sizePolicy()
             policy.setHeightForWidth(True)
             self.setSizePolicy(policy)
-
-    def _needs_layout_height(self) -> bool:
-        return bool(self._readings) or (self._underline_links and bool(self._links))
 
     def _underline_extra(self) -> float:
         if not (self._underline_links and self._links):
@@ -221,6 +176,7 @@ class ReadingSentenceLabel(QLabel):
         self._min_hint = None
 
     def setText(self, text: str) -> None:
+        self._clear_custom_selection()
         self._invalidate_layout()
         super().setText(text)
 
@@ -235,7 +191,7 @@ class ReadingSentenceLabel(QLabel):
         self.update()
 
     def span_rects_for(self, start: int, end: int) -> list[QRectF]:
-        from polyglotic_desktop.ui_next.caption_layout import span_rects
+        from polyglotic_desktop.ui_next.render.caption_layout import span_rects
 
         layout, _, _, _ = self._text_layout_for(self.width())
         return span_rects(layout, start, end)
@@ -297,12 +253,18 @@ class ReadingSentenceLabel(QLabel):
         self._below_band = (
             ruby.below_band if ruby is not None else 0.0
         ) + self._underline_extra()
+        self._min_lead = _leading_pad(ruby)
         self._metrics_cache.clear()
-        self._single_line_min = None
+        self._width_ranges.clear()
         self._layout = layout
         self._layout_width = -1
-        self._layout_single = False
+        self._layout_range = (0, -1)
         self._placed = None
+
+    def _remember_metrics(self, width: int, widest: float, height: float) -> None:
+        if len(self._metrics_cache) >= _METRICS_KEPT:
+            self._metrics_cache.clear()
+        self._metrics_cache[width] = (widest, height)
 
     def _build_layout(self, width: int) -> tuple[QTextLayout, float, float]:
         text = self._ruby_text
@@ -314,6 +276,7 @@ class ReadingSentenceLabel(QLabel):
         self._placed = None
         band = self._band
         below_band = self._below_band
+        min_lead = self._min_lead
         y = 0.0
         widest = 0.0
         plain = self._plain_bmp
@@ -327,9 +290,10 @@ class ReadingSentenceLabel(QLabel):
             if ruby is not None:
                 start = line.textStart()
                 if plain:
-                    lead = before[start] if 0 <= start < before_len else 0.0
+                    raw_lead = before[start] if 0 <= start < before_len else 0.0
                 else:
-                    lead = reading_lines.lead(text, ruby, start)
+                    raw_lead = reading_lines.lead(text, ruby, start)
+                lead = max(raw_lead, min_lead)
             else:
                 lead = 0.0
             line.setLineWidth(max(1.0, width - lead))
@@ -340,16 +304,14 @@ class ReadingSentenceLabel(QLabel):
         if y == 0.0:
             y = band + QFontMetricsF(layout.font()).height() + below_band
         single = layout.lineCount() <= 1
-        if len(self._metrics_cache) >= _METRICS_KEPT:
-            self._metrics_cache.clear()
-        self._metrics_cache[width] = (widest, y)
-        if single:
-            bound = width if text[-1:].isspace() else min(width, math.ceil(widest) + 1)
-            prev = self._single_line_min
-            if prev is None or bound < prev[0]:
-                self._single_line_min = (bound, widest, y)
-        self._layout_width = width
-        self._layout_single = single
+        lo = width if (single and text[-1:].isspace()) else math.ceil(widest) + 1
+        hi = _MAX_WIDTH if single else width
+        self._remember_metrics(width, widest, y)
+        if lo <= hi:
+            if len(self._width_ranges) >= _METRICS_KEPT:
+                self._width_ranges.clear()
+            self._width_ranges.append((lo, hi, widest, y))
+        self._layout_width, self._layout_range = width, (lo, hi)
         self._layout_metrics = (widest, y)
         return layout, widest, y
 
@@ -359,9 +321,10 @@ class ReadingSentenceLabel(QLabel):
         cached = self._metrics_cache.get(width)
         if cached is not None:
             return cached
-        single = self._single_line_min
-        if single is not None and width >= single[0]:
-            return single[1], single[2]
+        for lo, hi, widest, height in self._width_ranges:
+            if lo <= width <= hi:
+                self._remember_metrics(width, widest, height)
+                return widest, height
         _, widest, height = self._build_layout(width)
         return widest, height
 
@@ -372,11 +335,7 @@ class ReadingSentenceLabel(QLabel):
         self._ensure_ruby()
         if self._layout is not None and (
             self._layout_width == width
-            or (
-                self._layout_single
-                and self._single_line_min is not None
-                and width >= self._single_line_min[0]
-            )
+            or self._layout_range[0] <= width <= self._layout_range[1]
         ):
             return (
                 self._layout,
@@ -415,31 +374,43 @@ class ReadingSentenceLabel(QLabel):
         return (layout, ruby, above, below, widest, y)
 
     def hasHeightForWidth(self) -> bool:
-        return True if self._needs_layout_height() else super().hasHeightForWidth()
+        return True if self._needs_layout else super().hasHeightForWidth()
 
     def heightForWidth(self, width: int) -> int:
-        if not self._needs_layout_height():
+        if not self._needs_layout:
             return super().heightForWidth(width)
         if width < 0:
-            return self.minimumSizeHint().height()
+            return (self._min_hint or self.minimumSizeHint()).height()
         _, height = self._measure_for(width)
         return max(1, math.ceil(height))
 
+    def _probe_width(self) -> int:
+        # Before the label itself is resized, probe at the nearest resized
+        # ancestor's width instead of a fixed 360 px guess so mount-time
+        # sizeHint() hits the same layout range as the real heightForWidth().
+        if self.testAttribute(Qt.WidgetAttribute.WA_Resized) and self.width() > 20:
+            return self.width()
+        parent = self.parentWidget()
+        while parent is not None:
+            if (
+                parent.testAttribute(Qt.WidgetAttribute.WA_Resized)
+                and parent.width() > 20
+            ):
+                return parent.width()
+            parent = parent.parentWidget()
+        return style.px(360)
+
     def sizeHint(self) -> QSize:
-        if not self._needs_layout_height():
+        if not self._needs_layout:
             return super().sizeHint()
-        avail = (
-            self.width()
-            if self.testAttribute(Qt.WidgetAttribute.WA_Resized) and self.width() > 20
-            else style.px(360)
-        )
-        widest, height = self._measure_for(avail)
-        return QSize(max(1, math.ceil(widest)), max(1, math.ceil(height)))
+        widest, height = self._measure_for(self._probe_width())
+        return QSize(max(1, math.ceil(widest) + 1), max(1, math.ceil(height)))
 
     def minimumSizeHint(self) -> QSize:
-        if not self._needs_layout_height():
+        if not self._needs_layout:
             return super().minimumSizeHint()
-        min_w = style.px(32)
+        # Avoid Qt's narrow minimum-height probe wrapping CJK text one char per line.
+        min_w = style.px(64)
         if self._min_hint is not None and self._min_hint.width() == min_w:
             return self._min_hint
         font = self.font()
@@ -459,10 +430,7 @@ class ReadingSentenceLabel(QLabel):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        if (
-            self._needs_layout_height()
-            and event.size().width() != event.oldSize().width()
-        ):
+        if self._needs_layout and event.size().width() != event.oldSize().width():
             h = self.heightForWidth(self.width())
             if h != self._last_height:
                 self._last_height = h
@@ -526,7 +494,7 @@ class ReadingSentenceLabel(QLabel):
             )
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(r, g, b, a))
-            from polyglotic_desktop.ui_next.caption_layout import span_rects
+            from polyglotic_desktop.ui_next.render.caption_layout import span_rects
 
             for raw_start, raw_end in self._spoken_spans:
                 start = max(0, min(raw_start, text_len))
@@ -544,9 +512,17 @@ class ReadingSentenceLabel(QLabel):
                     rng = QTextLayout.FormatRange()
                     rng.start, rng.length, rng.format = start, end - start, fmt
                     selections.append(rng)
+        if (sel := self._selection_range()) is not None:
+            fmt = QTextCharFormat()
+            wash = QColor(accent_ink)
+            wash.setAlpha(95)
+            fmt.setBackground(wash)
+            rng = QTextLayout.FormatRange()
+            rng.start, rng.length, rng.format = sel[0], sel[1] - sel[0], fmt
+            selections.append(rng)
         layout.draw(painter, QPointF(0.0, 0.0), selections)
         if self._links and self._underline_links:
-            from polyglotic_desktop.ui_next.caption_layout import cursor_x
+            from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
 
             px = self.font().pixelSize()
             if px <= 0:

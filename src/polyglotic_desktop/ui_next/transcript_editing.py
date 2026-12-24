@@ -22,18 +22,14 @@ from shiboken6 import isValid
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.ports.history import LineRef
-from polyglotic_desktop.ui_next.line_actions import edited_mark
+from polyglotic_desktop.ui_next.kit.line_actions import edited_mark
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.sentences import saved_key
 from polyglotic_desktop.ui_next.views.transcript import TranscriptEdit
 
 if TYPE_CHECKING:
     from polyglotic_desktop.core.learning.sentences import SentenceId
-    from polyglotic_desktop.ui_next.side_panel import SidePanel
-    from polyglotic_desktop.ui_next.transcript_window import (
-        CaptionLineCanvas,
-        TranscriptWindow,
-    )
+    from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 
 
 def _tr(text: str) -> str:
@@ -48,145 +44,17 @@ def match_label(*, heard: bool, edited: bool) -> str:
     return _tr("in the edited text") if edited else ""
 
 
-class EditHost(Protocol):
-    """Surface-agnostic host for inline live transcript line editing."""
+class TranscriptEditModel(Protocol):
+    """Pure edit-state surface implemented by both ``Transcript`` and ``PanelTranscript``."""
 
-    @property
-    def host_widget(self) -> QWidget: ...
-
-    @property
-    def canvas(self) -> CaptionLineCanvas[Any]: ...
-
-    def mount_editor(self, editor: QWidget) -> None: ...
-
-    def raw_line(self, line: Line) -> Line | None: ...
-
+    def raw_line(self, key: int) -> Line | None: ...
     def edit_for(self, line: Line) -> TranscriptEdit | None: ...
-
     def is_showing_heard(self, line: Line) -> bool: ...
-
     def toggle_showing_heard(self, line: Line) -> None: ...
-
     def set_edit(self, line: Line, edit: TranscriptEdit | None) -> None: ...
-
     def target_for(self, line: Line) -> Language | None: ...
-
     def has_edits(self) -> bool: ...
-
-    def reveal_saved(self, line: Line) -> None: ...
-
-    def refresh_edits(self) -> None: ...
-
-
-class _WindowEditHost:
-    def __init__(self, window: TranscriptWindow) -> None:
-        self.window = window
-
-    @property
-    def host_widget(self) -> QWidget:
-        return self.window
-
-    @property
-    def canvas(self) -> CaptionLineCanvas[Any]:
-        return self.window.list
-
-    def mount_editor(self, editor: QWidget) -> None:
-        self.window.mount_editor(editor)
-
-    def raw_line(self, line: Line) -> Line | None:
-        return next(
-            (
-                raw
-                for raw in reversed(self.window.transcript.all_lines)
-                if raw.key == line.key
-            ),
-            None,
-        )
-
-    def edit_for(self, line: Line) -> TranscriptEdit | None:
-        return self.window.transcript.edits.get(saved_key(line))
-
-    def is_showing_heard(self, line: Line) -> bool:
-        return saved_key(line) in self.window.transcript.showing_heard
-
-    def toggle_showing_heard(self, line: Line) -> None:
-        key = saved_key(line)
-        transcript = self.window.transcript
-        if key in transcript.showing_heard:
-            transcript.showing_heard.remove(key)
-        else:
-            transcript.showing_heard.add(key)
-        transcript.edits_changed()
-
-    def set_edit(self, line: Line, edit: TranscriptEdit | None) -> None:
-        key = saved_key(line)
-        transcript = self.window.transcript
-        if edit is not None:
-            transcript.edits[key] = edit
-        else:
-            transcript.edits.pop(key, None)
-        transcript.showing_heard.discard(key)
-        transcript.edits_changed()
-
-    def target_for(self, line: Line) -> Language | None:
-        return self.window.transcript.target
-
-    def has_edits(self) -> bool:
-        return bool(self.window.transcript.edits)
-
-    def reveal_saved(self, line: Line) -> None:
-        self.window._show_tab(True)
-        self.window.list.show_line(line.key)
-
-    def refresh_edits(self) -> None:
-        self.window.transcript.edits_changed()
-        self.window.list.anchor = self.window.list.head = None
-        self.window.refresh()
-
-
-class _PanelEditHost:
-    def __init__(self, panel: SidePanel) -> None:
-        self.panel = panel
-
-    @property
-    def host_widget(self) -> QWidget:
-        return self.panel
-
-    @property
-    def canvas(self) -> CaptionLineCanvas[Any]:
-        return self.panel.canvas
-
-    def mount_editor(self, editor: QWidget) -> None:
-        self.panel.mount_editor(editor)
-
-    def raw_line(self, line: Line) -> Line | None:
-        return self.panel.model.raw_line(line.key)
-
-    def edit_for(self, line: Line) -> TranscriptEdit | None:
-        return self.panel.model.edit_for(line)
-
-    def is_showing_heard(self, line: Line) -> bool:
-        return self.panel.model.is_showing_heard(line)
-
-    def toggle_showing_heard(self, line: Line) -> None:
-        self.panel.model.toggle_showing_heard(line)
-
-    def set_edit(self, line: Line, edit: TranscriptEdit | None) -> None:
-        self.panel.model.set_edit(line, edit)
-
-    def target_for(self, line: Line) -> Language | None:
-        return self.panel.model.target_for(line)
-
-    def has_edits(self) -> bool:
-        return self.panel.model.has_edits()
-
-    def reveal_saved(self, line: Line) -> None:
-        self.panel.reveal_saved_copy(line)
-
-    def refresh_edits(self) -> None:
-        self.panel.model.edits_changed()
-        self.panel.canvas.anchor = self.panel.canvas.head = None
-        self.panel.refresh()
+    def edits_changed(self) -> None: ...
 
 
 class _InlineEditKeys(QObject):
@@ -221,27 +89,37 @@ class _InlineEditKeys(QObject):
         return False
 
 
-def _wrap_host(host: TranscriptWindow | SidePanel | EditHost) -> EditHost:
-    if hasattr(host, "mount_editor") and hasattr(host, "host_widget"):
-        return host  # type: ignore[return-value]
-    if hasattr(host, "model") and hasattr(host, "canvas"):
-        return _PanelEditHost(host)  # type: ignore[arg-type]
-    return _WindowEditHost(host)  # type: ignore[arg-type]
-
-
 class TranscriptEditing:
-    def __init__(self, host: TranscriptWindow | SidePanel | EditHost) -> None:
-        self._host: EditHost = _wrap_host(host)
+    """Inline editor controller using narrow callbacks instead of a window reference."""
+
+    def __init__(
+        self,
+        *,
+        host_widget: QWidget,
+        canvas: CaptionLineCanvas[Any],
+        model: Callable[[], TranscriptEditModel],
+        mount_editor: Callable[[QWidget], None],
+        reveal_saved: Callable[[Line], None],
+        refresh: Callable[[], None],
+    ) -> None:
+        self._host_widget = host_widget
+        self._canvas = canvas
+        self._model = model
+        self._mount_editor = mount_editor
+        self._reveal_saved = reveal_saved
+        self._refresh = refresh
         self.editor: QFrame | None = None
         self._editing_key: int | None = None
         self.persist: Callable[[LineRef, tuple[str, str] | None], None] | None = None
         self.changed: Callable[[], None] = self.refresh
 
     def refresh(self) -> None:
-        self._host.refresh_edits()
+        self._model().edits_changed()
+        self._canvas.anchor = self._canvas.head = None
+        self._refresh()
 
     def has_edits(self) -> bool:
-        return self._host.has_edits()
+        return self._model().has_edits()
 
     def close_editor(self) -> None:
         editor = self.editor
@@ -253,22 +131,23 @@ class TranscriptEditing:
             editor.deleteLater()
 
     def marker(self, line: Line) -> str:
-        edit = self._host.edit_for(line)
+        model = self._model()
+        edit = model.edit_for(line)
         if edit is None:
             return ""
-        if self._host.canvas.saved_only:
+        if self._canvas.saved_only:
             return edited_mark()
         if edit.applied:
             toggle_label = (
                 _tr("Show the fix")
-                if self._host.is_showing_heard(line)
+                if model.is_showing_heard(line)
                 else _tr("Show as heard")
             )
             return f"{edited_mark()} · {toggle_label}"
-        return _tr("Edited copy") if self._host.canvas.is_bookmarked(line) else ""
+        return _tr("Edited copy") if self._canvas.is_bookmarked(line) else ""
 
     def tooltip(self, line: Line) -> str:
-        edit = self._host.edit_for(line)
+        edit = self._model().edit_for(line)
         if edit is None:
             return ""
         if edit.applied:
@@ -278,35 +157,33 @@ class TranscriptEditing:
             return _tr("As heard: {sentence}").format(
                 sentence="\n".join(row.text for row in raw.rows)
             )
-        if self._host.canvas.is_bookmarked(line):
+        if self._canvas.is_bookmarked(line):
             return _tr("The saved copy was edited; the transcript stays as heard.")
         return ""
 
     def raw_line(self, line: Line) -> Line | None:
-        return self._host.raw_line(line)
+        return self._model().raw_line(line.key)
 
     def saved_line(self, line: Line) -> Line:
-        edit = self._host.edit_for(line)
-        return edit.shown(line, self._host.target_for(line)) if edit else line
+        model = self._model()
+        edit = model.edit_for(line)
+        return edit.shown(line, model.target_for(line)) if edit else line
 
     def action(self, line: Line) -> tuple[str, Callable[[], None]] | None:
-        edit = self._host.edit_for(line)
-        if edit is None or self._host.canvas.saved_only:
+        model = self._model()
+        edit = model.edit_for(line)
+        if edit is None or self._canvas.saved_only:
             return None
         if edit.applied:
-            heard = self._host.is_showing_heard(line)
+            heard = model.is_showing_heard(line)
 
             def toggle() -> None:
-                self._host.toggle_showing_heard(line)
+                self._model().toggle_showing_heard(line)
                 self.changed()
 
             return (_tr("Show the fix") if heard else _tr("Show as heard"), toggle)
-        if self._host.canvas.is_bookmarked(line):
-
-            def reveal() -> None:
-                self._host.reveal_saved(line)
-
-            return _tr("Show edited copy"), reveal
+        if self._canvas.is_bookmarked(line):
+            return _tr("Show edited copy"), lambda: self._reveal_saved(line)
         return None
 
     def begin(self, line: Line) -> None:
@@ -321,16 +198,16 @@ class TranscriptEditing:
                     field.setFocus()
                 return
             self.close_editor()
-        canvas = self._host.canvas
         raw = self.raw_line(line)
         if raw is None:
             return
+        canvas = self._canvas
         ref = canvas.line_for(raw.caption_id)
         saved = canvas._saved_occurrences.get(saved_key(raw))
         if saved is not None:
             self._show(raw, ref, *saved)
         else:
-            canvas._keep_line(
+            canvas._actions.keep_line(
                 raw,
                 lambda vocabulary, sentence_id: self._show(
                     raw, ref or canvas.line_for(raw.caption_id), vocabulary, sentence_id
@@ -338,7 +215,7 @@ class TranscriptEditing:
             )
 
     def edit_focused(self) -> None:
-        canvas = self._host.canvas
+        canvas = self._canvas
         key = canvas.hovered_line
         if key is None:
             key = canvas.anchor[0] if canvas.anchor else canvas.focused_line
@@ -346,6 +223,45 @@ class TranscriptEditing:
             if line.key == key:
                 self.begin(line)
                 return
+
+    def _apply_edit(
+        self,
+        raw: Line,
+        ref: LineRef | None,
+        vocabulary: Vocabulary,
+        sentence_id: SentenceId,
+        original: str,
+        translation: str,
+        *,
+        fix_transcript: bool,
+        restore: bool,
+    ) -> bool:
+        if restore:
+            after = vocabulary.restore_as_heard(sentence_id)
+        else:
+            cleaned = original.strip(), translation.strip()
+            if not any(cleaned):
+                return False
+            after = vocabulary.edit_sentence(sentence_id, *cleaned)
+        applied = after.edited and fix_transcript
+        self._model().set_edit(
+            raw,
+            TranscriptEdit(after.original, after.translation, applied)
+            if after.edited
+            else None,
+        )
+        if ref is not None and self.persist is not None:
+            self.persist(ref, (after.original, after.translation) if applied else None)
+        return True
+
+    def _resolved_ref(
+        self, raw: Line, ref: LineRef | None, sentence: Any
+    ) -> LineRef | None:
+        if ref is not None:
+            return ref
+        if sentence.session_id is not None and sentence.line_number is not None:
+            return LineRef(sentence.session_id, sentence.line_number)
+        return None
 
     def commit_saved(
         self,
@@ -357,38 +273,26 @@ class TranscriptEditing:
         restore: bool = False,
     ) -> bool:
         """Apply an edit or restore initiated from a Saved card on the same host."""
-        canvas = self._host.canvas
         raw = self.raw_line(line) or line
-        saved = canvas._saved_occurrences.get(saved_key(raw))
+        saved = self._canvas._saved_occurrences.get(saved_key(raw))
         if saved is None:
             return False
         vocabulary, sentence_id = saved
         sentence = vocabulary.sentence(sentence_id)
         if sentence is None:
             return False
-        ref = canvas.line_for(raw.caption_id)
-        if (
-            ref is None
-            and sentence.session_id is not None
-            and sentence.line_number is not None
+        ref = self._resolved_ref(raw, self._canvas.line_for(raw.caption_id), sentence)
+        if not self._apply_edit(
+            raw,
+            ref,
+            vocabulary,
+            sentence_id,
+            original,
+            translation,
+            fix_transcript=fix_transcript,
+            restore=restore,
         ):
-            ref = LineRef(sentence.session_id, sentence.line_number)
-        if restore:
-            after = vocabulary.restore_as_heard(sentence_id)
-        else:
-            cleaned = original.strip(), translation.strip()
-            if not any(cleaned):
-                return False
-            after = vocabulary.edit_sentence(sentence_id, *cleaned)
-        applied = after.edited and fix_transcript
-        if after.edited:
-            self._host.set_edit(
-                raw, TranscriptEdit(after.original, after.translation, applied)
-            )
-        else:
-            self._host.set_edit(raw, None)
-        if ref is not None and self.persist is not None:
-            self.persist(ref, (after.original, after.translation) if applied else None)
+            return False
         self.changed()
         return True
 
@@ -399,7 +303,7 @@ class TranscriptEditing:
         vocabulary: Vocabulary,
         sentence_id: SentenceId,
     ) -> None:
-        host_widget = self._host.host_widget
+        host_widget = self._host_widget
         if (
             not isValid(host_widget)
             or not host_widget.isVisible()
@@ -409,12 +313,7 @@ class TranscriptEditing:
         sentence = vocabulary.sentence(sentence_id)
         if sentence is None:
             return
-        if (
-            ref is None
-            and sentence.session_id is not None
-            and sentence.line_number is not None
-        ):
-            ref = LineRef(sentence.session_id, sentence.line_number)
+        ref = self._resolved_ref(line, ref, sentence)
         editor = QFrame(host_widget)
         self.editor = editor
         self._editing_key = line.key
@@ -466,31 +365,24 @@ class TranscriptEditing:
 
         def dismiss() -> None:
             self.close_editor()
-            if isValid(self._host.canvas):
-                self._host.canvas.setFocus()
+            if isValid(self._canvas):
+                self._canvas.setFocus()
 
         def commit(*, restore: bool = False) -> None:
             if vocabulary.sentence(sentence_id) is None:
                 dismiss()
                 return
-            if restore:
-                after = vocabulary.restore_as_heard(sentence_id)
-            else:
-                text = original.text().strip(), translation.text().strip()
-                if not any(text):
-                    return
-                after = vocabulary.edit_sentence(sentence_id, *text)
-            applied = after.edited and fix.isChecked()
-            if after.edited:
-                self._host.set_edit(
-                    line, TranscriptEdit(after.original, after.translation, applied)
-                )
-            else:
-                self._host.set_edit(line, None)
-            if ref is not None and self.persist is not None:
-                self.persist(
-                    ref, (after.original, after.translation) if applied else None
-                )
+            if not self._apply_edit(
+                line,
+                ref,
+                vocabulary,
+                sentence_id,
+                original.text(),
+                translation.text(),
+                fix_transcript=fix.isChecked(),
+                restore=restore,
+            ):
+                return
             dismiss()
             self.changed()
 
@@ -506,7 +398,7 @@ class TranscriptEditing:
         keys = _InlineEditKeys(editor, commit, dismiss)
         for widget in (editor, original, translation, fix):
             widget.installEventFilter(keys)
-        self._host.mount_editor(editor)
+        self._mount_editor(editor)
         editor.show()
         original.setFocus()
         original.selectAll()

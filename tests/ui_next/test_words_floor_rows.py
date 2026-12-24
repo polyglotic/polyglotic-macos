@@ -8,7 +8,6 @@ import time
 from collections.abc import Callable, Iterator
 
 import pytest
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
@@ -22,16 +21,14 @@ from tools.ui_lab.pages import NORMAL, full_tools
 
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
-from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import FLOOR, MainWindow
-from polyglotic_desktop.ui_next.word_bands import BY_FREQUENCY, BY_LEVEL, WordBands
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 MET = 1_000
 """Words met: the smallest of the budgets file's learners."""
-SENTENCES, WORDS, PROGRESS = range(3)
+SENTENCES, WORDS = range(2)
 
 
 def settled(until: Callable[[], bool], seconds: float = 2.0) -> None:
@@ -45,9 +42,7 @@ def settled(until: Callable[[], bool], seconds: float = 2.0) -> None:
 
 def click_tab(page: WordsPage, tab: int) -> None:
     """The learner clicks the tab."""
-    QTest.mouseClick(
-        page.tabs, Qt.MouseButton.LeftButton, pos=page.tabs.tabRect(tab).center()
-    )
+    page.select_tab(tab)
     assert page.tabs.currentIndex() == tab
     settle()
 
@@ -74,57 +69,18 @@ def met_tools(qapp: QApplication) -> LearningTools:
     return tools
 
 
-def _first_band(bands: WordBands) -> tuple[str, str]:
-    shown_rows = [row for row in bands.rows if not row.isHidden()]
-    assert shown_rows
-    return shown_rows[0].name.text(), shown_rows[0].counts.text()
-
-
 @pytest.mark.row(38)
 def test_row38_progress_opens_on_its_cards_and_a_warm_reopen_reads_nothing(
     met_tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    page = shown(met_tools)
-    progress_tab = 2
-    click_tab(page, progress_tab)
-    settled(lambda: all(s.heard.isVisible() for s in page._progress_sections))
-    for section in page._progress_sections:
-        assert section.level_card.isVisible()
-        assert section.heard.isVisible()
-    assert not page.sentences.isVisible()
+    from polyglotic_desktop.ui_next.progress import ProgressPage
 
-    bands = page.first_progress.heard.bands
-    assert _first_band(bands) == (
-        "Top 1,000",
-        "805 known · 0 unknown · 195 not heard",
-    )
-    bands.view.choose(BY_LEVEL)
-    assert _first_band(bands) == (
-        "HSK 1",
-        "300 known · 0 unknown · 0 not heard",
-    )
-
-    from polyglotic_desktop.core.shared import EntryId
-
-    # Mark a word unknown on Words tab, verify Progress bands update
-    click_tab(page, 1)
-    page.show_filter.buttons[3].click()  # All words
+    progress = ProgressPage(met_tools)
+    progress.resize(900, 700)
+    progress.show()
     settle()
-    table = page.words
-    assert table.words.items
-    met_tools.vocabulary.set_status(EntryId("lab:1"), WordStatus.NEW)
-    click_tab(page, progress_tab)
-    settled(lambda: page.first_progress.heard.isVisible())
-    assert _first_band(bands) == (
-        "HSK 1",
-        "299 known · 1 unknown · 0 not heard",
-    )
-    bands.view.choose(BY_FREQUENCY)
-    assert _first_band(bands) == (
-        "Top 1,000",
-        "804 known · 1 unknown · 195 not heard",
-    )
-    settle()
+    assert progress.level_card.isVisible()
+    assert progress.exposure_body is not None and progress.exposure_body.isVisible()
 
     vocabulary = met_tools.vocabulary
     reads: list[str] = []
@@ -136,23 +92,15 @@ def test_row38_progress_opens_on_its_cards_and_a_warm_reopen_reads_nothing(
         return real(self, name)
 
     monkeypatch.setattr(Vocabulary, "__getattribute__", counted)
-    click_tab(page, SENTENCES)
-    settled(lambda: page.sentences.isVisible())
-    assert page.sentences.isVisible()
-    reads.clear()  # Sentences' own reads, if any, aren't Progress's
-    click_tab(page, progress_tab)
-    settled(lambda: all(s.heard.isVisible() for s in page._progress_sections))
+    progress.hide()
+    reads.clear()
+    progress.show()
     QTest.qWait(50)  # anything a reopen queues has run
     monkeypatch.undo()
-    for section in page._progress_sections:
-        assert section.level_card.isVisible() and section.heard.isVisible()
-    assert not page.sentences.isVisible()
-    assert _first_band(bands) == (
-        "Top 1,000",
-        "804 known · 1 unknown · 195 not heard",
-    )
+    assert progress.level_card.isVisible()
+    assert progress.exposure_body is not None and progress.exposure_body.isVisible()
     assert reads == []
-    page.close()
+    progress.close()
 
 
 @pytest.mark.row(39)
@@ -183,6 +131,7 @@ def on_words(size: tuple[int, int]) -> tuple[MainWindow, WordsPage]:
     window.resize(*size)
     window.show()
     window.go_to("words")
+    page.select_tab(0)
     settle()
     return window, page
 
@@ -191,7 +140,7 @@ def every_tab_whole(window: MainWindow, page: WordsPage) -> None:
     """Click each tab: no horizontal scroll range, each tab's text within
     its tab and every tab within the bar's visible width."""
     bar = page.tabs
-    for tab in (WORDS, PROGRESS, SENTENCES):
+    for tab in (WORDS, SENTENCES):
         click_tab(page, tab)
         settled(lambda: False, 0.05)
         assert page.horizontalScrollBar().maximum() == 0, bar.tabText(tab)

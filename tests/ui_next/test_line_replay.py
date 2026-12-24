@@ -37,8 +37,8 @@ from tools.ui_lab import goldens
 
 from polyglotic_desktop.core.listening.captions import CaptionKind
 from polyglotic_desktop.core.listening.display import LongLines, RowKind
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.arrivals import WRAP_WAIT_MOST_SEC
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.cards import GLIDE_FASTEST

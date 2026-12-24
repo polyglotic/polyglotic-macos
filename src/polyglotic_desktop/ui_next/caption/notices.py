@@ -1,54 +1,39 @@
 """Notice state, deadlines and placement for standalone and joined captions."""
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING, Protocol
+from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRect, Qt, SignalInstance
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.core.listening.window_actions import WindowAction
-from polyglotic_desktop.ui_next.caption.band import Band
-from polyglotic_desktop.ui_next.caption.canvas import Canvas, PanelInsets, band_bottom_y
+from polyglotic_desktop.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.caption.canvas import band_bottom_y
 from polyglotic_desktop.ui_next.caption.widgets import (
     NOTICE_GAP,
     fit_notice,
     notice_style,
 )
 from polyglotic_desktop.ui_next.caption.wording import panel_hint, word_hint
-from polyglotic_desktop.ui_next.caption_notices import notice_text
-from polyglotic_desktop.ui_next.line_actions import LocalKeys, key_tooltip, save_hint
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.line_actions import (
+    key_tooltip,
+    save_hint,
+)
+from polyglotic_desktop.ui_next.render.caption_notices import notice_text
 from polyglotic_desktop.ui_next.strip_tips import KeptNoticeBar, NoticeLabel
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, Notice, Notices
+from polyglotic_desktop.ui_next.views.caption_window import Notice, Notices
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+    from PySide6.QtWidgets import QLabel
+
+    from polyglotic_desktop.ui_next.caption_window import CaptionWindow as _Window
 
 
 def _tr(text: str) -> str:
     return QApplication.translate("CaptionWindow", text)
-
-
-class _Window(Protocol):
-    canvas: Canvas
-    host: "JoinedWindow | None"
-    look: CaptionLook
-    local_keys: LocalKeys
-    listening: bool
-    capture_message: str
-    hint_reserved: bool
-    band_shown: bool
-    _band: Band
-    _last_activity: float
-
-    @property
-    def upgrade_wanted(self) -> SignalInstance: ...
-    def _wake(self) -> None: ...
-    def _place_overlays(self) -> None: ...
-    def _panel_insets(self) -> PanelInsets: ...
-    def caption_rect(self) -> QRect: ...
-    def _notice_link(self, href: str) -> None: ...
 
 
 class NoticeDisplay:
@@ -83,13 +68,17 @@ class NoticeDisplay:
             _tr("Change"),
             _tr("OK"),
             notice_style(),
-            self._answer_kept_notice,
+            self._restore_after_kept_notice,
         )
-        self._kept_notice_answer: Callable[[bool], None] | None = None
-        self._band_was_shown_before_kept_notice = False
         self._hint_measurement: tuple[int, str, str, str, int] | None = None
+        self._notice_sheet = self.notice.styleSheet()
         self._notice_foot = 0.0
-        """Where the captions were last told to start, under the notice."""
+
+    def sync_style(self) -> None:
+        sheet = notice_style()
+        if sheet != self._notice_sheet:
+            self._notice_sheet = sheet
+            self.notice.setStyleSheet(sheet)
 
     def next_change(self, now: float) -> float | None:
         return self.notices.next_change(now)
@@ -104,7 +93,7 @@ class NoticeDisplay:
             self.window.listening = listening
             # speech heard, or its mark gone: not quiet - a still mark
             # (reduced motion) doesn't keep the frame timer counting
-            self.window._last_activity = self.clock()
+            self.window._settings.last_activity = self.clock()
             self.window.canvas.update()
             self.window._wake()
 
@@ -113,20 +102,17 @@ class NoticeDisplay:
         self.window._wake()
 
     def set_minutes_used(self, used: bool) -> None:
-        """Today's free minutes used: said on its notice line until there
-        are more (after Paused; before the connection's state)."""
+        """Today's free minutes used (after Paused; before connection state)."""
         self.notices.minutes_used = used
         self.window._wake()
 
     def set_failing(self, failing: bool) -> None:
-        """Captions failing on the server: said on its notice line until a
-        caption arrives again (after today's free minutes used)."""
+        """Server caption failure notice (after free minutes used)."""
         self.notices.failing = failing
         self.window._wake()
 
     def set_unstable(self, unstable: bool) -> None:
-        """The connection keeps dropping: said on its notice line while it
-        listens, until the connection has held again."""
+        """Connection-dropping notice while listening."""
         self.notices.unstable = unstable
         self.window._wake()
 
@@ -137,20 +123,17 @@ class NoticeDisplay:
         self.window._wake()
 
     def set_hint(self, text: str | None, key: str = "") -> None:
-        """A hint on its notice line while nothing else is said there
-        (`Notices.hint`); None: gone."""
+        """Display a fallback hint while no other notice is active."""
         hint_key = key if text is not None else ""
         if text == self.notices.hint and hint_key == self.notices.hint_key:
             return
-        if text is not None:
-            self.window.hint_reserved = True
+        self.window.hint_reserved = bool(text)
         self.notices.hint = text
         self.notices.hint_key = hint_key
         self.show(self.clock())
         self.window._wake()
 
     def show_notice(self, text: str, seconds: float | None = None) -> None:
-        """A brief notice (a server notice; a preset's name on snapping)."""
         now = self.clock()
         if seconds is None:
             self.notices.brief(text, now)
@@ -161,7 +144,6 @@ class NoticeDisplay:
 
     def show_notice_in_window(self, text: str, seconds: float) -> bool:
         """Show a notice and report whether the learner can see it."""
-        # a column's notices are said on the joined window's one line
         host = self.window.host
         notice_window = (
             host.columns[0]._notice_display
@@ -174,40 +156,28 @@ class NoticeDisplay:
 
     def show_kept_notice(self, answer: Callable[[bool], None]) -> None:
         """Use the bar's line for the first-kept notice, without moving captions."""
-        self._kept_notice_answer = answer
-        self._band_was_shown_before_kept_notice = self.window.band_shown
+        band_shown = self.window.band_shown
         self.band.show(True)
-        # The notice replaces the bar rather than competing with its menus.
-        # ``band_shown`` stays true, so painting already keeps caption ink out
-        # of this line and no caption rectangle is re-laid out.
+        # Keep band_shown true so caption ink stays out of this line without relayout.
         self.band.widget.hide()
-        self.kept_notice.show()
+        self.kept_notice.show_for(answer, band_shown=band_shown)
         self.show(self.clock())
 
     def place_kept_notice(self) -> None:
         self.kept_notice.place_in(self.window.caption_rect())
 
     def dismiss_kept_notice(self) -> None:
-        if self._kept_notice_answer is None:
-            return
-        self._kept_notice_answer = None
-        self.kept_notice.hide()
-        if self._band_was_shown_before_kept_notice:
+        self.kept_notice.dismiss()
+
+    def _restore_after_kept_notice(self, was_shown: bool) -> None:
+        if was_shown:
             self.band.widget.show()
         else:
             self.band.show(False)
         self.show(self.clock())
 
-    def _answer_kept_notice(self, change: bool) -> None:
-        answer = self._kept_notice_answer
-        self.dismiss_kept_notice()
-        if answer is not None:
-            answer(change)
-
     def place(self) -> QPoint:
-        """Keep the notice in the strip's gap at the same place on and off
-        hover. If the gap cannot hold it, keep it centred and show it
-        below the strip while the strip is visible."""
+        """Keep the notice in the strip's gap, or centred below it when narrow."""
         notice = self.notice
         caption = self.window.caption_rect()
         left = caption.x() + (caption.width() - notice.width()) // 2
@@ -321,9 +291,7 @@ class NoticeDisplay:
         return max(reserved, area.bottom() - top + 1 + NOTICE_GAP / 2)
 
     def line(self) -> QLabel | None:
-        """Where its notices show: its own line - or, in a joined window,
-        the window's one line, which its first column speaks for (every
-        window hears the same notices)."""
+        """This window's notice label, or the joined host's for its first column."""
         host = self.window.host
         if host is None:
             return self.notice
@@ -333,13 +301,10 @@ class NoticeDisplay:
         notice, text = self.notices.showing(now)
         if notice is not None:
             text = notice_text(notice, self.notices.retry_in(now))
+        host = self.window.host
         if text == self.notices.hint and (
-            self.kept_notice.isVisible()
-            or (
-                self.window.host is not None
-                and self.window.host.kept_notice.isVisible()
-            )
-        ):
+            self.kept_notice.isVisible() or (host is not None and host.kept_notice.isVisible())
+        ):  # fmt: skip
             text = None
         line = self.line()
         if line is not self.notice:
@@ -348,28 +313,25 @@ class NoticeDisplay:
             return
         if text is None:
             line.hide()
-            self.window._place_overlays()  # its rows come back
+            self.window._layout.place_overlays()  # its rows come back
             return
-        key = (
-            self.notices.hint_key
-            if notice is None and text == self.notices.hint
-            else ""
-        )
+        key = self.notices.hint_key if notice is None and text == self.notices.hint else ""  # fmt: skip
         if text != line.text():
             line.setText(text)
         if isinstance(line, NoticeLabel):
             line.set_key(key)
         line.setAccessibleName(key_tooltip(text, key) if key else text)
-        # a notice with a link in it - Get Plus - takes the click
-        # on its link; every other lets the mouse through to the captions under it
+        # Only notices containing links take mouse clicks.
         linked = 'href="' in text
         line.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, not linked)
         if linked and not line.property("steps"):
             line.setProperty("steps", True)
             line.setCursor(Qt.CursorShape.PointingHandCursor)
-            line.linkActivated.connect(self.window._notice_link)
+            line.linkActivated.connect(self.link)
+        if line is self.notice:
+            self.sync_style()
         line.show()
-        self.window._place_overlays()
+        self.window._layout.place_overlays()
 
     def link(self, href: str) -> None:
         """A link on the notice line: Get Plus asks for Upgrade."""

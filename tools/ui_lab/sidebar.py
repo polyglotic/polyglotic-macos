@@ -11,7 +11,7 @@ from collections.abc import Callable
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication, QWidget
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.main_window import MainWindow, minimum_size
 from tools.ui_lab import lab as lab_driver
 from tools.ui_lab.home import hub

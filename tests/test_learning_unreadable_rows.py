@@ -2,20 +2,23 @@
 know, a value not of its column's type - is left out at the start, counted
 and kept in the file; the rest loads. Too many in a
 table are a fault in how the app reads them, or a newer app's values: the
-store is refused, nothing written. Real SQLite files, the bad values put
+store is refused, nothing written. Real SQLite stores, the bad values put
 in directly; made-up text."""
 
 import functools
 import json
 import logging
 import sqlite3
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import pytest
+from tests.learning.closed_store import read_closed_store
 from tests.learning.test_vocabulary import lookup
+from tests.sqlite_files import MemoryDatabase
+from tools.rebuild_fixtures.ladder import open_memory_store
 
 from polyglotic_desktop.adapters.sqlite_learning import (
     LearningStoreUnreadableError,
@@ -39,14 +42,14 @@ from polyglotic_desktop.ports.learning import (
 AT = datetime(2026, 11, 8, 6, 30, tzinfo=UTC)
 SENTENCE = "我的电脑又卡了"
 STATUSES = 60
+LEVEL = StoredLevel("hsk-2025", 3.5)
+LEVEL_COPY = json.dumps({"scheme": LEVEL.scheme, "midpoint": LEVEL.midpoint})
 
 
 @functools.cache
-def _filled_files() -> tuple[bytes, bytes]:
-    level = StoredLevel("hsk-2025", 3.5)
-    store = SqliteLearningStore(":memory:")
-    try:
-        store.save_level(level)
+def _filled_image() -> bytes:
+    with closing(SqliteLearningStore(":memory:")) as store:
+        store.save_level(LEVEL)
         for n in range(STATUSES):
             store.save_status(StoredStatus(f"cedict:{n:06d}", "known", "learner", AT))
         for n in range(3):
@@ -78,26 +81,20 @@ def _filled_files() -> tuple[bytes, bytes]:
         store.add_listening(
             [StoredListening(date(2026, 11, day), "video", 600.0) for day in (5, 6, 7)]
         )
-        with TemporaryDirectory() as scratch:
-            target = Path(scratch) / "learning.sqlite"
-            with closing(sqlite3.connect(target)) as destination:
-                store._db.backup(destination)
-                destination.execute("PRAGMA journal_mode = WAL")
-            return target.read_bytes(), json.dumps(
-                {"scheme": level.scheme, "midpoint": level.midpoint}
-            ).encode("utf-8")
-    finally:
-        store.close()
+        return store._db.serialize()
 
 
-def filled(path: Path) -> None:
-    """A learning store with something in every table."""
-    db_bytes, level_bytes = _filled_files()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(db_bytes)
-    # Mirror SqliteLearningStore.save_level's sidecar (decision 0048) so tests
-    # asserting no writes on open see the level already matched.
-    level_file(path).write_bytes(level_bytes)
+@contextmanager
+def _seed_wal_file(path: Path) -> Iterator[sqlite3.Connection]:
+    """Insert unreadable values before writing the private file for startup."""
+    with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+        db.deserialize(_filled_image())
+        yield db
+        path.write_bytes(db.serialize())
+    # A mode change at startup would itself modify the bytes under test.
+    with closing(sqlite3.connect(path)) as file:
+        file.execute("PRAGMA journal_mode = WAL")
+    level_file(path).write_text(LEVEL_COPY, "utf-8")
 
 
 GOOD = AT.isoformat()
@@ -180,14 +177,6 @@ GARBLED: dict[str, tuple[str, tuple[object, ...]]] = {
 TABLE = {name: insert.split()[2] for name, (insert, _) in GARBLED.items()}
 
 
-def put(path: Path, insert: str, values: tuple[object, ...]) -> None:
-    """Straight into the file, as nothing in the app would write it."""
-    db = sqlite3.connect(path)
-    db.execute(insert, values)
-    db.commit()
-    db.close()
-
-
 def rows_in(path: Path, table: str) -> int:
     db = sqlite3.connect(path)
     (count,) = db.execute(f"SELECT count(*) FROM {table}").fetchone()
@@ -197,15 +186,16 @@ def rows_in(path: Path, table: str) -> int:
 
 @pytest.mark.parametrize("garble", GARBLED)
 def test_a_garbled_row_is_left_out_and_the_rest_loads(
-    tmp_path: Path, garble: str, caplog: pytest.LogCaptureFixture
+    memory_database: MemoryDatabase, garble: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    path = tmp_path / "learning.sqlite"
-    filled(path)
-    put(path, *GARBLED[garble])
     table = TABLE[garble]
-    before = rows_in(path, table)
+    memory_database.seed(_filled_image())
+    with closing(memory_database.connect()) as db:
+        db.execute(*GARBLED[garble])
+        db.commit()
+        before = set(db.execute(f"SELECT * FROM {table}"))
 
-    store = SqliteLearningStore(path)
+    store = memory_database.open_learning()
     with caplog.at_level(logging.INFO):
         # what the app does at the start: core's Learning takes it all in
         vocabulary = Vocabulary(store, lookup, "hsk-2025")
@@ -213,6 +203,7 @@ def test_a_garbled_row_is_left_out_and_the_rest_loads(
     store.close()
 
     assert vocabulary.line is not None
+    assert snapshot.level == LEVEL
     assert len(snapshot.statuses) == STATUSES
     assert len(snapshot.saved_words) == 6
     assert len(snapshot.deck_words) == 3
@@ -228,8 +219,12 @@ def test_a_garbled_row_is_left_out_and_the_rest_loads(
         *(row.entry_id for row in snapshot.exposures),
     }
     assert "cedict:bad" not in entry_ids
-    expected_rows = before + (3 if table == "saved_words" else 0)
-    assert rows_in(path, table) == expected_rows  # kept in the file, as it was
+    # Check committed rows after startup, including the original garbled
+    # values. Vocabulary also saves a word for each legacy deck entry.
+    with closing(memory_database.connect()) as db:
+        after = set(db.execute(f"SELECT * FROM {table}"))
+    assert before <= after
+    assert len(after) == len(before) + (3 if table == "saved_words" else 0)
     if table == "categories":
         assert table not in caplog.text
     else:
@@ -240,16 +235,70 @@ def test_a_garbled_row_is_left_out_and_the_rest_loads(
     assert SENTENCE not in caplog.text and "cedict:bad" not in caplog.text
 
 
+def _garble_daily_counts(db: sqlite3.Connection) -> None:
+    db.executemany(
+        "INSERT INTO daily_exposures VALUES (?, ?, ?)",
+        [("someday", "x", 1), ("2026-11-07", "cedict:000001", "two")],
+    )
+
+
+def test_garbled_rows_survive_saves_and_a_disk_restart(tmp_path: Path) -> None:
+    """One file exercises close-time writes with every malformed value."""
+    path = tmp_path / "learning.sqlite"
+    with _seed_wal_file(path) as db:
+        # Four bad statuses and four bad exposure rows must each fit within
+        # the 5% allowance for startup to proceed.
+        db.executemany(
+            "INSERT INTO statuses VALUES (?, 'known', 'learner', ?)",
+            ((f"cedict:{n:06d}", GOOD) for n in range(STATUSES, 80)),
+        )
+        db.execute(
+            "INSERT INTO exposures (entry_id, heard, heard_by_you, heard_in_deck) "
+            "SELECT 'extra:' || entry_id, 1, 0, 0 FROM statuses"
+        )
+        for n, (insert, values) in enumerate(GARBLED.values()):
+            # Only the placeholder entry IDs collide across matrix cases.
+            if values[0] == "cedict:bad":
+                values = (f"cedict:bad{n}", *values[1:])
+            db.execute(insert, values)
+        db.execute("UPDATE level SET midpoint = 'middling'")
+        _garble_daily_counts(db)
+        before = {
+            table: set(db.execute(f"SELECT * FROM {table}"))
+            for table in {*TABLE.values(), "level", "daily_exposures"}
+        }
+
+    saved = StoredStatus("cedict:new", "known", "learner", AT)
+    with closing(SqliteLearningStore(path)) as store:
+        vocabulary = Vocabulary(store, lookup, "hsk-2025")
+        assert vocabulary.line is None
+        assert vocabulary.take_finished_exposure_days(AT.date()) == {
+            date(2026, 11, 7): {"cedict:000000": 2}
+        }
+        store.save_status(saved)
+        assert Path(f"{path}-wal").stat().st_size > 0
+
+    # The app omits unreadable rows from load(). Check their original SQLite
+    # values in the checkpointed file, including the BLOB timestamp.
+    with read_closed_store(path) as db:
+        for table, rows in before.items():
+            assert rows <= set(db.execute(f"SELECT * FROM {table}")), table
+    with closing(SqliteLearningStore(path)) as reopened:
+        snapshot = reopened.load()
+        assert saved in snapshot.statuses
+        assert len(snapshot.saved_words) == 6  # includes the merged deck
+        assert snapshot.level is None
+
+
 def test_a_garbled_level_is_left_out(tmp_path: Path) -> None:
     """The level picker asks again, as on a first run."""
     path = tmp_path / "learning.sqlite"
-    filled(path)
-    db = sqlite3.connect(path)
+    # The valid copy must not replace an unreadable level on startup.
+    level_file(path).write_text(LEVEL_COPY, "utf-8")
+    db = sqlite3.connect(":memory:", isolation_level=None)
+    db.deserialize(_filled_image())
     db.execute("UPDATE level SET midpoint = 'middling'")
-    db.commit()
-    db.close()
-
-    store = SqliteLearningStore(path)
+    store = open_memory_store(path, db)
     assert store.load().level is None
     store.close()
 
@@ -282,12 +331,8 @@ def test_too_many_refuse_the_store_and_nothing_is_written(
     after moving to an older channel: refused, as a newer app's file is,
     rather than shown as if the learner's words were gone."""
     path = tmp_path / "learning.sqlite"
-    filled(path)
-    db = sqlite3.connect(path)
-    db.execute("UPDATE statuses SET status = 'mastered'")
-    db.commit()
-    db.close()
-    before = path.read_bytes()
+    with _seed_wal_file(path) as db:
+        db.execute("UPDATE statuses SET status = 'mastered'")
     folder = {each.name: each.read_bytes() for each in tmp_path.iterdir()}
 
     store = SqliteLearningStore(path)
@@ -299,7 +344,6 @@ def test_too_many_refuse_the_store_and_nothing_is_written(
     store.close()
 
     assert (refused.value.table, refused.value.unreadable) == ("statuses", STATUSES)
-    assert path.read_bytes() == before
     # the store and the level's copy beside it (decision 0048), as they were
     assert {each.name: each.read_bytes() for each in tmp_path.iterdir()} == folder
     assert (
@@ -309,18 +353,12 @@ def test_too_many_refuse_the_store_and_nothing_is_written(
     assert "mastered" not in caplog.text and "cedict:" not in caplog.text
 
 
-def test_a_garbled_day_of_daily_counts_is_left_out(tmp_path: Path) -> None:
+def test_a_garbled_day_of_daily_counts_is_left_out() -> None:
     """Handed over at the start (`share_finished_days`)."""
-    path = tmp_path / "learning.sqlite"
-    filled(path)
-    put(path, "INSERT INTO daily_exposures VALUES (?, ?, ?)", ("someday", "x", 1))
-    put(
-        path,
-        "INSERT INTO daily_exposures VALUES (?, ?, ?)",
-        ("2026-11-07", "cedict:000001", "two"),
-    )
-
-    store = SqliteLearningStore(path)
+    db = sqlite3.connect(":memory:", isolation_level=None)
+    db.deserialize(_filled_image())
+    _garble_daily_counts(db)
+    store = open_memory_store(":memory:", db)
     vocabulary = Vocabulary(store, lookup, "hsk-2025")
     taken = vocabulary.take_finished_exposure_days(date(2026, 11, 8))
     store.close()
@@ -332,16 +370,13 @@ def test_unreadable_rows_are_counted_for_the_check_without_writing(
     tmp_path: Path,
 ) -> None:
     """`--check-install`'s numbers: counts per store, read-only."""
-    filled(tmp_path / "learning.sqlite")
-    put(tmp_path / "learning.sqlite", *GARBLED["a status's bad time"])
-    english = tmp_path / "learning-en.sqlite"
-    filled(english)
-    db = sqlite3.connect(english)
-    db.execute("UPDATE anki_exports SET exported_at = 'never'")
-    db.commit()
-    db.close()
+    with _seed_wal_file(tmp_path / "learning.sqlite") as db:
+        db.execute(*GARBLED["a status's bad time"])
+    with _seed_wal_file(tmp_path / "learning-en.sqlite") as db:
+        db.execute("UPDATE anki_exports SET exported_at = 'never'")
     whole = tmp_path / "learning-xx.sqlite"
-    filled(whole)
+    with _seed_wal_file(whole) as db:
+        assert db.execute("PRAGMA quick_check").fetchall() == [("ok",)]
     (tmp_path / "learning.sqlite.damaged-20261108T063000Z").write_bytes(b"aside")
     before = {each.name: each.read_bytes() for each in tmp_path.iterdir()}
 

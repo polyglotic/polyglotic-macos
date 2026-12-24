@@ -34,11 +34,10 @@ from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ui_next import canvas_host
-from polyglotic_desktop.ui_next.caption import scrolling
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Panel
-from polyglotic_desktop.ui_next.caption_selection import Marked
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks, Panel
+from polyglotic_desktop.ui_next.render.caption_selection import Marked
 from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import Line
@@ -205,9 +204,9 @@ def test_hover_hold_shared_across_caption_window_and_transcript_canvas(
         canvas._hold()
         assert canvas._mouse_anchor is not None and not transcript.scroll.following
         canvas.let_go()
-        assert canvas.hover_hold_pending
-        canvas.flush_hover_hold()
-        assert not canvas.hover_hold_pending and transcript.scroll.following
+        assert canvas._state.hover_hold.pending
+        canvas._state.flush_hover_hold()
+        assert not canvas._state.hover_hold.pending and transcript.scroll.following
     finally:
         window.close()
         canvas.close()
@@ -494,7 +493,7 @@ def test_hold_attr_class_access_and_qbasic_timer_isolation(qapp: QApplication) -
     transcript = Transcript(APP, EN)
     canvas = CaptionLineCanvas(transcript)
     try:
-        assert isinstance(canvas._hold_timer, QBasicTimer)
+        assert isinstance(canvas._state.hold_timer, QBasicTimer)
         assert [c for c in canvas.children() if isinstance(c, QTimer)] == []
     finally:
         canvas.close()
@@ -520,20 +519,20 @@ def test_caption_hold_on_words_preserves_reentry_when_locked_and_wheel_span(
         # Pointing at words while locked must not clear needs_reentry.
         window._mouse_hold_needs_reentry = True
         window.locked = True
-        scrolling.hold_on_words(window, True)
+        window._scroll.hold_on_words(True)
         assert window._mouse_hold_needs_reentry is True
         assert not window._view_holding()
 
         # Unlocking while still over words keeps needs_reentry until leaving words.
         window.locked = False
-        scrolling.hold_on_words(window, True)
+        window._scroll.hold_on_words(True)
         assert window._mouse_hold_needs_reentry is True
         assert not window._view_holding()
 
         # Leaving words clears needs_reentry, allowing the next entry to hold.
-        scrolling.hold_on_words(window, False)
+        window._scroll.hold_on_words(False)
         assert window._mouse_hold_needs_reentry is False
-        scrolling.hold_on_words(window, True)
+        window._scroll.hold_on_words(True)
         assert window._view_holding()
 
         # Zero-delta unlocked wheel event still records caption_window.scroll_step.
@@ -566,13 +565,16 @@ def test_transcript_key_precedence_copy_by_key_and_heading_nowrap(
             super().__init__(surface)
             self.force_has_selected = False
             self.copy_selection_calls = 0
+            orig_copy = self._input.copy_selection
+
+            def counted_copy() -> None:
+                self.copy_selection_calls += 1
+                orig_copy()
+
+            self._input.copy_selection = counted_copy  # type: ignore[method-assign]
 
         def hasSelectedText(self) -> bool:
             return self.force_has_selected or super().hasSelectedText()
-
-        def copy_selection(self) -> None:
-            self.copy_selection_calls += 1
-            super().copy_selection()
 
     canvas = _ProbeCanvas(transcript)
     try:
@@ -583,7 +585,7 @@ def test_transcript_key_precedence_copy_by_key_and_heading_nowrap(
 
         line = transcript.lines[0]
         # 3d: _lay_heading applies QTextOption.WrapMode.NoWrap to the layout.
-        heading = canvas._lay_heading(line, ("",), 12)
+        heading = canvas._paint.lay_heading(line, ("",), 12)
         assert heading.layout.textOption().wrapMode() == QTextOption.WrapMode.NoWrap
 
         # 3c: copy_by_key checks hasSelectedText() before falling back to hovered_line.
@@ -591,12 +593,12 @@ def test_transcript_key_precedence_copy_by_key_and_heading_nowrap(
         canvas.copy_wanted.connect(lambda key, kind: emitted.append((key, kind)))
         canvas.hovered_line = line.key
         canvas.force_has_selected = True
-        assert canvas.copy_by_key() is True
+        assert canvas._input.copy_by_key() is True
         assert canvas.copy_selection_calls == 1
         assert emitted == []
 
         canvas.force_has_selected = False
-        assert canvas.copy_by_key() is True
+        assert canvas._input.copy_by_key() is True
         assert emitted == [(line.key, "both")]
 
         # 3b: keyPressEvent precedence:

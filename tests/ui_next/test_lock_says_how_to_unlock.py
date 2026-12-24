@@ -14,12 +14,12 @@ from tests.ui_next.test_joined_window import THREE
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.main import not_working, shortcut_text, wire_caption_windows
+from polyglotic_desktop.os_words import hotkeys_here as keys
+from polyglotic_desktop.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_window import LOCKED_SEC, lock_tip, locked_text
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui_next.unlock_spot import REST_LOOKS, UnlockSpot
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -166,7 +166,7 @@ def test_resting_the_mouse_on_a_locked_window_s_lock_offers_unlock(
     desktop.lock_windows.setChecked(True)
     spot = window.unlock_spot
     assert spot.watching
-    corner = window._lock_spot()
+    corner = window._layout.lock_spot()
     assert corner is not None
     assert window.geometry().contains(corner)
     assert corner.bottomRight() == window.geometry().bottomRight()
@@ -191,7 +191,7 @@ def test_a_mouse_already_on_the_lock_when_it_locks_never_offers_it(
     desktop, windows = wired
     (window,) = windows.windows.values()
     desktop.lock_windows.setChecked(True)
-    corner = window._lock_spot()
+    corner = window._layout.lock_spot()
     assert corner is not None
     window.pointer = corner.center
     rest_on(window.unlock_spot, 3 * REST_LOOKS)
@@ -208,7 +208,7 @@ def test_leaving_the_lock_hides_unlock_and_hiding_the_window_stops_looking(
     desktop.lock_windows.setChecked(True)
     spot = window.unlock_spot
     rest_on(spot, 1)
-    corner = window._lock_spot()
+    corner = window._layout.lock_spot()
     assert corner is not None
     where[0] = corner.center()
     rest_on(spot, REST_LOOKS)
@@ -240,8 +240,8 @@ def test_a_joined_window_offers_unlock_at_its_last_column_s_lock(
         qapp.processEvents()
         first, last = joined.columns
         desktop.lock_windows.setChecked(True)
-        assert first._lock_spot() is None
-        corner = last._lock_spot()
+        assert first._layout.lock_spot() is None
+        corner = last._layout.lock_spot()
         assert corner is not None
         assert corner.bottomRight() == joined.geometry().bottomRight()
         where = [QPoint(5, 5)]

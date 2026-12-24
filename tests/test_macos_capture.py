@@ -774,13 +774,10 @@ def audio(monkeypatch: pytest.MonkeyPatch) -> CoreAudio:
 
 
 @contextmanager
-def listening(pin: str | None, *, speaker: bool = False) -> Iterator[AudioCapture]:
+def listening(pin: str | None) -> Iterator[AudioCapture]:
     from polyglotic_desktop.main import os_adapters
 
-    mac = os_adapters("darwin")
-    factory: Callable[..., AudioCapture] = (
-        mac.speaker_capture if speaker else mac.system_capture
-    )
+    factory: Callable[..., AudioCapture] = os_adapters("darwin").system_capture
     pid = os.getpid()
     found = [
         proc(1, pid + 1, "player", "/bin/player"),
@@ -848,19 +845,6 @@ def test_mac_whole_system_connected(audio: CoreAudio, unplug: bool) -> None:
             audio.expect("close 202", *OPEN_A)
             audio.connect("A", "B")
             audio.expect("close 101", *OPEN_B)
-    audio.expect("close 202")
-
-
-def test_mac_speaker_waits_for_its_missing_pin(audio: CoreAudio) -> None:
-    audio.connect("A")
-    with listening("B", speaker=True) as cap:
-        audio.wait_for_polls()
-        audio.expect()
-        assert cap.capturing is None
-        audio.connect("A", "B")
-        audio.expect(*OPEN_B)
-        audio.connect("A")
-        audio.wait_for_polls()
     audio.expect("close 202")
 
 
@@ -993,3 +977,63 @@ def test_apples_own_apps_are_listed_quiet_too() -> None:
         False,
         "Apple Music",
     )
+
+
+def test_resampler_44100_high_band_snr_and_prime_chunk_continuity() -> None:
+    """Cubic Catmull-Rom keeps 44.1kHz->16kHz audio clean and bit-consistent
+    across arbitrary Core Audio delivery sizes."""
+    audio = tone(5500, 44100, 0.5)
+    whole = Resampler(44100)(audio)
+    pieced = _in_pieces(Resampler(44100), audio, [7, 13, 1, 3, 257])
+    assert len(pieced) == len(whole)
+    assert np.allclose(pieced, whole, atol=1e-6)
+    delay = (capture.FILTER_TAPS - 1) // 2 / 44100
+    expected = 0.5 * np.sin(2 * np.pi * 5500 * (np.arange(len(pieced)) / SR - delay))
+    middle = slice(200, len(pieced) - 200)
+    rms_err = float(np.sqrt(np.mean((pieced[middle] - expected[middle]) ** 2)))
+    rms_sig = float(np.sqrt(np.mean(expected[middle] ** 2)))
+    snr_db = 20.0 * np.log10(rms_sig / max(rms_err, 1e-12))
+    assert snr_db > 38.0
+
+
+def test_jitter_and_180ms_idle_preserve_all_leading_speech_and_boundaries() -> None:
+    """A 180 ms delivery pause within RESYNC_SEC must not insert fake silence
+    or truncate leading speech samples when delayed audio arrives."""
+    from polyglotic_desktop.platform.timeline import Stamper, Timeline
+
+    stamper = Stamper()
+    timeline = Timeline()
+    resampler = Resampler(44100)
+    delivered: list[tuple[float, bytes]] = []
+
+    first = tone(440, 44100, 0.02, 0.5)
+    out0 = resampler(first)
+    assert len(out0) > 0
+    s0 = stamper(10.02, len(out0) / SR)
+    delivered.extend(timeline.packet(s0, out0.tobytes()))
+    assert timeline.end is not None
+
+    # 180 ms Core Audio / thread pause: idle() must NOT fill silence inside RESYNC_SEC.
+    assert timeline.idle(s0 + len(out0) / SR + 0.18) == []
+
+    # Burst of 9 delayed 20 ms packets (180 ms) arrives together at t = end + 0.18,
+    # followed by 11 live 20 ms packets arriving every 20 ms.
+    burst_out = []
+    t_base = s0 + len(out0) / SR
+    for i in range(20):
+        chunk = tone(881.3, 44100, 0.02, 0.4)
+        out = resampler(chunk)
+        if len(out):
+            burst_out.append(out)
+            arrival = t_base + (0.18 if i < 9 else (i + 1) * 0.02)
+            start = stamper(arrival, len(out) / SR)
+            delivered.extend(timeline.packet(start, out.tobytes()))
+
+    total_expected = len(out0) + sum(len(x) for x in burst_out)
+    total_delivered = sum(len(b) // 4 for _, b in delivered)
+    assert total_delivered == total_expected
+    # Stamper next time and Timeline.end stay in exact lockstep.
+    assert timeline.end == pytest.approx(s0 + total_expected / SR, abs=1e-9)
+    # Zero injected silence holes anywhere in the delivered audio.
+    raw = np.concatenate([np.frombuffer(b, dtype=np.float32) for _, b in delivered])
+    assert int(np.count_nonzero(raw[200:])) == len(raw) - 200

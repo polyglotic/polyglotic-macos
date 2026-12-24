@@ -16,8 +16,8 @@ from PySide6.QtWidgets import QApplication, QWidget
 from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import interface_language, theme
 from polyglotic_desktop.ui.sign_in import SignInDialog
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.consent import ConsentDialog
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.language_picker import LanguagePicker
 from tools.ui_lab.lab import Lab, State
 

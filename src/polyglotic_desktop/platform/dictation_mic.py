@@ -39,16 +39,13 @@ class DictationMic:
         self,
         new_capture: Callable[[], AudioCapture],
         piece_max_sec: float = PIECE_MAX_SEC,
-        encode: Callable[[Audio], bytes | None] = encode_ogg_opus,
-        *,
-        single_piece: bool = False,
+        encode: Callable[[Audio], bytes] = encode_ogg_opus,
     ) -> None:
         """`new_capture`: the mic's capture, made for each hold (the
         learner's chosen mic, or Windows' default)."""
         self._new_capture = new_capture
         self._piece_max = round(piece_max_sec * VAD_SAMPLE_RATE)
         self._encode = encode
-        self._single_piece = single_piece
         self._lock = threading.Lock()
         self._worker = ThreadPoolExecutor(1, thread_name_prefix="dictation-mic")
         self._capture: AudioCapture | None = None
@@ -109,26 +106,32 @@ class DictationMic:
             if capture is not self._capture:
                 return  # dropped, or a newer hold's
             self._level = min(1.0, level * LEVEL_GAIN)
-            if self._single_piece:
-                # The server accepts a bounded finished caption. Keep one
-                # clip, and continue to meter until the key is released.
-                audio = audio[: self._piece_max - self._samples]
-                if not len(audio):
-                    return
             if self._start is None:
                 self._start = start
             self._chunks.append(audio)
             self._samples += len(audio)
-            if self._single_piece or self._samples < self._piece_max:
+            if self._samples < self._piece_max:
                 return
             audio_now = np.concatenate(self._chunks)
             at = _cut_at(audio_now)
             piece_start, hold = self._start, self._hold
             self._chunks = [audio_now[at:]]
             self._samples = len(audio_now) - at
-            self._start = piece_start + at / VAD_SAMPLE_RATE
+            piece_end = piece_start + at / VAD_SAMPLE_RATE
+            self._start = piece_end
             on_piece = self._on_piece
-        self._hand_on(on_piece, hold, piece_start, audio_now[:at], last=False)
+
+        def hand_on() -> None:
+            try:
+                speech = self._encode(audio_now[:at])
+            except (OSError, ValueError):
+                on_piece(
+                    MicPiece(hold, piece_start, piece_end, None, False, mic_failed=True)
+                )
+            else:
+                on_piece(MicPiece(hold, piece_start, piece_end, speech, last=False))
+
+        self._worker.submit(hand_on)
 
     def _finish(self, capture: AudioCapture) -> None:
         """The tail is over: the capture closed, the last piece handed on."""
@@ -142,8 +145,6 @@ class DictationMic:
             on_piece = self._on_piece
 
         def finish() -> None:
-            if self._single_piece:
-                capture.stop()
             if start is None or not chunks:
                 on_piece(
                     MicPiece(hold, 0.0, 0.0, None, True, capture.error is not None)
@@ -158,24 +159,8 @@ class DictationMic:
             else:
                 on_piece(MicPiece(hold, start, end, speech, True))
 
-        if not self._single_piece:
-            capture.stop()
+        capture.stop()
         self._worker.submit(finish)
-
-    def _hand_on(
-        self,
-        on_piece: Callable[[MicPiece], None],
-        hold: int,
-        start: float,
-        audio: Audio,
-        last: bool,
-    ) -> None:
-        end = start + len(audio) / VAD_SAMPLE_RATE
-
-        def encode_and_hand_on() -> None:
-            on_piece(MicPiece(hold, start, end, self._encode(audio), last))
-
-        self._worker.submit(encode_and_hand_on)
 
 
 def _cut_at(audio: Audio) -> int:

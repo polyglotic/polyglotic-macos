@@ -1,8 +1,0 @@
-{
-  "by": 20,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 145914,
-  "prior_ceiling": 145894,
-  "reason": "add Glyph.HISTORY and NAV_HISTORY teal sidebar token"
-}

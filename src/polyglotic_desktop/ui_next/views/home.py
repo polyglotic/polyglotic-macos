@@ -1,27 +1,6 @@
-"""Home's views, as plain Python - no Qt.
+"""Home's plain-Python views (no Qt): state line, app picker, live strip, and recent sessions.
 
-- **The state line**: `state_line` says what Home's
-  first line shows - its tone, title, the details after it and its button
-  - from the session's state (`HomeState`), Paused
-  first (and how to resume); "Pick what to caption" while nothing is
-  chosen and no session needs to be; otherwise the connection's state - signed
-  out with Sign in in place of Pause; an update needed
-  with what to do; stopped with how to start again; waiting to try again with why the
-  server can't be
-  reached, whose side that's on and what to do - check the internet, wait
-  for us, try another network, set the clock.
-- **The app picker** (`Picker`, `PickerView`): the captioned apps' rows
-  (at most `LIMIT`), each with its window's language
-  and my-speech mark; the apps with sound that could be added - greyed,
-  with the reason, at 3 of 3; or everything the PC plays. With one app,
-  everything else the PC plays can be captioned beside it, in a window of
-  its own: Windows leaves only one app
-  out of a capture, so the switch is off with 2 or 3 apps, saying so,
-  and while it's on no app can be added (the Add list greys, with the
-  reason). The picker hands the learner's actions to `PickerCommands`,
-  which `main` carries out; what it shows comes back through `follow`.
-
-Holds apps' names, which stay on this PC; no caption text.
+Holds app names local to this PC; no caption text.
 """
 
 from collections.abc import Sequence
@@ -235,15 +214,11 @@ class HomeState:
     """What the updater found after the server refused this version (None:
     still looking)."""
     failing: bool = False
-    """Captions failing on the server (core.listening.failing): the state
-    isn't all well, whatever the connection says."""
+    """Captions failing on the server (`core.listening.failing`)."""
     unreachable: Unreachable | None = None
-    """Waiting to try again: why the server can't be reached, if it's
-    known (core.listening.unreachable)."""
+    """Why the server can't be reached while reconnecting, if known."""
     windows_paused_after: int | None = None
-    """Every captioned app's window paused after being hidden: the longest
-    it was hidden before it paused (minutes; `every_window_paused`); None
-    while any listens."""
+    """Longest minutes a hidden window waited before pausing, when all paused."""
 
 
 class Action(StrEnum):
@@ -292,15 +267,18 @@ def retry_in(state: HomeState, now: float) -> int | None:
     return max(0, round(state.retry_at - now)) or None
 
 
+_FIXED_STATE: dict[Title, tuple[tuple[tuple[Detail, object], ...], Action | None]] = {
+    Title.NOT_SIGNED_IN: (((Detail.SIGN_IN, None),), Action.SIGN_IN),
+    Title.PLUS_ENDED: (((Detail.WORDS_STAY, None),), Action.GET_PLUS),
+    Title.ALLOWANCE_EXHAUSTED: ((), Action.UPGRADE),
+    Title.CROSS_BORDER_CONSENT_REQUIRED: ((), Action.REVIEW_CONSENT),
+    Title.SERVER_BUSY: ((), None),
+    Title.STOPPED: (((Detail.START_AGAIN, None),), None),
+}
+
+
 def state_line(state: HomeState, now: float = 0.0) -> StateLine:
-    """Home's first line: Paused before anything, with how to resume; then
-    "Pick what to caption" while nothing is chosen and the session's state
-    doesn't say more (listening to the mic alone, no session needed, or
-    stopped after the last app was unticked); then the connection's state
-    - with the details that apply. Signed out, it says what's needed, and
-    its button is Sign in. Stopped, it says to start
-    again, and where to look if it keeps stopping. `now`: the time on
-    `retry_at`'s clock."""
+    """Derive Home's state line (tone, title, details, and primary action)."""
     nothing_chosen = not state.chosen and state.connection in (
         ListeningState.LISTENING,
         ListeningState.NOT_CONNECTED,
@@ -316,23 +294,19 @@ def state_line(state: HomeState, now: float = 0.0) -> StateLine:
         # nothing is sent: not "Listening" - and how to go on
         paused = ((Detail.WINDOWS_PAUSED, state.windows_paused_after),)
         return StateLine(Tone.WAIT, Title.PAUSED, paused)
-    if title is Title.NOT_SIGNED_IN:
-        return StateLine(tone, title, ((Detail.SIGN_IN, None),), Action.SIGN_IN)
     action = Action.PAUSE if state.chosen else Action.NONE
+    if title in _FIXED_STATE:
+        fixed_details, fixed_action = _FIXED_STATE[title]
+        return StateLine(
+            tone,
+            title,
+            fixed_details,
+            action if fixed_action is None else fixed_action,
+        )
     if title is Title.UPDATE_NEEDED:  # what to do, and nothing else
         return StateLine(
             tone, title, ((_UPDATE_DETAIL[state.update_found], None),), action
         )
-    if title is Title.PLUS_ENDED:  # what ended, what stays, what to do
-        return StateLine(tone, title, ((Detail.WORDS_STAY, None),), Action.GET_PLUS)
-    if title is Title.ALLOWANCE_EXHAUSTED:
-        return StateLine(tone, title, (), Action.UPGRADE)
-    if title is Title.CROSS_BORDER_CONSENT_REQUIRED:
-        return StateLine(tone, title, (), Action.REVIEW_CONSENT)
-    if title is Title.SERVER_BUSY:
-        return StateLine(tone, title, (), action)
-    if title is Title.STOPPED:  # what to do, as every other bad state
-        return StateLine(tone, title, ((Detail.START_AGAIN, None),), action)
     if title is Title.RECONNECTING and state.unreachable is not None:
         return _unreachable(state.unreachable, retry_in(state, now), action)
     if state.failing and tone is Tone.GOOD:  # the banner says why
@@ -430,7 +404,6 @@ class LiveSessionTracker:
                 self._mono_started.pop(key, None)
                 self._wall_started.pop(key, None)
         if not active:
-            self.reset()
             return
         if listening:
             for key in captioned_keys:
@@ -472,12 +445,7 @@ class LiveSessionTracker:
 
 @dataclass(frozen=True, slots=True)
 class AppRow:
-    """A captioned app's row: its key (the app's name, SYSTEM or
-    EVERYTHING_ELSE), its label and colour as the learner set them,
-    whether it's playing, and
-    its window's language (or ORIGINAL_ONLY) and my-speech mark; and, its
-    window hidden, whether it's captioning still or paused, and after how
-    many minutes."""
+    """One captioned app row (key, label, colour, status, language, sight, live stats)."""
 
     key: str
     label: str
@@ -523,13 +491,7 @@ class Sample(StrEnum):
 
 @dataclass(frozen=True)
 class Picker:
-    """What the picker shows. `per_app`: this PC can caption one app alone
-    (not on Windows 10 before version 2004, nor where trying it failed:
-    everything the PC plays is the only choice). `fell_back`: it was tried
-    here and failed - the note says so, with "Try apps again" (decision
-    0076). `hidden`: the caption windows are hidden (Ctrl+Alt+H).
-    `everything_else`: everything else the PC plays is captioned beside
-    the one app - its row is after the app's in `captioned`."""
+    """What Home's app picker displays (captioned apps, addable apps, limits, sample)."""
 
     captioned: tuple[AppRow, ...] = ()
     available: tuple[AddableApp, ...] = ()
@@ -760,10 +722,9 @@ class PickerView(Shared[Picker]):
 
     def try_sample(self, on: bool) -> None:
         """The sample on (where offered, or again once it has ended) or off."""
-        if on and self.value.sample in (Sample.OFFERED, Sample.ENDED):
-            self.commands.try_sample(True)
-        elif not on and self.value.sample is Sample.PLAYING:
-            self.commands.try_sample(False)
+        allowed = (Sample.OFFERED, Sample.ENDED) if on else (Sample.PLAYING,)
+        if self.value.sample in allowed:
+            self.commands.try_sample(on)
 
     def try_apps_again(self) -> None:
         """Capturing apps one by one tried again, where it failed (0076)."""

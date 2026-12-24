@@ -3,6 +3,7 @@ links: sign-in, the allowance, Upgrade (with a code, a plan change's review
 and Lite), and a capped plan's usage ring on the caption bar at each of its
 compression steps."""
 
+from bisect import bisect_left
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -35,6 +36,7 @@ from polyglotic_desktop.ui_next.upgrade import (
 )
 from polyglotic_desktop.ui_next.views import placement
 from tools.ui_lab.bar_timing import fit_labels, responsive_bar
+from tools.ui_lab.caption_window import AREA
 from tools.ui_lab.first_run import _shown
 from tools.ui_lab.home import hub
 from tools.ui_lab.lab import Lab, State
@@ -318,9 +320,17 @@ def ring_short(lab: Lab) -> QWidget:
 
 
 def ring_icons(lab: Lab) -> QWidget:
-    """The icon step, at the window's minimum: the ring stays, low at 18 %."""
+    """The icon step before the chip folds: the ring stays, low at 18 %."""
     shown = _ring(lab, UsageMeter("beta_free", 18, MIDNIGHT))
-    shown.resize(shown._minimum().width, shown.height())
+    widths = range(shown._minimum().width, AREA.width + 1)
+
+    def chip_visible(width: int) -> bool:
+        shown.resize(width, shown.height())
+        return not shown.chip.isHidden()
+
+    index = bisect_left(widths, True, key=chip_visible)
+    assert index < len(widths), "the chip never fit on the lab display"
+    shown.resize(widths[index], shown.height())
     _assert_ring_fits(lab, shown)
     assert shown.strip_labels is StripLabels.ICONS
     assert not shown.chip.isHidden()
@@ -332,7 +342,7 @@ def ring_overflow(lab: Lab) -> QWidget:
     shown = _ring(lab, UsageMeter("beta_free", 5, MIDNIGHT))
     width = (
         shown.tag.dot_width
-        + shown._strip_buttons_width()
+        + shown._band.buttons_width()
         + shown.chip.iconSize().width()
         + 2 * placement.CORNER_ZONE
     )

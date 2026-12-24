@@ -1,17 +1,12 @@
 """Caption window controls, their measurements and their styles."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from PySide6.QtCore import QRect, QRectF, QSize, Qt
-from PySide6.QtGui import (
-    QAction,
-    QColor,
-    QFont,
-    QFontMetrics,
-    QPainter,
-    QPaintEvent,
-    QPen,
-)
+from PySide6.QtGui import QAction, QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
-    QLabel,
     QScrollBar,
     QSizePolicy,
     QStyle,
@@ -21,8 +16,6 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.above_all import CAPTION_TASKBAR
 from polyglotic_desktop.ui_next.caption.canvas import (
     ACCENT,
     GLYPH_PX,
@@ -31,12 +24,18 @@ from polyglotic_desktop.ui_next.caption.canvas import (
     bar_ink,
     shade,
 )
-from polyglotic_desktop.ui_next.glyphs import Glyph, icon, text_width
-from polyglotic_desktop.ui_next.live_pill import LivePill
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.above_all import CAPTION_TASKBAR
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph, icon, text_width
+from polyglotic_desktop.ui_next.render.live_pill import LivePill
 from polyglotic_desktop.ui_next.strip_tips import NoticeLabel
 from polyglotic_desktop.ui_next.views.caption_window import NOTICE_EDGE, CaptionLook
 from polyglotic_desktop.ui_next.views.card_window_defaults import CARD_BAR_PX
 from polyglotic_desktop.ui_next.views.respeaking import MIC_METER_WIDTH
+
+if TYPE_CHECKING:
+    from PySide6.QtGui import QPaintEvent
+    from PySide6.QtWidgets import QLabel
 
 STRIP = ("links", "lock", "report", "settings") + (
     ("minimise", "stop") if CAPTION_TASKBAR else ("stop",)
@@ -397,28 +396,20 @@ class _OverlayScrollBar(QScrollBar):
             fill = shade(self._ink, 100)
         handle_rect = QRectF(handle)
         if self._transparent_panel:
-            outline = (
-                QColor(0, 0, 0, 110)
-                if self._ink.shade == "255,255,255"
-                else QColor(255, 255, 255, 110)
-            )
-            painter.setPen(QPen(outline, 1.0))
-            painter.setBrush(fill)
-            painter.drawRoundedRect(
-                handle_rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius
-            )
+            alpha_rgb = 0 if self._ink.shade == "255,255,255" else 255
+            painter.setPen(QPen(QColor(alpha_rgb, alpha_rgb, alpha_rgb, 110), 1.0))
+            handle_rect = handle_rect.adjusted(0.5, 0.5, -0.5, -0.5)
         else:
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(fill)
-            painter.drawRoundedRect(handle_rect, radius, radius)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(handle_rect, radius, radius)
         painter.end()
 
 
 def pill_style() -> str:
     """Back to live's look, at the text size now."""
     ink = QColor(ACCENT_TEXT)
-    red, green, blue = ink.red(), ink.green(), ink.blue()
-    key_ink = f"{red},{green},{blue}"
+    key_ink = f"{ink.red()},{ink.green()},{ink.blue()}"
     return (
         f"QPushButton {{ background: {ACCENT}; border: none; border-radius: 8px; }}"
         f" QLabel {{ font-family: {style._UI_FAMILY_CSS}; }}"

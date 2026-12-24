@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import datetime
+from functools import partial
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QKeyEvent, QKeySequence
+from PySide6.QtCore import QEvent, QObject, QSize, Qt
+from PySide6.QtGui import QAction, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -16,40 +17,39 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMenu,
     QPushButton,
-    QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.listening.caption_model import Words
-from polyglotic_desktop.core.listening.display import (
-    RowKind,
-    WordLinks,
-)
+from polyglotic_desktop.core.listening.display import LinkedWords, RowKind, WordLinks
 from polyglotic_desktop.core.listening.read_aloud import Stretch
 from polyglotic_desktop.core.shared.tunables import tunable
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import label
-from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.heard_lines import SourceLink
-from polyglotic_desktop.ui_next.language_tags import LanguageTag
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import Flow, label
+from polyglotic_desktop.ui_next.kit.form import column, fill, named, note
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import (
     LineAction,
     LineActionKey,
     add_to_menu,
+    by_key,
     edited_mark,
     listen_action,
     more_actions_text,
     order_line_actions,
     tool_button,
 )
-from polyglotic_desktop.ui_next.line_actions import actions as declared_line_actions
-from polyglotic_desktop.ui_next.list_keys import (
+from polyglotic_desktop.ui_next.kit.line_actions import actions as declared_line_actions
+from polyglotic_desktop.ui_next.kit.list_chrome import action_button, clear_layout
+from polyglotic_desktop.ui_next.kit.list_keys import (
     attach_row_clicks,
     copy_sentences_to_clipboard,
     set_widget_selected,
 )
+from polyglotic_desktop.ui_next.language_tags import LanguageTag
 from polyglotic_desktop.ui_next.saved_sentence_readings import (
     DEFAULT_READING_APPEARANCE,
     ReadingAppearance,
@@ -60,7 +60,7 @@ from polyglotic_desktop.ui_next.views.sentences import SideAloud
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.word_links_control import PairedLinkOverlay
+    from polyglotic_desktop.ui_next.render.word_links_control import PairedLinkOverlay
 
 CARD_INSET_PX = tunable(
     "saved_sentence_card_inset_px",
@@ -112,6 +112,23 @@ def open_transcript(
     session, number = row.sentence.session_id, row.sentence.line_number
     if opener is not None and session is not None and number is not None:
         opener(session, number)
+
+
+def _sentence_link_paint(
+    sentence: SavedSentence, look: CaptionLook | None
+) -> tuple[bool, bool, tuple[LinkedWords, ...], tuple[LinkedWords, ...]]:
+    """Keep word-link render modules deferred until a saved sentence is rendered."""
+    if look is None:
+        return False, False, (), ()
+    from polyglotic_desktop.ui_next.views.panels import link_text_colours
+    from polyglotic_desktop.ui_next.views.sentence_links import (
+        sentence_link_spans,
+        word_links_active,
+    )
+
+    colour_orig, colour_trans = link_text_colours(look)
+    orig, trans = sentence_link_spans(sentence) if word_links_active(look) else ((), ())
+    return colour_orig, colour_trans, orig, trans
 
 
 class _InlineEditKeys(QObject):
@@ -167,70 +184,100 @@ class SentenceRow(QWidget):
         reading_appearance: ReadingAppearance = DEFAULT_READING_APPEARANCE,
         has_clip: bool = False,
         look: CaptionLook | None = None,
+        collections: Sequence[str] = (),
+        on_collection: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("words.sentence")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self._selected = False
         self.setProperty("selected", False)
+        self._selected = False
         self.on_click: Callable[[SentenceRow, bool, bool], None] | None = None
-        self.sentence = sentence
-        self.sentence_id = sentence.id
-        self.has_clip = has_clip
+        self.sentence, self.sentence_id, self.has_clip = sentence, sentence.id, has_clip
         self.source: SentenceRowSource | None = None
-        self.speech = speech
-        self.language = spoken_code or language
+        self.speech, self.language = speech, spoken_code or language
         self.side = SideAloud(
             RowKind.ORIGINAL,
             self.language,
             (Stretch(sentence.original, 0),),
             ((0, Words(RowKind.ORIGINAL, 0, 0, len(sentence.original))),),
         )
+        show_enabled = self._build_actions(
+            can_show_in_transcript, collections, on_collection
+        )
+        outer = QHBoxLayout(self)
+        # Keep the selection wash flush with the search/sort edges.
+        inset = style.px(CARD_INSET_PX.value)
+        outer.setContentsMargins(0, inset, 0, inset)
+        outer.setSpacing(8)
+        self._body = column(spacing=style.px(TEXT_GAP_PX.value))
+        self.translation: QLabel | None = None
+        self._link_overlay: PairedLinkOverlay | None = None
+        self._build_sentence_text(readings, reading_appearance, look)
+        self._build_footer(when, show_enabled, spoken_code, spoken_label)
+        outer.addLayout(self._body, 1)
+        self.tts_label.setVisible(not has_clip)
+        self._click_filter = attach_row_clicks(
+            self,
+            (
+                self.original,
+                self.edited,
+                self.translation,
+                self.heard,
+                None if show_enabled else self.about,
+                self.tts_label,
+                self.language_tag,
+            ),
+            lambda shift, ctrl: (
+                self.on_click(self, shift, ctrl)
+                if self.on_click is not None and not self.is_editing
+                else None
+            ),
+        )
 
+    def _build_actions(
+        self,
+        can_show_in_transcript: bool,
+        collections: Sequence[str],
+        on_collection: Callable[[], None] | None,
+    ) -> bool:
+        sentence = self.sentence
         has_line = sentence.session_id is not None and sentence.line_number is not None
         declared = declared_line_actions(
             saved=True,
             has_line=has_line and can_show_in_transcript,
             session_was_kept=can_show_in_transcript or not has_line,
             from_current_session=False,
-            recording=has_clip,
+            recording=self.has_clip,
         )
         prefix = self.objectName()
+        show = by_key(declared, LineActionKey.SHOW_IN_TRANSCRIPT)
 
-        _, play, copy, edit, show = declared
-        self.remove = tool_button(
+        def _tool(action: LineAction):
+            return tool_button(action, self, object_prefix=prefix)
+
+        self.remove = _tool(
             LineAction(
                 LineActionKey.DELETE, Glyph.DELETE, _tr("Delete"), QKeySequence()
-            ),
-            self,
-            object_prefix=prefix,
+            )
         )
-        self.play = tool_button(play, self, object_prefix=prefix)
-        self.adjust = QPushButton(_tr("Adjust"), self)
-        self.adjust.setObjectName(f"{prefix}.adjust")
-        self.adjust.setProperty("kind", "quiet")
-        self.adjust.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.play = _tool(by_key(declared, LineActionKey.LISTEN))
+        self.adjust = action_button(_tr("Adjust"), f"{prefix}.adjust", kind="quiet")
         self.adjust.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.edit = tool_button(edit, self, object_prefix=prefix)
-        self.more = tool_button(
+        self.edit = _tool(by_key(declared, LineActionKey.EDIT))
+        self.more = _tool(
             LineAction(
                 LineActionKey.MORE, Glyph.MORE, more_actions_text(), QKeySequence()
-            ),
-            self,
-            object_prefix=prefix,
+            )
         )
-        self.menu = QMenu(self.more)
-        self.menu.setObjectName("words.sentence_actions")
+        self.menu = named(QMenu(self.more), "words.sentence_actions")
         menu_items = {
-            key: add_to_menu(self.menu, action, handler)
-            for key, (action, handler) in order_line_actions(
+            key: add_to_menu(self.menu, by_key(declared, key), handler)
+            for key, handler in order_line_actions(
                 (
-                    (LineActionKey.COPY, (copy, self._copy_sentence)),
-                    (
-                        LineActionKey.SHOW_IN_TRANSCRIPT,
-                        (show, self._show_in_transcript),
-                    ),
+                    (LineActionKey.COPY, self._copy_sentence),
+                    (LineActionKey.SHOW_IN_TRANSCRIPT, self._show_in_transcript),
                 ),
                 extras=(LineActionKey.SHOW_IN_TRANSCRIPT,),
             )
@@ -239,19 +286,53 @@ class SentenceRow(QWidget):
         self.show_in_transcript = menu_items[LineActionKey.SHOW_IN_TRANSCRIPT]
         if not show.enabled:
             self.show_in_transcript.setText(f"{show.name} — {show.reason}")
+
+        def _menu_act(text: str, name: str, fn: Callable[[], object]) -> QAction:
+            act = QAction(text, self.menu)
+            act.setObjectName(name)
+            act.triggered.connect(lambda: fn())
+            return act
+
+        self.on_copy_audio: Callable[[], object] | None = None
+        self.on_save_audio: Callable[[], object] | None = None
+        self.copy_audio = _menu_act(
+            _tr("Copy audio clip"),
+            "words.sentence_copy_audio",
+            lambda: self.on_copy_audio() if self.on_copy_audio else None,
+        )
+        self.save_audio = _menu_act(
+            _tr("Save audio clip…"),
+            "words.sentence_save_audio",
+            lambda: self.on_save_audio() if self.on_save_audio else None,
+        )
+        self._sync_audio_actions(self.has_clip)
+        self._on_collection = on_collection
+        self._collection_names = tuple(n.strip() for n in collections if n.strip())
+        self.add_to_collection = _menu_act(
+            _tr("Add to collection…"),
+            "words.sentence_add_to_collection",
+            self._invoke_collection,
+        )
+        if on_collection is not None:
+            self.menu.addAction(self.add_to_collection)
         self.open_transcript: Callable[[], None] | None = None
         self.more.clicked.connect(self._open_menu)
+        return show.enabled
 
-        outer = QHBoxLayout(self)
-        # Keep the selection wash flush with the search/sort edges.
-        inset = style.px(CARD_INSET_PX.value)
-        outer.setContentsMargins(0, inset, 0, inset)
-        outer.setSpacing(8)
+    def _build_sentence_text(
+        self,
+        readings: Sequence[Reading],
+        appearance: ReadingAppearance,
+        look: CaptionLook | None,
+    ) -> None:
+        from polyglotic_desktop.ui_next.render.word_links_control import (
+            DEFAULT_LINK_GAP_PX,
+            DEFAULT_LINK_LINE_PX,
+            PairedLinkOverlay,
+            link_paint_spans,
+        )
 
-        self._body = QVBoxLayout()
-        self._body.setContentsMargins(0, 0, 0, 0)
-        self._body.setSpacing(style.px(TEXT_GAP_PX.value))
-
+        sentence = self.sentence
         top = QHBoxLayout()
         top.setSpacing(8)
         speaker_colour = (
@@ -259,67 +340,78 @@ class SentenceRow(QWidget):
             if any(name.strip().casefold() == "you" for name in sentence.speakers)
             else None
         )
-        from polyglotic_desktop.ui_next.views.panels import link_text_colours
-        from polyglotic_desktop.ui_next.views.sentence_links import (
-            sentence_link_spans,
-            word_links_active,
+        colour_orig, colour_trans, self._orig_links, self._trans_links = (
+            _sentence_link_paint(sentence, look)
         )
-        from polyglotic_desktop.ui_next.word_links_control import (
-            DEFAULT_LINK_GAP_PX,
-            DEFAULT_LINK_LINE_PX,
-            PairedLinkOverlay,
-            link_paint_spans,
-        )
-
-        active_links = look is not None and word_links_active(look)
-        colour_original, colour_translation = (
-            link_text_colours(look) if look is not None else (False, False)
-        )
-        orig_links, trans_links = (
-            sentence_link_spans(sentence)
-            if active_links and look is not None
-            else ((), ())
-        )
-        self._orig_links = orig_links
-        self._trans_links = trans_links
-        self._link_overlay: PairedLinkOverlay | None = None
         orig_painted, trans_painted, link_colours = (
             link_paint_spans(
-                orig_links,
-                trans_links,
+                self._orig_links,
+                self._trans_links,
                 style.current(),
                 seed=abs(hash(sentence.id)),
             )
-            if orig_links
+            if self._orig_links
             else ((), (), {})
         )
-        underline = bool(
-            look is not None and look.word_links is WordLinks.COLOURS and orig_painted
+        mode = look.word_links if look is not None else None
+        underline = bool(mode is WordLinks.COLOURS and orig_painted)
+        arrows = bool(mode is WordLinks.ARROWS and orig_painted)
+        make_label = partial(
+            ReadingSentenceLabel,
+            parent=self,
+            speaker_colour=speaker_colour,
+            underline_links=underline,
+            link_px=DEFAULT_LINK_LINE_PX,
+            underline_gap=DEFAULT_LINK_GAP_PX,
         )
-        arrows = bool(
-            look is not None and look.word_links is WordLinks.ARROWS and orig_painted
-        )
-        link_px = DEFAULT_LINK_LINE_PX
-        underline_gap = DEFAULT_LINK_GAP_PX
-        self.original = ReadingSentenceLabel(
+        self.original = make_label(
             sentence.original,
             readings,
-            reading_appearance,
-            self,
-            speaker_colour=speaker_colour,
+            appearance,
             links=orig_painted,
-            colour_words=colour_original,
-            underline_links=underline,
-            link_px=link_px,
-            underline_gap=underline_gap,
+            colour_words=colour_orig,
         )
-        original_font = self.font()
-        original_font.setPixelSize(style.px(ORIGINAL_PX.value))
-        self.original.setFont(original_font)
+        font = self.font()
+        font.setPixelSize(style.px(ORIGINAL_PX.value))
+        self.original.setFont(font)
         top.addWidget(self.original, 1, Qt.AlignmentFlag.AlignTop)
-        self.edited = label(edited_mark(), "Faint")
-        self.edited.setObjectName("words.sentence_edited")
-        self.edited.setVisible(sentence.edited)
+        self._add_row_controls(top)
+        self._body.addLayout(top)
+        if not sentence.translation:
+            return
+        if arrows:
+            self._body.addSpacing(style.px(10))
+        painted = trans_painted if look is not None else ()
+        self.translation = (
+            named(
+                make_label(
+                    sentence.translation,
+                    links=painted,
+                    colour_words=colour_trans,
+                    text_role="TEXT_DIM",
+                ),
+                role="Dim",
+            )
+            if painted
+            else label(sentence.translation, "Dim", wrap=True)
+        )
+        named(self.translation, "words.sentence_translation").setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self._body.addWidget(self.translation)
+        if arrows:
+            self._link_overlay = PairedLinkOverlay(
+                self,
+                self.original,
+                self.translation,
+                self._orig_links,
+                self._trans_links,
+                link_colours,
+            )
+
+    def _add_row_controls(self, top: QHBoxLayout) -> None:
+        self.edited = note(edited_mark(), "words.sentence_edited", wrap=False)
+        self.edited.setVisible(self.sentence.edited)
         top.addWidget(self.edited, 0, Qt.AlignmentFlag.AlignTop)
         for _key, control in order_line_actions(
             (
@@ -332,95 +424,52 @@ class SentenceRow(QWidget):
             extras=(LineActionKey.ADJUST, LineActionKey.DELETE, LineActionKey.MORE),
         ):
             top.addWidget(control, 0, Qt.AlignmentFlag.AlignTop)
-        self._body.addLayout(top)
 
-        self.translation: QLabel | None = None
-        if sentence.translation:
-            if arrows:
-                self._body.addSpacing(style.px(10))
-            if trans_painted and look is not None:
-                self.translation = ReadingSentenceLabel(
-                    sentence.translation,
-                    (),
-                    DEFAULT_READING_APPEARANCE,
-                    self,
-                    speaker_colour=speaker_colour,
-                    links=trans_painted,
-                    colour_words=colour_translation,
-                    underline_links=underline,
-                    link_px=link_px,
-                    underline_gap=underline_gap,
-                    text_role="TEXT_DIM",
-                )
-                self.translation.setProperty("role", "Dim")
-            else:
-                self.translation = label(sentence.translation, "Dim", wrap=True)
-            self.translation.setObjectName("words.sentence_translation")
-            self._body.addWidget(self.translation)
-            if arrows:
-                self._link_overlay = PairedLinkOverlay(
-                    self,
-                    self.original,
-                    self.translation,
-                    orig_links,
-                    trans_links,
-                    link_colours,
-                )
-        self.heard = label(
+    def _build_footer(
+        self, when: str, show_enabled: bool, spoken_code: str, spoken_label: str
+    ) -> None:
+        sentence = self.sentence
+        self.heard = note(
             _tr("As heard: {sentence}").format(sentence=sentence.heard_original),
-            "Faint",
-            wrap=True,
+            "words.sentence_heard",
         )
-        self.heard.setObjectName("words.sentence_heard")
         self.heard.setVisible(sentence.edited)
         self._body.addWidget(self.heard)
-
+        self.collections_bar = named(QWidget(self), "words.sentence_collections")
+        self._collections_flow = Flow(self.collections_bar, spacing=6, line_spacing=4)
+        self.collection_button: QPushButton | None = None
+        self._body.addWidget(self.collections_bar)
         self.editor: QWidget | None = None
         self._edit_original: QLineEdit | None = None
         self._edit_keys: _InlineEditKeys | None = None
         self._on_edit_cancel: Callable[[], None] | None = None
         self._editor_insert_index = self._body.count()
-
-        about_line = QHBoxLayout()
-        about_line.setSpacing(8)
+        self._rebuild_collections_bar()
         about = " · ".join(p for p in (*sentence.speakers, when) if p)
-        self.about: QLabel = (
+        self.about: QLabel = named(
             SourceLink(about, self._show_in_transcript, self)
-            if show.enabled
-            else label(about, "Faint", wrap=True)
+            if show_enabled
+            else label(about, "Faint", wrap=True),
+            "words.sentence_about",
         )
-        self.about.setObjectName("words.sentence_about")
-        about_line.addWidget(self.about, 1)
-        self.tts_label = label(_tr("Text-to-speech"), "Faint", copyable=False)
+        self.tts_label = named(
+            label(_tr("Text-to-speech"), "Faint", copyable=False), "words.sentence_tts"
+        )
         self.tts_label.setParent(self)
-        self.tts_label.setObjectName("words.sentence_tts")
-        about_line.addWidget(self.tts_label, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.language_tag: LanguageTag | None = None
-        if spoken_code and spoken_label:
-            self.language_tag = LanguageTag(spoken_code, spoken_label, self)
-            self.language_tag.setObjectName("words.sentence_language")
-            about_line.addWidget(self.language_tag, 0, Qt.AlignmentFlag.AlignVCenter)
-        self._body.addLayout(about_line)
-
-        outer.addLayout(self._body, 1)
-        self.tts_label.setVisible(not has_clip)
-        self._click_filter = attach_row_clicks(
-            self,
-            (
-                self.original,
-                self.edited,
-                self.translation,
-                self.heard,
-                None if show.enabled else self.about,
-                self.tts_label,
-                self.language_tag,
-            ),
-            lambda shift, ctrl: (
-                self.on_click(self, shift, ctrl)
-                if self.on_click is not None and not self.is_editing
-                else None
-            ),
+        self.language_tag: LanguageTag | None = (
+            named(
+                LanguageTag(spoken_code, spoken_label, self), "words.sentence_language"
+            )
+            if spoken_code and spoken_label
+            else None
         )
+        about_line = fill(QHBoxLayout(), self.about, self.tts_label, self.language_tag)
+        about_line.setSpacing(8)
+        about_line.setStretch(0, 1)
+        about_line.setAlignment(self.tts_label, Qt.AlignmentFlag.AlignVCenter)
+        if self.language_tag is not None:
+            about_line.setAlignment(self.language_tag, Qt.AlignmentFlag.AlignVCenter)
+        self._body.addLayout(about_line)
 
     @property
     def selected(self) -> bool:
@@ -434,10 +483,17 @@ class SentenceRow(QWidget):
         self._selected = on
         set_widget_selected(self, on)
 
+    def _sync_audio_actions(self, has_clip: bool) -> None:
+        for act in (self.copy_audio, self.save_audio):
+            act.setVisible(has_clip)
+            act.setEnabled(has_clip)
+            (self.menu.addAction if has_clip else self.menu.removeAction)(act)
+
     def set_has_clip(self, has_clip: bool) -> None:
         """Show the Text-to-speech label only when no recorded clip was kept."""
         self.has_clip = has_clip
         self.tts_label.setVisible(not has_clip)
+        self._sync_audio_actions(has_clip)
         if self.play.glyph is not Glyph.STOP:
             action = listen_action(False, recording=has_clip)
             self.play.setToolTip(action.tooltip)
@@ -452,6 +508,66 @@ class SentenceRow(QWidget):
 
     def _copy_sentence(self) -> None:
         copy_sentences_to_clipboard(self, (self.sentence,))
+
+    def _invoke_collection(self) -> None:
+        if self._on_collection is not None:
+            self._on_collection()
+
+    def set_collections(self, names: Sequence[str]) -> None:
+        """Update the subtle collection name chips displayed beneath this sentence."""
+        cleaned = tuple(name.strip() for name in names if name.strip())
+        if cleaned != self._collection_names:
+            self._collection_names = cleaned
+            self._rebuild_collections_bar()
+
+    def set_on_collection(self, handler: Callable[[], None] | None) -> None:
+        """Show or hide collection actions based on whether ``handler`` is wired."""
+        self._on_collection = handler
+        (self.menu.addAction if handler is not None else self.menu.removeAction)(
+            self.add_to_collection
+        )
+        self._rebuild_collections_bar()
+
+    def _has_collection_bar(self) -> bool:
+        return bool(self._collection_names or self._on_collection is not None)
+
+    def _rebuild_collections_bar(self) -> None:
+        self.collection_button = None
+        clear_layout(self._collections_flow)
+        theme = style.current()
+        chip_bg = theme["SURFACE_2"] if theme.dark else theme["SURFACE"]
+        chip_style = (
+            f"background: {chip_bg}; color: {theme['TEXT_DIM']}; "
+            "border-radius: 10px; padding: 1px 8px; font-size: 12px;"
+        )
+        for name in self._collection_names:
+            chip = named(
+                QLabel(name, self.collections_bar), "words.sentence_collection_chip"
+            )
+            chip.setTextFormat(Qt.TextFormat.PlainText)
+            chip.setStyleSheet(chip_style)
+            self._collections_flow.addWidget(chip)
+        if self._on_collection is not None:
+            button = action_button(
+                _tr("Collection"),
+                "words.sentence.collection",
+                kind="quiet",
+                clicked=self._invoke_collection,
+            )
+            button.setAccessibleName(_tr("Add to collection"))
+            button.setToolTip(_tr("Add to collection"))
+            side = style.px(11)
+            button.setIcon(
+                glyphs.icon(
+                    Glyph.PLUS, theme["TEXT_DIM"], side, disabled=theme["TEXT_FAINT"]
+                )
+            )
+            button.setIconSize(QSize(side, side))
+            self._collections_flow.addWidget(button)
+            self.collection_button = button
+        self.collections_bar.setVisible(
+            self._has_collection_bar() and not self.is_editing
+        )
 
     def set_karaoke_span(self, span: tuple[int, int] | None) -> None:
         """Highlight the spoken original span and any linked translation span."""
@@ -480,6 +596,18 @@ class SentenceRow(QWidget):
 
     # -- inline in-place editing --------------------------------------
 
+    def _set_display_visible(self, shown: bool) -> None:
+        self.original.setVisible(shown)
+        self.edited.setVisible(shown and self.sentence.edited)
+        if self.translation is not None:
+            self.translation.setVisible(shown)
+        if self._link_overlay is not None:
+            self._link_overlay.setVisible(shown)
+            if shown:
+                self._link_overlay.raise_()
+        self.heard.setVisible(shown and self.sentence.edited)
+        self.collections_bar.setVisible(shown and self._has_collection_bar())
+
     def begin_edit(
         self,
         *,
@@ -494,87 +622,78 @@ class SentenceRow(QWidget):
                 self._edit_original.setFocus()
             return self.editor
         self._on_edit_cancel = on_cancel
-        self.original.hide()
-        self.edited.hide()
-        if self.translation is not None:
-            self.translation.hide()
-        if self._link_overlay is not None:
-            self._link_overlay.hide()
-        self.heard.hide()
-
-        editor = QWidget(self)
-        editor.setObjectName("words.sentence_editor")
-        layout = QVBoxLayout(editor)
-        layout.setContentsMargins(0, 2, 0, 2)
-        layout.setSpacing(4)
-
-        original = QLineEdit(self.sentence.original, editor)
-        original.setObjectName("words.sentence_editor.original")
-        original.setAccessibleName(_tr("Sentence"))
-        original.setPlaceholderText(_tr("Sentence"))
-        translation = QLineEdit(self.sentence.translation, editor)
-        translation.setObjectName("words.sentence_editor.translation")
-        translation.setAccessibleName(_tr("Translation"))
-        translation.setPlaceholderText(_tr("Translation"))
-        layout.addWidget(original)
-        layout.addWidget(translation)
-
-        heard = label(
-            _tr("As heard: {sentence}").format(sentence=self.sentence.heard_original),
-            "Faint",
-            wrap=True,
+        self._set_display_visible(False)
+        editor = named(QWidget(self), "words.sentence_editor")
+        layout = column(editor, margins=(0, 2, 0, 2), spacing=4)
+        original, translation = (
+            named(QLineEdit(text, editor), name, caption)
+            for text, name, caption in (
+                (
+                    self.sentence.original,
+                    "words.sentence_editor.original",
+                    _tr("Sentence"),
+                ),
+                (
+                    self.sentence.translation,
+                    "words.sentence_editor.translation",
+                    _tr("Translation"),
+                ),
+            )
         )
-        heard.setObjectName("words.sentence_editor.heard")
-        layout.addWidget(heard)
-
+        for field in (original, translation):
+            field.setPlaceholderText(field.accessibleName())
+            layout.addWidget(field)
+        layout.addWidget(
+            note(
+                _tr("As heard: {sentence}").format(
+                    sentence=self.sentence.heard_original
+                ),
+                "words.sentence_editor.heard",
+            )
+        )
         fix: QCheckBox | None = None
         if can_fix_transcript:
-            fix = QCheckBox(_tr("Also fix it in the transcript"), editor)
-            fix.setObjectName("words.sentence_editor.fix_transcript")
+            fix = named(
+                QCheckBox(_tr("Also fix it in the transcript"), editor),
+                "words.sentence_editor.fix_transcript",
+            )
             fix.setChecked(True)
             layout.addWidget(fix, 0, Qt.AlignmentFlag.AlignLeft)
-
-        buttons = QHBoxLayout()
+        buttons = fill(
+            QHBoxLayout(),
+            save_btn := action_button(_tr("Save"), "words.sentence_editor.save"),
+            cancel_btn := action_button(
+                _tr("Cancel"),
+                "words.sentence_editor.cancel",
+                kind="quiet",
+                clicked=self.cancel_edit,
+            ),
+            action_button(
+                _tr("Back to as heard"),
+                "words.sentence_editor.back",
+                kind="quiet",
+                clicked=lambda: self._restore_edit(on_restore),
+            )
+            if self.sentence.edited
+            else None,
+            1,
+        )
         buttons.setSpacing(6)
-        save_btn = QPushButton(_tr("Save"), editor)
-        save_btn.setObjectName("words.sentence_editor.save")
-        save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        cancel_btn = QPushButton(_tr("Cancel"), editor)
-        cancel_btn.setObjectName("words.sentence_editor.cancel")
-        cancel_btn.setProperty("kind", "quiet")
-        cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        buttons.addWidget(save_btn)
-        buttons.addWidget(cancel_btn)
-        if self.sentence.edited:
-            back_btn = QPushButton(_tr("Back to as heard"), editor)
-            back_btn.setObjectName("words.sentence_editor.back")
-            back_btn.setProperty("kind", "quiet")
-            back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            back_btn.clicked.connect(lambda _=False: self._restore_edit(on_restore))
-            buttons.addWidget(back_btn)
-        buttons.addStretch(1)
         layout.addLayout(buttons)
 
         def commit() -> None:
-            orig_text = original.text()
-            trans_text = translation.text()
-            if not orig_text.strip() and not trans_text.strip():
-                return
-            fix_checked = bool(fix is not None and fix.isChecked())
-            self._teardown_editor()
-            on_save(orig_text, trans_text, fix_checked)
+            orig_text, trans_text = original.text(), translation.text()
+            if orig_text.strip() or trans_text.strip():
+                fix_checked = bool(fix is not None and fix.isChecked())
+                self._teardown_editor()
+                on_save(orig_text, trans_text, fix_checked)
 
         save_btn.clicked.connect(lambda _=False: commit())
-        cancel_btn.clicked.connect(lambda _=False: self.cancel_edit())
-
         keys = _InlineEditKeys(editor, commit, self.cancel_edit)
         for target in (editor, original, translation, fix, save_btn, cancel_btn):
             if target is not None:
                 target.installEventFilter(keys)
-
-        self.editor = editor
-        self._edit_original = original
-        self._edit_keys = keys
+        self.editor, self._edit_original, self._edit_keys = editor, original, keys
         self._body.insertWidget(self._editor_insert_index, editor)
         editor.show()
         original.setFocus(Qt.FocusReason.OtherFocusReason)
@@ -590,14 +709,7 @@ class SentenceRow(QWidget):
             return
         on_cancel = self._on_edit_cancel
         self._teardown_editor()
-        self.original.show()
-        self.edited.setVisible(self.sentence.edited)
-        if self.translation is not None:
-            self.translation.show()
-        if self._link_overlay is not None:
-            self._link_overlay.show()
-            self._link_overlay.raise_()
-        self.heard.setVisible(self.sentence.edited)
+        self._set_display_visible(True)
         self.setFocus(Qt.FocusReason.OtherFocusReason)
         if on_cancel is not None:
             on_cancel()
@@ -618,25 +730,19 @@ class SentenceUndoTile(QWidget):
     """In-place placeholder shown after deleting a saved sentence."""
 
     def __init__(
-        self,
-        height: int,
-        on_undo: Callable[[], None],
-        parent: QWidget,
+        self, height: int, on_undo: Callable[[], None], parent: QWidget
     ) -> None:
         super().__init__(parent)
         self.setObjectName("words.sentence_undo")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedHeight(max(height, style.px(40)))
-        row = QHBoxLayout(self)
         inset = style.px(CARD_INSET_PX.value)
+        row = QHBoxLayout(self)
         row.setContentsMargins(inset, inset, inset, inset)
         row.setSpacing(12)
-        self.message = label(_tr("Sentence deleted"), "Dim")
-        self.message.setObjectName("words.sentence_undo_text")
+        self.message = note(_tr("Sentence deleted"), "words.sentence_undo_text", "Dim")
+        self.undo_button = action_button(
+            _tr("Undo"), "words.sentence_undo_button", kind="quiet", clicked=on_undo
+        )
         row.addWidget(self.message, 1, Qt.AlignmentFlag.AlignVCenter)
-        self.undo_button = QPushButton(_tr("Undo"), self)
-        self.undo_button.setObjectName("words.sentence_undo_button")
-        self.undo_button.setProperty("kind", "quiet")
-        self.undo_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.undo_button.clicked.connect(lambda _=False: on_undo())
         row.addWidget(self.undo_button, 0, Qt.AlignmentFlag.AlignVCenter)

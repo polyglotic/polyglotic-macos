@@ -1,8 +1,0 @@
-{
-  "by": 265,
-  "date": "2026-12-15",
-  "dimension": "physical_lines",
-  "new_ceiling": 171201,
-  "prior_ceiling": 170936,
-  "reason": "Horizon 1 caption quick wins (LookupCard Save sentence, hovered Edit button, light SettingsPopover)"
-}

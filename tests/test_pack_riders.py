@@ -9,15 +9,24 @@ from __future__ import annotations
 import json
 import shutil
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 import pytest
 from tests.packs_server import StandIn
-from tests.packs_storage import PRIVATE, PUBLIC, Bucket, tiny_pack, tree_hash
+from tests.packs_storage import (
+    PRIVATE,
+    PUBLIC,
+    Bucket,
+    empty_list,
+    russian_packs,
+    tree_hash,
+)
 from tools.package import publish_packs
 
+from polyglotic_desktop.adapters import audio_file
 from polyglotic_desktop.adapters.audio_file import audio_beside, write_audio
 from polyglotic_desktop.adapters.pack_downloads import PackDeliveries, PackFolder
 from polyglotic_desktop.adapters.pack_list import PackList, split_signed_list
@@ -44,31 +53,49 @@ LIST = "packs/v1/list.signed"
 OGG_HEAD = b"OggS" + b"\0" * 40
 
 
-def recorded(folder: Path, dictionary: str = "wiktru") -> Path:
-    """One recorded word, as `tools.dictionaries.audio` names its file."""
-    folder.mkdir(parents=True, exist_ok=True)
-    write_audio(
-        folder / f"{dictionary}.audio",
+def _rider_audio(
+    path: Path, info: Mapping[str, str], clips: Iterable[tuple[str, bytes]]
+) -> None:
+    # Each table and index costs a whole page even for one clip. Use small
+    # pages only for publishing fixtures. The writer test exercises 64 KiB.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(audio_file, "PAGE_SIZE", 512)
+        write_audio(path, info, OGG_HEAD, clips)
+
+
+@cache
+def built_with_audio(test_profile: Path) -> Path:
+    # Keep one recording beside the dictionaries so publishing without
+    # --audio must ignore it. Only the publisher's output copies get stamped.
+    folder = russian_packs(test_profile)
+    _rider_audio(
+        folder / "wiktru.audio",
         {
-            "dictionary": dictionary,
+            "dictionary": "wiktru",
             "language": "ru",
             "voice_language": "ru-RU",
             "voice": "Kokoro-82M v1.0, rf_test (espeak-ng G2P)",
             "licence": "Apache-2.0; its voice's data CC BY 4.0 (its authors)",
             "generated": "false",
         },
-        OGG_HEAD,
         [("дом", b"OggS-the-word")],
     )
     return folder
 
 
-def built_with_audio(folder: Path) -> Path:
-    """A built pack (English and Chinese meanings, as Russian's is
-    published) and its recorded words."""
-    tiny_pack(folder)
-    tiny_pack(folder, meanings="zh")
-    return recorded(folder)
+@cache
+def russian_audio(test_profile: Path) -> Path:
+    # Riders-only publishing must work without the original dictionaries.
+    # The publisher stamps its own copy, so both inputs can share one file.
+    source = built_with_audio(test_profile) / "wiktru.audio"
+    folder = test_profile / "russian-audio"
+    folder.mkdir()
+    target = folder / source.name
+    try:
+        target.hardlink_to(source)
+    except (OSError, NotImplementedError):
+        shutil.copyfile(source, target)
+    return folder
 
 
 def published(
@@ -82,17 +109,15 @@ def published(
     )
 
 
-@pytest.fixture(scope="module")
-def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
-    root = tmp_path_factory.mktemp("bucket")
+@pytest.fixture(scope="session")
+@cache
+def bucket(test_profile: Path) -> Bucket:
+    # Pytest registers re-exported fixtures separately in each consumer.
+    # Cache only the immutable publication, keyed by this run's private root.
+    root = test_profile / "pack-riders"
     out = root / "bucket"
-    built = built_with_audio(root / "built")
-    no_list = root / "no-list.signed"
-    no_list.write_bytes(
-        publish_packs.sign_list(
-            publish_packs.list_bytes([], 1), publish_packs.private_key_from(PRIVATE)
-        )
-    )
+    built = built_with_audio(test_profile)
+    no_list = empty_list(test_profile)
     extra = ("--packs", str(built), "--audio", str(built), "--version", VERSION)
     with pytest.MonkeyPatch.context() as patch:
         assert published(patch, out, *extra, previous=no_list) == 0
@@ -201,11 +226,9 @@ def test_publishing_names_the_recordings_in_each_of_the_packs_entries(
 
 
 def test_recordings_go_up_beside_a_pack_already_published(
-    bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
-    built = tmp_path / "packs-only"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
+    built = built_with_audio(test_profile)
     before = tmp_path / "before"
     packs_only = (
         "--packs",
@@ -223,7 +246,7 @@ def test_recordings_go_up_beside_a_pack_already_published(
     assert not [o for o in out_before if o.version == "2026.11.16" and o.riders]
 
     later = tmp_path / "later"
-    audio = recorded(tmp_path / "audio")
+    audio = russian_audio(test_profile)
     extra = ("--audio", str(audio), "--riders-only", "--version", "2026.11.16")
     assert published(monkeypatch, later, *extra, previous=before / LIST) == 0
     files = sorted(p.name for p in (later / "packs" / "files").iterdir())
@@ -245,16 +268,15 @@ def test_recordings_go_up_beside_a_pack_already_published(
 
 
 def test_riders_only_needs_the_pack_published_and_its_own_audio(
-    bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
     out, listed_now = tmp_path / "out", bucket.unchanged() / LIST
-    audio = recorded(tmp_path / "audio")
+    audio = russian_audio(test_profile)
     not_out = ("--audio", str(audio), "--riders-only", "--version", "2026.12.1")
     assert published(monkeypatch, out, *not_out, previous=listed_now) == 1
     assert published(monkeypatch, out, "--riders-only", previous=listed_now) == 2
     wrong = tmp_path / "wrong"
-    wrong.mkdir()
-    write_audio(wrong / "wiktru.audio", {"dictionary": "wiktfr"}, OGG_HEAD, [])
+    _rider_audio(wrong / "wiktru.audio", {"dictionary": "wiktfr"}, [])
     with pytest.raises(SystemExit, match="wiktfr"):
         published(
             monkeypatch,
@@ -404,15 +426,14 @@ def test_a_rider_that_isnt_the_lists_file_is_refused(
 def test_the_folder_names_a_dictionarys_riders_and_the_outdated(
     tmp_path: Path,
 ) -> None:
-    folder = tmp_path / "packs"
-    folder.mkdir()
+    folder = tmp_path
     for name in (
         "wiktru-2026.11.14.audio",
         "wiktru-2026.12.1.audio",
         "wiktfr-2026.11.14.audio",
         "wiktru-en-2026.12.1.sqlite",
     ):
-        (folder / name).write_bytes(b"x")
+        (folder / name).touch()
     packs = PackFolder(folder)
     assert [p.name for p in packs.riders("wiktru")] == [
         "wiktru-2026.11.14.audio",
@@ -428,11 +449,12 @@ def test_the_folder_names_a_dictionarys_riders_and_the_outdated(
 CEDICT_VERSION = "2026.11.17"
 
 
-def recorded_chinese(folder: Path) -> Path:
+@cache
+def recorded_chinese(test_profile: Path) -> Path:
     """CC-CEDICT's recorded words, as the tool names its file: the dictionary
     is built into the app, so no pack goes with them."""
-    folder.mkdir(parents=True, exist_ok=True)
-    write_audio(
+    folder = test_profile / "pack-riders" / "zh-audio"
+    _rider_audio(
         folder / "cedict.audio",
         {
             "dictionary": "cedict",
@@ -442,7 +464,6 @@ def recorded_chinese(folder: Path) -> Path:
             "licence": "Chatterbox: MIT (Resemble AI)",
             "watermark": "Resemble AI's Perth watermark",
         },
-        OGG_HEAD,
         [("我们", b"OggS-women")],
     )
     return folder
@@ -467,19 +488,17 @@ def published_built_in(
     )
 
 
-@pytest.fixture(scope="module")
-def built_in_bucket(bucket: Bucket, tmp_path_factory: pytest.TempPathFactory) -> Bucket:
-    """The packs published, then CC-CEDICT's recordings beside them."""
-    root = tmp_path_factory.mktemp("built-in")
+@pytest.fixture(scope="session")
+@cache
+def built_in_bucket(bucket: Bucket, test_profile: Path) -> Bucket:
+    """Only the new recording is requested. The list still names all packs."""
+    root = test_profile / "pack-riders"
     out = root / "bucket-cedict"
-    audio = recorded_chinese(root / "zh-audio")
+    audio = recorded_chinese(test_profile)
     extra = ("--version", CEDICT_VERSION)
     folder = bucket.unchanged()
     with pytest.MonkeyPatch.context() as patch:
         assert published_built_in(patch, out, audio, folder / LIST, *extra) == 0
-    shutil.copytree(
-        folder / "packs" / "files", out / "packs" / "files", dirs_exist_ok=True
-    )
     return Bucket(out, tree_hash(out))
 
 
@@ -512,10 +531,13 @@ def test_a_built_in_dictionarys_recordings_have_an_entry_of_their_own(
 
 
 def test_a_later_publish_keeps_the_built_in_entry_and_a_new_one_replaces_it(
-    built_in_bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    built_in_bucket: Bucket,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    test_profile: Path,
 ) -> None:
     built_in = built_in_bucket.unchanged()
-    built = built_with_audio(tmp_path / "built-again")
+    built = built_with_audio(test_profile)
     again = tmp_path / "bucket-again"
     extra = ("--packs", str(built), "--version", "2026.12.1")
     assert published(monkeypatch, again, *extra, previous=built_in / LIST) == 0
@@ -528,20 +550,20 @@ def test_a_later_publish_keeps_the_built_in_entry_and_a_new_one_replaces_it(
     assert all(o.riders == () for o in offers)
     assert built_in_of(again) == built_in_of(built_in)  # kept
     newer = tmp_path / "bucket-newer"
-    audio = recorded_chinese(tmp_path / "zh-audio-newer")
+    audio = recorded_chinese(test_profile)
     later = ("--version", "2026.12.2")
     assert published_built_in(monkeypatch, newer, audio, again / LIST, *later) == 0
     (entry,) = built_in_of(newer)  # one entry for it, the newer file
     assert [r.file for r in entry.riders] == ["cedict-2026.12.2.audio"]
     # the same name with other bytes is refused, as a pack's is
-    write_audio(
-        audio / "cedict.audio",
+    different = tmp_path / "different"
+    _rider_audio(
+        different / "cedict.audio",
         {"dictionary": "cedict", "language": "zh"},
-        OGG_HEAD,
         [("你好", b"OggS-nihao")],
     )
     clash = tmp_path / "bucket-clash"
-    assert published_built_in(monkeypatch, clash, audio, newer / LIST, *later) == 1
+    assert published_built_in(monkeypatch, clash, different, newer / LIST, *later) == 1
 
 
 def test_the_publish_step_needs_packs_or_a_built_in_dictionary_with_its_audio(

@@ -1,21 +1,21 @@
 """A History tile's own actions - inline title rename plus trailing open, keep
-and delete icon buttons on the hovered or focused session tile. The inline rename
-pencil sits directly beside the title
-text on the tile's viewport; open, keep and delete sit in the trailing cluster."""
+and delete icon buttons on the hovered or focused session tile."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from itertools import pairwise
 
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QKeyEvent, QKeySequence, QPainter, QPaintEvent
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
-from polyglotic_desktop.ui_next import glyphs, style
-from polyglotic_desktop.ui_next.controls import GlyphButton
-from polyglotic_desktop.ui_next.dictation_key import key_words
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip, key_tooltip
+from polyglotic_desktop.ui_next.kit import glyphs, style
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton
+from polyglotic_desktop.ui_next.kit.dictation_key import key_words
+from polyglotic_desktop.ui_next.kit.form import fill, named
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import attach_icon_tooltip, key_tooltip
 from polyglotic_desktop.ui_next.views.history_tiles import TILE_ACTION_GAP_PX
 
 
@@ -24,24 +24,15 @@ def _tr(text: str) -> str:
 
 
 class _TileActionButton(GlyphButton):
-    """An icon button reachable by Tab, pressed by Enter or Space; Left and
-    Right step along the row, Escape goes back to the list."""
+    """Icon button supporting Tab, Enter/Space, Left/Right stepping, and Escape."""
 
     escape_pressed = Signal()
     step_pressed = Signal(int)
 
-    def __init__(
-        self,
-        glyph: Glyph,
-        name: str,
-        parent: QWidget,
-        *,
-        key: str = "",
-        inline_edit: bool = False,
-    ) -> None:
+    def __init__(self, glyph: Glyph, name: str, parent: QWidget, key: str = "") -> None:
         super().__init__(glyph, parent)
-        self._inline_edit = inline_edit
-        if inline_edit:
+        self._inline_edit = glyph is Glyph.EDIT
+        if self._inline_edit:
             self.setProperty("inlineEdit", True)
         self.setToolTip(key_tooltip(name, key))
         self.setAccessibleName(name)
@@ -56,14 +47,12 @@ class _TileActionButton(GlyphButton):
         super(GlyphButton, self).paintEvent(event)
         theme = style.current()
         active = self.underMouse() or self.hasFocus() or self.isDown()
-        if not self.isEnabled():
-            color = QColor(theme["TEXT_FAINT"])
-            color.setAlphaF(0.45)
-        elif active:
-            color = QColor(theme["TEXT"])
-        else:
-            color = QColor(theme["TEXT_DIM"])
-            color.setAlphaF(0.78)
+        role = (
+            "TEXT_FAINT" if not self.isEnabled() else "TEXT" if active else "TEXT_DIM"
+        )
+        color = QColor(theme[role])
+        if role != "TEXT":
+            color.setAlphaF(0.45 if role == "TEXT_FAINT" else 0.78)
         side = style.px(self.GLYPH)
         box = QRectF(0, 0, side, side)
         box.moveCenter(QRectF(self.rect()).center())
@@ -72,24 +61,21 @@ class _TileActionButton(GlyphButton):
         painter.end()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        key = event.key()
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+        k = event.key()
+        if k in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self.click()
-            event.accept()
-            return
-        if key == Qt.Key.Key_Escape:
+        elif k == Qt.Key.Key_Escape:
             self.escape_pressed.emit()
-            event.accept()
+        elif k in (Qt.Key.Key_Left, Qt.Key.Key_Right):
+            self.step_pressed.emit(-1 if k == Qt.Key.Key_Left else 1)
+        else:
+            super().keyPressEvent(event)
             return
-        if key in (Qt.Key.Key_Left, Qt.Key.Key_Right):
-            self.step_pressed.emit(-1 if key == Qt.Key.Key_Left else 1)
-            event.accept()
-            return
-        super().keyPressEvent(event)
+        event.accept()
 
 
 class HistoryTileActions(QWidget):
-    """Trailing action strip (open, keep, delete) plus inline title rename pencil."""
+    """Trailing action strip (open, keep, collection, delete) plus inline rename."""
 
     escape_pressed = Signal()
 
@@ -101,93 +87,93 @@ class HistoryTileActions(QWidget):
         on_rename: Callable[[str], None],
         on_keep: Callable[[str], None],
         on_delete: Callable[[str], None],
+        on_collection: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setObjectName("history.tile_actions")
+        named(self, "history.tile_actions")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.session_id: str | None = None
         self._tile_bg: str | None = None
-
+        self._on_collection = on_collection
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(TILE_ACTION_GAP_PX.value)
-
-        delete_key = QKeySequence(Qt.Key.Key_Delete).toString(
+        del_key = QKeySequence(Qt.Key.Key_Delete).toString(
             QKeySequence.SequenceFormat.NativeText
         )
-        # Placed directly beside the rendered title text on the viewport (not detached
-        # in the trailing cluster) so inline rename sits right next to the title.
+        # Rename sits beside the rendered title text on the viewport.
         self.rename_button = _TileActionButton(
-            Glyph.EDIT,
-            _tr("Rename"),
-            parent,
-            key=key_words("f2"),
-            inline_edit=True,
+            Glyph.EDIT, _tr("Rename"), parent, key_words("f2")
         )
-        self.rename_button.setObjectName("history.tile.rename")
-        self.rename_button.clicked.connect(lambda: self._invoke(on_rename))
-        self.rename_button.hide()
-
         self.open_button = _TileActionButton(
-            Glyph.SHOW_IN_TRANSCRIPT, _tr("Open"), self, key=key_words("enter")
+            Glyph.SHOW_IN_TRANSCRIPT, _tr("Open"), self, key_words("enter")
         )
-        self.open_button.setObjectName("history.tile.open")
-        self.open_button.clicked.connect(lambda: self._invoke(on_open))
-
         self.keep_button = _TileActionButton(Glyph.PIN, _tr("Keep"), self)
-        self.keep_button.setObjectName("history.tile.keep")
-        self.keep_button.setCheckable(True)
-        self.keep_button.clicked.connect(lambda: self._invoke(on_keep))
-
-        self.delete_button = _TileActionButton(
-            Glyph.DELETE, _tr("Delete"), self, key=delete_key
+        self.collection_button = _TileActionButton(
+            Glyph.PLUS, _tr("Add to collection"), self
         )
-        self.delete_button.setObjectName("history.tile.delete")
-        self.delete_button.clicked.connect(lambda: self._invoke(on_delete))
-
-        self.trailing_buttons: tuple[_TileActionButton, ...] = (
+        self.delete_button = _TileActionButton(
+            Glyph.DELETE, _tr("Delete"), self, del_key
+        )
+        self.trailing_buttons = (
             self.open_button,
             self.keep_button,
+            self.collection_button,
             self.delete_button,
         )
-        self.buttons: tuple[_TileActionButton, ...] = (
-            self.rename_button,
-            *self.trailing_buttons,
+        self.buttons = (self.rename_button, *self.trailing_buttons)
+        names = ("rename", "open", "keep", "collection", "delete")
+        slots: tuple[Callable[[], None], ...] = (
+            lambda: self._invoke(on_rename),
+            lambda: self._invoke(on_open),
+            lambda: self._invoke(on_keep),
+            self._invoke_collection,
+            lambda: self._invoke(on_delete),
         )
-        for button in self.buttons:
-            button.escape_pressed.connect(self.escape_pressed.emit)
-            button.step_pressed.connect(self._step_focus)
-        for button in self.trailing_buttons:
-            row.addWidget(button)
-        for first, second in zip(self.buttons, self.buttons[1:], strict=False):
-            QWidget.setTabOrder(first, second)
+        for btn, name, slot in zip(self.buttons, names, slots, strict=True):
+            btn.setObjectName(f"history.tile.{name}")
+            btn.clicked.connect(slot)
+            btn.escape_pressed.connect(self.escape_pressed.emit)
+            btn.step_pressed.connect(self._step_focus)
+        self.rename_button.hide()
+        self.keep_button.setCheckable(True)
+        self.collection_button.setVisible(on_collection is not None)
+        fill(row, *self.trailing_buttons)
+        for a, b in pairwise(self.buttons):
+            QWidget.setTabOrder(a, b)
         self.hide()
 
     def _invoke(self, action: Callable[[str], None]) -> None:
         if self.session_id is not None:
             action(self.session_id)
 
+    def _invoke_collection(self) -> None:
+        if self.session_id is not None and self._on_collection is not None:
+            self._on_collection(self.session_id)
+
+    def set_on_collection(self, handler: Callable[[str], None] | None) -> None:
+        self._on_collection = handler
+        self.collection_button.setVisible(handler is not None)
+        self.adjustSize()
+
     def _step_focus(self, delta: int) -> None:
-        visible = [button for button in self.buttons if button.isVisible()]
+        visible = [b for b in self.buttons if b.isVisible()]
         if not visible:
             return
-        focused = next((b for b in visible if b.hasFocus()), None)
         reason = (
             Qt.FocusReason.TabFocusReason
             if delta > 0
             else Qt.FocusReason.BacktabFocusReason
         )
-        if focused is None:
-            visible[0].setFocus(reason)
-            return
-        target = visible[(visible.index(focused) + delta) % len(visible)]
-        target.setFocus(reason)
+        focused = next((b for b in visible if b.hasFocus()), None)
+        visible[
+            0 if focused is None else (visible.index(focused) + delta) % len(visible)
+        ].setFocus(reason)
 
     def has_child_focus(self) -> bool:
-        return any(button.hasFocus() for button in self.buttons)
+        return any(b.hasFocus() for b in self.buttons)
 
     def dress(self, tile_bg: str) -> None:
-        """Match the row to the tile and inherit button faces from the window."""
         if self._tile_bg == tile_bg:
             return
         self._tile_bg = tile_bg
@@ -203,12 +189,14 @@ class HistoryTileActions(QWidget):
     def sync(self, session_id: str, *, can_keep: bool, kept: bool = False) -> None:
         self.session_id = session_id
         self.keep_button.setVisible(can_keep)
+        self.collection_button.setVisible(self._on_collection is not None)
         self.keep_button.setChecked(kept)
-        if kept:
-            self.keep_button.setToolTip(_tr("Kept — click to unpin"))
-            self.keep_button.setAccessibleName(_tr("Unpin"))
-        else:
-            self.keep_button.setToolTip(_tr("Keep"))
-            self.keep_button.setAccessibleName(_tr("Keep"))
+        tip, spoken = (
+            (_tr("Kept — click to unpin"), _tr("Unpin"))
+            if kept
+            else (_tr("Keep"), _tr("Keep"))
+        )
+        self.keep_button.setToolTip(tip)
+        self.keep_button.setAccessibleName(spoken)
         self.rename_button.adjustSize()
         self.adjustSize()

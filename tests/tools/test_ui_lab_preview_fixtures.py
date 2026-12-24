@@ -8,8 +8,8 @@ from PySide6.QtWidgets import QWidget
 from tools.ui_lab import __main__ as cli
 from tools.ui_lab import lab
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import StatusDot
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import StatusDot
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow

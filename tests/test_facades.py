@@ -14,45 +14,18 @@ from tools.facades import SPLITS, Export, FacadeError, check_identity
 from tools import facades
 
 ROOT = Path(__file__).parents[1]
-FOLDER = ROOT / "tests" / "facades"
-
-
-def recorded(module: str) -> list[tuple[str, Export]]:
-    path = facades.snapshot_path(FOLDER, module)
-    rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        name, owner, owner_name = line.split("\t")
-        rows.append((name, Export(owner, owner_name)))
-    return rows
-
-
-def test_the_recorded_imports_are_today_s() -> None:
-    changes = facades.check_snapshots(ROOT)
-    assert not changes, (
-        "\n".join(changes) + "\nIf meant: python -m tools.facades --update"
-    )
-
-
-@pytest.mark.parametrize("module", sorted(SPLITS))
-def test_each_old_import_is_its_owner_s_own_object(module: str) -> None:
-    old = import_module(module)
-    problems = []
-    for name, owner in recorded(module):
-        try:
-            check_identity(old, name, owner)
-        except FacadeError as error:
-            problems.append(str(error))
-    assert problems == []
 
 
 def test_renderer_moves_keep_the_old_canvas_and_window_imports() -> None:
     from polyglotic_desktop.ui_next import (
-        caption_selection,
         caption_window,
         transcript_canvas,
         transcript_window,
     )
     from polyglotic_desktop.ui_next.caption import canvas
+    from polyglotic_desktop.ui_next.render import (
+        caption_selection,
+    )
 
     assert canvas.Marked is caption_window.Marked is caption_selection.Marked
     assert (

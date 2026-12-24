@@ -19,7 +19,7 @@ from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
 from tests.ui.test_caption_marks import colours, saved_in
 from tests.ui.test_everything_else import APP, APP_1, FakeSources
 from tests.ui_next.test_link_colours_told_apart import LINE_ALPHA, TOLD_APART
-from tests.ui_next.test_review_2981 import (
+from tests.ui_next.test_review_sentence_playback import (
     _wait_until,
     closed,
     scene,  # noqa: F401 - playback fixture
@@ -37,12 +37,12 @@ from polyglotic_desktop.main import (
 from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption import canvas
-from polyglotic_desktop.ui_next.caption_layout import drawn_ink, link_ink
-from polyglotic_desktop.ui_next.caption_marks import MARK_CONTRAST, link_colours
-from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.render.caption_layout import drawn_ink, link_ink
+from polyglotic_desktop.ui_next.render.caption_marks import MARK_CONTRAST, link_colours
+from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.views.contrast import _mix, ciede2000, contrast
 
 DARK = "#0a0c10"

@@ -16,7 +16,7 @@ from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.shared import EntryId, WordInLine
 from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Panel
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks, Panel
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 
 EN = Language("en")

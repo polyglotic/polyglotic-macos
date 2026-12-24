@@ -40,10 +40,11 @@ from polyglotic_desktop.core.listening import history
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
 from polyglotic_desktop.core.listening.display import LongLines, WordLinks
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui_next import caption_layout, caption_window
-from polyglotic_desktop.ui_next.caption_layout import CaptionLayout
+from polyglotic_desktop.ui_next import caption_window
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.render import caption_layout
+from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout
 from polyglotic_desktop.ui_next.transcript_window import PAD as LIST_PAD
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
@@ -258,16 +259,18 @@ class Stage:
             "Video Player.exe", found, LABELS[FIRST], TranscriptChoices()
         )
         window.animate = False
+        window.list.clock = self.hands
+        window.list.motion_reduced = lambda: False
         window.list.zone = UTC
         if self.setup.readings or self.setup.links:
             look = CaptionLook()
             if self.setup.readings:
                 stream = self.stream
-                window.list._readings = lambda *_: stream.readings(True)
+                window.list._paint.readings = lambda *_: stream.readings(True)
                 look = replace(look, reading_lines=("zh", "ja"))
             if self.setup.links:
                 look = replace(look, word_links=LINKS)
-            window.list.set_reading(look)
+            window.list._state.set_reading(look)
         self.transcript = window
         self.top = window
         window.resize(max(size[0], 480), max(size[1], 420))
@@ -277,7 +280,7 @@ class Stage:
         setup, stream = self.setup, self.stream
         window.clock = self.hands
         made_up = setup.readings
-        window._readings = lambda *_: stream.readings(made_up)
+        window._presentation.readings = lambda *_: stream.readings(made_up)
         look = window.look
         if setup.readings:
             look = replace(look, reading_lines=("zh", "ja"))
@@ -363,7 +366,11 @@ class Stage:
                     )
                     rows.append(found)
                     shapes.append(shape)
-        bursts = sum(window.canvas.bursts for window in self.windows)
+        bursts = (
+            self.transcript.list.bursts
+            if self.transcript is not None
+            else sum(window.canvas.bursts for window in self.windows)
+        )
         self.shapes = tuple(shapes)
         return Frame(n, tuple(surfaces), tuple(rows), bursts)
 
@@ -415,8 +422,9 @@ def _row(
     for part in lines:
         text = part.naturalTextRect()
         y = rect.y() + scale * (row.top + part.y() + part.ascent() + part.descent())
-        x = origin.x() + rect.x()
-        unders.append((x + text.left(), x + text.right(), origin.y() + y))
+        if top <= y < foot:
+            x = origin.x() + rect.x()
+            unders.append((x + text.left(), x + text.right(), origin.y() + y))
     font_px = scale * layout.font().pixelSize()
     state = (
         "provisional"
@@ -427,7 +435,12 @@ def _row(
     )
     speaking = bool(line.live) and row.row.clause == max(r.clause for r in line.rows)
     shape = Shape(
-        tuple(box for _, box in shown), tuple(unders), font_px, state, speaking
+        tuple(box for _, box in shown),
+        tuple(unders),
+        font_px,
+        state,
+        speaking,
+        clip_bottom=origin.y() + foot,
     )
     readings = []
     for reading in (*getattr(row, "above", ()), *getattr(row, "below", ())):
@@ -551,6 +564,11 @@ def play(
             hands.advance(START + now)
             while events and events[0][0] <= now + 1e-8:
                 stage.receive(events.pop(0)[1])
+            if (
+                stage.transcript is not None
+                and stage.transcript.list._state.glide_timer.isActive()
+            ):
+                stage.transcript.list.update()
             stage.settle()
             if last is None or stage.paints.count != painted:
                 last = stage.frame(n)

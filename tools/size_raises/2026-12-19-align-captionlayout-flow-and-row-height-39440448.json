@@ -1,8 +1,0 @@
-{
-  "by": 22,
-  "date": "2026-12-19",
-  "dimension": "physical_lines",
-  "new_ceiling": 179927,
-  "prior_ceiling": 179905,
-  "reason": "Align CaptionLayout flow and row height with shaped QTextLine bounds"
-}

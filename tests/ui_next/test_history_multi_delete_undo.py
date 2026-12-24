@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 import time
+from collections.abc import Iterator
 from concurrent.futures import Future
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
-from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -21,32 +21,31 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 from tests.lexicon.sample import english_sample
-from tests.sqlite_files import MemoryDatabase
+from tests.ui_next.history_memory_clips import memory_clips  # noqa: F401 - shared fixture
 from tests.ui_next.history_seed import history_archive
 
 from polyglotic_desktop import os_words
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.history import KeepFor
-from polyglotic_desktop.core.learning.sentences import SentencePart
+from polyglotic_desktop.core.learning.sentences import SavedSentence, SentencePart
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform import clip_store as clip_store_module
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.history_page import HistoryPage
-from polyglotic_desktop.ui_next.session_playback import SessionPlayback
-from polyglotic_desktop.ui_next.toast import (
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.toast import (
     current_toast,
     hide_toast,
     show_toast,
     toast_text,
 )
+from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 
 NOW = datetime(2026, 12, 15, 18, tzinfo=UTC)
@@ -59,16 +58,40 @@ _DELETE_BODY = (
 _EXCLUDED_LIVE_NOTE = "Live sessions can't be deleted and were left out."
 
 
-@pytest.fixture(name="clip_store")
-def memory_clips(
-    monkeypatch: pytest.MonkeyPatch, memory_database: MemoryDatabase
-) -> ClipStore:
-    """Keep one database alive across ClipStore's per-operation connections."""
-    path = Mock(spec_set=["exists"])
-    path.exists.return_value = True
+@pytest.fixture
+def learning(clip_store: ClipStore) -> Iterator[tuple[LearningTools, ClipRecorder]]:
+    with (
+        closing(SqliteLearningStore(":memory:")) as store,
+        closing(ClipRecorder(clip_store)) as clips,
+    ):
+        vocab = Vocabulary(store, lambda _entry, _scheme: None, "en", lambda: NOW)
+        vocab.sentence_clips = clips
+        yield (
+            LearningTools(vocab, EnglishDictionary(english_sample()), pack="en"),
+            clips,
+        )
 
-    monkeypatch.setattr(clip_store_module, "sqlite3", memory_database.sqlite_for(path))
-    return ClipStore(path)
+
+def _save_with_clip(
+    vocab: Vocabulary,
+    store: ClipStore,
+    session_id: str,
+    original: str,
+    translation: str,
+    source: str = "Video Player",
+) -> SavedSentence:
+    sentence = vocab.save_sentence(
+        [SentencePart(original, translation)],
+        original,
+        translation,
+        session_id=session_id,
+        line_number=1,
+    )
+    store.append(
+        Recording(sentence.id, session_id, 1.0, ClipMode.SENTENCE, source, 0),
+        [(0, flac(PCM))],
+    )
+    return sentence
 
 
 def _add_session(
@@ -331,28 +354,19 @@ def test_cancel_and_escape_keep_all_three_sessions(qapp: QApplication) -> None:
 
 
 def test_saved_sentences_checkbox_unticked_keeps_them_and_ticked_removes_them(
-    qapp: QApplication, clip_store: ClipStore
+    qapp: QApplication,
+    clip_store: ClipStore,
+    learning: tuple[LearningTools, ClipRecorder],
 ) -> None:
     """Case 3: Checkbox unticked keeps saved sentences & audio; ticked removes them."""
     archive = history_archive()
     _add_session(archive, "s1", 2, "Session 1", line_text="uno")
     _add_session(archive, "s2", 4, "Session 2", line_text="dos")
-    learning_store = SqliteLearningStore(":memory:")
-    vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clips = ClipRecorder(clip_store)
-    vocab.sentence_clips = clips
-    s1_saved = vocab.save_sentence(
-        [SentencePart("uno", "one")], "uno", "one", session_id="s1", line_number=1
-    )
-    s2_saved = vocab.save_sentence(
-        [SentencePart("dos", "two")], "dos", "two", session_id="s2", line_number=1
-    )
-    for sent, sid in ((s1_saved, "s1"), (s2_saved, "s2")):
-        clip_store.append(
-            Recording(sent.id, sid, 1.0, ClipMode.SENTENCE, "Video Player", 0),
-            [(0, flac(PCM))],
-        )
-    page = _show(HistoryPage(archive, vocabulary=vocab, now=NOW, zone=UTC_ZONE))
+    learner, clips = learning
+    vocab = learner.vocabulary
+    s1_saved = _save_with_clip(vocab, clip_store, "s1", "uno", "one")
+    s2_saved = _save_with_clip(vocab, clip_store, "s2", "dos", "two")
+    page = _show(HistoryPage(archive, learner=learner, now=NOW, zone=UTC_ZONE))
     try:
         # Delete s1 with checkbox UNTICKED (default) -> saved sentence & audio stay.
         _click_row(page, "s1")
@@ -392,39 +406,28 @@ def test_saved_sentences_checkbox_unticked_keeps_them_and_ticked_removes_them(
     finally:
         hide_toast()
         page.close()
-        clips.close()
-        learning_store.close()
         archive.close()
 
 
 def test_one_ctrl_z_restores_all_three_sessions_and_removed_saved_sentences(
-    qapp: QApplication, clip_store: ClipStore
+    qapp: QApplication,
+    clip_store: ClipStore,
+    learning: tuple[LearningTools, ClipRecorder],
 ) -> None:
     """Case 4: One Ctrl+Z restores all 3 sessions & saved sentences (History + SessionPage)."""
     archive = history_archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "keep"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}", line_text=f"line {idx}")
-    learning_store = SqliteLearningStore(":memory:")
-    vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clips = ClipRecorder(clip_store)
-    vocab.sentence_clips = clips
+    learner, clips = learning
+    vocab = learner.vocabulary
     saved = [
-        vocab.save_sentence(
-            [SentencePart(f"line {idx}", f"meaning {idx}")],
-            f"line {idx}",
-            f"meaning {idx}",
-            session_id=sid,
-            line_number=1,
+        _save_with_clip(
+            vocab, clip_store, sid, f"line {idx}", f"meaning {idx}", "Player"
         )
         for idx, sid in enumerate(("s1", "s2", "s3"), start=1)
     ]
-    for sent in saved:
-        assert sent.session_id is not None
-        clip_store.append(
-            Recording(sent.id, sent.session_id, 1.0, ClipMode.SENTENCE, "Player", 0),
-            [(0, flac(PCM))],
-        )
-    page = _show(HistoryPage(archive, vocabulary=vocab, now=NOW, zone=UTC_ZONE))
+    assert [sentence.session_id for sentence in saved] == ["s1", "s2", "s3"]
+    page = _show(HistoryPage(archive, learner=learner, now=NOW, zone=UTC_ZONE))
     try:
         # Select s1, s2, s3 and delete with saved sentences checked.
         _click_row(page, "s1")
@@ -477,8 +480,6 @@ def test_one_ctrl_z_restores_all_three_sessions_and_removed_saved_sentences(
     finally:
         hide_toast()
         page.close()
-        clips.close()
-        learning_store.close()
         archive.close()
 
 
@@ -697,33 +698,22 @@ def test_failed_delete_still_blocks_audio_playback(
 
 
 def test_undo_toast_and_learner_tools_restore_batch_and_new_delete_finalizes_clips(
-    qapp: QApplication, clip_store: ClipStore
+    qapp: QApplication,
+    clip_store: ClipStore,
+    learning: tuple[LearningTools, ClipRecorder],
 ) -> None:
     """Production `learner=LearningTools(...)` path + Undo toast + supersede cleanup."""
     archive = history_archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "s4"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}", line_text=f"word {idx}")
-    learning_store = SqliteLearningStore(":memory:")
-    vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "en", lambda: NOW)
-    clips = ClipRecorder(clip_store)
-    vocab.sentence_clips = clips
-    learner = LearningTools(vocab, EnglishDictionary(english_sample()), pack="en")
+    learner, clips = learning
+    vocab = learner.vocabulary
     saved = {
-        sid: vocab.save_sentence(
-            [SentencePart(f"word {idx}", f"tr {idx}")],
-            f"word {idx}",
-            f"tr {idx}",
-            session_id=sid,
-            line_number=1,
+        sid: _save_with_clip(
+            vocab, clip_store, sid, f"word {idx}", f"tr {idx}", "Player"
         )
         for idx, sid in enumerate(("s1", "s2", "s3"), start=1)
     }
-    for sid, sent in saved.items():
-        clip_store.append(
-            Recording(sent.id, sid, 1.0, ClipMode.SENTENCE, "Player", 0),
-            [(0, flac(PCM))],
-        )
-    # Wired like main/__init__.py: learner=tools, without vocabulary=kwarg.
     page = _show(HistoryPage(archive, learner=learner, now=NOW, zone=UTC_ZONE))
     try:
         _click_row(page, "s1")
@@ -770,31 +760,23 @@ def test_undo_toast_and_learner_tools_restore_batch_and_new_delete_finalizes_cli
     finally:
         hide_toast()
         page.close()
-        clips.close()
-        learning_store.close()
         archive.close()
 
 
 def test_history_delete_undo_window_uses_five_second_undo_toast(
-    qapp: QApplication, clip_store: ClipStore
+    qapp: QApplication,
+    clip_store: ClipStore,
+    learning: tuple[LearningTools, ClipRecorder],
 ) -> None:
     """History delete Undo uses UNDO_TOAST_SEC (5.0 s) and does not finalize at 1.6
     s."""
     archive = history_archive()
     _add_session(archive, "s1", 2, "Session 1", line_text="uno")
-    learning_store = SqliteLearningStore(":memory:")
-    vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clips = ClipRecorder(clip_store)
-    vocab.sentence_clips = clips
-    saved = vocab.save_sentence(
-        [SentencePart("uno", "one")], "uno", "one", session_id="s1", line_number=1
-    )
-    clip_store.append(
-        Recording(saved.id, "s1", 1.0, ClipMode.SENTENCE, "Video Player", 0),
-        [(0, flac(PCM))],
-    )
+    learner, clips = learning
+    vocab = learner.vocabulary
+    saved = _save_with_clip(vocab, clip_store, "s1", "uno", "one")
     finished_audio: list[str] = []
-    page = _show(HistoryPage(archive, vocabulary=vocab, now=NOW, zone=UTC_ZONE))
+    page = _show(HistoryPage(archive, learner=learner, now=NOW, zone=UTC_ZONE))
     page.finish_deleted_recording = finished_audio.append
     try:
         # Delete s1 via real Delete key and check toast duration + survival past 1.6 s.
@@ -846,32 +828,24 @@ def test_history_delete_undo_window_uses_five_second_undo_toast(
     finally:
         hide_toast()
         page.close()
-        clips.close()
-        learning_store.close()
         archive.close()
 
 
 def test_never_delete_existing_finalizes_pending_undo_and_prevents_ctrl_z_resurrection(
-    qapp: QApplication, clip_store: ClipStore
+    qapp: QApplication,
+    clip_store: ClipStore,
+    learning: tuple[LearningTools, ClipRecorder],
 ) -> None:
     """KeepFor.NEVER -> Delete them closes pending Undo so Ctrl+Z cannot resurrect."""
     archive = history_archive()
     _add_session(archive, "s1", 2, "Unkept 1", keep=False, line_text="uno")
     _add_session(archive, "s2", 4, "Unkept 2", keep=False, line_text="dos")
     _add_session(archive, "kept", 6, "Kept", keep=True, line_text="tres")
-    learning_store = SqliteLearningStore(":memory:")
-    vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clips = ClipRecorder(clip_store)
-    vocab.sentence_clips = clips
-    s1_saved = vocab.save_sentence(
-        [SentencePart("uno", "one")], "uno", "one", session_id="s1", line_number=1
-    )
-    clip_store.append(
-        Recording(s1_saved.id, "s1", 1.0, ClipMode.SENTENCE, "Video Player", 0),
-        [(0, flac(PCM))],
-    )
+    learner, clips = learning
+    vocab = learner.vocabulary
+    s1_saved = _save_with_clip(vocab, clip_store, "s1", "uno", "one")
     finished_audio: list[str] = []
-    page = _show(HistoryPage(archive, vocabulary=vocab, now=NOW, zone=UTC_ZONE))
+    page = _show(HistoryPage(archive, learner=learner, now=NOW, zone=UTC_ZONE))
     page.finish_deleted_recording = finished_audio.append
     try:
         # Delete unkept s1 with saved sentences ticked -> Undo is open.
@@ -944,8 +918,6 @@ def test_never_delete_existing_finalizes_pending_undo_and_prevents_ctrl_z_resurr
     finally:
         hide_toast()
         page.close()
-        clips.close()
-        learning_store.close()
         archive.close()
 
 

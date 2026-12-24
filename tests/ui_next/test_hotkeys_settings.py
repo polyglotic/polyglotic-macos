@@ -51,13 +51,13 @@ from polyglotic_desktop.main import (
     shortcut_text,
 )
 from polyglotic_desktop.main.hotkeys import LocalDictationKey, type_in_app
+from polyglotic_desktop.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui.app import DesktopApp, key_sequence
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import LivePill, live_tip, pill_style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.hotkeys_card import HotkeysCard
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, JoinedChoices
@@ -731,7 +731,7 @@ def test_back_to_live_keycap_fits_or_drops_at_the_least_width(
         window._refresh()
         window.resize(window._minimum().width, window.height())
         window.set_live_keys("Space")
-        window._place_overlays()
+        window._layout.place_overlays()
         qapp.processEvents()
         assert window.pill.keycap.isVisible()
         assert window.pill.words.text() == "Back to live"
@@ -744,7 +744,7 @@ def test_back_to_live_keycap_fits_or_drops_at_the_least_width(
             "Control+Option+Command+Shift+Page Down, "
             "Control+Option+Command+Shift+Page Down"
         )
-        window._place_overlays()
+        window._layout.place_overlays()
         qapp.processEvents()
         assert window.pill.text() == "Back to live"
         assert window.pill.keycap.isHidden()
@@ -949,8 +949,8 @@ def test_back_to_live_says_less_rather_than_clip_and_keeps_its_name(
         if least:
             window.resize(window._minimum().width, window.height())
         window.set_live_keys("Space")
-        window._live_text, window._live_short = full, short
-        window._place_overlays()
+        window._scroll.live_text, window._scroll.live_short = full, short
+        window._layout.place_overlays()
         assert not window.pill.isHidden()
         assert pill_findings(window) == []
         assert window.pill.accessibleName() == f"{full} (Space)"
@@ -959,8 +959,11 @@ def test_back_to_live_says_less_rather_than_clip_and_keeps_its_name(
         if window.pill.words.text() != full or window.pill.keycap.isHidden():
             assert full in window.pill.toolTip()
         # the count changes: so does the name
-        window._live_text, window._live_short = "Back to live · 3 new", "Back to live"
-        window._place_overlays()
+        window._scroll.live_text, window._scroll.live_short = (
+            "Back to live · 3 new",
+            "Back to live",
+        )
+        window._layout.place_overlays()
         assert window.pill.accessibleName() == "Back to live · 3 new (Space)"
         if not least:  # the key shows: its ink is readable on the pill
             assert window.pill.keycap.isVisible()
@@ -990,8 +993,8 @@ def test_the_transcript_s_back_to_live_says_less_rather_than_clip(
         if least:
             shown.resize(shown.minimumWidth(), shown.height())
         shown.set_live_keys("Space")
-        shown._live_text, shown._live_short = full, short
-        shown._place_overlays()
+        shown._navigation.live_text, shown._navigation.live_short = full, short
+        shown._navigation.place_overlays()
         assert not shown.pill.isHidden()
         assert pill_findings(shown) == []
         assert shown.pill.accessibleName() == f"{full} (Space)"
@@ -1032,13 +1035,13 @@ def test_back_to_live_s_keycap_is_on_the_type_and_corner_scales(
         window.canvas.scroll_by(400)
         window._refresh()
         window.set_live_keys("Space")
-        window._place_overlays()
+        window._layout.place_overlays()
         assert window.pill.keycap.isVisible()
         assert pill_design_findings(window) == []
         shown.list.scroll_by(400)
         shown.refresh()
         shown.set_live_keys("Space")
-        shown._place_overlays()
+        shown._navigation.place_overlays()
         assert shown.pill.keycap.isVisible()
         assert pill_design_findings(shown) == []
     finally:

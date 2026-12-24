@@ -26,6 +26,7 @@ from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.listening.captions import Language
+from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ports.history import LineRef, SessionLine
@@ -246,7 +247,9 @@ def test_save_strip_open_200_line_transcript_window_within_budget(
         closing(_live_history(sid, rows)) as history,
         closing(_show_transcript(transcript, learner)) as tw,
     ):
-        tw.list.line_for = lambda cid: LineRef(sid, int(str(cid)[2:]))
+        tw.list.line_for = lambda cid: LineRef(
+            sid, int(parent_caption_id(str(cid))[2:])
+        )
         tw.list.archive_row_for = lambda ref: (
             found[0]
             if (found := history.open_at(ref.session_id, ref.line_number, limit=1))

@@ -30,8 +30,8 @@ from polyglotic_desktop.ports.learning import (
     StoredSentence,
     StoredSentencePart,
 )
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
-from polyglotic_desktop.ui_next.toast import current_toast
 
 UNMARKED = "1f9520ef-1b61-4b3e-8826-63aea6ed926b"
 KEPT = "cf36d550-3fbb-4edf-be41-9310eeab171d"
@@ -64,8 +64,9 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
             save_history(archive, file)
         with closing(sqlite3.connect(file)) as db:
             assert db.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
-        assert ORIGINAL.encode() in file.read_bytes()
-        assert EDITED.encode() in file.read_bytes()
+        contents = file.read_bytes()
+        assert ORIGINAL.encode() in contents
+        assert EDITED.encode() in contents
 
         learning = SqliteLearningStore(path / "learning.sqlite")
         try:
@@ -182,11 +183,12 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(SessionAudio, "delete", delete_recording)
         receipt = recorder.run_scenario(
-            "normal_tray_quit", work, persistent_stores=True
+            "normal_tray_quit", work, persistent_stores=True, record_quit=False
         )
     if failures:
         print(f"Delete History fixture: {failures[0]}", file=sys.stderr)
@@ -207,6 +209,7 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
     )
 
 
+@pytest.mark.usefixtures("shell_consent")
 @pytest.mark.row(50)
 @pytest.mark.parametrize("fail_audio", [False, True], ids=["success", "retry"])
 def test_delete_all_history_removes_archive_and_preserves_saved_data(

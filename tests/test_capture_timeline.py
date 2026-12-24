@@ -57,7 +57,7 @@ def test_idle_fills_silence_up_to_shortly_before_now() -> None:
     timeline.packet(10.0, samples(0.01))
     assert timeline.idle(10.12) == []  # within the margin
     ((start, gap),) = timeline.idle(11.0)
-    assert start == pytest.approx(10.01) and seconds(gap) == pytest.approx(0.89)
+    assert start == pytest.approx(10.01) and seconds(gap) == pytest.approx(0.74)
 
 
 def test_an_ending_source_gets_enough_silence_to_finish_its_speech() -> None:

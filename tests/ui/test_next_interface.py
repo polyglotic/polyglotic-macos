@@ -39,8 +39,8 @@ from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit.toast import current_toast, toast_text
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
-from polyglotic_desktop.ui_next.toast import current_toast, toast_text
 from polyglotic_desktop.ui_next.views.caption_window import STORED_KEY, CaptionLook
 from polyglotic_desktop.ui_next.views.home import AppStatus
 from polyglotic_desktop.ui_next.views.placement import Rect
@@ -780,7 +780,7 @@ def test_signed_out_home_offers_sign_in_and_the_windows_go(
     window = windows.windows["Web Browser"]
     window._tick()
     assert window.notice.text() == "Not signed in - sign in on Home"
-    windows._going.timeout.emit()  # after saying so, the windows go
+    windows._state.going.timeout.emit()  # after saying so, the windows go
     assert not window.isVisible()
     built.picker.add("Video Player")  # the picker stays usable (settings: local)
     assert desktop.settings.value.apps == ("Web Browser", "Video Player")

@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-10",
-  "file": "src/polyglotic_desktop/ui_next/saved_sentences.py",
-  "new_ceiling": 1002,
-  "reason": "routes stored spoken language, exact History availability and deferred backfill through the Saved sentences card"
-}

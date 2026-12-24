@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-15",
-  "file": "src/polyglotic_desktop/ui_next/caption/canvas.py",
-  "new_ceiling": 2838,
-  "reason": "shared panel_insets/band_bottom_y helpers and BarInk light/danger tokens for Light mode top bar polish"
-}

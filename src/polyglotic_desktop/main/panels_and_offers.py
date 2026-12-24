@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib.util
 import threading
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -50,8 +50,8 @@ from polyglotic_desktop.ui.settings import (
     second_languages_changes,
     with_changed,
 )
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, LineChoices
 from polyglotic_desktop.ui_next.views.panels import (
@@ -63,6 +63,7 @@ from polyglotic_desktop.ui_next.views.panels import (
 
 if TYPE_CHECKING:
     from polyglotic_desktop.core.lexicon.traditional import TraditionalChinese
+    from polyglotic_desktop.main.history_bindings import HistoryBindings
     from polyglotic_desktop.ui_next.history_page import HistoryPage
 
 
@@ -88,11 +89,7 @@ def shows_traditional(value: AppSettings) -> bool:
 
 
 class MandarinScript:
-    """Convert Mandarin locally before display, copying, lookup or storage
-    so all four use the same text (decision 0164).
-
-    Update the dictionary when the script changes or a dictionary opens.
-    A lookup from Words can precede the first caption."""
+    """Convert Mandarin text and dictionary forms between Simplified and Traditional."""
 
     def __init__(self, chinese: Callable[[], ChineseDictionary | None]) -> None:
         self._chinese = chinese
@@ -205,14 +202,17 @@ def languages_settings(
 
 
 def shortcut_text(action: QAction) -> str:
-    """`action`'s hotkey as the OS writes it ("Ctrl+Alt+L"; on a Mac, where
-    Qt's Ctrl is Command and its Meta Control, "⌃⌘L"); "" for none."""
+    """Return ``action``'s native shortcut text, or ``""`` if unbound."""
     return action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
 
 
 def non_japanese(lines: Iterable[str]) -> tuple[str, ...]:
     furigana = language_rules.ReadingLine.FURIGANA
     return tuple(c for c in lines if language_rules.rules(c).reading is not furigana)
+
+
+def _reading_pref(value: AppSettings) -> tuple[tuple[str, ...], bool]:
+    return (value.reading_lines, "reading_lines" in value.changed)
 
 
 def settings_after_look(
@@ -222,12 +222,7 @@ def settings_after_look(
     *,
     restore_reading_default: bool = False,
 ) -> AppSettings:
-    """Keep implicit reading defaults across unrelated or Japanese-only edits.
-    Preserve explicit lists even when they match the defaults.
-
-    A panel edit that began with implicit readings resumes following the
-    default if it returns to that list. The Japanese Both choice likewise
-    follows its default without a change marker."""
+    """Apply a look edit while preserving implicit reading defaults and provenance."""
     changes = look_settings(look)
     scripts = non_japanese(look.reading_lines)
     scripts_changed = scripts != non_japanese(reading_lines_of(value, own))
@@ -263,9 +258,7 @@ def settings_after_look(
 
 
 def look_settings(look: CaptionLook) -> dict[str, object]:
-    """The settings a change in the look makes: only the choices a learner
-    still makes (`caption_look`). The retired ones are never written, so a
-    learner's old values stay on disk as they were (decision 0306)."""
+    """Settings fields updated by a look edit (retired keys are left untouched)."""
     return {
         "word_links": look.word_links.value,
         "word_link_coverage": look.word_link_coverage.value,
@@ -337,12 +330,7 @@ class Panels:
         self.look_waiting = False
         """A look change waits to be saved."""
         self._reading_lines_followed_default = "reading_lines" not in value.changed
-        """The current edit began with reading lines following the app default."""
-        self._reading_lines_preference = (
-            value.reading_lines,
-            "reading_lines" in value.changed,
-        )
-        """The stored reading-lines value and whether it was an explicit choice."""
+        self._reading_lines_preference = _reading_pref(value)
         self._look_settles = QTimer(singleShot=True, interval=SETTLE_MS)
         self._look_settles.timeout.connect(self.save_look)
         style.use(window_theme())
@@ -358,8 +346,10 @@ class Panels:
 
     def follow_theme(self) -> None:
         """Repaint a matching panel without writing an OS change to settings."""
+        current = window_theme()
+        style.use(current)
         if self.transcripts is not None:
-            self.transcripts.set_theme(window_theme())
+            self.transcripts.set_theme(current)
         self.look.app_dark = theme.current == "dark"
         if self.look.value.panel == "app":
             resolved = self.look.value.with_panel("app", self.look.app_dark)
@@ -381,16 +371,9 @@ class Panels:
                 restore_reading_default=reading_lines_followed_default,
             )
             self.settings.change(updated)
-            # ``Settings.change`` emits synchronously, so ``follow`` sees the
-            # deliberately temporary choice after the first half of an
-            # off/on pair. Keep how this edit began until an outside settings
-            # refresh says otherwise; returning to the default can then put
-            # the implicit preference back instead of fixing today's list.
+            # ``Settings.change`` emits synchronously; preserve how this edit began.
             self._reading_lines_followed_default = reading_lines_followed_default
-            self._reading_lines_preference = (
-                self.settings.value.reading_lines,
-                "reading_lines" in self.settings.value.changed,
-            )
+            self._reading_lines_preference = _reading_pref(self.settings.value)
 
     def set_long_lines(self, choice: str) -> None:
         """A window's Long lines, every window's (the settings popover's)."""
@@ -441,14 +424,12 @@ class Panels:
 
     def follow(self) -> None:
         value = self.settings.value
-        reading_lines_preference = (
-            value.reading_lines,
-            "reading_lines" in value.changed,
-        )
+        reading_lines_preference = _reading_pref(value)
         if reading_lines_preference != self._reading_lines_preference:
             self._reading_lines_followed_default = "reading_lines" not in value.changed
             self._reading_lines_preference = reading_lines_preference
         style.use(window_theme())
+        self.look.app_dark = theme.current == "dark"
         self.languages.follow(
             session_languages(value, self.in_use(), self.windows.recent_spoken())
         )
@@ -473,7 +454,16 @@ class Interface:
     history_page: HistoryPage | None = None
     refresh_recent_sessions: Callable[[], None] = lambda: None
     recovered_orphans: frozenset[str] = frozenset()
+    history_recovery_failed: bool = False
     quitting: bool = False
+    history_bindings: HistoryBindings | None = field(
+        default=None, kw_only=True, repr=False, compare=False
+    )
+
+    def complete_history_setup(self) -> None:
+        """Finish any History recovery/page setup deferred behind first paint."""
+        if self.history_bindings is not None:
+            self.history_bindings.complete_deferred_setup(self)
 
     def close(self) -> None:
         """Every window closed, their choices saved (the app is quitting) -
@@ -483,6 +473,8 @@ class Interface:
         self.hub.keep_size()  # while the caption windows still follow a change
         self.transcripts.close()
         self.windows.close()
+        if self.history_bindings is not None:
+            self.history_bindings.detach()
         if self.history is not None:
             self.hub.desktop.feed.record.on_delayed_words = None
             self.history.close()
@@ -496,8 +488,6 @@ class Interface:
 
 
 PAGES_STYLED_AFTER_START_MS = 1000
-"""The main window's pages not on show get its stylesheet this long after
-the first paint, one a turn (`MainWindow.style_ahead`, decision 0158)."""
 
 
 def pack_meanings(interface: str) -> str:
@@ -506,11 +496,7 @@ def pack_meanings(interface: str) -> str:
 
 
 def meanings_wanted(interface: str) -> str | None:
-    """The language a dictionary's meanings file is looked for in
-    (decision 0234): the interface's, as the files name it - `pt` for
-    Brazilian Portuguese. Chinese keeps its rider locale so Japanese drafts
-    use Simplified (`zh`) or Taiwan Traditional (`zh_TW`). None for English,
-    whose dictionary has its own meanings (`learner_dictionary_file`)."""
+    """Return the meanings rider locale for ``interface``, or ``None`` for English."""
     normalized = interface.lower().replace("-", "_")
     if normalized == "zh_tw":
         return "zh_TW"
@@ -521,11 +507,7 @@ def meanings_wanted(interface: str) -> str | None:
 
 
 def pack_reader(version: str) -> Reader:
-    """Advertise supported dictionary formats and word splits.
-
-    Vietnamese (decision 0121), Thai (decision 0173) and Cantonese
-    (decision 0160) use the pack's own words. Simplemma is optional
-    (decision 0123). Sudachi requires its dictionary."""
+    """Advertise supported dictionary formats, word splits, and rider formats."""
     splits = {
         *("spaced", "elided", "marks", "clitics", "turkish", "vietnamese"),
         *("joiners", "affixes", "thai", "han", "korean"),
@@ -545,10 +527,8 @@ def pack_reader(version: str) -> Reader:
 
 
 FONTS_KIND = "font"
-"""Pack list identifier for caption fonts."""
 
 
 def fonts_folder(data: Path) -> Path:
-    """Where the downloaded caption faces are kept: with the learner's data,
-    never in the install folder an update replaces (as the packs are)."""
+    """Return the learner-data folder storing downloaded caption faces."""
     return data / "fonts"

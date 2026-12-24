@@ -1,6 +1,0 @@
-{
-  "date": "2026-12-16",
-  "file": "src/polyglotic_desktop/app/sessions.py",
-  "new_ceiling": 1907,
-  "reason": "add finish_source and fresh clock_origin reset on new session"
-}

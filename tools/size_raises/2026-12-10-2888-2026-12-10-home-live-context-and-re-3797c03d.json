@@ -1,8 +1,0 @@
-{
-  "by": 394,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 149058,
-  "prior_ceiling": 148664,
-  "reason": "Home live context and Recent sessions with off-thread lookup and stable geometry"
-}

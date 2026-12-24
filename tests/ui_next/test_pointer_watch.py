@@ -10,7 +10,7 @@ from tests.ui_next.test_caption_window import _mouse, window_of
 
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.pointer_watch import POLL_MS, PointerWatch
+from polyglotic_desktop.ui_next.kit.pointer_watch import POLL_MS, PointerWatch
 
 
 @pytest.fixture
@@ -113,7 +113,7 @@ def test_the_caption_windows_watch_the_mouse_only_when_asked(
     plain = CaptionWindows(None)
     try:
         assert asked.pointer_watch is not None and plain.pointer_watch is None
-        assert asked.under_the_mouse() == []
+        assert asked._state.under_the_mouse() == []
     finally:
         asked.close()
         plain.close()

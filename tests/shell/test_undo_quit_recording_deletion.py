@@ -20,7 +20,7 @@ from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.ports.clips import ClipMode
-from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.kit.toast import current_toast
 
 TARGET = "c4b1e832-7c9f-4e11-b50a-3a61e2f90d41"
 NEIGHBOUR = "91e07a64-2b4d-48e0-8c35-5f2049e7ab12"
@@ -77,9 +77,10 @@ def probe(work: Path) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(patch, persist_settings=False)
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     if failures:
         print(f"Undo quit fixture: {failures[0]}", file=sys.stderr)
         raise failures[0]

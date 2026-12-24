@@ -14,15 +14,15 @@ from tests.ui.window_themes import THEMES
 
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.releases.updates import UpdateNow
+from polyglotic_desktop.os_words import hotkeys_here as keys
+from polyglotic_desktop.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ui.theme import MARGIN
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Card, label
 from polyglotic_desktop.ui_next.home import HomePage, StateCard
-from polyglotic_desktop.ui_next.languages import not_offered_note
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import Card, label
+from polyglotic_desktop.ui_next.kit.languages import not_offered_note
 from polyglotic_desktop.ui_next.main_window import FLOOR, FRAME, MainWindow
-from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, contrast
 from polyglotic_desktop.ui_next.views.home import (
     AddableApp,
@@ -658,24 +658,24 @@ def test_the_shell(qapp: QApplication) -> None:
 
 def test_every_sidebar_item_has_its_own_decorative_glyph(qapp: QApplication) -> None:
     """Labels stay the buttons' names; marks cover both nav groups and Quit, with
-    History using its own distinct clock glyph."""
-    from polyglotic_desktop.ui_next.glyphs import Glyph
+    Progress using its own distinct spark glyph."""
+    from polyglotic_desktop.ui_next.kit.glyphs import Glyph
     from polyglotic_desktop.ui_next.main_window import SIDEBAR_GLYPHS, SidebarButton
 
     window = MainWindow(QAction("Quit"))
     for key, title, place in (
         ("home", "Home", "top"),
-        ("words", "Words", "top"),
-        ("learning", "Learning", "top"),
-        ("history", "History", "top"),
+        ("words", "Library", "top"),
+        ("progress", "Progress", "top"),
+        ("learning", "Languages", "top"),
         ("account", "Account", "top"),
         ("settings", "Settings", "foot"),
         ("help", "Help", "foot"),
     ):
         window.add_page(key, title, label(title), place)
 
-    assert SIDEBAR_GLYPHS["history"] is Glyph.HISTORY
-    assert SIDEBAR_GLYPHS["history"] != SIDEBAR_GLYPHS["learning"]
+    assert SIDEBAR_GLYPHS["progress"] is Glyph.SPARK
+    assert SIDEBAR_GLYPHS["progress"] != SIDEBAR_GLYPHS["learning"]
     buttons = list(window.nav_buttons.values())
     assert all(isinstance(button, SidebarButton) for button in buttons)
     glyphs = [button.glyph for button in buttons if isinstance(button, SidebarButton)]
@@ -683,17 +683,17 @@ def test_every_sidebar_item_has_its_own_decorative_glyph(qapp: QApplication) -> 
     assert glyphs == [
         Glyph.HOME,
         Glyph.WORDS,
+        Glyph.SPARK,
         Glyph.LEARNING,
-        Glyph.HISTORY,
         Glyph.ACCOUNT,
         Glyph.SETTINGS,
         Glyph.HELP,
     ]
     assert [button.text() for button in window.nav_buttons.values()] == [
         "Home",
-        "Words",
-        "Learning",
-        "History",
+        "Library",
+        "Progress",
+        "Languages",
         "Account",
         "Settings",
         "Help",
@@ -762,9 +762,9 @@ def test_sidebar_grab_shows_section_hues_hover_lift_tinted_pill_and_brighter_act
             window = MainWindow(QAction("Quit"))
             for key, title, place in (
                 ("home", "Home", "top"),
-                ("words", "Words", "top"),
-                ("learning", "Learning", "top"),
-                ("history", "History", "top"),
+                ("words", "Library", "top"),
+                ("progress", "Progress", "top"),
+                ("learning", "Languages", "top"),
                 ("account", "Account", "top"),
                 ("settings", "Settings", "foot"),
                 ("help", "Help", "foot"),
@@ -913,7 +913,7 @@ def test_sidebar_grab_shows_section_hues_hover_lift_tinted_pill_and_brighter_act
 def test_sidebar_glyph_pixmap_is_reused(qapp: QApplication) -> None:
     """Repaints draw a cached DPR-specific pixmap, not the paths again."""
     from polyglotic_desktop.ui_next import main_window
-    from polyglotic_desktop.ui_next.glyphs import Glyph
+    from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 
     main_window._SIDEBAR_PIXMAPS.clear()
     colour = QColor("#123456")
@@ -1080,7 +1080,7 @@ def test_the_dot_breathes_while_connecting_and_not_connected_has_a_next_step(
 ) -> None:
     """The state's dot pulses - alpha only - while the app connects or reconnects, and
     stops after; "Not connected" says Help can check what's wrong."""
-    from polyglotic_desktop.ui_next.controls import pulse_opacity
+    from polyglotic_desktop.ui_next.kit.controls import pulse_opacity
 
     card = StateCard(QAction("Pause captions"))
     card.show_state(HomeState(ListeningState.CONNECTING, chosen=True))

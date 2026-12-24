@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime
 from inspect import signature
@@ -9,9 +10,12 @@ import numpy as np
 import pytest
 from PySide6.QtCore import QObject, QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication, QBoxLayout, QLabel, QPushButton, QWidget
+from tests.sqlite_files import MemoryDatabase
+from tests.test_audio_clips import seed_clip_file
 from tests.ui.fakes import chinese_tools
+from tests.ui_next.history_seed import history_archive
+from tests.ui_next.test_history_rows import shared_history
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.listening.caption_feed import CaptionSessionRecord
 from polyglotic_desktop.app.sessions import (
     CaptionArchiveSubscription,
@@ -44,6 +48,8 @@ from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
 from polyglotic_desktop.ui_next.session_review import SessionReview
 from polyglotic_desktop.ui_next.transcripts import Transcripts
+
+__all__ = ["shared_history"]  # Re-exported pytest fixture.
 
 NOW = datetime(2026, 11, 29, tzinfo=UTC)
 VIDEO = SourceId("video")
@@ -100,7 +106,7 @@ def real_history(
         frozenset({"player.exe"}) if never_keep else frozenset(),
     )
     history = caption_archive(
-        lambda: SqliteHistory(path, rules=rules),
+        lambda: history_archive(path, rules=rules),
         rules=rules,
         now=lambda: NOW,
         enabled=True,
@@ -122,7 +128,7 @@ def real_history(
 
 
 def archive_counts(path: Path) -> tuple[int, int]:
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
+    archive = history_archive(path)
     try:
         return (
             archive._db.execute("SELECT count(*) FROM sessions").fetchone()[0],
@@ -312,7 +318,7 @@ def test_first_game_notice_declines_and_is_not_shown_again(qapp: QApplication) -
 
 @pytest.mark.row(109, 110)
 def test_a_game_session_ends_with_the_generic_keep_or_discard(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     """A learner who never saw the old game notice finishes a game session
     through the end path the app wires (`show_history_session_end` with
@@ -324,7 +330,7 @@ def test_a_game_session_ends_with_the_generic_keep_or_discard(
         "history",
         "windows",
     ]
-    history = real_history(history_file, category=AppCategory.GAME)
+    history = real_history(shared_history, category=AppCategory.GAME)
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     card = windows.card
@@ -338,16 +344,16 @@ def test_a_game_session_ends_with_the_generic_keep_or_discard(
     card.finish()
     qapp.processEvents()
     assert history.recorder.flush()
-    assert archive_counts(history_file)[1] == 0
+    assert archive_counts(shared_history)[1] == 0
     history.close()
 
 
 def test_never_keep_list_still_skips_a_listed_app(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, shared_history: Path
 ) -> None:
     """The never-keep list stays: a listed game's session is not kept, and the card
     says why."""
-    history = real_history(history_file, never_keep=True, category=AppCategory.GAME)
+    history = real_history(shared_history, never_keep=True, category=AppCategory.GAME)
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     card = windows.card
@@ -356,7 +362,7 @@ def test_never_keep_list_still_skips_a_listed_app(
     assert status is not None
     assert status.text() == "Not kept: this app is on your never-keep list"
     assert history.recorder.flush()
-    assert archive_counts(history_file)[1] == 0
+    assert archive_counts(shared_history)[1] == 0
     history.close()
 
 
@@ -366,7 +372,7 @@ def test_recorder_discard_removes_session_header_and_lines(history_file: Path) -
     recorder = SessionRecorder(
         lambda _header, _lines: None,
         enabled=True,
-        store_factory=lambda: SqliteHistory(history_file, rules=rules),
+        store_factory=lambda: history_archive(history_file, rules=rules),
     )
     header = SessionHeader(
         "session", now.isoformat(), None, "video", "app", "ja,en", "", "", False
@@ -378,7 +384,7 @@ def test_recorder_discard_removes_session_header_and_lines(history_file: Path) -
     assert recorder.flush()
     recorder.close()
 
-    archive = SqliteHistory(history_file, rules=rules)
+    archive = history_archive(history_file, rules=rules)
     assert archive.list_sessions() == []
     assert archive.lines_after("session", None, limit=2) == []
     archive.close()
@@ -398,24 +404,25 @@ def test_real_history_file_keeps_lines_when_card_gets_no_action(
 
 @pytest.mark.row(110)
 def test_real_history_file_deletes_lines_only_after_card_finishes(
-    qapp: QApplication, tmp_path: Path, history_file: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    clip_path = tmp_path / "clips.db"
     history = real_history(history_file)
     line = history.line_for("line-1")
     assert line is not None
+    # Only the discard and subsequent playback need the on-disk clip store.
+    clip_path = history_file.with_name("clips.sqlite")
+    pcm = np.array([8192, -8192] * 128, dtype=np.int16)
+    packet = flac(pcm)
+    with seed_clip_file(clip_path) as seed:
+        for key, session, mode in (
+            ("discarded", line.session_id, ClipMode.SESSION),
+            ("saved", line.session_id, ClipMode.SENTENCE),
+            ("neighbour", "other-session", ClipMode.SESSION),
+        ):
+            seed.append(Recording(key, session, 0, mode, "synthetic", 0), [(0, packet)])
+
     clips = ClipRecorder(ClipStore(clip_path))
     history.recording = clips
-    pcm = np.array([8192, -8192] * 128, dtype=np.int16)
-    for key, session, mode in (
-        ("discarded", line.session_id, ClipMode.SESSION),
-        ("saved", line.session_id, ClipMode.SENTENCE),
-        ("neighbour", "other-session", ClipMode.SESSION),
-    ):
-        clips.store.append(
-            Recording(key, session, 0, mode, "synthetic", 0), [(0, flac(pcm))]
-        )
-
     try:
         windows = EndWindows(QWidget())
         finish_for_card(history, windows)
@@ -458,15 +465,13 @@ def test_real_history_file_keeps_lines_after_undo(
 
 
 def test_dont_keep_does_not_delete_a_saved_sentence(
-    qapp: QApplication, learning_file: Path
+    qapp: QApplication, memory_database: MemoryDatabase
 ) -> None:
-    from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
     from polyglotic_desktop.ports.learning import (
         StoredSentence,
         StoredSentencePart,
     )
 
-    learning = SqliteLearningStore(learning_file)
     saved = StoredSentence(
         "saved-line-1",
         "learner's made-up line",
@@ -475,8 +480,9 @@ def test_dont_keep_does_not_delete_a_saved_sentence(
         "en",
         NOW,
     )
-    learning.save_sentence(saved)
-    learning.close()
+    # Check committed saves through a fresh connection after the discard.
+    with closing(memory_database.open_learning()) as learning:
+        learning.save_sentence(saved)
 
     history = real_history()
     windows = EndWindows(QWidget())
@@ -487,9 +493,8 @@ def test_dont_keep_does_not_delete_a_saved_sentence(
     assert history.recorder.flush()
     history.close()
 
-    learning = SqliteLearningStore(learning_file)
-    assert learning.saved_sentences() == [saved]
-    learning.close()
+    with closing(memory_database.open_learning()) as learning:
+        assert learning.saved_sentences() == [saved]
 
 
 def test_never_keep_file_is_empty_and_card_explains_why(
@@ -525,20 +530,27 @@ def test_listening_end_ends_the_real_recorder_once(qapp: QApplication) -> None:
 
 @pytest.mark.parametrize("how", ["keep", "keep_all", "keep_direct_recording"])
 def test_end_card_dont_keep_preserves_session_and_recording_kept_while_card_open(
-    qapp: QApplication, tmp_path: Path, history_file: Path, how: str
+    qapp: QApplication,
+    tmp_path: Path,
+    history_file: Path,
+    how: str,
 ) -> None:
-    clip_path = tmp_path / "clips.db"
+    # Reopen the Opus files after the worker finishes, alongside the saved clip.
     audio_root = tmp_path / "session-recordings"
     history = real_history(history_file)
     line = history.line_for("line-1")
     assert line is not None
+    clip_path = history_file.with_name("clips.sqlite")
+    pcm = np.array([8192, -8192] * 128, dtype=np.int16)
+    with seed_clip_file(clip_path) as seed:
+        seed.append(
+            Recording(
+                "session-clip", line.session_id, 0, ClipMode.SESSION, "synthetic", 0
+            ),
+            [(0, flac(pcm))],
+        )
     session_audio = SessionAudio(audio_root)
     clips = ClipRecorder(ClipStore(clip_path), session_audio=session_audio)
-    pcm = np.array([8192, -8192] * 128, dtype=np.int16)
-    clips.store.append(
-        Recording("session-clip", line.session_id, 0, ClipMode.SESSION, "synthetic", 0),
-        [(0, flac(pcm))],
-    )
     writer = session_audio.open(line.session_id, "video", "Video", 0)
     writer.write(pcm.astype(np.float32) / 32768)
     writer.close()
@@ -568,7 +580,7 @@ def test_end_card_dont_keep_preserves_session_and_recording_kept_while_card_open
         if how == "keep_all":
             assert history.recorder.keep_existing().result(5)
         else:
-            archive = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+            archive = history_archive(history_file)
             try:
                 archive.set_session_kept(line.session_id)
             finally:
@@ -580,7 +592,7 @@ def test_end_card_dont_keep_preserves_session_and_recording_kept_while_card_open
         clips.close()
 
     assert archive_counts(history_file) == (1, 1)
-    reopened = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+    reopened = history_archive(history_file)
     try:
         stored = reopened.get_session(line.session_id)
         assert stored is not None and stored.keep

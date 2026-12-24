@@ -27,6 +27,7 @@ from polyglotic_desktop.core.listening.history import Caption, is_cjk, join_text
 from polyglotic_desktop.core.shared.tunables import Applies, tunable
 from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.sentences import line_sentence
 from polyglotic_desktop.ui_next.views.transcript import TranscriptEdit
 
 SENTENCE_PAUSE_GAP_MS = tunable(
@@ -96,6 +97,7 @@ class StripLine:
     words: tuple[StripWord, ...] = ()
     heard_words: tuple[tuple[str, int | None, int | None], ...] = ()
     links: tuple[SentenceLink, ...] = ()
+    clause_spans: tuple[tuple[int, int], ...] = ()
     session_id: str | None = None
     line_number: int | None = None
     from_sentence_fallback: bool = False
@@ -157,7 +159,7 @@ def _tokenize_with_spans(text: str) -> list[tuple[str, int, int]]:
 
 
 def _parse_words_json(
-    raw: str, text: str
+    raw: str, text: str, start_ms: int | None, end_ms: int | None
 ) -> list[tuple[str, int, int, int | None, int | None]]:
     """Parse ASR word timing spans and attach trailing punctuation cleanly."""
     if not raw or not text:
@@ -169,43 +171,55 @@ def _parse_words_json(
     parsed = sorted(word_timings(raw, limit), key=lambda item: (item[0], item[2]))
     out: list[tuple[str, int, int, int | None, int | None]] = []
     cursor = 0
+
+    def fill_gap(stop: int, until: int | None) -> None:
+        # Only punctuation belongs to the previous word. Missing words need
+        # their own interval, or no timing if either boundary is unknown.
+        pos = cursor
+        while out and pos < stop and unicodedata.category(text[pos]).startswith("P"):
+            pos += 1
+        if pos > cursor:
+            _, a, _, s, e = out[-1]
+            out[-1] = (text[a:pos], a, pos, s, e)
+        if pos < stop:
+            tokens = [
+                (t, pos + a, pos + b)
+                for t, a, b in _tokenize_with_spans(text[pos:stop])
+            ]
+            out.extend(
+                _distribute_times(tokens, out[-1][4] if out else start_ms, until)
+            )
+
     for a, b, s_ms, e_ms in parsed:
         if a < cursor:
             continue
-        # Absorb non-space trailing punctuation immediately after the previous word.
-        if out and a > cursor:
-            gap = text[cursor:a]
-            stripped_lead = gap.lstrip()
-            if gap and not gap[0].isspace():
-                lead_len = len(gap) - len(gap.lstrip())
-                punct_end = cursor + lead_len
-                while punct_end < a and not text[punct_end].isspace():
-                    punct_end += 1
-                _prev_t, prev_a, _, prev_s, prev_e = out[-1]
-                out[-1] = (
-                    text[prev_a:punct_end],
-                    prev_a,
-                    punct_end,
-                    prev_s,
-                    prev_e,
-                )
-                cursor = punct_end
-            elif stripped_lead:
-                for tok, rel_s, rel_e in _tokenize_with_spans(gap):
-                    out.append((tok, cursor + rel_s, cursor + rel_e, s_ms, e_ms))
+        fill_gap(a, s_ms)
         out.append((text[a:b], a, b, s_ms, e_ms))
         cursor = b
-    # Attach trailing punctuation at end of line to the last timed word.
-    if out and cursor < limit:
-        tail = text[cursor:]
-        if tail.strip() and not tail[0].isspace():
-            _prev_t, prev_a, _, prev_s, prev_e = out[-1]
-            out[-1] = (text[prev_a:limit].rstrip(), prev_a, limit, prev_s, prev_e)
-        elif tail.strip():
-            last_end = out[-1][4]
-            for tok, rel_s, rel_e in _tokenize_with_spans(tail):
-                out.append((tok, cursor + rel_s, cursor + rel_e, last_end, last_end))
+    if out:
+        fill_gap(limit, end_ms)
     return out
+
+
+def _allocate_spans(
+    weights: Sequence[int], start_ms: int, end_ms: int
+) -> list[tuple[int, int]]:
+    """Split `[start_ms, end_ms]` proportionally by positive `weights`."""
+    total = sum(max(1, w) for w in weights)
+    duration = end_ms - start_ms
+    cursor = float(start_ms)
+    spans: list[tuple[int, int]] = []
+    for idx, weight in enumerate(weights):
+        share = duration * max(1, weight) / total
+        s = round(cursor)
+        e = end_ms if idx == len(weights) - 1 else round(cursor + share)
+        e = min(end_ms, max(s + 1, e))
+        if e <= s:
+            s = max(start_ms, e - 1)
+            e = max(s + 1, e)
+        spans.append((s, e))
+        cursor += share
+    return spans
 
 
 def _distribute_times(
@@ -217,22 +231,21 @@ def _distribute_times(
         return []
     if start_ms is None or end_ms is None or end_ms <= start_ms:
         return [(tok, a, b, None, None) for tok, a, b in tokens]
-    total_chars = sum(max(1, len(tok)) for tok, _, _ in tokens)
-    duration = end_ms - start_ms
-    cursor = float(start_ms)
-    result: list[tuple[str, int, int, int | None, int | None]] = []
-    for idx, (tok, a, b) in enumerate(tokens):
-        share = duration * max(1, len(tok)) / total_chars
-        w_start = round(cursor)
-        w_end = (
-            end_ms
-            if idx == len(tokens) - 1
-            else max(w_start + 1, round(cursor + share))
-        )
-        w_end = min(end_ms, max(w_start + 1, w_end))
-        result.append((tok, a, b, w_start, w_end))
-        cursor += share
-    return result
+    spans = _allocate_spans([len(tok) for tok, _, _ in tokens], start_ms, end_ms)
+    return [
+        (tok, a, b, s, e) for (tok, a, b), (s, e) in zip(tokens, spans, strict=True)
+    ]
+
+
+def _nearest_timed(
+    heard_words: Sequence[tuple[str, int | None, int | None]],
+    indices: Iterable[int],
+) -> tuple[int, int] | None:
+    for k in indices:
+        _, s, e = heard_words[k]
+        if s is not None and e is not None and e > s:
+            return s, e
+    return None
 
 
 def align_edited_words(
@@ -249,90 +262,61 @@ def align_edited_words(
     """
     if not edited_tokens:
         return []
-    has_timings = any(
-        s is not None and e is not None and e > s for _, s, e in heard_words
-    )
-    if not has_timings:
+    if not any(s is not None and e is not None and e > s for _, s, e in heard_words):
         if (
             line_start_ms is not None
             and line_end_ms is not None
             and line_end_ms > line_start_ms
         ):
-            spans = _distribute_times(
-                [(tok, 0, len(tok)) for tok in edited_tokens],
-                line_start_ms,
-                line_end_ms,
+            spans = _allocate_spans(
+                [len(t) for t in edited_tokens], line_start_ms, line_end_ms
             )
-            return [(tok, s, e) for tok, _, _, s, e in spans]
+            return [
+                (tok, s, e) for tok, (s, e) in zip(edited_tokens, spans, strict=True)
+            ]
         return [(tok, None, None) for tok in edited_tokens]
 
     heard_norm = [_norm_token(w) for w, _, _ in heard_words]
     edited_norm = [_norm_token(w) for w in edited_tokens]
     matcher = difflib.SequenceMatcher(None, heard_norm, edited_norm, autojunk=False)
-
-    def _nearest_before(idx: int) -> tuple[int, int] | None:
-        for k in range(min(idx, len(heard_words)) - 1, -1, -1):
-            _, s, e = heard_words[k]
-            if s is not None and e is not None and e > s:
-                return s, e
-        return None
-
-    def _nearest_from(idx: int) -> tuple[int, int] | None:
-        for k in range(max(0, idx), len(heard_words)):
-            _, s, e = heard_words[k]
-            if s is not None and e is not None and e > s:
-                return s, e
-        return None
-
-    def _split_span(
-        tokens: Sequence[str], span_start: int, span_end: int
-    ) -> list[tuple[str, int | None, int | None]]:
-        if span_end <= span_start:
-            span_end = span_start + max(1, len(tokens))
-        total = sum(max(1, len(t)) for t in tokens)
-        dur = span_end - span_start
-        cursor = float(span_start)
-        pieces: list[tuple[str, int | None, int | None]] = []
-        for idx, tok in enumerate(tokens):
-            share = dur * max(1, len(tok)) / total
-            s = round(cursor)
-            e = span_end if idx == len(tokens) - 1 else round(cursor + share)
-            if e <= s:
-                e = min(span_end, s + 1)
-            if e <= s:
-                s = max(0, span_end - 1)
-                e = max(s + 1, span_end)
-            pieces.append((tok, s, e))
-            cursor += share
-        return pieces
-
     aligned: list[tuple[str, int | None, int | None]] = []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         segment = edited_tokens[j1:j2]
         if tag == "equal":
-            for offset, tok in enumerate(segment):
-                _, s, e = heard_words[i1 + offset]
-                aligned.append((tok, s, e))
-        elif tag == "replace":
-            timed = [
-                (s, e)
-                for _, s, e in heard_words[i1:i2]
-                if s is not None and e is not None and e > s
-            ]
+            aligned.extend(
+                (tok, heard_words[i1 + offset][1], heard_words[i1 + offset][2])
+                for offset, tok in enumerate(segment)
+            )
+        elif tag in ("replace", "insert"):
+            timed = (
+                [
+                    (s, e)
+                    for _, s, e in heard_words[i1:i2]
+                    if s is not None and e is not None and e > s
+                ]
+                if tag == "replace"
+                else []
+            )
             if timed:
                 span_s, span_e = timed[0][0], timed[-1][1]
             else:
-                prev_t = _nearest_before(i1)
-                next_t = _nearest_from(i2)
+                right_start = i2 if tag == "replace" else i1
                 span_s, span_e = _neighbour_span(
-                    prev_t, next_t, line_start_ms, line_end_ms
+                    _nearest_timed(
+                        heard_words, range(min(i1, len(heard_words)) - 1, -1, -1)
+                    ),
+                    _nearest_timed(
+                        heard_words, range(max(0, right_start), len(heard_words))
+                    ),
+                    line_start_ms,
+                    line_end_ms,
                 )
-            aligned.extend(_split_span(segment, span_s, span_e))
-        elif tag == "insert":
-            prev_t = _nearest_before(i1)
-            next_t = _nearest_from(i1)
-            span_s, span_e = _neighbour_span(prev_t, next_t, line_start_ms, line_end_ms)
-            aligned.extend(_split_span(segment, span_s, span_e))
+            if span_e <= span_s:
+                span_e = span_s + max(1, len(segment))
+            spans = _allocate_spans([len(t) for t in segment], span_s, span_e)
+            aligned.extend(
+                (tok, s, e) for tok, (s, e) in zip(segment, spans, strict=True)
+            )
     return aligned
 
 
@@ -387,7 +371,7 @@ def _build_line_words(
     # An empty override preserves an empty heard-word list but still lets an
     # unchanged line display its archived word boundaries.
     timed = (
-        _parse_words_json(words_json, heard_original)
+        _parse_words_json(words_json, heard_original, start_ms, end_ms)
         if heard_words_override is None or (unchanged and not heard_words_override)
         else []
     )
@@ -435,6 +419,110 @@ def _build_line_words(
     return words, heard_words
 
 
+def _clause_spans_for_rows(
+    orig_rows: Sequence[object], heard_orig: str
+) -> tuple[tuple[int, int], ...]:
+    """Return char spans for each clause inside ``heard_orig`` when 2+ exist."""
+    grouped: dict[int, list[str]] = {}
+    order: list[int] = []
+    for row in orig_rows:
+        text = getattr(row, "text", "").removesuffix(LIVE_TRAIL)
+        if not text.strip():
+            continue
+        cid = int(getattr(row, "clause", 0))
+        if cid not in grouped:
+            grouped[cid] = []
+            order.append(cid)
+        grouped[cid].append(text)
+    if len(order) < 2:
+        return ()
+    from polyglotic_desktop.ui_next.views.sentence_links import _part_offsets
+
+    pieces = [join_text(grouped[cid]) for cid in order]
+    if join_text(pieces) != heard_orig:
+        return ()
+    offsets = _part_offsets(pieces)
+    return tuple(
+        (base - lead, base - lead + len(piece))
+        for piece, (base, lead) in zip(pieces, offsets, strict=True)
+    )
+
+
+def _session_links(row: SessionLine) -> tuple[SentenceLink, ...]:
+    """Decode validated word links from a SessionLine's ``links_json``."""
+    from polyglotic_desktop.ui_next.views.sentence_links import json_link_spans
+
+    orig_links, trans_links = json_link_spans(
+        row.original, row.translation, row.links_json
+    )
+    if not orig_links:
+        return ()
+    by_id = {link.link: link for link in trans_links}
+    return tuple(
+        SentenceLink((link.start, link.end), (other.start, other.end), link.key)
+        for link in orig_links
+        if (other := by_id.get(link.link)) is not None
+    )
+
+
+def _links_from_parts(
+    parts: Sequence[SentencePart],
+    original: str,
+    translation: str,
+) -> tuple[SentenceLink, ...]:
+    """Project clause ``SentencePart.links`` onto ``(original, translation)``."""
+    if not parts or not original or not translation:
+        return ()
+    if not any(part.links for part in parts):
+        return ()
+    from polyglotic_desktop.ui_next.views.sentence_links import _part_offsets
+
+    orig_offsets = _part_offsets([part.original for part in parts])
+    trans_offsets = _part_offsets([part.translation for part in parts])
+    orig_len = len(original)
+    trans_len = len(translation)
+    found: list[SentenceLink] = []
+    for part, (o_base, o_lead), (t_base, t_lead) in zip(
+        parts, orig_offsets, trans_offsets, strict=True
+    ):
+        for link in part.links:
+            oa = o_base + link.original[0] - o_lead
+            ob = o_base + link.original[1] - o_lead
+            ta = t_base + link.translation[0] - t_lead
+            tb = t_base + link.translation[1] - t_lead
+            if 0 <= oa < ob <= orig_len and 0 <= ta < tb <= trans_len:
+                found.append(SentenceLink((oa, ob), (ta, tb), link.key))
+    return tuple(found)
+
+
+def _caption_line_links(
+    raw: Line,
+    speaker: Callable[[Line], str],
+    caption_of: Callable[[int], Caption | None] | None,
+    heard_orig: str,
+    heard_trans: str,
+    archived: SessionLine | None,
+) -> tuple[SentenceLink, ...]:
+    """Extract validated word links for one live caption/transcript line."""
+    found = line_sentence(raw, speaker, caption_of or (lambda _k: None))
+    if (
+        found is not None
+        and found.original == heard_orig
+        and found.translation == heard_trans
+    ):
+        links = _links_from_parts(found.parts, heard_orig, heard_trans)
+        if links:
+            return links
+    if (
+        archived is not None
+        and archived.links_json
+        and archived.original == heard_orig
+        and archived.translation == heard_trans
+    ):
+        return _session_links(archived)
+    return ()
+
+
 def build_strip_line_from_session(
     row: SessionLine,
     *,
@@ -478,6 +566,7 @@ def build_strip_line_from_session(
         end_ms=row.end_ms,
         words=words,
         heard_words=heard_words,
+        links=_session_links(row),
         session_id=row.session_id,
         line_number=row.number,
     )
@@ -498,10 +587,9 @@ def build_strip_lines_from_session(
             base_index=word_cursor,
             translation_language=translation_language,
         )
-        if item is None:
-            continue
-        word_cursor += len(item.words)
-        lines.append(item)
+        if item is not None:
+            word_cursor += len(item.words)
+            lines.append(item)
     return lines
 
 
@@ -546,29 +634,23 @@ def build_strip_line_from_caption_line(
     caption = caption_of(raw.key) if caption_of is not None else None
     heard_orig = join_text(
         r.text.removesuffix(LIVE_TRAIL) for r in orig_rows if r.text.strip()
-    )
-    if not heard_orig.strip() and caption is not None:
-        heard_orig = caption.original.strip()
-    heard_trans = join_text(
-        r.text.removesuffix(LIVE_TRAIL) for r in trans_rows if r.text.strip()
-    )
+    ) or (caption.original.strip() if caption is not None else "")
     caption_trans_lang = (
-        next(
-            (lang for clause in caption.clauses for lang in clause.translations),
-            None,
-        )
+        next((lang for clause in caption.clauses for lang in clause.translations), None)
         if caption is not None
         else None
     )
-    if (
-        not heard_trans.strip()
-        and caption is not None
-        and caption_trans_lang is not None
-    ):
-        heard_trans = caption.translation(caption_trans_lang).strip()
+    heard_trans = join_text(
+        r.text.removesuffix(LIVE_TRAIL) for r in trans_rows if r.text.strip()
+    ) or (
+        caption.translation(caption_trans_lang).strip()
+        if caption is not None and caption_trans_lang is not None
+        else ""
+    )
     edit = edit_for(raw) if edit_for is not None else None
-    original = edit.original if edit is not None and edit.applied else heard_orig
-    translation = edit.translation if edit is not None and edit.applied else heard_trans
+    applied = edit is not None and edit.applied
+    original = edit.original if applied and edit is not None else heard_orig
+    translation = edit.translation if applied and edit is not None else heard_trans
     if not original.strip():
         return None
     ref = line_for(raw.caption_id) if line_for is not None and raw.caption_id else None
@@ -586,7 +668,6 @@ def build_strip_line_from_caption_line(
     start_ms = archived.start_ms if archived is not None else None
     end_ms = archived.end_ms if archived is not None else None
     words_json = archived.words_json if archived is not None else ""
-    started_at_ms = round(raw.started_at.timestamp() * 1000)
     words, heard_words = _build_line_words(
         line_index=line_index,
         line_id=line_id,
@@ -600,20 +681,17 @@ def build_strip_line_from_caption_line(
     )
     if not words:
         return None
-    language = (
-        str(orig_rows[0].language)
-        if orig_rows and orig_rows[0].language
-        else (
-            str(caption.language)
-            if caption is not None and caption.language
-            else (str(raw.heard[0]) if raw.heard else "")
-        )
+    language = str(
+        (orig_rows[0].language if orig_rows and orig_rows[0].language else None)
+        or (caption.language if caption is not None and caption.language else None)
+        or (raw.heard[0] if raw.heard else "")
     )
-    trans_lang = (
-        str(trans_rows[0].language)
-        if trans_rows and trans_rows[0].language
-        else (str(caption_trans_lang) if caption_trans_lang is not None else "")
+    trans_lang = str(
+        (trans_rows[0].language if trans_rows and trans_rows[0].language else None)
+        or caption_trans_lang
+        or ""
     )
+    unchanged = original == heard_orig and translation == heard_trans
     return StripLine(
         line_index=line_index,
         line_id=line_id,
@@ -627,45 +705,19 @@ def build_strip_line_from_caption_line(
         heard_original=heard_orig,
         original=original,
         heard_translation=heard_trans,
-        edited=(original != heard_orig or translation != heard_trans),
+        edited=not unchanged,
         start_ms=start_ms,
         end_ms=end_ms,
-        started_at_ms=started_at_ms,
+        started_at_ms=round(raw.started_at.timestamp() * 1000),
         words=words,
         heard_words=heard_words,
+        links=_caption_line_links(
+            raw, speaker, caption_of, heard_orig, heard_trans, archived
+        ),
+        clause_spans=_clause_spans_for_rows(orig_rows, heard_orig) if unchanged else (),
         session_id=ref.session_id if ref is not None else None,
         line_number=ref.line_number if ref is not None else None,
     )
-
-
-def build_strip_lines_from_caption_lines(
-    raw_lines: Sequence[Line],
-    *,
-    speaker: Callable[[Line], str],
-    edit_for: Callable[[Line], TranscriptEdit | None] | None = None,
-    line_for: Callable[[str], LineRef | None] | None = None,
-    archive_row_for: Callable[[LineRef], SessionLine | None] | None = None,
-    caption_of: Callable[[int], Caption | None] | None = None,
-) -> list[StripLine]:
-    """Convert live caption/transcript `Line`s into `StripLine`s."""
-    lines: list[StripLine] = []
-    word_cursor = 0
-    for raw in raw_lines:
-        item = build_strip_line_from_caption_line(
-            raw,
-            speaker=speaker,
-            edit_for=edit_for,
-            line_for=line_for,
-            archive_row_for=archive_row_for,
-            caption_of=caption_of,
-            line_index=len(lines),
-            base_index=word_cursor,
-        )
-        if item is None:
-            continue
-        word_cursor += len(item.words)
-        lines.append(item)
-    return lines
 
 
 def build_strip_lines_from_sentence(sentence: SavedSentence) -> list[StripLine]:
@@ -689,30 +741,20 @@ def build_strip_lines_from_sentence(sentence: SavedSentence) -> list[StripLine]:
     if not non_empty:
         return []
 
-    part_times: list[tuple[int | None, int | None]] = [(None, None)] * len(non_empty)
-    if (
-        sentence.clip_start_ms is not None
+    part_times: list[tuple[int | None, int | None]] = (
+        [
+            (s, e)
+            for s, e in _allocate_spans(
+                [len(text) for _, _, text in non_empty],
+                sentence.clip_start_ms,
+                sentence.clip_end_ms,
+            )
+        ]
+        if sentence.clip_start_ms is not None
         and sentence.clip_end_ms is not None
         and sentence.clip_end_ms > sentence.clip_start_ms
-    ):
-        total_chars = sum(max(1, len(text)) for _, _, text in non_empty)
-        duration = sentence.clip_end_ms - sentence.clip_start_ms
-        cursor = float(sentence.clip_start_ms)
-        distributed: list[tuple[int | None, int | None]] = []
-        for pos, (_, _, text) in enumerate(non_empty):
-            share = duration * max(1, len(text)) / total_chars
-            p_start = round(cursor)
-            p_end = (
-                sentence.clip_end_ms
-                if pos == len(non_empty) - 1
-                else min(sentence.clip_end_ms, max(p_start + 1, round(cursor + share)))
-            )
-            if p_end <= p_start:
-                p_start = max(sentence.clip_start_ms, p_end - 1)
-                p_end = max(p_start + 1, p_end)
-            distributed.append((p_start, p_end))
-            cursor += share
-        part_times = distributed
+        else [(None, None)] * len(non_empty)
+    )
 
     lines: list[StripLine] = []
     word_cursor = 0

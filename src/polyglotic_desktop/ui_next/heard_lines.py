@@ -9,13 +9,12 @@ declares (`line_actions`). History writes the links on its own worker
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Callable, Collection, Sequence
 from datetime import datetime
 from logging import getLogger
 
 from PySide6.QtCore import QSignalBlocker, Qt, Signal
-from PySide6.QtGui import QKeyEvent, QMouseEvent
+from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -31,20 +30,31 @@ from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId, WordStatus
-from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.ports.dictionary import Example
-from polyglotic_desktop.ports.history import HeardLine, SessionIndex, SessionLine
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Card, Flow, GlyphButton, label
-from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.language_tags import LanguageTag, spoken_tag_text
-from polyglotic_desktop.ui_next.line_actions import (
+from polyglotic_desktop.ports.history import (
+    HeardLine,
+    HistoryReadError,
+    SessionIndex,
+    SessionLine,
+)
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.controls import Card, Flow, GlyphButton, label
+from polyglotic_desktop.ui_next.kit.form import column, named, say
+from polyglotic_desktop.ui_next.kit.form import row as hbox
+from polyglotic_desktop.ui_next.kit.gender_badges import (
+    GenderBadgePill,
+    set_gender_pills,
+)
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
+from polyglotic_desktop.ui_next.kit.line_actions import (
     LocalKeys,
     bind_window_keys,
     edited_mark,
     key_tooltip,
     more_actions_text,
 )
+from polyglotic_desktop.ui_next.kit.list_chrome import action_button, clear_layout
+from polyglotic_desktop.ui_next.language_tags import LanguageTag, spoken_tag_text
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker, heard_listen_button
 from polyglotic_desktop.ui_next.saved_sentence_readings import (
     DEFAULT_READING_APPEARANCE,
@@ -68,7 +78,7 @@ class SourceLink(QLabel):
     def __init__(
         self,
         text: str,
-        on_activate: Callable[[], None],
+        on_activate: Callable[[], object],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(text, parent)
@@ -100,6 +110,42 @@ class SourceLink(QLabel):
         super().keyPressEvent(event)
 
 
+def _repolish(widget: QWidget) -> None:
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
+
+
+def _text_label(
+    text: str,
+    parent: QWidget,
+    name: str = "",
+    *,
+    role: str = "",
+    selectable: bool = True,
+) -> QLabel:
+    lbl = named(QLabel(text, parent), name, **({"role": role} if role else {}))
+    lbl.setTextFormat(Qt.TextFormat.PlainText)
+    lbl.setWordWrap(True)
+    if selectable:
+        lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    return lbl
+
+
+def _icon_btn(
+    glyph: Glyph, parent: QWidget, name: str, tip: str, on_click: Callable[[], None]
+) -> GlyphButton:
+    btn = named(GlyphButton(glyph, parent), name, tip, kind="icon")
+    btn.setToolTip(tip)
+    btn.clicked.connect(on_click)
+    return btn
+
+
+def _set_toggle_button(button: QPushButton, text: str, kind: str) -> None:
+    button.setText(text)
+    button.setProperty("kind", kind)
+    _repolish(button)
+
+
 def _format_when(iso: str) -> str:
     if not iso:
         return ""
@@ -126,16 +172,10 @@ def heard_source_text(heard: HeardLine) -> str:
 def back_button(back: Callable[[], None]) -> tuple[QPushButton, QHBoxLayout]:
     """The word detail's Back, hidden until a word opens, on its own line."""
     text = QApplication.translate("TranscriptWindow", "Back")  # one "Back"
-    button = QPushButton(text)
-    button.setObjectName("words.word_back")
-    button.setProperty("kind", "ghost")
-    button.setAccessibleName(text)
+    button = named(QPushButton(text), "words.word_back", text, kind="ghost")
     button.clicked.connect(lambda _=False: back())
     button.hide()
-    line = QHBoxLayout()
-    line.addWidget(button)
-    line.addStretch(1)
-    return button, line
+    return button, hbox(button, 1)
 
 
 class HeardLines(QWidget):
@@ -148,12 +188,10 @@ class HeardLines(QWidget):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("words.heard_in")
-        self.rows = QVBoxLayout(self)
-        self.rows.setContentsMargins(0, 0, 0, 0)
-        self.rows.setSpacing(6)
+        self.rows = column(self, spacing=6)
         self.shown: list[HeardLine] = []
         self._show_toggle = show_toggle
-        from polyglotic_desktop.ui_next.word_links_control import WordLinksToggle
+        from polyglotic_desktop.ui_next.render.word_links_control import WordLinksToggle
 
         self._links = WordLinksToggle(CaptionLook())
         self.links_button: GlyphButton | None = None
@@ -197,9 +235,10 @@ class HeardLines(QWidget):
         read) and show them; History off or unreadable shows none."""
         try:
             lines = [] if history is None else history.heard_in(word)
-        except (OSError, sqlite3.Error):
+        except (OSError, HistoryReadError):
             log.warning("Words could not read where a word was heard")
             lines = []
+        extra: list[HeardLine] = []
         if saved_sentences:
             from polyglotic_desktop.ui_next.views.sentence_links import (
                 sentence_links_json,
@@ -223,8 +262,6 @@ class HeardLines(QWidget):
                 )
                 for s in saved_sentences
             ]
-        else:
-            extra = []
         self.show_lines(
             [*extra, *lines],
             skip=skip,
@@ -313,12 +350,7 @@ class HeardLines(QWidget):
 
     def _rebuild_rows(self) -> None:
         self.links_button = None
-        while (item := self.rows.takeAt(0)) is not None:
-            widget = item.widget()
-            if widget is not None:
-                widget.hide()
-                widget.setParent(None)
-                widget.deleteLater()
+        clear_layout(self.rows)
         if not self.shown:
             return
         speech, language, opener, line_speaker = self._last_render
@@ -330,14 +362,15 @@ class HeardLines(QWidget):
             )
             for h in self.shown
         )
+        title = label(_tr("Heard in"), "CardTitle")
         if self._show_toggle and has_paired:
-            from polyglotic_desktop.ui_next.word_links_control import word_links_button
+            from polyglotic_desktop.ui_next.render.word_links_control import (
+                word_links_button,
+            )
 
             header = QWidget(self)
-            row_layout = QHBoxLayout(header)
-            row_layout.setContentsMargins(0, 0, 0, 0)
-            row_layout.setSpacing(8)
-            row_layout.addWidget(label(_tr("Heard in"), "CardTitle"), 1)
+            row_layout = hbox(parent=header)
+            row_layout.addWidget(title, 1)
             button = word_links_button(header, "words.heard_in.links")
             button.setChecked(self._links.is_on)
             button.clicked.connect(self._toggle_links)
@@ -345,7 +378,7 @@ class HeardLines(QWidget):
             row_layout.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
             self.rows.addWidget(header)
         else:
-            self.rows.addWidget(label(_tr("Heard in"), "CardTitle"))
+            self.rows.addWidget(title)
         for heard in self.shown:
             self.rows.addWidget(
                 self._row(heard, speech, language, opener, line_speaker)
@@ -354,12 +387,7 @@ class HeardLines(QWidget):
     def clear(self) -> None:
         self.shown = []
         self.links_button = None
-        while (item := self.rows.takeAt(0)) is not None:
-            widget = item.widget()
-            if widget is not None:
-                widget.hide()
-                widget.setParent(None)
-                widget.deleteLater()
+        clear_layout(self.rows)
         self.hide()
 
     def _row(
@@ -371,28 +399,23 @@ class HeardLines(QWidget):
         line_speaker: LineSpeaker | None = None,
     ) -> QWidget:
         line = heard.line
-        row = QWidget(self)
-        row.setObjectName("words.heard_line")
-        column = QVBoxLayout(row)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(3)
-        top = QHBoxLayout()
-        top.setContentsMargins(0, 0, 0, 0)
-        top.setSpacing(8)
+        row = named(QWidget(self), "words.heard_line")
+        col = column(row, spacing=3)
+        top = hbox()
         said = line.edited_original or line.original
         translation = (
             line.edited_translation
             if line.edited_translation is not None
             else line.translation
         )
-        from polyglotic_desktop.ui_next.views.panels import link_text_colours
-        from polyglotic_desktop.ui_next.views.sentence_links import json_link_spans
-        from polyglotic_desktop.ui_next.word_links_control import (
+        from polyglotic_desktop.ui_next.render.word_links_control import (
             DEFAULT_LINK_GAP_PX,
             DEFAULT_LINK_LINE_PX,
             PairedLinkOverlay,
             link_paint_spans,
         )
+        from polyglotic_desktop.ui_next.views.panels import link_text_colours
+        from polyglotic_desktop.ui_next.views.sentence_links import json_link_spans
 
         look = self._links.look
         colour_original, colour_translation = link_text_colours(look)
@@ -413,26 +436,37 @@ class HeardLines(QWidget):
         )
         underline = bool(look.word_links is WordLinks.COLOURS and orig_painted)
         arrows = bool(look.word_links is WordLinks.ARROWS and orig_painted)
-        link_px = DEFAULT_LINK_LINE_PX
-        underline_gap = DEFAULT_LINK_GAP_PX
-        if orig_painted:
-            text: QLabel = ReadingSentenceLabel(
-                said,
+
+        def linked_label(
+            value: str,
+            name: str,
+            painted: tuple[tuple[int, int, QColor], ...],
+            colour_words: bool,
+            *,
+            text_role: str = "TEXT",
+        ) -> ReadingSentenceLabel:
+            lbl = ReadingSentenceLabel(
+                value,
                 (),
                 DEFAULT_READING_APPEARANCE,
                 row,
-                links=orig_painted,
-                colour_words=colour_original,
+                links=painted,
+                colour_words=colour_words,
                 underline_links=underline,
-                link_px=link_px,
-                underline_gap=underline_gap,
+                link_px=DEFAULT_LINK_LINE_PX,
+                underline_gap=DEFAULT_LINK_GAP_PX,
+                text_role=text_role,
             )
-            text.setObjectName("words.heard_line.original")
+            if name:
+                lbl.setObjectName(name)
+            return lbl
+
+        if orig_painted:
+            text: QLabel = linked_label(
+                said, "words.heard_line.original", orig_painted, colour_original
+            )
         else:
-            text = QLabel(said, row)
-            text.setTextFormat(Qt.TextFormat.PlainText)
-            text.setWordWrap(True)
-            text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            text = _text_label(said, row)
         top.addWidget(text, 1)
         listen = heard_listen_button(
             row,
@@ -444,45 +478,34 @@ class HeardLines(QWidget):
             speech,
         )
         top.addWidget(listen, 0, Qt.AlignmentFlag.AlignTop)
-        column.addLayout(top)
+        col.addLayout(top)
         if translation:
             if arrows:
-                column.addSpacing(style.px(10))
+                col.addSpacing(style.px(10))
             if trans_painted:
-                trans: QLabel = ReadingSentenceLabel(
+                trans: QLabel = linked_label(
                     translation,
-                    (),
-                    DEFAULT_READING_APPEARANCE,
-                    row,
-                    links=trans_painted,
-                    colour_words=colour_translation,
-                    underline_links=underline,
-                    link_px=link_px,
-                    underline_gap=underline_gap,
+                    "",
+                    trans_painted,
+                    colour_translation,
                     text_role="TEXT_DIM",
                 )
                 trans.setProperty("role", "Dim")
             else:
                 trans = label(translation, "Dim", wrap=True)
             trans.setObjectName("words.heard_line.translation")
-            column.addWidget(trans)
+            col.addWidget(trans)
             if arrows:
                 PairedLinkOverlay(
                     row, text, trans, orig_links, trans_links, link_colours
                 )
         source_label = heard_source_text(heard)
         if opener is not None and line.session_id:
-            show_line = opener
-            sid, num = line.session_id, line.number
-
-            def _open_heard() -> None:
-                show_line(sid, num)
-
-            source: QLabel = SourceLink(source_label, _open_heard, row)
+            show_line, sid, num = opener, line.session_id, line.number
+            source: QLabel = SourceLink(source_label, lambda: show_line(sid, num), row)
         else:
             source = label(source_label, "Faint", wrap=True)
-        source.setObjectName("words.heard_line.source")
-        column.addWidget(source)
+        col.addWidget(named(source, "words.heard_line.source"))
         return row
 
 
@@ -498,18 +521,21 @@ def _tatoeba_credit(author: str, number: int, licence: str) -> str:
 def example_credit_text(example: Example) -> str:
     """Single Tatoeba attribution line for an example pair."""
     parts: list[str] = []
-    if example.text:
-        first = _tatoeba_credit(example.author, example.sentence_id, example.licence)
-        if first:
-            parts.append(first)
-    if example.translation:
-        second = _tatoeba_credit(
+    for text, author, number, licence in (
+        (example.text, example.author, example.sentence_id, example.licence),
+        (
+            example.translation,
             example.translation_author,
             example.translation_sentence_id,
             example.translation_licence,
-        )
-        if second and second not in parts:
-            parts.append(second)
+        ),
+    ):
+        if (
+            text
+            and (credit := _tatoeba_credit(author, number, licence))
+            and credit not in parts
+        ):
+            parts.append(credit)
     return " / ".join(parts)
 
 
@@ -517,46 +543,22 @@ def populate_examples(
     container: QWidget, layout: QVBoxLayout, examples: Sequence[Example]
 ) -> bool:
     """Render credited dictionary examples with one credit line per pair."""
-    while (item := layout.takeAt(0)) is not None:
-        widget = item.widget()
-        if widget is not None:
-            widget.hide()
-            widget.deleteLater()
+    clear_layout(layout)
     if not examples:
         return False
     layout.addWidget(label(_tr("Examples"), "CardTitle"))
     for example in examples:
         card = QWidget(container)
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(0, 0, 0, 0)
-        card_layout.setSpacing(3)
-        if example.text:
-            sentence = QLabel(example.text, card)
-            sentence.setObjectName("words.example.text")
-            sentence.setTextFormat(Qt.TextFormat.PlainText)
-            sentence.setWordWrap(True)
-            sentence.setTextInteractionFlags(
-                Qt.TextInteractionFlag.TextSelectableByMouse
-            )
-            card_layout.addWidget(sentence)
-        if example.translation:
-            translation = QLabel(example.translation, card)
-            translation.setObjectName("words.example.translation")
-            translation.setTextFormat(Qt.TextFormat.PlainText)
-            translation.setWordWrap(True)
-            translation.setProperty("role", "Dim")
-            translation.setTextInteractionFlags(
-                Qt.TextInteractionFlag.TextSelectableByMouse
-            )
-            card_layout.addWidget(translation)
-        credit_text = example_credit_text(example)
-        if credit_text:
-            credit = QLabel(credit_text, card)
-            credit.setObjectName("words.example.credit")
-            credit.setTextFormat(Qt.TextFormat.PlainText)
-            credit.setWordWrap(True)
-            credit.setProperty("role", "Faint")
-            card_layout.addWidget(credit)
+        card_layout = column(card, spacing=3)
+        for text, name, role, selectable in (
+            (example.text, "words.example.text", "", True),
+            (example.translation, "words.example.translation", "Dim", True),
+            (example_credit_text(example), "words.example.credit", "Faint", False),
+        ):
+            if text:
+                card_layout.addWidget(
+                    _text_label(text, card, name, role=role, selectable=selectable)
+                )
         layout.addWidget(card)
     return True
 
@@ -589,9 +591,7 @@ class WordDetailView(QWidget):
         self._ignored = False
         self._menu: QMenu | None = None
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout = column(self, spacing=14)
 
         self.back, back_line = back_button(on_back)
         layout.addLayout(back_line)
@@ -602,71 +602,56 @@ class WordDetailView(QWidget):
 
         self.card = Card()
         head = Flow(spacing=8, line_spacing=4)
-        self.headword = label("", "StateTitle")
-        self.headword.setObjectName("words.detail.headword")
-        self.reading = label("", "Dim")
-        self.reading.setObjectName("words.detail.reading")
-        self.heard_badge = label("", "Faint")
-        self.heard_badge.setObjectName("words.detail.heard")
-        self.language_box = QHBoxLayout()
-        self.language_box.setContentsMargins(0, 0, 0, 0)
+        self.headword = named(label("", "StateTitle"), "words.detail.headword")
+        self.gender_box = hbox(spacing=4)
+        self._gender_pills: list[GenderBadgePill] = []
+        self.reading = named(label("", "Dim"), "words.detail.reading")
+        self.heard_badge = named(label("", "Faint"), "words.detail.heard")
+        self.language_box = hbox(spacing=0)
         self._language_tag: LanguageTag | None = None
         head.addWidget(self.headword)
+        head.add_layout(self.gender_box)
         head.addWidget(self.reading)
         head.addWidget(self.heard_badge)
         head.add_layout(self.language_box)
         self.card.add(head)
-
-        # Your note above the unchanged dictionary meaning
-        self.note_row = QWidget(self)
-        self.note_row.setObjectName("words.detail.note_row")
-        note_layout = QHBoxLayout(self.note_row)
-        note_layout.setContentsMargins(0, 2, 0, 2)
-        note_layout.setSpacing(8)
-        self.note_label = label("", wrap=True)
-        self.note_label.setObjectName("words.detail.note")
+        self.note_row = named(QWidget(self), "words.detail.note_row")
+        note_layout = hbox(parent=self.note_row, margins=(0, 2, 0, 2))
+        self.note_label = named(label("", wrap=True), "words.detail.note")
         self.note_label.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
-        self.edit_note_button = GlyphButton(Glyph.EDIT, self.note_row)
-        self.edit_note_button.setObjectName("words.detail.edit_note")
-        self.edit_note_button.setProperty("kind", "icon")
-        self.edit_note_button.setAccessibleName(_tr("Edit note"))
-        self.edit_note_button.setToolTip(_tr("Edit note"))
-        self.edit_note_button.clicked.connect(on_edit_note)
+        self.edit_note_button = _icon_btn(
+            Glyph.EDIT,
+            self.note_row,
+            "words.detail.edit_note",
+            _tr("Edit note"),
+            on_edit_note,
+        )
         note_layout.addWidget(self.note_label, 1)
         note_layout.addWidget(self.edit_note_button, 0, Qt.AlignmentFlag.AlignTop)
         self.card.add(self.note_row)
-
-        self.meaning = label("", wrap=True)
-        self.meaning.setObjectName("words.detail.meaning")
+        self.meaning = named(label("", wrap=True), "words.detail.meaning")
         self.card.add(self.meaning)
-
         actions = Flow(spacing=8)
-        self.save_button = QPushButton(_tr("Save"))
-        self.save_button.setObjectName("words.detail.save")
-        self.save_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.save_button.clicked.connect(on_toggle_save)
-        self.known_button = QPushButton(
-            QApplication.translate("Words", "Known", "a button: mark the word known")
+        self.save_button = action_button(
+            _tr("Save"), "words.detail.save", clicked=on_toggle_save
         )
-        self.known_button.setObjectName("words.detail.known")
-        self.known_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.known_button.clicked.connect(on_toggle_known)
-        self.listen_button = GlyphButton(Glyph.PLAY, self)
-        self.listen_button.setObjectName("words.detail.listen")
-        self.listen_button.setProperty("kind", "icon")
-        self.listen_button.setAccessibleName(
-            QApplication.translate("LineActions", "Listen")
+        self.known_button = action_button(
+            QApplication.translate("Words", "Known", "a button: mark the word known"),
+            "words.detail.known",
+            clicked=on_toggle_known,
         )
-        self.listen_button.setToolTip(QApplication.translate("LineActions", "Listen"))
-        self.listen_button.clicked.connect(on_listen)
-        self.more_button = GlyphButton(Glyph.MORE, self)
-        self.more_button.setObjectName("words.detail.more")
-        self.more_button.setProperty("kind", "icon")
-        self.more_button.setAccessibleName(more_actions_text())
-        self.more_button.setToolTip(more_actions_text())
-        self.more_button.clicked.connect(self._open_menu)
+        self.listen_button = _icon_btn(
+            Glyph.PLAY,
+            self,
+            "words.detail.listen",
+            QApplication.translate("LineActions", "Listen"),
+            on_listen,
+        )
+        self.more_button = _icon_btn(
+            Glyph.MORE, self, "words.detail.more", more_actions_text(), self._open_menu
+        )
         for btn in (
             self.save_button,
             self.known_button,
@@ -675,18 +660,12 @@ class WordDetailView(QWidget):
         ):
             actions.addWidget(btn)
         self.card.add(actions)
-
         self.heard = HeardLines(self, show_toggle=True)
         self.card.add(self.heard)
-
-        self.examples = QWidget(self)
-        self.examples.setObjectName("words.detail.examples")
-        self.example_rows = QVBoxLayout(self.examples)
-        self.example_rows.setContentsMargins(0, 6, 0, 0)
-        self.example_rows.setSpacing(6)
+        self.examples = named(QWidget(self), "words.detail.examples")
+        self.example_rows = column(self.examples, margins=(0, 6, 0, 0), spacing=6)
         self.examples.hide()
         self.card.add(self.examples)
-
         layout.addWidget(self.card)
 
     def _sync_back_tooltip(self) -> None:
@@ -732,39 +711,41 @@ class WordDetailView(QWidget):
         self._has_history_finder = has_history_finder
         self._ignored = status is WordStatus.IGNORED
         self.headword.setText(text.headword if text else str(entry_id))
-        gender = gender_tag(language, text.genders) if text and text.genders else ""
-        reading = " · ".join(p for p in (gender, text.reading if text else "") if p)
-        self.reading.setText(reading)
-        self.reading.setVisible(bool(reading))
-        self.meaning.setText(text.meaning if text else "")
-        self.meaning.setVisible(bool(text and text.meaning))
-        self.heard_badge.setText(heard_text)
-        self.heard_badge.setVisible(bool(heard_text))
+        set_gender_pills(
+            self.gender_box,
+            self._gender_pills,
+            language,
+            text.genders if text else (),
+            self,
+        )
+        say(self.reading, text.reading if text else "")
+        say(self.meaning, text.meaning if text else "")
+        say(self.heard_badge, heard_text)
 
-        if self._language_tag is not None:
-            self.language_box.removeWidget(self._language_tag)
-            self._language_tag.deleteLater()
-            self._language_tag = None
+        clear_layout(self.language_box)
+        self._language_tag = None
         if show_language_tag and language:
-            tag = LanguageTag(language, spoken_tag_text(language), self)
-            tag.setObjectName("words.detail.language")
-            self.language_box.addWidget(tag)
-            self._language_tag = tag
+            self._language_tag = named(
+                LanguageTag(language, spoken_tag_text(language), self),
+                "words.detail.language",
+            )
+            self.language_box.addWidget(self._language_tag)
 
         is_saved = saved is not None
-        self.save_button.setText(f"✓ {_tr('Saved')}" if is_saved else _tr("Save"))
-        self.save_button.setProperty("kind", "quiet" if is_saved else "primary")
-        self.save_button.style().unpolish(self.save_button)
-        self.save_button.style().polish(self.save_button)
-
+        _set_toggle_button(
+            self.save_button,
+            f"✓ {_tr('Saved')}" if is_saved else _tr("Save"),
+            "quiet" if is_saved else "primary",
+        )
         is_known = status is WordStatus.KNOWN
         known_text = QApplication.translate(
             "Words", "Known", "a button: mark the word known"
         )
-        self.known_button.setText(f"✓ {known_text}" if is_known else known_text)
-        self.known_button.setProperty("kind", "primary" if is_known else "quiet")
-        self.known_button.style().unpolish(self.known_button)
-        self.known_button.style().polish(self.known_button)
+        _set_toggle_button(
+            self.known_button,
+            f"✓ {known_text}" if is_known else known_text,
+            "primary" if is_known else "quiet",
+        )
 
         self.listen_button.setEnabled(speech is not None and text is not None)
 
@@ -776,8 +757,7 @@ class WordDetailView(QWidget):
             else:
                 self.note_label.setText(_tr("Add your note"))
                 self.note_label.setProperty("role", "Faint")
-            self.note_label.style().unpolish(self.note_label)
-            self.note_label.style().polish(self.note_label)
+            _repolish(self.note_label)
 
         self.heard.open(
             history,

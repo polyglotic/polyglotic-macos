@@ -1,8 +1,0 @@
-{
-  "by": 270,
-  "date": "2026-12-11",
-  "dimension": "physical_lines",
-  "new_ceiling": 150045,
-  "prior_ceiling": 149775,
-  "reason": "makes live session retention and audio recovery durable"
-}

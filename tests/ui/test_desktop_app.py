@@ -180,8 +180,7 @@ def test_the_tray_turns_dictation_on_and_follows_settings(qapp: QApplication) ->
     app.close()
 
 
-def test_the_tray_switches_dictations_language_like_a_mode(qapp: QApplication) -> None:
-    """Ignore a legacy dictation language because the server detects the language."""
+def test_the_tray_hides_the_saved_dictation_language(qapp: QApplication) -> None:
     store = MemorySettingsStore({"dictation_language": "zh"})
     app = make_app(store)
     try:

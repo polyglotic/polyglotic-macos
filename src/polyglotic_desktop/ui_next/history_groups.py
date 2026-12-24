@@ -78,9 +78,9 @@ def summarize(
     counts: Mapping[str, Counter[str]],
 ) -> SessionHeader:
     """Combine display values without changing any of the stored sessions."""
-    non_mic = [member for member in members if not _is_mic_member(member)]
+    non_mic = [m for m in members if not _is_mic_member(m)]
     ordered = (
-        (*non_mic, *(member for member in members if _is_mic_member(member)))
+        (*non_mic, *(m for m in members if _is_mic_member(m)))
         if non_mic
         else tuple(members)
     )
@@ -90,52 +90,50 @@ def summarize(
         languages.update(counts.get(member.id, {}))
     if languages:
         total = sum(languages.values())
-        min_captions = LANGUAGE_TAG_MIN_CAPTIONS.value
-        min_share = LANGUAGE_TAG_MIN_SHARE.value
-        share_min_captions = LANGUAGE_TAG_SHARE_MIN_CAPTIONS.value
+        min_cap, min_share = (
+            LANGUAGE_TAG_MIN_CAPTIONS.value,
+            LANGUAGE_TAG_MIN_SHARE.value,
+        )
+        share_min = LANGUAGE_TAG_SHARE_MIN_CAPTIONS.value
         ranked = sorted(languages, key=lambda code: (-languages[code], code))
         tags = [
             code
             for rank, code in enumerate(ranked)
             if rank == 0
-            or (count := languages[code]) >= min_captions
-            or (count >= share_min_captions and count / total >= min_share)
+            or (count := languages[code]) >= min_cap
+            or (count >= share_min and count / total >= min_share)
         ]
     else:
         tags = list(
             dict.fromkeys(
-                code
-                for member in ordered
-                for raw in member.languages.split(",")
-                if (code := raw.strip())
+                c
+                for m in ordered
+                for raw in m.languages.split(",")
+                if (c := raw.strip())
             )
         )
     if len(ordered) == 1:
         return replace(primary, source_id=names[primary.id], languages=",".join(tags))
-    started_at = min(
-        (member.started_at for member in ordered),
-        key=datetime.fromisoformat,
-    )
+    started_at = min((m.started_at for m in ordered), key=datetime.fromisoformat)
     ended_at = (
         None
-        if any(member.ended_at is None for member in ordered)
+        if any(m.ended_at is None for m in ordered)
         else max(
-            (member.ended_at for member in ordered if member.ended_at is not None),
+            (m.ended_at for m in ordered if m.ended_at is not None),
             key=datetime.fromisoformat,
         )
     )
-    title_pool = non_mic or ordered
     return replace(
         primary,
         started_at=started_at,
         ended_at=ended_at,
         duration_minutes=0,
-        title=next((member.title for member in title_pool if member.title), ""),
-        source_id=" · ".join(dict.fromkeys(names[member.id] for member in ordered)),
+        title=next((m.title for m in (non_mic or ordered) if m.title), ""),
+        source_id=" · ".join(dict.fromkeys(names[m.id] for m in ordered)),
         languages=",".join(tags),
-        keep=all(member.keep for member in ordered),
-        saved_count=sum(member.saved_count for member in ordered),
-        new_word_count=sum(member.new_word_count for member in ordered),
+        keep=all(m.keep for m in ordered),
+        saved_count=sum(m.saved_count for m in ordered),
+        new_word_count=sum(m.new_word_count for m in ordered),
     )
 
 

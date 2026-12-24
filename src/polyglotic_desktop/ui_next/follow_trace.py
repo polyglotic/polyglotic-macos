@@ -3,11 +3,14 @@
 import json
 import logging
 from collections.abc import Mapping
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from PySide6.QtCore import QEvent, QObject
 
 from polyglotic_desktop.perf import trace
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 
 
 def record(window: int, action: str, state: Mapping[str, Any]) -> None:
@@ -20,11 +23,11 @@ def record(window: int, action: str, state: Mapping[str, Any]) -> None:
     )
 
 
-def record_window(window: Any, action: str) -> None:
+def record_window(window: "CaptionWindow", action: str) -> None:
     """Measure and record a caption window without caption-bearing values."""
     if not trace.tracer().detail:
         return
-    maximum, offset, _page = window.canvas.scroll_bar_metrics()
+    maximum, offset, _page = window.canvas._layout.scroll_bar_metrics()
     placed = window.canvas.placed
     newest_bottom = max(
         (float(rect.bottom()) for _line, _opacity, rect in placed), default=0.0
@@ -63,11 +66,11 @@ class _WindowEvents(QObject):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         action = self.ACTIONS.get(event.type())
         if action is not None:
-            record_window(watched, action)
+            record_window(cast("CaptionWindow", watched), action)
         return False
 
 
-def watch_window(window: Any) -> None:
+def watch_window(window: QObject) -> None:
     """Attach the content-free native-transition recorder to ``window`` while
     the owner's detail trace is on. Off (every learner), nothing is installed:
     a Python event filter would sit in each caption window's event path, mouse
@@ -76,4 +79,4 @@ def watch_window(window: Any) -> None:
         return
     watcher = _WindowEvents(window)
     window.installEventFilter(watcher)
-    window._follow_trace_watcher = watcher
+    setattr(window, "_follow_trace_watcher", watcher)  # noqa: B010

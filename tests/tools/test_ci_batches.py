@@ -25,10 +25,10 @@ def test_the_plan_runs_every_test_file_once_in_pytests_order(tmp_path: Path) -> 
     batches = ci_batches.make_plan(tmp_path, 4)
     assert batches == [
         ["tests/test_a.py"],
-        ["tests/tools/test_b.py"],
+        ["tests/test_schema_versions.py", "tests/tools/test_b.py"],
         ["tests/ui_next/test_c.py"],
         ["tests/ui_next/test_d.py"],
-    ]  # Only Windows and macOS fetch tags for the schema test.
+    ]
 
 
 def test_small_shell_files_share_the_load_without_splitting_files(

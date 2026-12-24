@@ -10,8 +10,8 @@ from tests.ui_next.made_up import EN, finished_updates
 from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui_next.caption_layout import Mark
 from polyglotic_desktop.ui_next.caption_window import Canvas, CaptionWindow
+from polyglotic_desktop.ui_next.render.caption_layout import Mark
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.captions import (
     TRANSCRIPT_LINES,
@@ -152,7 +152,7 @@ def test_a_word_linked_and_in_the_deck_shows_both_marks(qapp: QApplication) -> N
     from PySide6.QtCore import QPointF, Qt
     from PySide6.QtGui import QImage, QPainter
 
-    from polyglotic_desktop.ui_next.caption_layout import (
+    from polyglotic_desktop.ui_next.render.caption_layout import (
         CaptionLayout,
         Ink,
         split_marks,
@@ -200,7 +200,7 @@ def test_a_row_out_of_view_leaves_no_marks_behind(qapp: QApplication) -> None:
     from PySide6.QtCore import QPointF, QRectF, Qt
     from PySide6.QtGui import QImage, QPainter
 
-    from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
+    from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout, Ink
 
     view = CaptionLines((APP,), EN, keep=10)
     view.apply(finished_updates(1)[0])

@@ -76,7 +76,8 @@ def _during_hold(lab: Lab) -> CaptionWindow:
         typing.caption_applied(update)
     shown.apply_changed(new_caption=True)
     lab.pump()
-    assert sign.grab().save(str(lab.out / f"{lab.result.state}.sign.png"))
+    if lab.save_passing_images:
+        assert sign.grab().save(str(lab.out / f"{lab.result.state}.sign.png"))
     return shown
 
 

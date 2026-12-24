@@ -211,3 +211,12 @@ def test_heard_in_links_add_little_to_a_batch_write(tmp_path: Path) -> None:
     print(f"\n50-line batch: {plain:.2f} ms plain, {linked:.2f} ms with 150 links")
     if not budgets_not_judged():
         assert linked - plain < 20
+
+
+def test_heard_in_wraps_sqlite_errors_as_history_read_error(history_file: Path) -> None:
+    from polyglotic_desktop.ports.history import HistoryReadError
+
+    archive = SqliteHistory(history_file, rules=Retention())
+    archive.close()
+    with pytest.raises(HistoryReadError):
+        archive.heard_in("gato")

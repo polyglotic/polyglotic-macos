@@ -32,12 +32,6 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.perf import spans
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.above_all import (
-    CAPTION_TASKBAR,
-    CaptionTopLevel,
-    set_click_through,
-)
 from polyglotic_desktop.ui_next.caption_window import (
     BAND_IN_MS,
     BAND_OUT_MS,
@@ -62,8 +56,18 @@ from polyglotic_desktop.ui_next.caption_window import (
     say_resized,
     work_areas,
 )
-from polyglotic_desktop.ui_next.glyphs import Glyph, icon
-from polyglotic_desktop.ui_next.resize_handle import CURSORS, GRIP, PanelResizeCursor
+from polyglotic_desktop.ui_next.kit import style
+from polyglotic_desktop.ui_next.kit.above_all import (
+    CAPTION_TASKBAR,
+    CaptionTopLevel,
+    set_click_through,
+)
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph, icon
+from polyglotic_desktop.ui_next.kit.resize_handle import (
+    CURSORS,
+    GRIP,
+    PanelResizeCursor,
+)
 from polyglotic_desktop.ui_next.settings_popover import (
     WINDOW_ROWS,
     KeyState,
@@ -111,33 +115,24 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         areas: Callable[[], list[Rect]] = work_areas,
         keys: KeyState | None = None,
     ) -> None:
-        """`choices`: its place (set by `place_at`
-        once it has its columns); `keys`: Esc and the mouse buttons, for
-        closing its settings popover."""
         super().__init__()
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        # on a Mac a tool window hides while the app isn't active - and the
-        # app is never active while the learner is in another
+        # macOS hides tool windows whenever the app is inactive.
         self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setObjectName("joined_window")
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-        self.setFont(style.ui_font())  # its own words, painted or not
+        self.setFont(style.ui_font())
         self.setWindowTitle(_tr("Captions"))
         self.setMouseTracking(True)
-        self.choices = choices
+        self.choices, self.keys, self._areas = choices, keys, areas
         self.columns: list[CaptionWindow] = []
-
-        self.locked = False
-        self.band_shown = False
-        self.keys = keys
+        self.locked = self.band_shown = False
         self.popover: SettingsPopover | None = None
-        self._areas = areas
         self.resize_hint: PanelResizeCursor | None = None
         self._drag: _Drag | None = None
+        # (divider index, press screen x, column shares)
         self._divider: tuple[int, float, tuple[float, ...]] | None = None
-        """A divider being dragged: its index, where the press was (x on the
-        screen) and the columns' shares then."""
         self._build_controls()
         self._build_bar()
         self.notice = NoticeLabel(self)
@@ -146,11 +141,15 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self.notice.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.notice.hide()
         self.kept_notice = KeptNoticeBar(
-            self, "joined_window", "", "", "", notice_style(), self._answer_kept_notice
+            self,
+            "joined_window",
+            "",
+            "",
+            "",
+            notice_style(),
+            self._restore_after_kept_notice,
         )
         self.kept_change, self.kept_ok = self.kept_notice.change, self.kept_notice.ok
-        self._kept_notice_answer: Callable[[bool], None] | None = None
-        self._band_was_shown_before_kept_notice = False
         self._styled_for: tuple[BarInk, float] | None = (
             self._ink(),
             style.text_scale(),
@@ -162,7 +161,6 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self._still_over = QTimer(self, interval=STILL_OVER_MS)
         self._still_over.timeout.connect(self._check_still_over)
         self.pointer: Callable[[], QPoint] = QCursor.pos
-        """Where the mouse is on the screen (a test's own)."""
 
     @property
     def dragging(self) -> bool:
@@ -195,9 +193,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
     # -- its columns ----------------------------------------------------------------------
 
     def set_columns(self, windows: list[CaptionWindow]) -> None:
-        """Its columns, in order: a window new to it becomes a column; one
-        it held and not in `windows` is a window of its own again (not
-        shown). At least MIN_COLUMN a column: it widens if it must."""
+        """Host `windows` as columns; detach removed ones (not shown)."""
         with spans.span("joined_window.columns"):
             leaving = [w for w in self.columns if w not in windows]
             self.columns = list(windows)
@@ -211,9 +207,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
                 window.set_locked(self.locked)
                 window.set_side_panel_open(self._side_panel_open)
             if not windows:
-                self._band_in.stop()
-                self._band_out.stop()
-                self._still_over.stop()
+                self._stop_band_timers()
                 self.close_settings()
                 self.band_shown = False
                 self.bar.hide()
@@ -222,13 +216,13 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
                 return
             self._widen()
             if (self._ink(), style.text_scale()) != self._styled_for:
-                self.restyle()  # its controls on its columns' panel
+                self.restyle()
             else:
                 self._keep_minimum()
                 self.lay_out()
             for window in windows:
                 window.show()
-                window.host_changed()  # its neighbours, its strip's room
+                window.host_changed()
 
     def set_side_panel_open(self, shown: bool) -> None:
         super().set_side_panel_open(shown)
@@ -274,26 +268,27 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
 
     # -- the controls ---------------------------------------------------------------------
 
+    def _stop_band_timers(self) -> None:
+        for timer in (self._band_in, self._band_out, self._still_over):
+            timer.stop()
+
     def _action(
         self,
         name: str,
         text: str,
         slot: Callable[[], object] | None = None,
         tip: str = "",
-        checkable: bool = False,
     ) -> QAction:
         action = QAction(text, self)
         action.setObjectName(f"joined_window.{name}")
         action.setToolTip(tip or text)
-        action.setCheckable(checkable)
         if slot is not None:
             action.triggered.connect(slot)
         self.controls[name] = action
         return action
 
     def _build_controls(self) -> None:
-        """The window's controls as named actions: lock and settings on the
-        band; the rest in its settings popover."""
+        """Build named actions for the band and settings popover."""
         self.controls: dict[str, QAction] = {}
         self._action(
             "lock",
@@ -334,6 +329,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         row.setContentsMargins(GAP, 0, 0, 0)
         row.setSpacing(3)
         self.buttons: dict[str, QToolButton] = {}
+        self.tips = StripTips(self)  # never active, so Qt won't show native tooltips
         for name in CONTROLS:
             button = QToolButton(bar)
             button.setObjectName(f"joined_window.band.{name}")
@@ -341,14 +337,10 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setMouseTracking(True)
             button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-            # what a screen reader says: the action's words, not the glyph
             button.setAccessibleName(self.controls[name].text())
             self.buttons[name] = button
-            row.addWidget(button)
-        # never active, so Qt never shows their tooltips
-        self.tips = StripTips(self)
-        for button in self.buttons.values():
             self.tips.watch(button)
+            row.addWidget(button)
         self._draw_glyphs()
         bar.adjustSize()
         bar.hide()
@@ -367,12 +359,9 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
 
     def refresh_settings(self) -> None:
         self._sync_controls()
-        if self.popover is not None and self.popover.isVisible():
-            self.popover.refresh()
 
     def restyle(self) -> None:
-        """Its controls at the text size now and in its columns' panel's
-        colours (its columns restyle as caption windows)."""
+        """Restyle controls at the current text scale and column panel ink."""
         ink = self._ink()
         self._styled_for = (ink, style.text_scale())
         self.bar.setStyleSheet(band_style(ink))
@@ -380,14 +369,11 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self.kept_notice.setStyleSheet(notice_style())
         self._draw_glyphs()
         self.bar.adjustSize()
-        self._keep_minimum()  # its columns' strips, at the text size now
-        self.lay_out()  # the strips and notice are measured at the new text size
+        self._keep_minimum()
+        self.lay_out()
 
     def _draw_glyphs(self) -> None:
-        """The controls' icons, at the text size now (as wide as the glyphs
-        were: `caption_window.fit_glyph`)."""
-        side = style.px(GLYPH_PX)
-        ink = self._ink()
+        side, ink = style.px(GLYPH_PX), self._ink()
         for name in self.buttons:
             self.controls[name].setIcon(icon(GLYPHS[name], ink.text, side))
             fit_glyph(self.buttons[name], side)
@@ -410,7 +396,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         if self.notice.isVisible():
             caption = self.caption_rect()
             fit_notice(self.notice, caption.width())
-            hint = self.columns and self.columns[0].hint_showing()
+            hint = self.columns and self.columns[0]._notice_display.hint_showing()
             insets = panel_insets(self.look.background)
             top = (
                 band_bottom_y(self.look.background) + NOTICE_GAP // 2
@@ -423,7 +409,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             )
             self.notice.raise_()
         for column in self.columns:
-            column.sync_notice_foot()
+            column._notice_display.sync_notice_foot()
         if self.kept_notice.isVisible():
             self.kept_notice.place_in(self.caption_rect())
 
@@ -431,33 +417,25 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         """Show one first-kept notice across the joined window's top bar."""
         if self.columns:
             self.kept_notice.copy_texts_from(self.columns[0].kept_notice)
-        self._kept_notice_answer = answer
-        self._band_was_shown_before_kept_notice = self.band_shown
+        band_shown = self.band_shown
         self.show_bands(True)
         self.bar.hide()
         for column in self.columns:
             column.band.hide()
-        self.kept_notice.show()
+        self.kept_notice.show_for(answer, band_shown=band_shown)
         self.kept_notice.place_in(self.caption_rect())
 
     def dismiss_kept_notice(self) -> None:
-        if self._kept_notice_answer is None:
-            return
-        self._kept_notice_answer = None
-        self.kept_notice.hide()
-        if self._band_was_shown_before_kept_notice:
+        self.kept_notice.dismiss()
+
+    def _restore_after_kept_notice(self, was_shown: bool) -> None:
+        if was_shown:
             self.bar.show()
             for column in self.columns:
                 column.band.show()
         else:
             self.show_bands(False)
         self.place_notice()
-
-    def _answer_kept_notice(self, change: bool) -> None:
-        answer = self._kept_notice_answer
-        self.dismiss_kept_notice()
-        if answer is not None:
-            answer(change)
 
     # -- its settings popover -------------------------------------------------------------
 
@@ -554,16 +532,11 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         return Size(max(least.width, column * count), least.height)
 
     def _column_least(self, column: CaptionWindow) -> int:
-        """`column`'s narrowest: its strip's least width inside the corner
-        zones, and the window's controls beside it on the last column
-        (`controls_width`) - at Windows' 200 % and the app's Normal (2.25,
-        decision 0244) the last column's buttons were squashed past its
-        MIN_COLUMN. The minimum includes the chip icons."""
+        """Minimum width including chip icons and window controls (decision 0244)."""
         return column.strip_least() + self.controls_width(column)
 
     def strips_changed(self) -> None:
-        """Keep the window and Qt's minimum wide enough for all columns
-        when the mic mark or report button changes."""
+        """Keep the window wide enough when the mic mark or report button changes."""
         self._widen()
         self._keep_minimum()
         self.lay_out()
@@ -579,16 +552,13 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self.lay_out()
 
     def _keep_minimum(self) -> None:
-        """Qt keeps it at least `_minimum` wide - a resize of the lab's or
-        Windows' own too - but no wider than its screen's work area: a strip
-        too big for any screen is squashed rather than off it."""
+        """Clamp minimum width to the screen work area."""
         least = 0 if self.in_study else min(self._minimum().width, self._area().width)
         if self.minimumWidth() != least:
             self.setMinimumWidth(least)
 
     def place_at(self, rect: Rect) -> None:
-        """At `rect` (kept on the screen holding it, or its preset's place on
-        the primary screen if no screen does), at least MIN_COLUMN a column."""
+        """Place at `rect`, falling back to its preset on the primary screen."""
         area = self._primary()
         default = placement.slot(
             self.choices.preset if self.choices.preset is not Preset.CUSTOM
@@ -644,8 +614,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self.choices = replace(self.choices, geometry=self._caption_place())
 
     def set_unlock_keys(self, keys: str) -> None:
-        """The hotkey that unlocks now ("" if it doesn't work here): the
-        lock button's tip says it, or how else to unlock."""
+        """Update the lock button tooltip with the active unlock hotkey."""
         self.controls["lock"].setToolTip(lock_tip(keys))
 
     def set_locked(self, locked: bool) -> None:
@@ -666,37 +635,47 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
     # -- moving and resizing ----------------------------------------------------------------
 
     def edges_at(self, pos: QPointF) -> Edge:
-        """The edges a press at `pos` (in the window) resizes."""
+        """Return the resize edges for window-relative `pos`."""
         if self.in_study:
             return Edge.NONE
+        insets = panel_insets(self.look.background)
         zone = GRIP if QApplication.platformName() == "cocoa" else placement.EDGE_ZONE
         caption = self.caption_rect()
-        return placement.edges_at(
+        return placement.edges_in(
             pos.x() - caption.x(),
             pos.y() - caption.y(),
             caption.width(),
             caption.height(),
-            zone,
+            left=insets.left,
+            top=insets.top,
+            right=insets.right,
+            bottom=insets.bottom,
+            edge_zone=zone,
+            corner_zone=placement.CORNER_ZONE,
         )
 
     def divider_at(self, pos: QPointF) -> int | None:
-        """The divider between two columns at `pos` (in the window), which
-        a drag moves - None elsewhere, or locked."""
+        """Return the draggable column divider index at `pos`, or None."""
         if self.locked or len(self.columns) < 2:
             return None
         caption = self.caption_rect()
-        width = caption.width()
         x = pos.x() - caption.x()
-        if x < 0 or x > width:
-            return None
-        return placement.divider_at(x, width, self._shares(), len(self.columns))
+        return (
+            None
+            if x < 0 or x > caption.width()
+            else placement.divider_at(
+                x, caption.width(), self._shares(), len(self.columns)
+            )
+        )
 
     def press_divider(self, index: int, at: QPointF) -> None:
-        """A press on divider `index`: a drag gives one column's width to the
-        other, neither narrower than MIN_COLUMN."""
+        """Start dragging divider `index`, keeping columns >= MIN_COLUMN."""
         if not self.locked:
-            shares = placement.shares_of(self._shares(), len(self.columns))
-            self._divider = (index, at.x(), shares)
+            self._divider = (
+                index,
+                at.x(),
+                placement.shares_of(self._shares(), len(self.columns)),
+            )
 
     def press(self, edges: Edge, at: QPointF) -> None:
         """A press on a column, off its words: a drag of the whole window."""
@@ -748,8 +727,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
     # -- events -----------------------------------------------------------------------------
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        for timer in (self._band_in, self._band_out, self._still_over):
-            timer.stop()
+        self._stop_band_timers()
         self.tips.hide()
         self.close_settings()
         for column in list(self.columns):
@@ -760,8 +738,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self.lay_out()
 
     def moveEvent(self, event: object) -> None:
-        """A column's set-up still asked goes with the window: the
-        column itself doesn't move in it, so it hears no move of its own."""
+        """Keep any open column set-up popover anchored to this window."""
         for column in self.columns:
             if column.set_up is not None:
                 column.set_up.follow()
@@ -809,22 +786,31 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         if not self.locked and self.columns:
             local = self.mapFromGlobal(self.pointer())
             target = next(
-                (col for col in self.columns if col.geometry().contains(local)),
-                None,
+                (c for c in self.columns if c.geometry().contains(local)), None
             )
             line_col = (
-                next((c for c in self.columns if c._hovered_line is not None), None)
+                next(
+                    (c for c in self.columns if c._pointer.hovered_line is not None),
+                    None,
+                )
                 or target
-                or next((c for c in self.columns if c._clicked_line is not None), None)
+                or next(
+                    (
+                        c
+                        for c in self.columns
+                        if c._interactions.clicked_line is not None
+                    ),
+                    None,
+                )
             )
-            if line_col is not None and line_col._perform_line_key(
+            if line_col is not None and line_col._keys_controller.perform_line_key(
                 line_col.local_keys.line_action(line_col, event)
             ):
                 event.accept()
                 return
             targets = (target,) if target is not None else tuple(self.columns)
             # Call every target column without short-circuiting (Home/End scrolls all).
-            handled = [column._navigation_key(event) for column in targets]
+            handled = [column._scroll.navigation_key(event) for column in targets]
             if any(handled):
                 return
         super().keyPressEvent(event)

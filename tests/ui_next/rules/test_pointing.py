@@ -25,10 +25,9 @@ from tests.ui_next.test_lookup_card import (
 from tools.scene_replay import drive, plants, properties, streams
 from tools.scene_replay.rulebook import breaks, pins
 
-from polyglotic_desktop.ui_next.caption.interactions import visible_save_strip
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.resize_handle import CURSORS
+from polyglotic_desktop.ui_next.kit.resize_handle import CURSORS
 from polyglotic_desktop.ui_next.views.placement import Edge
 
 __all__ = ["keys", "problem", "windows"]
@@ -200,7 +199,7 @@ def test_every_gesture_restores_pointer_hit_testing(
     # This is the release re-hit-test itself: no corrective mouse move first.
     # QTest delivers standalone Qt widget events here; native/host-owned moves
     # are deliberately not claimed by this offscreen test.
-    if visible_save_strip(shown) is not None:
+    if shown._interactions.visible_save_strip() is not None:
         assert shown.canvas.hovered is None
         assert shown.cursor().shape() == Qt.CursorShape.ArrowCursor
         shown.close_save_strip()
@@ -285,7 +284,7 @@ def test_a_planted_stale_release_cursor_is_seen(windows: CaptionWindows) -> None
     end = point(shown, first.key, SAID, 3)
     QTest.mousePress(shown, Qt.MouseButton.LeftButton, pos=start.toPoint())
     QTest.mouseMove(shown, end.toPoint())
-    with patch.object(shown, "_restore_pointer_after_gesture"):
+    with patch.object(shown._pointer, "restore_pointer_after_gesture"):
         QTest.mouseRelease(shown, Qt.MouseButton.LeftButton, pos=end.toPoint())
     assert shown.canvas.hovered is None
     assert shown.cursor().shape() == Qt.CursorShape.IBeamCursor

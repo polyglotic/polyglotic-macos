@@ -71,9 +71,20 @@ mkdir -p "$out"
 # Velopack stamps the rehearsal channel into sq.version for its signed feed
 stamp_channel=$channel
 case "$channel" in *-rehearsal) stamp_channel="${channel%-rehearsal}-alpha" ;; esac
+reports=(build/package/summary.json build/package/check-install.json)
+if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+  # Neither an interrupted build nor a failed copy may reuse an earlier verdict.
+  rm -f "${reports[@]}" "$out/summary.json" "$out/check-install.json"
+fi
 status=0
 uv run --no-sync python -m tools.package.build "$tag" --channel "$stamp_channel" --out "$out/dist" || status=$?
-cp build/package/summary.json build/package/check-install.json "$out/" 2>/dev/null || true
+if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+  cp "${reports[@]}" "$out/"
+  uv run --no-sync python -m tools.package.linux_build_gate "$out" "$status"
+  status=0
+else
+  cp "${reports[@]}" "$out/" 2>/dev/null || true
+fi
 [ -x "$out/dist/Polyglotic/Polyglotic" ] || { echo "no Polyglotic built" >&2; exit 1; }
 
 echo "== .NET 10 and vpk"
@@ -101,6 +112,5 @@ for version in "${versions[@]}"; do
   cp "$folder/Polyglotic.AppImage" "$out/Polyglotic-$version.AppImage"
 done
 ls -la "$out/releases" "$out/release" 2> /dev/null || true
-# the build's own problems after packing, so a broken build still shows
-# whether it packs (the job fails either way)
+# Outside hosted CI, report the original build status even if packing worked.
 exit "$status"

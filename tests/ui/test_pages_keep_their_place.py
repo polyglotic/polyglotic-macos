@@ -328,7 +328,7 @@ def words(qapp: QApplication) -> Iterator[Built]:
         )
     shown(qapp, built, "words")
     assert built.hub.words is not None
-    built.hub.words.tabs.setCurrentIndex(1)
+    built.hub.words.select_tab(1)
     qapp.processEvents()
     yield built
     built.close()
@@ -373,7 +373,7 @@ def test_editing_a_word_note_keeps_the_scroll_position_and_focus(
         )
 
     QTimer.singleShot(0, save_note)
-    page._edit_note(tools, entry, cell)
+    page._detail.edit_note(tools, entry, cell)
     settle(qapp)
     word = tools.vocabulary.saved_word(entry)
     assert word is not None and word.note == "Practice this"

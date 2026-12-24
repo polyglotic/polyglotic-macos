@@ -1,8 +1,0 @@
-{
-  "by": 1,
-  "date": "2026-12-10",
-  "dimension": "files",
-  "new_ceiling": 440,
-  "prior_ceiling": 439,
-  "reason": "Settings group row widget with its own layout and elision"
-}

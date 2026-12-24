@@ -38,8 +38,9 @@ from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next import reading_lines
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import CaptionWindow, look_ink
+from polyglotic_desktop.ui_next.render import reading_lines
+from polyglotic_desktop.ui_next.render.caption_layout import (
     LINK_MARK,
     CaptionLayout,
     CaptionStyle,
@@ -51,8 +52,7 @@ from polyglotic_desktop.ui_next.caption_layout import (
     link_ink,
     span_rects,
 )
-from polyglotic_desktop.ui_next.caption_marks import LINK_COLORS
-from polyglotic_desktop.ui_next.caption_window import CaptionWindow, look_ink
+from polyglotic_desktop.ui_next.render.caption_marks import LINK_COLORS
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 from polyglotic_desktop.ui_next.views.contrast import (

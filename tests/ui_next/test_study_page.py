@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
     QLabel,
+    QMenu,
     QPushButton,
     QSplitter,
     QToolButton,
@@ -34,13 +35,13 @@ from polyglotic_desktop.main import (
     wire_transcripts,
 )
 from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.interface_language import install
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
-from polyglotic_desktop.ui_next.controls import GlyphButton, Segmented
-from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton, Segmented
+from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.study_page import (
     DETACHED_KEY,
@@ -237,8 +238,21 @@ def click_title(caption: CaptionWindow, action: str) -> None:
     else:
         caption.host.show_bands(True)
     button = caption.buttons[action]
-    assert button.isVisible()
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    if button.isVisible():
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    else:
+        more = caption._band.overflow_button
+        assert more.isVisible()
+        QTest.mouseClick(more, Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        menu = QApplication.activePopupWidget()
+        assert isinstance(menu, QMenu)
+        item = next(
+            a
+            for a in menu.actions()
+            if a.objectName() == f"caption_window.band.more.{action}"
+        )
+        item.trigger()
     QApplication.processEvents()
 
 

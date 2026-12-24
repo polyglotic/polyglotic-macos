@@ -9,7 +9,6 @@ import pytest
 from polyglotic_desktop import tunable_config
 from polyglotic_desktop.core.shared.tunables import declarations, install
 from polyglotic_desktop.ui_next.views import cards, dwell
-from polyglotic_desktop.ui_next.views.reading_queue import read_seconds
 from tools import tunables
 
 
@@ -102,14 +101,13 @@ def test_file_selection_parse_failure_and_rule_are_logged(
     assert dwell.READ_START_SEC.value == 0.35
 
 
-def test_reading_pace_and_depth_scales_use_the_new_snapshot() -> None:
-    assert read_seconds("word", is_original=True) == pytest.approx(0.4)
-    snapshot = tunable_config.configuration(
-        {}, {"dwell.said_pace_spaced": 5.0, "cards.depth_scales": [1, 0.95, 0.83]}, {}
+def test_saved_reading_pace_and_depth_scales_load_together(tmp_path: Path) -> None:
+    (tmp_path / "tunables.toml").write_text(
+        "[dwell]\nsaid_pace_spaced = 5.0\n[cards]\ndepth_scales = [1, 0.95, 0.83]"
     )
+    snapshot = tunable_config.load(tmp_path, None, {})
     assert not snapshot.warnings
-    install(snapshot)
-    assert read_seconds("word", is_original=True) == pytest.approx(0.8)
+    assert dwell.SAID_PACE_SPACED.value == 5.0
     assert cards.DEPTH_SCALES.value[1] == 0.95
 
 

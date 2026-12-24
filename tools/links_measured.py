@@ -76,8 +76,8 @@ from polyglotic_desktop.core.listening.display import (
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordInLine
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.caption_layout import LINK_MARK
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
+from polyglotic_desktop.ui_next.render.caption_layout import LINK_MARK
+from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views.captions import Line
 
 PROBES = (

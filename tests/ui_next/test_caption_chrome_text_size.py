@@ -10,7 +10,6 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui_next.test_caption_window import window_of
 
-from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import (
     BAND_HEIGHT,
     MIN_PANEL,
@@ -18,6 +17,7 @@ from polyglotic_desktop.ui_next.caption_window import (
     band_height,
     least_size,
 )
+from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.settings_popover import WIDTH
 from polyglotic_desktop.ui_next.views import placement
 
@@ -151,7 +151,7 @@ def test_the_bars_new_buttons_fit_its_least_width(
         )
         if not part.isHidden()
     ]
-    for name in ("transcript",):
+    for name in ("settings", "stop"):
         button = window.buttons[name]
         assert button in parts, name
         side = style.px(BAND_HEIGHT) - placement.EDGE_ZONE

@@ -35,11 +35,11 @@ from polyglotic_desktop.core.listening.display import (
 from polyglotic_desktop.main import Panels, caption_look, look_settings
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, reading_hint
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.controls import SwitchRow
+from polyglotic_desktop.ui_next.kit.controls import SwitchRow
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
+from polyglotic_desktop.ui_next.render import reading_lines
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (
     JapaneseReadings,

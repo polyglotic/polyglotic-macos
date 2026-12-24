@@ -7,6 +7,7 @@ from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
 
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.main import Hub, Panels
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ports.learning import LearningDataProblem, SetAsideLearningData
 from polyglotic_desktop.ui.app import DesktopApp
@@ -17,7 +18,6 @@ from polyglotic_desktop.ui_next.home import (
     learning_unsaved_notice,
 )
 from polyglotic_desktop.ui_next.lookup_card import dictionary_out
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.views.caption_window import Notice
 from polyglotic_desktop.ui_next.views.placement import Rect
 

@@ -12,8 +12,8 @@ from PySide6.QtGui import QColor, QDesktopServices
 
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.read_aloud import ReadAloud, read_aloud
+from polyglotic_desktop.os_words import on_linux, pc_or_mac
 from polyglotic_desktop.ports.speaker import RECORDED, Reader, Sounding, Voice
-from polyglotic_desktop.ui_next.os_words import on_linux, pc_or_mac
 from polyglotic_desktop.ui_next.views.sentences import SideAloud
 from polyglotic_desktop.ui_next.views.speech import (
     MAC_SPEECH_SETTINGS,
@@ -88,7 +88,7 @@ class SelectionReading(QObject):
         reading = self.reading
         return reading is not None and reading[0] is owner and reading[1] == side
 
-    def toggle(self, owner: object, side: SideAloud) -> None:
+    def toggle(self, owner: object, side: SideAloud, *, rate: float = NORMAL) -> None:
         """A click on a side's button: reads it, or stops it reading; with
         no voice, opens the OS's speech settings."""
         if self.reads(owner, side):
@@ -113,7 +113,7 @@ class SelectionReading(QObject):
         self.reader.read(
             made.chunk_texts(),
             voice,
-            NORMAL,
+            max(0.5, min(2.0, float(rate))),
             self._sounding,
             lambda heard: self._ended.emit(serial, heard),
             lambda chunk, start, end: self._spoken.emit(serial, chunk, start, end),

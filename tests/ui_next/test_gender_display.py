@@ -303,42 +303,53 @@ def test_lookup_card_paints_gender_chip_and_split_readings(
         lookup.show("Hund", LookupContext("Hund"), pinned=False, language="de")
         hund = lookup.card()
         painted = _Painted(360)
-        card_view._headline(painted, hund)
+        card_view.card_layout.headline(painted, hund)
         headline_runs = [r.text for r in painted.runs]
         assert "Hund" in headline_runs and "der" in headline_runs
 
-        # Multi-gender noun (Virus -> m/n): headline gets [der/das]
+        # Multi-gender noun (Virus -> m/n): headline gets separate [der] + [das] chips
         lookup.show("Virus", LookupContext("Virus"), pinned=False, language="de")
         virus = lookup.card()
         painted_v = _Painted(360)
-        card_view._headline(painted_v, virus)
-        assert "der/das" in [r.text for r in painted_v.runs]
+        card_view.card_layout.headline(painted_v, virus)
+        virus_runs = {r.text: r.color.name().lower() for r in painted_v.runs}
+        assert "der" in virus_runs and "das" in virus_runs
+        assert "der/das" not in virus_runs
+        assert virus_runs["der"] != virus_runs["das"]
+        assert {tip for _rect, tip in painted_v.tips} == {"Masculine", "Neuter"}
 
         # Plural-only (Ferien -> die (pl.))
         lookup.show("Ferien", LookupContext("Ferien"), pinned=False, language="de")
         ferien = lookup.card()
         painted_f = _Painted(360)
-        card_view._headline(painted_f, ferien)
+        card_view.card_layout.headline(painted_f, ferien)
         assert "die (pl.)" in [r.text for r in painted_f.runs]
+        assert {tip for _rect, tip in painted_f.tips} == {"Plural only"}
 
-        # Split-gender homograph ("See"): pinned card shows both in headline and
-        # marks each reading individually
+        # Split-gender homograph ("See"): pinned card shows separate [der] + [die] chips
+        # in headline and marks each reading with its own pill + reading text
         lookup.show("See", LookupContext("See"), pinned=True, language="de")
         see = lookup.card()
         painted_s = _Painted(360)
-        card_view._headline(painted_s, see)
-        assert "der / die" in [r.text for r in painted_s.runs]
+        card_view.card_layout.headline(painted_s, see)
+        see_runs = {r.text: r.color.name().lower() for r in painted_s.runs}
+        assert "der" in see_runs and "die" in see_runs
+        assert "der / die" not in see_runs
+        assert see_runs["der"] != see_runs["die"]
+        assert {tip for _rect, tip in painted_s.tips} == {"Masculine", "Feminine"}
         painted_r = _Painted(360)
-        card_view._readings(painted_r, see)
-        readings_text = "\n".join(b.layout.text() for b in painted_r.blocks)
-        assert "der · /zeː/" in readings_text
-        assert "die · /zeː/" in readings_text
+        card_view.card_layout.readings(painted_r, see)
+        reading_runs = [r.text for r in painted_r.runs]
+        assert "der" in reading_runs
+        assert "die" in reading_runs
+        assert "/zeː/" in reading_runs
+        assert {tip for _rect, tip in painted_r.tips} == {"Masculine", "Feminine"}
 
         # Verb: no gender chip added
         lookup.show("laufen", LookupContext("laufen"), pinned=False, language="de")
         laufen = lookup.card()
         painted_l = _Painted(360)
-        card_view._headline(painted_l, laufen)
+        card_view.card_layout.headline(painted_l, laufen)
         verb_runs = [r.text for r in painted_l.runs]
         assert not any(g in verb_runs for g in ("der", "die", "das"))
     finally:
@@ -378,7 +389,10 @@ def test_words_table_and_detail_show_gender_tag(
             has_history_finder=False,
         )
         assert detail.headword.text() == "Hund"
-        assert detail.reading.text() == "der · /hʊnt/"
+        assert [(p.text(), p.toolTip()) for p in detail._gender_pills] == [
+            ("der", "Masculine")
+        ]
+        assert detail.reading.text() == "/hʊnt/"
     finally:
         detail.deleteLater()
 
@@ -496,13 +510,13 @@ def test_lookup_card_mixed_gender_readings_and_nl_sv_dedup(
             ),
         )
         painted_h = _Painted(360)
-        card_view._headline(painted_h, mixed)
+        card_view.card_layout.headline(painted_h, mixed)
         assert "das" in [r.text for r in painted_h.runs]
         painted_r = _Painted(360)
-        card_view._readings(painted_r, mixed)
-        readings_text = "\n".join(b.layout.text() for b in painted_r.blocks)
-        assert "das · /ˈɛsn̩/" in readings_text
-        assert "/ˈɛsn̩/" in readings_text
+        card_view.card_layout.readings(painted_r, mixed)
+        assert "das" in [r.text for r in painted_r.runs]
+        assert "/ˈɛsn̩/" in [r.text for r in painted_r.runs]
+        assert "/ˈɛsn̩/" in [b.layout.text() for b in painted_r.blocks]
 
         # Dutch distinct tuples that map to identical article ("de") deduplicate in headline
         dutch_dup = Card(
@@ -524,7 +538,7 @@ def test_lookup_card_mixed_gender_readings_and_nl_sv_dedup(
             ),
         )
         painted_nl = _Painted(360)
-        card_view._headline(painted_nl, dutch_dup)
+        card_view.card_layout.headline(painted_nl, dutch_dup)
         nl_runs = [r.text for r in painted_nl.runs]
         assert "de" in nl_runs
         assert "de / de" not in nl_runs
@@ -623,7 +637,65 @@ def test_tier2_gender_labels_across_ui_and_anki(
             opener=None,
             has_history_finder=False,
         )
-        assert detail.reading.text() == "m. · /kɔt/"
+        assert [(p.text(), p.toolTip()) for p in detail._gender_pills] == [
+            ("m.", "Masculine")
+        ]
+        assert detail.reading.text() == "/kɔt/"
+    finally:
+        detail.deleteLater()
+        qapp.processEvents()
+
+
+def test_gender_badges_wcag_aa_and_multi_gender_word_detail(
+    qapp: QApplication,
+) -> None:
+    from polyglotic_desktop.ui_next.kit.gender_badges import (
+        DARK_GENDER_COLORS,
+        LIGHT_GENDER_COLORS,
+    )
+    from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, _mix, contrast
+
+    for surf in ("#191d24", "#191f2a"):
+        for fg in DARK_GENDER_COLORS.values():
+            assert contrast(fg, surf) >= AA_TEXT
+            assert contrast(fg, _mix(surf, fg, 0.14)) >= AA_TEXT
+    for surf in ("#ffffff", "#f5f6f7", "#eef0f3"):
+        for fg in LIGHT_GENDER_COLORS.values():
+            assert contrast(fg, surf) >= AA_TEXT
+            assert contrast(fg, _mix(surf, fg, 0.14)) >= AA_TEXT
+
+    def noop() -> None:
+        return None
+
+    detail = WordDetailView(noop, noop, noop, noop, noop, noop, noop)
+    try:
+        detail.populate(
+            entry_id=EntryId("wiktit:test"),
+            text=WordText(
+                "esempio",
+                "",
+                "/eˈzɛmpjo/",
+                "example",
+                (Gender.NEUTER, Gender.MASCULINE, Gender.FEMININE),
+            ),
+            language="it",
+            show_language_tag=False,
+            saved=None,
+            status=WordStatus.LEARNING,
+            heard_text="Heard once",
+            history=None,
+            saved_sentences=(),
+            examples=(),
+            speech=None,
+            opener=None,
+            has_history_finder=False,
+        )
+        assert [(p.text(), p.toolTip()) for p in detail._gender_pills] == [
+            ("m.", "Masculine"),
+            ("f.", "Feminine"),
+            ("n.", "Neuter"),
+        ]
+        assert detail.reading.text() == "/eˈzɛmpjo/"
     finally:
         detail.deleteLater()
         qapp.processEvents()

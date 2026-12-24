@@ -1,8 +1,0 @@
-{
-  "by": 206,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 146181,
-  "prior_ceiling": 145975,
-  "reason": "Match Languages page to wireframe with five aligned card cells and inline Readings switch"
-}

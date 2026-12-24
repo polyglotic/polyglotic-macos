@@ -1,8 +1,0 @@
-{
-  "by": 89,
-  "date": "2026-12-10",
-  "dimension": "physical_lines",
-  "new_ceiling": 148753,
-  "prior_ceiling": 148664,
-  "reason": "gives shared and overlay buttons a visible edge, with hover, press and focus states."
-}

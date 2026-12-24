@@ -28,16 +28,16 @@ from polyglotic_desktop.core.listening.display import (
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next.caption_layout import (
+from polyglotic_desktop.ui_next.caption_window import (
+    PAINT_ERROR_LOG_INTERVAL_SEC,
+    CaptionWindow,
+)
+from polyglotic_desktop.ui_next.render.caption_layout import (
     Ink,
     LaidLine,
     LaidRow,
     Marks,
     reserve_translation_space,
-)
-from polyglotic_desktop.ui_next.caption_window import (
-    PAINT_ERROR_LOG_INTERVAL_SEC,
-    CaptionWindow,
 )
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.captions import Line
@@ -89,14 +89,16 @@ def test_late_translation_keeps_one_break_per_visual_line(
             # Paint this view revision before the scrollbar also measures it.
             assert window.view.apply(replace(update, clauses=(first, waiting)))
             window.canvas.grab()
-            assert window.canvas._drawn_revision == window.view.revision
+            assert window.canvas._paint.drawn_revision == window.view.revision
             line = next(line for line in window.view.lines if line.source == source)
-            bare = window.canvas.laid_at(line, window.canvas._width())
-            reserved = window.canvas._laid(line)
+            bare = window.canvas.engine.laid(
+                line, window.canvas._width(), window.canvas.view.text_size
+            )
+            reserved = window.canvas._layout.laid_line(line)
             if long_lines is LongLines.DISPLAY_NEW_LINES:
                 # The pending words still fit alongside the existing translation.
                 assert reserved.height == bare.height
-                assert not window.canvas._translation_slots[line.key].spaces
+                assert not window.canvas._layout.slots.slots[line.key].spaces
             else:
                 assert reserved.height > bare.height
             assert reserved.breaks[-1] == reserved.height
@@ -108,7 +110,7 @@ def test_late_translation_keeps_one_break_per_visual_line(
         window.resize(300, 440)
         window.grab()
         line = next(line for line in window.view.lines if line.source == source)
-        laid = window.canvas._laid(line)
+        laid = window.canvas._layout.laid_line(line)
         baselines = {
             round(row.top + text.y() + text.ascent(), 3)
             for row in laid.rows
@@ -270,7 +272,7 @@ def test_a_failed_caption_paint_clears_the_frame_and_logs_once_per_minute(
     # Advance past the actual rate limit so the second log is due.
     now += PAINT_ERROR_LOG_INTERVAL_SEC.value + 1
     monkeypatch.setattr(window.canvas.engine, "paint", paint)
-    monkeypatch.setattr(window.canvas, "_paint_band", broken_band)
+    monkeypatch.setattr(window.canvas._paint, "paint_band", broken_band)
     window.band_shown = True
     frame = window.canvas.grab().toImage()
     assert frame.pixelColor(690, 170) == frame.pixelColor(640, 170)
