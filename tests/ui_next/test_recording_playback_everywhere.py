@@ -1376,8 +1376,6 @@ def test_partial_line_highlights_only_audible_words(qapp, gap, extra):
 
 def _toggle_save(d):
     d.button(d.win, "line_save_button")
-    if d.win.save_strip is not None and d.win.save_strip.isVisible():
-        d.win.save_strip.save_button.click()
     d.clips.drain()
 
 
@@ -2883,9 +2881,6 @@ def _save_own_speech_record(state, server, out):
     QTest.mouseMove(window, rect.center().toPoint() + window.canvas.pos())
     assert window.hovered_line == line.key
     QTest.mouseClick(window.line_save_button, Qt.MouseButton.LeftButton)
-    wait(lambda: window.save_strip is not None)
-    assert window.save_strip is not None
-    QTest.mouseClick(window.save_strip.save_button, Qt.MouseButton.LeftButton)
     wait(lambda: window._saved_line(line.key))
     capture.drain()
 

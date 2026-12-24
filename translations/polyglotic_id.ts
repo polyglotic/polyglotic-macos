@@ -7785,7 +7785,22 @@ Klik kanan kata mana pun untuk menandai dikenal · Ctrl+Z</translation>
         <translation type="unfinished">Audio Mac</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Transcript</source>
+        <translation type="unfinished">Transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>View original</source>
+        <translation type="unfinished">Lihat asli</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Sesuaikan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/document_io.py"/>
         <source>Delete audio ({size})</source>
         <translation type="unfinished">Hapus audio ({size})</translation>
     </message>
@@ -7810,7 +7825,62 @@ Klik kanan kata mana pun untuk menandai dikenal · Ctrl+Z</translation>
         <translation type="unfinished">Sesi ini juga akan dihapus dari: {collections}.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
+        <source> · edited copy</source>
+        <translation type="unfinished"> · salinan diedit</translation>
+    </message>
+    <message>
         <location/>
+        <source>Show edited copy</source>
+        <translation type="unfinished">Tampilkan salinan yang diedit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show edited</source>
+        <translation type="unfinished">Tampilkan hasil edit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {line}</source>
+        <translation type="unfinished">Seperti terdengar: {line}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">Salinan yang disimpan sudah diedit; transkrip tetap seperti terdengar.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editor.py"/>
+        <source>Fixed line</source>
+        <translation type="unfinished">Baris yang diperbaiki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fixed translation</source>
+        <translation type="unfinished">Terjemahan yang diperbaiki</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">Perbaiki juga di transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save edit</source>
+        <translation type="unfinished">Simpan suntingan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">Batal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">Pulihkan seperti terdengar</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Live</source>
         <translation type="unfinished">Langsung</translation>
     </message>
@@ -7898,76 +7968,6 @@ Klik kanan kata mana pun untuk menandai dikenal · Ctrl+Z</translation>
         <location/>
         <source>Find in transcript</source>
         <translation type="unfinished">Cari di transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed line</source>
-        <translation type="unfinished">Baris yang diperbaiki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed translation</source>
-        <translation type="unfinished">Terjemahan yang diperbaiki</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">Perbaiki juga di transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save edit</source>
-        <translation type="unfinished">Simpan suntingan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Cancel</source>
-        <translation type="unfinished">Batal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">Pulihkan seperti terdengar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>View original</source>
-        <translation type="unfinished">Lihat asli</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Adjust</source>
-        <translation type="unfinished">Sesuaikan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
-        <source> · edited copy</source>
-        <translation type="unfinished"> · salinan diedit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited copy</source>
-        <translation type="unfinished">Tampilkan salinan yang diedit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited</source>
-        <translation type="unfinished">Tampilkan hasil edit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>As heard: {line}</source>
-        <translation type="unfinished">Seperti terdengar: {line}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The saved copy was edited; the transcript stays as heard.</source>
-        <translation type="unfinished">Salinan yang disimpan sudah diedit; transkrip tetap seperti terdengar.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
@@ -10213,12 +10213,17 @@ Klik kanan kata mana pun untuk menandai dikenal · Ctrl+Z</translation>
         <translation type="unfinished">Kembali</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} - Transkrip</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Save transcript as…</source>
         <translation>Simpan transkrip sebagai…</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/shell.py"/>
         <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
         <translation>Tidak bisa menyimpan {name}. Mungkin sedang terbuka di program lain, atau foldernya hanya-baca - tutup atau pilih folder lain, lalu coba lagi.</translation>
     </message>
@@ -10236,11 +10241,6 @@ Klik kanan kata mana pun untuk menandai dikenal · Ctrl+Z</translation>
         <location/>
         <source>Save transcript</source>
         <translation>Simpan transkrip</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} - Transkrip</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>

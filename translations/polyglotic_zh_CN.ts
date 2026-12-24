@@ -7785,7 +7785,22 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation type="unfinished">Mac 音频</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Transcript</source>
+        <translation type="unfinished">字幕记录</translation>
+    </message>
+    <message>
+        <location/>
+        <source>View original</source>
+        <translation type="unfinished">查看原文</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">调整</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/document_io.py"/>
         <source>Delete audio ({size})</source>
         <translation type="unfinished">删除音频（{size}）</translation>
     </message>
@@ -7810,7 +7825,62 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation type="unfinished">此会话也会从以下合集中移除：{collections}。</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
+        <source> · edited copy</source>
+        <translation type="unfinished"> · 已编辑的副本</translation>
+    </message>
+    <message>
         <location/>
+        <source>Show edited copy</source>
+        <translation type="unfinished">显示已编辑的副本</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show edited</source>
+        <translation type="unfinished">显示已修改</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {line}</source>
+        <translation type="unfinished">听到的原句：{line}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">收藏的副本已编辑；字幕记录保持听到的原句。</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editor.py"/>
+        <source>Fixed line</source>
+        <translation type="unfinished">修改后的句子</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fixed translation</source>
+        <translation type="unfinished">修改后的译文</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">同时在字幕记录中修改</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save edit</source>
+        <translation type="unfinished">保存修改</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">恢复为听到的原句</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Live</source>
         <translation type="unfinished">实时</translation>
     </message>
@@ -7898,76 +7968,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Find in transcript</source>
         <translation type="unfinished">在字幕记录中查找</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed line</source>
-        <translation type="unfinished">修改后的句子</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed translation</source>
-        <translation type="unfinished">修改后的译文</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">同时在字幕记录中修改</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save edit</source>
-        <translation type="unfinished">保存修改</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Cancel</source>
-        <translation type="unfinished">取消</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">恢复为听到的原句</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">字幕记录</translation>
-    </message>
-    <message>
-        <location/>
-        <source>View original</source>
-        <translation type="unfinished">查看原文</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Adjust</source>
-        <translation type="unfinished">调整</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
-        <source> · edited copy</source>
-        <translation type="unfinished"> · 已编辑的副本</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited copy</source>
-        <translation type="unfinished">显示已编辑的副本</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited</source>
-        <translation type="unfinished">显示已修改</translation>
-    </message>
-    <message>
-        <location/>
-        <source>As heard: {line}</source>
-        <translation type="unfinished">听到的原句：{line}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The saved copy was edited; the transcript stays as heard.</source>
-        <translation type="unfinished">收藏的副本已编辑；字幕记录保持听到的原句。</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
@@ -10213,12 +10213,17 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation type="unfinished">返回</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} 字幕记录</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Save transcript as…</source>
         <translation>字幕记录另存为…</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/shell.py"/>
         <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
         <translation>无法保存 {name}。文件可能正在其他程序中打开，或文件夹是只读的：请关闭文件或换个文件夹，然后重试。</translation>
     </message>
@@ -10236,11 +10241,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save transcript</source>
         <translation>保存字幕记录</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} 字幕记录</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>

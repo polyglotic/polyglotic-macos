@@ -243,6 +243,8 @@ class SidePanelLifecycle:
         p.controls.sync_tab_counts()
         p.controls.sync_scrollbar_marks()
         p.recording.sync_saved_markers()
+        if p.canvas.hovered_line is not None:
+            p.canvas._actions.place_line_actions()
         p.canvas.update()
         p.controls.sync_controls()
 
@@ -272,7 +274,6 @@ class SidePanelLifecycle:
     def reset_session(self) -> None:
         p = self._panel
         self.session_epoch += 1
-        p.close_save_strip()
         p.controls.stop_listen()
         self.end_review()
         if p.canvas.editing is not None:
@@ -296,7 +297,6 @@ class SidePanelLifecycle:
     def shutdown(self) -> None:
         p = self._panel
         self.session_epoch += 1
-        p.close_save_strip()
         p.recording.poll_timer.stop()
         p.recording.sources = ()
         p.recording.clear()

@@ -7830,7 +7830,22 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <translation type="unfinished">Mac-Audio</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Transcript</source>
+        <translation type="unfinished">Transkript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>View original</source>
+        <translation type="unfinished">Original anzeigen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Anpassen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/document_io.py"/>
         <source>Delete audio ({size})</source>
         <translation type="unfinished">Audio löschen ({size})</translation>
     </message>
@@ -7855,7 +7870,62 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <translation type="unfinished">Diese Sitzung wird auch entfernt aus: {collections}.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
+        <source> · edited copy</source>
+        <translation type="unfinished"> · bearbeitete Kopie</translation>
+    </message>
+    <message>
         <location/>
+        <source>Show edited copy</source>
+        <translation type="unfinished">Bearbeitete Kopie anzeigen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show edited</source>
+        <translation type="unfinished">Bearbeitet anzeigen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {line}</source>
+        <translation type="unfinished">Wie gehört: {line}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">Die gespeicherte Kopie wurde bearbeitet; das Transkript bleibt wie gehört.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editor.py"/>
+        <source>Fixed line</source>
+        <translation type="unfinished">Korrigierte Zeile</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fixed translation</source>
+        <translation type="unfinished">Korrigierte Übersetzung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">Auch im Transkript korrigieren</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save edit</source>
+        <translation type="unfinished">Änderung speichern</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">Abbrechen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">Wie gehört wiederherstellen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Live</source>
         <translation type="unfinished">Live</translation>
     </message>
@@ -7943,76 +8013,6 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <location/>
         <source>Find in transcript</source>
         <translation type="unfinished">Im Transkript suchen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed line</source>
-        <translation type="unfinished">Korrigierte Zeile</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed translation</source>
-        <translation type="unfinished">Korrigierte Übersetzung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">Auch im Transkript korrigieren</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save edit</source>
-        <translation type="unfinished">Änderung speichern</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Cancel</source>
-        <translation type="unfinished">Abbrechen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">Wie gehört wiederherstellen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Transkript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>View original</source>
-        <translation type="unfinished">Original anzeigen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Adjust</source>
-        <translation type="unfinished">Anpassen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
-        <source> · edited copy</source>
-        <translation type="unfinished"> · bearbeitete Kopie</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited copy</source>
-        <translation type="unfinished">Bearbeitete Kopie anzeigen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited</source>
-        <translation type="unfinished">Bearbeitet anzeigen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>As heard: {line}</source>
-        <translation type="unfinished">Wie gehört: {line}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The saved copy was edited; the transcript stays as heard.</source>
-        <translation type="unfinished">Die gespeicherte Kopie wurde bearbeitet; das Transkript bleibt wie gehört.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
@@ -10268,12 +10268,17 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <translation type="unfinished">Zurück</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} – Transkript</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Save transcript as…</source>
         <translation>Transkript speichern unter…</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/shell.py"/>
         <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
         <translation>{name} konnte nicht gespeichert werden. Vielleicht ist es in einem anderen Programm offen oder der Ordner ist schreibgeschützt – schließ es oder wähle einen anderen Ordner und versuch es erneut.</translation>
     </message>
@@ -10291,11 +10296,6 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <location/>
         <source>Save transcript</source>
         <translation>Transkript speichern</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} – Transkript</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>

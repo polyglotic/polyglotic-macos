@@ -7830,7 +7830,22 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <translation type="unfinished">Audio ng Mac</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Transcript</source>
+        <translation type="unfinished">Transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>View original</source>
+        <translation type="unfinished">Tingnan ang orihinal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">I-adjust</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/document_io.py"/>
         <source>Delete audio ({size})</source>
         <translation type="unfinished">Burahin ang audio ({size})</translation>
     </message>
@@ -7855,7 +7870,62 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <translation type="unfinished">Aalisin din ang session na ito mula sa: {collections}.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
+        <source> · edited copy</source>
+        <translation type="unfinished"> · na-edit na kopya</translation>
+    </message>
+    <message>
         <location/>
+        <source>Show edited copy</source>
+        <translation type="unfinished">Ipakita ang na-edit na kopya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show edited</source>
+        <translation type="unfinished">Ipakita ang na-edit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {line}</source>
+        <translation type="unfinished">Gaya ng narinig: {line}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">Na-edit ang naka-save na kopya; nananatili ang transcript gaya ng narinig.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editor.py"/>
+        <source>Fixed line</source>
+        <translation type="unfinished">Naitamang linya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Fixed translation</source>
+        <translation type="unfinished">Naitamang salin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">Itama rin sa transcript</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save edit</source>
+        <translation type="unfinished">I-save ang edit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">Kanselahin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">Ibalik gaya ng narinig</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Live</source>
         <translation type="unfinished">Live</translation>
     </message>
@@ -7943,76 +8013,6 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Find in transcript</source>
         <translation type="unfinished">Hanapin sa transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed line</source>
-        <translation type="unfinished">Naitamang linya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Fixed translation</source>
-        <translation type="unfinished">Naitamang salin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">Itama rin sa transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save edit</source>
-        <translation type="unfinished">I-save ang edit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Cancel</source>
-        <translation type="unfinished">Kanselahin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">Ibalik gaya ng narinig</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Transcript</translation>
-    </message>
-    <message>
-        <location/>
-        <source>View original</source>
-        <translation type="unfinished">Tingnan ang orihinal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Adjust</source>
-        <translation type="unfinished">I-adjust</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_parts/editing.py"/>
-        <source> · edited copy</source>
-        <translation type="unfinished"> · na-edit na kopya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited copy</source>
-        <translation type="unfinished">Ipakita ang na-edit na kopya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show edited</source>
-        <translation type="unfinished">Ipakita ang na-edit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>As heard: {line}</source>
-        <translation type="unfinished">Gaya ng narinig: {line}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The saved copy was edited; the transcript stays as heard.</source>
-        <translation type="unfinished">Na-edit ang naka-save na kopya; nananatili ang transcript gaya ng narinig.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_parts/layout.py"/>
@@ -10268,12 +10268,17 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <translation type="unfinished">Bumalik</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} - Transcript</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/header.py"/>
         <source>Save transcript as…</source>
         <translation>I-save bilang…</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_parts/shell.py"/>
         <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
         <translation>Hindi ma-save ang {name}. Baka bukas ito sa ibang program, o read-only ang folder - isara ito o pumili ng ibang folder, at subukan ulit.</translation>
     </message>
@@ -10291,11 +10296,6 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Save transcript</source>
         <translation>I-save ang transcript</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} - Transcript</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/surfaces/canvas_actions.py"/>

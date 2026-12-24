@@ -165,14 +165,15 @@ class CanvasInput[S: CaptionSurface]:
             return
         line = c.line_at(pos.y())
         hovered = line.key if line is not None else None
+        current = act.line_by_key(hovered) if hovered is not None else None
         if hovered != c.hovered_line:
             c.hovered_line = hovered
             act.place_line_actions()
             c.update()
             c.setToolTip("")
         elif (
-            line is not None
-            and not line.live
+            current is not None
+            and not current.live
             and (act.pill is None or not act.pill.isVisible())
         ):
             act.place_line_actions()

@@ -18,7 +18,7 @@ from polyglotic_desktop.ui_next.archive_presentation import (
 )
 from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.kit.glyphs import Glyph
-from polyglotic_desktop.ui_next.session_chrome import SessionClock
+from polyglotic_desktop.ui_next.session_parts.header import SessionClock
 from polyglotic_desktop.ui_next.session_review_panel import REVIEW_COLUMN_MIN_WIDTH
 from polyglotic_desktop.ui_next.session_words import (
     SessionWordRow,

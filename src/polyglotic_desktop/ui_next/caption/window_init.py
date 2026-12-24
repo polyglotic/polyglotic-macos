@@ -82,7 +82,6 @@ if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.joined_window import JoinedWindow
     from polyglotic_desktop.ui_next.kit.resize_handle import PanelResizeCursor
     from polyglotic_desktop.ui_next.line_karaoke import CanvasLineKaraoke
-    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
     from polyglotic_desktop.ui_next.strip_tips import (
         KeptNoticeBar,
         NoticeLabel,
@@ -156,7 +155,6 @@ class CaptionHost(SystemMoveMixin, CaptionTopLevel):
         _closing: bool
         _hold_timer: QTimer
         held: HeldSelection
-        save_strip: SaveStripWidget | None
         canvas: Canvas
         _mark_feedback: MarkFeedback
         frames: FrameSchedule
@@ -497,7 +495,6 @@ def _init_canvas_and_band(
         ),
         lambda: window._interactions.held_changed(),
     )
-    window.save_strip = None
     window.canvas = Canvas(window, view, motion_reduced=motion_reduced)
     window._mark_feedback = MarkFeedback(
         window,

@@ -29,10 +29,10 @@ from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.panel_cards import SavedCardKeys
 from polyglotic_desktop.ui_next.panel_saved import PanelSavedView
 from polyglotic_desktop.ui_next.saved_sentence_row import SentenceRow
-from polyglotic_desktop.ui_next.session_chrome import (
-    SessionHeaderBar,
+from polyglotic_desktop.ui_next.session_parts.document_io import (
     confirm_delete_session,
 )
+from polyglotic_desktop.ui_next.session_parts.header import SessionHeaderBar
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.side_panel import PanelTranscript
 

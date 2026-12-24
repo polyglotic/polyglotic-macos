@@ -347,6 +347,7 @@ class PackDeliveries:
         self._retry = retry
         self._queue: queue.Queue[Wanted | str | None] = queue.Queue()
         self._lock = threading.Lock()
+        self._closed = False
         self._cancelled: set[str] = set()
         self._now = threading.Event()  # a wait for the next try cut short
         self._current: str | None = None
@@ -409,20 +410,35 @@ class PackDeliveries:
                 self._now.set()
 
     def close(self) -> None:
+        """Stop the worker after draining tasks already queued."""
         self._queue.put(None)
+
+    def abort(self) -> None:
+        """Abort waits and suppress further callbacks before close()/join()."""
+        with self._lock:
+            self._closed = True
+            self._now.set()
 
     def join(self, timeout: float) -> None:
         self._thread.join(timeout)
+
+    def _closed_now(self) -> bool:
+        with self._lock:
+            return self._closed
 
     # -- the worker -----------------------------------------------------------
 
     def _work(self) -> None:
         while (task := self._queue.get()) is not None:
+            if self._closed_now():
+                return
             if task == "list":
                 self._refresh()
                 continue
             assert isinstance(task, Wanted)
             with self._lock:
+                if self._closed:
+                    return
                 if task.language in self._waiting:
                     self._waiting.remove(task.language)
                 if task.language in self._cancelled:
@@ -439,7 +455,8 @@ class PackDeliveries:
             finally:
                 with self._lock:
                     self._current = None
-            if final is not None:  # said once it's over: a Retry then starts anew
+            if final is not None and not self._closed_now():
+                # said once it's over: a Retry then starts anew
                 self._progress(final)
 
     def _cancelled_now(self, language: str) -> bool:
@@ -464,10 +481,12 @@ class PackDeliveries:
         try:
             self._list()
         except PackFailed as failed:
-            self._listed(self.offers, failed.problem)
+            if not self._closed_now():
+                self._listed(self.offers, failed.problem)
         except Exception as e:  # noqa: BLE001 - a refresh never ends the thread
             log.error("packs list: unexpected failure: %s", failure_of(e))
-            self._listed(self.offers, Problem.OFFLINE)
+            if not self._closed_now():
+                self._listed(self.offers, Problem.OFFLINE)
 
     def _list(self) -> tuple[PackOffer, ...]:
         """Fetch and verify the list; 404 maps to `NOT_OFFERED`."""
@@ -491,7 +510,8 @@ class PackDeliveries:
             len(offers),
             1000 * (self._clock() - started),
         )
-        self._listed(offers, None)
+        if not self._closed_now():
+            self._listed(offers, None)
         return offers
 
     def _deliver(self, wanted: Wanted) -> PackProgress | None:
@@ -506,8 +526,10 @@ class PackDeliveries:
                 self._try(wanted, progress)
                 return None
             except Cancelled:
-                return self._dropped(language)
+                return None if self._closed_now() else self._dropped(language)
             except PackFailed as failed:
+                if self._closed_now():
+                    return None
                 wait = self._retry(tries, failed.problem)
                 log.info(
                     "dictionary pack %s: try %d of %d failed: %s%s%s",
@@ -532,7 +554,7 @@ class PackDeliveries:
                 if wait is None and not metered:
                     return progress
                 if not self._wait(None if metered else wait, progress):
-                    return self._dropped(language)
+                    return None if self._closed_now() else self._dropped(language)
                 if metered:
                     wanted = replace(wanted, metered_ok=True)
                     tries = 0
@@ -555,16 +577,20 @@ class PackDeliveries:
         says go on (or cancels), or Windows stops calling it metered.
         """
         with self._lock:
+            if self._closed:
+                return False
             self._pausing = True  # before it's said: a click then is heard
         self._progress(progress)
         if seconds is None:
             while not self._now.wait(5.0):
-                if not self._metered():
+                if self._closed_now() or not self._metered():
                     break
         else:
             end = self._clock() + seconds
             while (left := end - self._clock()) > 0:
                 if self._now.wait(min(1.0, left)):
+                    break
+                if self._closed_now():
                     break
                 self._progress(
                     replace(progress, retry_in=max(0.0, end - self._clock()))
@@ -572,7 +598,7 @@ class PackDeliveries:
         with self._lock:
             self._pausing = False
             self._now.clear()
-            return progress.language not in self._cancelled
+            return not self._closed and progress.language not in self._cancelled
 
     def _try(self, wanted: Wanted, progress: PackProgress) -> None:
         if wanted.font:
@@ -637,7 +663,7 @@ class PackDeliveries:
                 self._clock() - started,
             )
         self._required_dictionary(wanted, offer, progress)
-        if not already:
+        if not already and not self._closed_now():
             self._progress(
                 PackProgress(
                     language,
@@ -647,6 +673,8 @@ class PackDeliveries:
                     update=wanted.update,
                 )
             )
+        if self._closed_now():
+            return
         self._installed(offer, path)
         self._riders(wanted, offer, progress)
 
@@ -698,6 +726,8 @@ class PackDeliveries:
                 rider.kind,
                 rider.size,
             )
+            if self._closed_now():
+                return
             self._rider(offer, rider, path)
 
     def _font(self, wanted: Wanted, progress: PackProgress) -> None:
@@ -716,16 +746,21 @@ class PackDeliveries:
         done = 0
         self.folder.folder.mkdir(parents=True, exist_ok=True)
         for rider in riders:
+            if self._closed_now():
+                return
             path = self.folder.folder / rider.file
             if not _matches_size(path, rider.size):
                 self._allow_metered(wanted, progress, done)
                 self._download(wanted, rider, progress, offset=done)
                 log.info("caption face %s: %s is in", offer.font, rider.file)
+                if self._closed_now():
+                    return
                 self._rider(offer, rider, path)
             done += rider.gz_size
-        self._progress(
-            PackProgress(language, Step.DONE, total, total, update=wanted.update)
-        )
+        if not self._closed_now():
+            self._progress(
+                PackProgress(language, Step.DONE, total, total, update=wanted.update)
+            )
 
     def _download(
         self,
@@ -801,7 +836,7 @@ class PackDeliveries:
 
         def on_block(done: int) -> bool:
             nonlocal state, next_metered
-            if self._cancelled_now(language):
+            if self._closed_now() or self._cancelled_now(language):
                 return False
             now = self._clock()
             rate.add(now, done)
@@ -840,7 +875,7 @@ class PackDeliveries:
             self._last[language] = state
             raise PackFailed(Problem.OFFLINE) from None
         self._last[language] = state
-        if self._cancelled_now(language):
+        if self._closed_now() or self._cancelled_now(language):
             raise Cancelled
         got = part.stat().st_size if part.is_file() else 0
         log.info(
@@ -928,5 +963,5 @@ class PackDeliveries:
         if force or now - self._reported >= REPORT_EVERY_SEC:
             self._reported = now
             self._last[progress.language] = progress
-            if not progress.update:
+            if not progress.update and not self._closed_now():
                 self._progress(progress)

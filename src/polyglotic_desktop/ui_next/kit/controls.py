@@ -636,15 +636,17 @@ class SwitchRow(QWidget):
         self._has_detail = bool(detail)
         self._detail_bottom = -1
         self.detail = label(detail, "Faint", wrap=True)
+        self.detail.setContentsMargins(INSET, 0, SWITCH[0] + INSET, 0)
         if detail:
-            # Top-align wrapped detail copy so the full scaled bottom margin
-            # clears CJK descenders at Largest text size.
+            # Top-align wrapped detail copy and reserve scaled bottom clearance
+            # inside contentsRect() (via set_bottom_room) rather than
+            # contentsMargins so CJK line-spacing differences across Windows
+            # versions never overflow the label's contents rect.
             self.detail.setAlignment(
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
             )
             self._sync_detail_margins()
         else:  # hidden, never shown: shown before it has a parent, a
-            self.detail.setContentsMargins(INSET, 0, SWITCH[0] + INSET, 0)
             self.detail.hide()  # label is a window of its own for a moment
         column.addWidget(self.detail)
 
@@ -654,7 +656,7 @@ class SwitchRow(QWidget):
         bottom = style.px(4)
         if bottom != self._detail_bottom:
             self._detail_bottom = bottom
-            self.detail.setContentsMargins(INSET, 0, SWITCH[0] + INSET, bottom)
+            self.detail.set_bottom_room(bottom)
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)

@@ -62,6 +62,7 @@ PACKS = current().packs
 LIST_AGAIN_SEC = 600.0
 LIST_OLD_AFTER_SEC = 3600.0
 PACK_OLD_CLOSED_AFTER_MS = 2000
+PACK_CLOSE_TIMEOUT_SEC = 2.0
 FONT_DOWNLOAD = "font:"
 
 
@@ -185,6 +186,7 @@ class PackDelivery(QObject):
         self._asked: set[str] = set()
         self._pending: set[str] = set()
         self._warm_lock = threading.Lock()
+        self._closed = False
         self._to_warm: list[BasicDictionary] = []  # packs whose split reads next
         self._warmer: threading.Thread | None = None  # the thread reading them
         self._progress.connect(self._step)
@@ -658,6 +660,8 @@ class PackDelivery(QObject):
     def _warm(self, dictionary: BasicDictionary) -> None:
         """Load word split data serially off the UI thread."""
         with self._warm_lock:
+            if self._closed:
+                return
             self._to_warm.append(dictionary)
             if self._warmer is not None:
                 return  # it reads this one after those before it
@@ -669,7 +673,7 @@ class PackDelivery(QObject):
     def _warm_each(self) -> None:
         while True:
             with self._warm_lock:
-                if not self._to_warm:
+                if self._closed or not self._to_warm:
                     self._warmer = None
                     return
                 dictionary = self._to_warm.pop(0)
@@ -681,7 +685,10 @@ class PackDelivery(QObject):
                     "a pack's word split couldn't read: %s", type(e).__name__
                 )  # type only
             finally:  # failed too: its learner isn't left waiting
-                self._warmed.emit(dictionary)
+                with self._warm_lock:
+                    closed = self._closed
+                if not closed:
+                    self._warmed.emit(dictionary)
 
     @Slot(object)
     def _ready(self, dictionary: BasicDictionary) -> None:
@@ -826,11 +833,37 @@ class PackDelivery(QObject):
 
     def close(self) -> None:
         """Stop download workers and close all open pack, rider, and meanings files."""
-        for worker in (self.deliveries, self.font_deliveries):
-            if worker is not None:
-                worker.close()
         with self._warm_lock:
+            first_close = not self._closed
+            self._closed = True
             self._to_warm.clear()
+            warmer = self._warmer
+        if first_close:
+            for signal, slot in (
+                (self._progress, self._step),
+                (self._installed, self._in),
+                (self._listed, self._list),
+                (self._rider, self._rider_in),
+                (self._warmed, self._ready),
+                (self._font_progress, self._font_step),
+            ):
+                signal.disconnect(slot)
+        workers = [
+            worker
+            for worker in (self.deliveries, self.font_deliveries)
+            if worker is not None
+        ]
+        for worker in workers:
+            abort = getattr(worker, "abort", None)
+            if abort is not None:
+                abort()
+            worker.close()
+        for worker in workers:
+            join = getattr(worker, "join", None)
+            if join is not None:
+                join(PACK_CLOSE_TIMEOUT_SEC)
+        if warmer is not None:
+            warmer.join(PACK_CLOSE_TIMEOUT_SEC)
         for file in self._files.values():
             file.close()
         for old in tuple(self._closing):

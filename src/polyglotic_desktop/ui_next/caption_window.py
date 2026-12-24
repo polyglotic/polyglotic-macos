@@ -154,7 +154,6 @@ from polyglotic_desktop.ui_next.views.scroll import Anchor
 
 if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.joined_window import JoinedWindow
-    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
     from polyglotic_desktop.ui_next.views.word_actions import WordActions
 
 ACCENT = _caption_canvas.ACCENT
@@ -813,24 +812,6 @@ class CaptionWindow(CaptionHost):
 
     def _saved_line(self, key: int) -> bool:
         return self._interactions.saved_line(key)
-
-    def open_save_strip(
-        self,
-        key: int | None = None,
-        *,
-        char_selection: tuple[int, int, int, int] | None = None,
-        at: QPoint | None = None,
-    ) -> "SaveStripWidget | None":
-        from polyglotic_desktop.ui_next.save_strip_hosts import (
-            open_caption_window_strip,
-        )
-
-        return open_caption_window_strip(
-            self, line_key=key, char_selection=char_selection, at=at
-        )
-
-    def close_save_strip(self) -> None:
-        self._interactions.close_save_strip()
 
     def sentence_save_state(self, key: int) -> bool | None:
         return self._interactions.sentence_save_state(key)

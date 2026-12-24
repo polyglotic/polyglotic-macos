@@ -5,11 +5,10 @@ from __future__ import annotations
 import contextlib
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Sequence
-from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget
 from shiboken6 import isValid
 
@@ -35,18 +34,14 @@ from polyglotic_desktop.ui_next.views.save_strip import (
 from polyglotic_desktop.ui_next.views.save_strip_window import (
     LazyStripWindow,
     lazy_selection,
-    sentence_raw_range,
 )
-from polyglotic_desktop.ui_next.views.scroll import Anchor, Scroll
 from polyglotic_desktop.ui_next.views.sentences import saved_key
-from polyglotic_desktop.ui_next.views.side_panel import PanelTranscript
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptEdit
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.caption_window import CaptionWindow
     from polyglotic_desktop.ui_next.session_page import SessionPage
-    from polyglotic_desktop.ui_next.side_panel import SidePanel
     from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
+    from polyglotic_desktop.ui_next.views.side_panel import PanelTranscript
+    from polyglotic_desktop.ui_next.views.transcript import Transcript
 
 
 def _parse_line_number(value: str | None) -> int | None:
@@ -74,41 +69,18 @@ def _toggle_close_adjust(strip: SaveStripWidget | None, sentence_id: str) -> boo
     return False
 
 
-def _disconnect_all(connections: Sequence[tuple[Any, Callable[..., Any]]]) -> None:
-    for signal, slot in connections:
-        with contextlib.suppress(RuntimeError, TypeError):
-            signal.disconnect(slot)
-
-
-def _connect_all(connections: Sequence[tuple[Any, Callable[..., Any]]]) -> None:
-    for signal, slot in connections:
-        signal.connect(slot)
-
-
 def _new_strip(
     state: SaveStripState,
     parent: QWidget,
     host: object,
     line_speaker: LineSpeaker | None,
-    *,
-    with_translator: bool = False,
 ) -> SaveStripWidget:
     return SaveStripWidget(
         state,
         parent,
         line_speaker=line_speaker,
-        exact_translator=getattr(host, "exact_translator", None)
-        if with_translator
-        else None,
         collections=getattr(host, "collections", None),
     )
-
-
-def _after_saved_collection(
-    strip: SaveStripWidget, language: str | None
-) -> Callable[[object, object], None] | None:
-    cb = strip.capture_collection_save(language=language or None)
-    return (lambda _v, sid: cb(str(sid))) if cb is not None else None
 
 
 def _commit_with_collection(
@@ -174,29 +146,6 @@ def handle_save_hotkey(
     return False
 
 
-def _lazy_caption_window(
-    raw_lines: list[Line],
-    *,
-    speaker: Callable[[Line], str],
-    line_for: Callable[[str], LineRef | None] | None,
-    archive_row_for: Callable[[LineRef], SessionLine | None] | None,
-    caption_of: Callable[[int], Any] | None,
-    edit_for: Callable[[Line], TranscriptEdit | None] | None = None,
-    raw_for: Callable[[int], Line] | None = None,
-) -> LazyStripWindow:
-    return LazyStripWindow(
-        raw_lines,
-        lambda ln: build_strip_line_from_caption_line(
-            raw_for(ln.key) if raw_for is not None else ln,
-            speaker=speaker,
-            edit_for=edit_for,
-            line_for=line_for,
-            archive_row_for=archive_row_for,
-            caption_of=caption_of,
-        ),
-    )
-
-
 def quick_save_transcript_selection(
     canvas: CaptionLineCanvas[Any],
     char_selection: tuple[int, int, int, int],
@@ -207,20 +156,39 @@ def quick_save_transcript_selection(
     raw_lines, index_by_key = _finished_caption_lines(canvas.transcript)
     if not raw_lines:
         return False
-    by_key = {ln.key: ln for ln in raw_lines}
+    first_key, _start_char, last_key, _end_char = char_selection
+    lo = index_by_key.get(first_key)
+    hi = index_by_key.get(last_key)
+    if lo is None or hi is None:
+        return False
+    if lo > hi:
+        lo, hi = hi, lo
+    if hi - lo + 1 > MAX_QUICK_SAVE_LINES:
+        return False
+    selected = raw_lines[lo : hi + 1]
     editing = canvas.editing
-    lazy = _lazy_caption_window(
-        raw_lines,
-        speaker=canvas._input.speaker,
-        edit_for=canvas.transcript.edit_for if editing is not None else None,
-        line_for=canvas.line_for,
-        archive_row_for=canvas.archive_row_for,
-        caption_of=canvas.transcript.captions.caption,
-    )
-    state = lazy_selection(lazy, index_by_key, len(raw_lines), None, char_selection)
+    strip_lines = [
+        item
+        for ln in selected
+        if (
+            item := build_strip_line_from_caption_line(
+                ln,
+                speaker=canvas._input.speaker,
+                edit_for=canvas.transcript.edit_for if editing is not None else None,
+                line_for=canvas.line_for,
+                archive_row_for=canvas.archive_row_for,
+                caption_of=canvas.transcript.captions.caption,
+            )
+        )
+        is not None
+    ]
+    if not strip_lines:
+        return False
+    state = SaveStripState.from_char_selection(strip_lines, *char_selection)
     if state is None or state.caption_count > MAX_QUICK_SAVE_LINES:
         return False
     payload = state.build_save_payload()
+    by_key = {ln.key: ln for ln in selected}
     keys = [
         saved_key(by_key[t.line_key])
         for t in state.touched_lines()
@@ -308,179 +276,6 @@ def session_context_lines(
     return build_strip_lines_from_sentence(sentence)
 
 
-def place_strip_in_caption_window(
-    window: CaptionWindow, strip: SaveStripWidget, anchor_key: int
-) -> None:
-    """Position `strip` non-modally under `anchor_key` inside `window`."""
-    rect = window.caption_rect().adjusted(8, 8, -8, -8)
-    width = rect.width()
-    layout = strip.layout()
-    assert layout is not None
-    changed = (
-        strip.width() != width
-        or strip.minimumWidth() != width
-        or layout.spacing() != 6
-        or strip.translation_view.minimumHeight() != strip.translation_height
-        or any(lbl.isHidden() for lbl in (strip.hint_label, strip.note_label))
-    )
-    if changed:
-        strip.setFixedWidth(width)
-        layout.setSpacing(6)
-        strip.translation_view.setFixedHeight(strip.translation_height)
-        strip.hint_label.show()
-        strip.note_label.show()
-        layout.activate()
-        strip.word_bar._relayout()
-    min_h = layout.totalMinimumHeightForWidth(width)
-    for label in (strip.hint_label, strip.note_label):
-        if min_h > rect.height():
-            label.hide()
-            min_h = layout.totalMinimumHeightForWidth(width)
-    if min_h > rect.height():
-        strip.translation_view.setFixedHeight(0)
-        layout.setSpacing(0)
-    height = min(layout.totalHeightForWidth(width), rect.height())
-    y = rect.bottom() + 1 - height
-    for line, _, line_rect in window.placed():
-        if line.key == anchor_key:
-            below = round(line_rect.bottom()) + window.canvas.y() + 6
-            y = max(rect.top(), min(y, below))
-            break
-    target = QRect(rect.left(), y, width, height)
-    if strip.geometry() != target:
-        strip.setGeometry(target)
-    strip.raise_()
-
-
-def _pause_scroll(
-    scroll: Scroll, anchor_key: int, taken: tuple[bool, bool] | None = None
-) -> tuple[bool, bool]:
-    """Pause live following while the Save Strip is open."""
-    was_following, old_sticky = taken or (scroll.following, scroll.sticky)
-    if was_following:
-        scroll.sticky = True
-        scroll.anchor = Anchor(anchor_key, 0.0)
-    return was_following, old_sticky
-
-
-def open_caption_window_strip(
-    window: CaptionWindow,
-    *,
-    line_key: int | None = None,
-    char_selection: tuple[int, int, int, int] | None = None,
-    at: QPoint | None = None,
-    clause_index: int | None = None,
-    anchor_char: int | None = None,
-) -> SaveStripWidget | None:
-    """Open the Save Strip inside `CaptionWindow`."""
-    if not isValid(window) or window.learner is None:
-        return None
-    window.close_save_strip()
-    if not isValid(window):
-        return None
-    if char_selection and char_selection[0] != char_selection[2]:
-        # Freeze an explicitly dragged live endpoint as seen at release.
-        endpoints = char_selection[::2]
-        lines = [
-            replace(line, live=False) if line.live else line
-            for line in window.canvas.lines_in_view()
-            if not line.live or line.key in endpoints
-        ]
-    else:
-        lines = window._finished_lines()
-    if not lines:
-        return None
-    index_by_key = {ln.key: idx for idx, ln in enumerate(lines)}
-    if line_key is not None:
-        raw_idx = index_by_key.get(line_key)
-        if raw_idx is None or saved_key(lines[raw_idx]) in window._bookmarks.pending:
-            return None
-    lazy = _lazy_caption_window(
-        lines,
-        speaker=window._speaker,
-        line_for=window.line_for,
-        archive_row_for=window.archive_row_for,
-        caption_of=window.view.caption,
-    )
-    state = _select_state(
-        lazy,
-        index_by_key,
-        len(lines),
-        line_key,
-        char_selection,
-        (clause_index, anchor_char),
-    )
-    if state is None:
-        return None
-
-    anchor = state.end_word.line_key
-    strip = window.save_strip = _new_strip(
-        state, window, window, window.line_speaker, with_translator=True
-    )
-    window._interactions.unhover_word()
-    if window.card is not None:
-        window.card.dismiss_for(window)
-    if window.cursor().shape() == Qt.CursorShape.PointingHandCursor:
-        window.setCursor(Qt.CursorShape.ArrowCursor)
-    # Take over a hover pause without moving a learner who scrolled back.
-    taken = window._hover_hold.take()
-    was_following, old_sticky = (
-        taken if taken is not None else _pause_scroll(window.view.scroll, anchor)
-    )
-    line_by_key = {ln.key: ln for ln in lines}
-    session = window._bookmarks.session
-
-    def on_saved(payload: StripSavePayload) -> None:
-        if not isValid(window) or window.save_strip is not strip:
-            return
-        occurrence_keys = [
-            saved_key(raw)
-            for touched in state.touched_lines()
-            if (raw := line_by_key.get(touched.line_key)) is not None
-        ]
-
-        window._line_bookmarks.save_strip(
-            session,
-            occurrence_keys,
-            payload,
-            at=at,
-            after_saved=_after_saved_collection(strip, payload.language),
-        )
-
-    def on_resized() -> None:
-        if isValid(window) and isValid(strip) and window.save_strip is strip:
-            place_strip_in_caption_window(window, strip, anchor)
-
-    def on_closed() -> None:
-        if not isValid(strip):
-            return
-        _disconnect_all(connections)
-        strip.deleteLater()
-        if not isValid(window) or window.save_strip is not strip:
-            return
-        window.save_strip = None
-        window.view.scroll.sticky = old_sticky
-        if was_following:
-            window._follow_live()
-        else:
-            window._refresh()
-
-    connections = (
-        (strip.saved, on_saved),
-        (strip.closed, on_closed),
-        (strip.resized_content, on_resized),
-    )
-    _connect_all(connections)
-    strip.resized_content.emit()
-    strip.show()
-    if not isValid(window) or window.save_strip is not strip:
-        return None
-    window._refresh()
-    if char_selection is None and isValid(strip):
-        strip.setFocus()
-    return strip
-
-
 def _mount(
     strip: SaveStripWidget,
     mount: Callable[[SaveStripWidget], None],
@@ -495,7 +290,9 @@ def _mount(
                 strip.undo_edit()
 
     def done() -> None:
-        _disconnect_all(connections)
+        for signal, slot in connections:
+            with contextlib.suppress(RuntimeError, TypeError):
+                signal.disconnect(slot)
         strip.hide()
         strip.deleteLater()
         close()
@@ -506,7 +303,8 @@ def _mount(
         (strip.cancelled, cancelled),
         (strip.closed, done),
     )
-    _connect_all(connections)
+    for signal, slot in connections:
+        signal.connect(slot)
     mount(strip)
     strip.show()
     strip.setFocus()
@@ -524,190 +322,6 @@ def _persist(archive: SessionIndex, ref: LineRef, item: StripLine) -> None:
         )
     else:
         archive.restore_line(ref.session_id, ref.line_number)
-
-
-def open_side_panel_strip(
-    panel: SidePanel,
-    *,
-    line_key: int | None = None,
-    char_selection: tuple[int, int, int, int] | None = None,
-    adjust: Line | None = None,
-    clause_index: int | None = None,
-    anchor_char: int | None = None,
-) -> SaveStripWidget | None:
-    """Share the panel's live transcript, recordings and edits with Adjust."""
-    return _open_transcript(
-        panel,
-        panel.canvas,
-        panel.model,
-        line_key,
-        char_selection,
-        panel.recordings,
-        adjust,
-        epoch_of=lambda: panel.lifecycle.session_epoch,
-        clause_index=clause_index,
-        anchor_char=anchor_char,
-    )
-
-
-def _open_transcript(
-    window: SidePanel,
-    canvas: CaptionLineCanvas[Any],
-    model: Transcript | PanelTranscript,
-    line_key: int | None,
-    char_selection: tuple[int, int, int, int] | None,
-    archive: SessionIndex | None = None,
-    adjust: Line | None = None,
-    *,
-    epoch_of: Callable[[], int],
-    clause_index: int | None = None,
-    anchor_char: int | None = None,
-) -> SaveStripWidget | None:
-    learner, editing = canvas.learner, canvas.editing
-    if learner is None:
-        return None
-    if adjust is not None:
-        existing_owner = canvas._saved_occurrences.get(saved_key(adjust))
-        if existing_owner is not None and _toggle_close_adjust(
-            window.save_strip, existing_owner[1]
-        ):
-            return None
-    window.close_save_strip()
-    if editing is not None:
-        editing.close_editor()
-    panel = model if isinstance(model, PanelTranscript) else None
-    host = model if (editing is not None or panel is not None) else None
-    raw_lines, index_by_key = _finished_caption_lines(model)
-    if not raw_lines:
-        return None
-
-    def raw_for(key: int) -> Line:
-        line = raw_lines[index_by_key[key]]
-        return (panel.raw_line(key) or line) if panel is not None else line
-
-    if line_key is not None and (
-        line_key not in index_by_key
-        or saved_key(raw_for(line_key)) in canvas._bookmarks.pending
-    ):
-        return None
-
-    def archive_row(ref: LineRef) -> SessionLine | None:
-        if archive is not None:
-            with contextlib.suppress(Exception):
-                rows = archive.open_at(ref.session_id, ref.line_number, limit=1)
-                if rows and rows[0].number == ref.line_number:
-                    return rows[0]
-        return canvas.archive_row_for(ref)
-
-    lazy = _lazy_caption_window(
-        raw_lines,
-        speaker=canvas._input.speaker,
-        edit_for=host.edit_for if host is not None else None,
-        line_for=canvas.line_for,
-        archive_row_for=archive_row,
-        caption_of=model.captions.caption,
-        raw_for=raw_for,
-    )
-    occurrences = canvas._saved_occurrences
-    owner = occurrences.get(saved_key(adjust)) if adjust is not None else None
-    if adjust is not None:
-        if owner is None or (sentence := owner[0].sentence(owner[1])) is None:
-            return None
-        lo, hi = sentence_raw_range(
-            raw_lines, sentence, adjust, raw_for=raw_for, line_for=canvas.line_for
-        )
-        if not (strip_lines := lazy.build_range(lo, hi)):
-            return None
-        state: SaveStripState | None = SaveStripState.from_saved_sentence(
-            strip_lines,
-            sentence,
-            load_before=lazy.take_before,
-            load_after=lazy.take_after,
-            clause_index=clause_index,
-            anchor_char=anchor_char,
-        )
-    else:
-        state = _select_state(
-            lazy,
-            index_by_key,
-            len(raw_lines),
-            line_key,
-            char_selection,
-            (clause_index, anchor_char),
-        )
-    if state is None:
-        return None
-
-    epoch = epoch_of()
-    bookmarks = canvas._bookmarks
-    session = bookmarks.session
-    scroll = model.scroll
-    following, sticky = _pause_scroll(
-        scroll, state.start_word.line_key, canvas._state.hover_hold.take()
-    )
-    canvas._state.set_hover_suppressed(True)
-    strip = window.save_strip = _new_strip(
-        state, window, window, canvas.line_speaker, with_translator=True
-    )
-    window.refresh()
-
-    def same_session() -> bool:
-        return (
-            isValid(window)
-            and isValid(canvas)
-            and session is bookmarks.session
-            and epoch_of() == epoch
-            and canvas.transcript is model
-        )
-
-    def active() -> bool:
-        return same_session() and window.save_strip is strip
-
-    def edit(changed: list[StripLine]) -> None:
-        if not active() or host is None:
-            return
-        for item in changed:
-            raw = raw_for(item.line_key)
-            values = (item.original, item.translation) if item.edited else None
-            host.set_edit(raw, TranscriptEdit(*values, True) if values else None)
-            if (ref := canvas.line_for(raw.caption_id)) is not None:
-                if editing is not None and editing.persist is not None:
-                    editing.persist(ref, values)
-                elif archive is not None:
-                    _persist(archive, ref, item)
-        if editing is not None:
-            editing.changed()
-        else:
-            window.refresh()
-
-    def save(payload: StripSavePayload) -> None:
-        if not active():
-            return
-        keys = [saved_key(raw_for(item.line_key)) for item in state.touched_lines()]
-
-        canvas._line_bookmarks.save_strip(
-            session,
-            keys,
-            payload,
-            after_saved=_after_saved_collection(strip, payload.language),
-            same_session=same_session,
-            owner=owner,
-        )
-
-    def close() -> None:
-        if isValid(window) and window.save_strip is strip:
-            window.save_strip = None
-        if isValid(canvas):
-            canvas._state.set_hover_suppressed(False)
-        if same_session():
-            scroll.sticky = sticky
-            if following:
-                scroll.follow()
-            window.refresh()
-            canvas.repaint()
-            canvas._actions.place_line_actions()
-
-    return _mount(strip, window.mount_editor, save, edit, close, active)
 
 
 def open_adjust_strip(
@@ -741,13 +355,6 @@ def open_adjust_strip(
         on_closed,
         lambda: True,
     )
-
-
-def adjust_session_page_sentence(
-    page: SessionPage, sentence_id: str
-) -> SaveStripWidget | None:
-    """Reopen the Save Strip in Adjust mode for a saved sentence in History."""
-    return open_session_page_strip(page, sentence_id=sentence_id)
 
 
 def open_session_page_strip(

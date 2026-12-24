@@ -9,7 +9,6 @@ from PySide6.QtCore import QEvent, QPoint, Qt, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from tests.sandbox.test_caption_selection_journeys import MEANT, SAID, drag, point
-from tests.ui_next.made_up import OTHER_APP
 from tests.ui_next.test_save_strip import (
     APP,
     _caption_hosts,
@@ -21,14 +20,10 @@ from tests.ui_next.test_save_strip import (
     _sample_session_lines,
     _select_saved_tab,
     _session_header,
-    _show_transcript,
-    _wire_archive_rows,
 )
-from tests.ui_next.test_side_panel import Session
-from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.learning.sentences import SentencePart
-from polyglotic_desktop.core.listening.captions import Clause, Language
+from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ui_next.history_groups import GroupTranscript
@@ -36,7 +31,6 @@ from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey
 from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.session_page import SessionPage
-from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.save_strip import (
     SaveStripState,
@@ -70,7 +64,7 @@ def _point(canvas: CaptionLineCanvas[Any], index: int, row: int, char: int) -> Q
 
 
 @pytest.mark.parametrize("backwards", [False, True])
-def test_caption_drag_translation_keeps_last_original(
+def test_caption_drag_saves_anchor_line_without_opening_strip(
     qapp: QApplication, backwards: bool
 ) -> None:
     with (
@@ -81,59 +75,9 @@ def test_caption_drag_translation_keeps_last_original(
         a, b = point(win, first.key, SAID, 0), point(win, last.key, MEANT, 3)
         drag(win, b, a) if backwards else drag(win, a, b)
         qapp.processEvents()
-        assert win.save_strip is not None
-        assert (
-            win.save_strip.state.selected_original()
-            == "That's nice. Okay. Does it work for? It's not work for this too."
-        )
-
-
-@pytest.mark.parametrize("backwards", [False, True])
-def test_transcript_drag_translation_keeps_last_original(
-    qapp: QApplication, backwards: bool
-) -> None:
-    transcript = Transcript(APP, Language("en"))
-    for i, (original, translation) in enumerate(_LINES):
-        transcript.apply(_make_caption_update(str(i), original, translation))
-    with (
-        closing(_MemoryLearning()) as learner,
-        closing(_show_transcript(transcript, learner)) as win,
-    ):
-        qapp.processEvents()
-        canvas = win.list
-        a, b = _point(canvas, 0, 0, 0), _point(canvas, 2, 1, 3)
-        _drag(canvas, b, a) if backwards else _drag(canvas, a, b)
-        assert win.save_strip is not None
-        assert (
-            win.save_strip.state.selected_original()
-            == "That's nice. Okay. Does it work for? It's not work for this too."
-        )
-
-
-def test_drag_from_translation_into_second_clause(qapp: QApplication) -> None:
-    transcript = Transcript(APP, Language("en"))
-    transcript.apply(_make_caption_update("first", "Skip this.", "Omit."))
-    update = _make_caption_update("second", "Keep this.", "Keep.")
-    transcript.apply(
-        replace(
-            update,
-            clauses=(
-                *update.clauses,
-                Clause(
-                    original="And this too.", translations={Language("en"): "Also."}
-                ),
-            ),
-        )
-    )
-    with (
-        closing(_MemoryLearning()) as learner,
-        closing(_show_transcript(transcript, learner)) as win,
-    ):
-        qapp.processEvents()
-        canvas = win.list
-        _drag(canvas, _point(canvas, 0, 1, 2), _point(canvas, 1, 2, 8))
-        assert win.save_strip is not None
-        assert win.save_strip.state.selected_original() == "Keep this. And this"
+        assert not hasattr(win, "save_strip")
+        assert learner.vocabulary.sentences
+        assert learner.vocabulary.sentences[0].original == "That's nice. Okay."
 
 
 def test_second_clause_leading_spaces_stay_out_of_previous_word() -> None:
@@ -171,44 +115,59 @@ def _fits(strip: SaveStripWidget) -> None:
     assert hint.height() >= hint.heightForWidth(hint.width())
 
 
-def test_narrow_caption_refits_badge_and_hint(qapp: QApplication) -> None:
-    sid = "fit"
+@pytest.mark.parametrize("with_editor", [True, False])
+def test_side_panel_one_click_save_and_adjust_opens_library(
+    qapp: QApplication, with_editor: bool
+) -> None:
+    sid = "panel"
     rows = _sample_session_lines(sid)[:3]
+    opened_library: list[bool] = []
     with (
         closing(_MemoryLearning()) as learner,
         closing(_live_history(sid, rows)) as history,
-        closing(
-            _make_caption_window(
-                qapp, learner, lines_spec=[(r.original, r.translation) for r in rows]
-            )
-        ) as win,
+        _caption_hosts(learner) as (windows, transcripts),
     ):
-        _wire_archive_rows(win, history, sid)
-        win.resize(460, 660)
+        windows.set_captioned([("app", APP)])
+        for row in rows:
+            update = _make_caption_update(
+                f"c-{row.number}", row.original, row.translation
+            )
+            windows.apply(update)
+            transcripts.apply(update)
+        win = windows.windows["app"]
+        win.saved_sentences_wanted.connect(lambda: opened_library.append(True))
+        win.resize(800, 810)
+        panel = _open_side_panel(qapp, win)
+        if not with_editor:
+            panel.canvas.editing = None
+        panel.setFixedWidth(340)
+        panel.recordings = history
+        panel.canvas.line_for = lambda cid: LineRef(
+            sid, int(parent_caption_id(str(cid))[2:])
+        )
+        panel.select_tab("transcript")
+        canvas = panel.canvas
+        QApplication.processEvents()
+        QTest.mouseMove(canvas, _point(canvas, 0, 0, 3))
+        QApplication.processEvents()
+        assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
+        QTest.mouseClick(
+            canvas._actions.pill.buttons[LineActionKey.SAVE], Qt.MouseButton.LeftButton
+        )
         qapp.processEvents()
-        win._set_hovered_line(win._finished_lines()[1].key)
-        win.line_save_button.click()
-        strip = win.save_strip
-        assert strip is not None
-        strip.prev_line_button.click()
-        assert "4.5 s" in strip.play_button.text()
-        _fits(strip)
-        strip.edit_button.click()
-        _fits(strip)
-        strip.edit_cancel_button.click()
-        win.resize(380, 620)
-        _fits(strip)
-        assert win.caption_rect().contains(strip.geometry())
-        QTest.keyClick(strip, Qt.Key.Key_Escape)
-        assert win.save_strip is None
-        # A pending resize before deferred deletion must leave the old strip alone.
-        strip.move(0, 0)
-        strip.edit_button.click()
-        assert strip.pos() == QPoint(0, 0)
+        (saved,) = learner.vocabulary.sentences
+        assert saved.original == "Wait, listen up."
+        assert panel.tabs["saved"].text() == "Saved (1)"
+        _select_saved_tab(qapp, panel)
+        assert len(panel.saved_cards) == 1
+        adjust = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
+        assert adjust is not None
+        adjust.click()
+        assert opened_library == [True]
 
 
 def _exercise_strip(
-    host: SidePanel | SessionPage, canvas: CaptionLineCanvas[Any]
+    host: SessionPage, canvas: CaptionLineCanvas[Any]
 ) -> SaveStripWidget:
     QApplication.processEvents()
     QTest.mouseMove(canvas, _point(canvas, 0, 0, 3))
@@ -247,113 +206,22 @@ def _exercise_strip(
     return strip
 
 
-def _edit_and_undo(
-    strip: SaveStripWidget, host: SessionPage | SidePanel, sid: str
-) -> None:
+def _edit_and_undo(strip: SaveStripWidget, host: SessionPage, sid: str) -> None:
     strip.edit_button.click()
     strip.edit_original.setText(strip.edit_original.text().replace("Wait,", "Hey,"))
     strip.edit_apply_button.click()
     ref = LineRef(sid, 1)
-    if isinstance(host, SessionPage):
-        assert (
-            host.archive.lines_for_refs([ref])[0].edited_original == "Hey, listen up."
-        )
-        assert host._nav.lines[0].edited_original == "Hey, listen up."
-    else:
-        edit = host.model.edit_for(host.model.all_lines[0])
-        assert edit and edit.original == "Hey, listen up."
+    assert host.archive.lines_for_refs([ref])[0].edited_original == "Hey, listen up."
+    assert host._nav.lines[0].edited_original == "Hey, listen up."
     strip.edit_button.click()
     strip.edit_undo_button.click()
     strip.edit_cancel_button.click()
-    if isinstance(host, SessionPage):
-        assert not host.archive.lines_for_refs([ref])[0].has_edit
-        assert not host._nav.lines[0].has_edit
-    else:
-        assert host.model.edit_for(host.model.all_lines[0]) is None
+    assert not host.archive.lines_for_refs([ref])[0].has_edit
+    assert not host._nav.lines[0].has_edit
     assert strip.state.end_word.text == "my"
 
 
-@pytest.mark.parametrize("disappears", [False, True])
-def test_source_change_closes_strip(qapp: QApplication, disappears: bool) -> None:
-    with closing(Session(qapp)) as session:
-        session.left.set_show_mic(True)
-        session.feed(
-            replace(_make_caption_update("own", "One two.", "A B."), source_id=MIC)
-        )
-        panel = session.open()
-        panel.tabs["transcript"].click()
-        panel.source_chips[MIC].click()
-        qapp.processEvents()
-        scroll = panel.model.scroll
-        scroll.sticky = False
-        canvas = panel.canvas
-        _drag(canvas, _point(canvas, 0, 0, 0), _point(canvas, 0, 0, 7))
-        assert panel.save_strip is not None and scroll.sticky and not scroll.following
-        if disappears:
-            session.left.set_show_mic(False)
-        else:
-            panel.source_chips[OTHER_APP].click()
-        assert panel.model.source == (None if disappears else OTHER_APP)
-        assert panel.save_strip is None
-        assert scroll.following and not scroll.sticky
-
-
-@pytest.mark.parametrize("with_editor", [True, False])
-def test_side_panel_pill_drag_save_and_adjust(
-    qapp: QApplication, with_editor: bool
-) -> None:
-    sid = "panel"
-    rows = _sample_session_lines(sid)[:3]
-    with (
-        closing(_MemoryLearning()) as learner,
-        closing(_live_history(sid, rows)) as history,
-        _caption_hosts(learner) as (windows, transcripts),
-    ):
-        windows.set_captioned([("app", APP)])
-        for row in rows:
-            update = _make_caption_update(
-                f"c-{row.number}", row.original, row.translation
-            )
-            windows.apply(update)
-            transcripts.apply(update)
-        win = windows.windows["app"]
-        win.resize(800, 810)
-        panel = _open_side_panel(qapp, win)
-        if not with_editor:
-            panel.canvas.editing = None
-        panel.setFixedWidth(340)
-        panel.recordings = history
-        panel.canvas.line_for = lambda cid: LineRef(
-            sid, int(parent_caption_id(str(cid))[2:])
-        )
-        panel.select_tab("transcript")
-        strip = _exercise_strip(panel, panel.canvas)
-        assert not panel.model.scroll.following
-        _edit_and_undo(strip, panel, sid)
-        QTest.mouseClick(strip.save_button, Qt.MouseButton.LeftButton)
-        qapp.processEvents()
-        (saved,) = learner.vocabulary.sentences
-        assert len(saved.parts) == 3 and saved.clip_end_ms == 4100
-        assert panel.save_strip is None and panel.model.scroll.following
-        assert panel.tabs["saved"].text() == "Saved (1)"
-        assert all(panel.canvas.is_bookmarked(line) for line in panel.model.all_lines)
-        _select_saved_tab(qapp, panel)
-        assert len(panel.saved_cards) == 1
-        adjust = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
-        assert adjust is not None
-        adjust.click()
-        _adjust(panel, saved.id)
-        (updated,) = learner.vocabulary.sentences
-        assert updated.id == saved.id and updated.clip_end_ms == 4500
-        again = panel.saved_cards[0].adjust_button
-        assert again is not None
-        again.click()
-        assert panel.save_strip is not None
-        panel.tabs["transcript"].click()
-        assert panel.save_strip is None and panel.model.scroll.following
-
-
-def _adjust(host: SidePanel | SessionPage, sentence_id: str) -> None:
+def _adjust(host: SessionPage, sentence_id: str) -> None:
     strip = host.save_strip
     assert strip is not None and strip.state.editing_sentence_id == sentence_id
     assert strip.state.end_word.text == "my"

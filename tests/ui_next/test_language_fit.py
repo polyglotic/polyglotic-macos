@@ -24,7 +24,7 @@ from tests.ui_next.test_save_strip import (
     _sample_session_lines,
     _wire_archive_rows,
 )
-from tests.ui_next.test_save_strip_surfaces import _fits, _point
+from tests.ui_next.test_save_strip_surfaces import _point
 from tools.ui_lab import (
     caption_window,
     checks,
@@ -43,7 +43,6 @@ from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.panels import WordLinksPanel
-from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 
 
@@ -253,24 +252,6 @@ def test_wide_source_chip_edge_and_hover(scene: lab.Lab, dark: bool) -> None:
 LANGUAGES = ("de", "es", "fr", "ja", "zh_CN", "zh_TW", "ru")
 
 
-def check_strip(host: CaptionWindow | SidePanel) -> None:
-    strip = host.save_strip
-    assert isinstance(strip, SaveStripWidget)
-    assert strip.save_button.text() != "Save"
-    assert "3.3" in strip.play_button.text()
-    for button in (
-        strip.prev_line_button,
-        strip.play_button,
-        strip.next_line_button,
-        strip.edit_button,
-        strip.cancel_button,
-        strip.save_button,
-    ):
-        assert button.isVisible() and button.text()
-    _fits(strip)
-    assert host.rect().contains(strip.geometry())
-
-
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_narrow_caption_save_controls(scene: lab.Lab, language: str) -> None:
     install_language(scene, language)
@@ -297,7 +278,8 @@ def test_narrow_caption_save_controls(scene: lab.Lab, language: str) -> None:
         assert win.line_save_button.isVisible()
         QTest.mouseClick(win.line_save_button, Qt.MouseButton.LeftButton)
         scene.pump()
-        check_strip(win)
+        assert not hasattr(win, "save_strip")
+        assert [s.original for s in learner.vocabulary.sentences] == [rows[1].original]
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -345,7 +327,9 @@ def test_docked_tabs_and_save_controls(scene: lab.Lab, language: str) -> None:
             canvas._actions.pill.buttons[LineActionKey.SAVE], Qt.MouseButton.LeftButton
         )
         scene.pump()
-        check_strip(panel)
+        assert not hasattr(panel, "save_strip")
+        assert [s.original for s in learner.vocabulary.sentences] == [rows[1].original]
+        assert "1" in panel.tabs["saved"].text()
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

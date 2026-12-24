@@ -18,7 +18,7 @@ its keys work as they did. Scrolling a caption window, a transcript or a
 list of choices is unchanged too: none of them is a setting.
 
 **One guard, put on each page by the page itself** (`guard`: `home.Page`,
-the base of every main-window page, and `transcript_window.SettingsRail`).
+the base of every main-window page).
 When the page shows, and whenever its content's layout changes (a row
 added later), it finds the page's lists, sliders and number boxes and
 watches only them. Nothing else's events reach Python: watching every

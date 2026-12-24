@@ -43,7 +43,7 @@ def caption(qapp: QApplication) -> Iterator[CaptionWindow]:
 
 
 @pytest.mark.parametrize("action", ["hide", "close", "join"])
-def test_leaving_caption_closes_strip_and_releases_scroll(
+def test_leaving_caption_keeps_one_click_save_and_releases_scroll(
     caption: CaptionWindow, action: str
 ) -> None:
     host = JoinedWindow(JoinedChoices())
@@ -53,16 +53,13 @@ def test_leaving_caption_closes_strip_and_releases_scroll(
             caption.hide()
         caption._set_hovered_line(caption.view.lines[-1].key)
         caption.line_save_button.click()
-        strip = caption.save_strip
-        assert strip is not None and not caption.view.scroll.following
+        assert caption._saved_line(caption.view.lines[-1].key)
         if action == "hide":
             caption.hide()
         elif action == "close":
             caption.close()
         else:
             caption.set_host(host)
-        assert caption.save_strip is None
-        assert strip.isHidden()
         assert caption.view.scroll.following and not caption.view.scroll.sticky
     finally:
         if caption.host is host:

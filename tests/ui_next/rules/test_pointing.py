@@ -199,11 +199,7 @@ def test_every_gesture_restores_pointer_hit_testing(
     # This is the release re-hit-test itself: no corrective mouse move first.
     # QTest delivers standalone Qt widget events here; native/host-owned moves
     # are deliberately not claimed by this offscreen test.
-    if shown._interactions.visible_save_strip() is not None:
-        assert shown.canvas.hovered is None
-        assert shown.cursor().shape() == Qt.CursorShape.ArrowCursor
-        shown.close_save_strip()
-    elif released_word is not None:
+    if released_word is not None:
         assert shown.canvas.hovered == released_word
         assert shown.cursor().shape() == Qt.CursorShape.PointingHandCursor
     elif shown.rect().contains(released.toPoint()):

@@ -47,20 +47,20 @@ from polyglotic_desktop.ui_next.render.word_links_control import (
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
-from polyglotic_desktop.ui_next.session_chrome import (
+from polyglotic_desktop.ui_next.session_parts.document_io import saved_mark_entries
+from polyglotic_desktop.ui_next.session_parts.editing import SessionEditing
+from polyglotic_desktop.ui_next.session_parts.editor import SessionLineEditor
+from polyglotic_desktop.ui_next.session_parts.header import (
     SessionHeaderBar,
-    SessionLineEditor,
     SessionMetaChips,
     SessionToolbar,
-    TranscriptShell,
-    saved_mark_entries,
 )
-from polyglotic_desktop.ui_next.session_parts.editing import SessionEditing
 from polyglotic_desktop.ui_next.session_parts.layout import SessionLayout, two_line
 from polyglotic_desktop.ui_next.session_parts.navigation import SessionNavigation
 from polyglotic_desktop.ui_next.session_parts.playback import (
     SessionPlaybackController,
 )
+from polyglotic_desktop.ui_next.session_parts.shell import TranscriptShell
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.session_recall import SessionRecall
 from polyglotic_desktop.ui_next.session_review_panel import (
@@ -468,11 +468,9 @@ class SessionPage(TranscriptShell):
         self._editing.close_save_strip()
 
     def adjust_sentence(self, sentence_id: str) -> object:
-        from polyglotic_desktop.ui_next.save_strip_hosts import (
-            adjust_session_page_sentence,
-        )
+        from polyglotic_desktop.ui_next.save_strip_hosts import open_session_page_strip
 
-        return adjust_session_page_sentence(self, sentence_id)
+        return open_session_page_strip(self, sentence_id=sentence_id)
 
     def reload_line(self, ref: LineRef) -> bool:
         return self._editing.reload_line(ref)

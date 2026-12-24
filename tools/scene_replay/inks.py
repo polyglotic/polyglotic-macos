@@ -140,6 +140,7 @@ def _bars(
     shape: Shape,
     paper: int,
     glyphs: np.ndarray,
+    fringe_ink: np.ndarray,
 ) -> tuple[tuple[int, int, int], ...]:
     height, width = packed.shape
     limit = (
@@ -156,6 +157,15 @@ def _bars(
             continue
         away = _stands_out(pixels[y0:y1, x0:x1], paper)
         away[glyphs[y0:y1, x0:x1]] = 0.0
+        fringe = fringe_ink[y0:y1, x0:x1]
+        for dy, dx in np.argwhere((fringe >= 0) & (away > STANDS_OUT)):
+            share = toward(
+                int(packed[y0 + int(dy), x0 + int(dx)]),
+                int(fringe[dy, dx]),
+                paper,
+            )
+            if share is not None and 0.0 < share <= 1.05:
+                away[dy, dx] = 0.0
         strongest = away.max(axis=0)
         rows = away.argmax(axis=0)
         columns = [
@@ -217,6 +227,7 @@ def read(image: QImage, frame: Frame, shapes: Sequence[Shape]) -> Frame:
             y0, y1 = _span(top - GLYPH_EDGE_PX, bottom, height)
             x0, x1 = _span(left - GLYPH_EDGE_PX, right + GLYPH_EDGE_PX, width)
             glyphs[y0:y1, x0:x1] = True
+    fringe_ink = np.full((height, width), -1, dtype=np.int32)
     rows = []
     for row, shape in zip(frame.rows, shapes, strict=True):
         if row.opacity <= 0 or not row.chars:
@@ -227,7 +238,14 @@ def read(image: QImage, frame: Frame, shapes: Sequence[Shape]) -> Frame:
             rows.append(row)
             continue
         colours = tuple(_ink(pixels, packed, box, paper) for box in shape.boxes)
-        bars = _bars(pixels, packed, shape, paper, glyphs)
+        for box, glyph_colour in zip(shape.boxes, colours, strict=True):
+            if glyph_colour == paper:
+                continue
+            left, _top, right, bottom = box
+            y0, y1 = _span(bottom, bottom + GLYPH_EDGE_PX, height)
+            x0, x1 = _span(left - GLYPH_EDGE_PX, right + GLYPH_EDGE_PX, width)
+            fringe_ink[y0:y1, x0:x1] = glyph_colour
+        bars = _bars(pixels, packed, shape, paper, glyphs, fringe_ink)
         rows.append(
             replace(
                 row,

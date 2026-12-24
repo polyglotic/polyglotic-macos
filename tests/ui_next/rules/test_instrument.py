@@ -178,6 +178,42 @@ def test_bar_reader_masks_hinted_glyph_edges_and_reads_a_close_underline() -> No
     assert row.bars == ((q(20), q(23), 0xA3ABB9),)
 
 
+def test_read_ignores_same_ink_descender_fringe_below_a_glyph() -> None:
+    from tools.scene_replay.frames import q
+
+    paper = QColor("#0a0c10")
+    original = frames.Row(
+        "list",
+        2,
+        "translation",
+        0,
+        0,
+        0,
+        1,
+        q(0),
+        q(0),
+        q(40),
+        q(20),
+        q(1.0),
+        q(1.0),
+        (q(4), q(4), q(12), q(12)),
+        (frames.Char(0, 1, q(4), q(4)),),
+    )
+    frame = frames.Frame(0, (), (original,))
+    shapes = (inks.Shape(((4, 4, 12, 12),), ((0, 32, 12),), 16),)
+    image = QImage(32, 32, QImage.Format.Format_ARGB32)
+    image.fill(paper)
+    painter = QPainter(image)
+    painter.fillRect(4, 4, 8, 8, QColor("#ffd76e"))
+    # Simulated antialiased descender curl 1 px below the glyph box in the same hue.
+    painter.fillRect(6, 12, 4, 1, QColor(0x66, 0x58, 0x33))
+    painter.end()
+
+    row = inks.read(image, frame, shapes).rows[0]
+    assert row.colours == (0xFFD76E,)
+    assert row.bars == ()
+
+
 def test_every_stream_plays_and_the_two_formats_meet() -> None:
     names = streams.names()
     assert len([n for n in names if n.startswith("lines/")]) == 15

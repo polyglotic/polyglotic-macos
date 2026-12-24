@@ -68,7 +68,7 @@ class KeysController:
         return False
 
     def key_press(self, event: QKeyEvent) -> bool:
-        """Handle window shortcuts, line actions, Save Strip keys, and navigation."""
+        """Handle window shortcuts, line actions, and navigation."""
         w = self.window
         line_action = w.local_keys.line_action(w, event)
         if not w.locked:
@@ -84,29 +84,6 @@ class KeysController:
             if self.perform_line_key(line_action):
                 event.accept()
                 return True
-            active_key = (
-                w._pointer.hovered_line
-                if w._pointer.hovered_line is not None
-                else w._interactions.clicked_line
-            )
-            if (
-                active_key is not None
-                and line_action is None
-                and not event.isAutoRepeat()
-                and bool(w.local_keys.line_key_label(LineKey.SAVE))
-            ):
-                from polyglotic_desktop.ui_next.save_strip_hosts import (
-                    handle_save_hotkey,
-                )
-
-                if handle_save_hotkey(
-                    event.key(),
-                    event.modifiers(),
-                    on_quick_save=lambda: False,
-                    on_open_strip=lambda: w.open_save_strip(active_key) is not None,
-                ):
-                    event.accept()
-                    return True
         if handle_caption_copy_key(
             w,
             event,
@@ -119,16 +96,6 @@ class KeysController:
         ):
             event.accept()
             return True
-        if (strip := w._interactions.visible_save_strip()) is not None and (
-            event.key() in (Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter)
-            or (
-                bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
-                and event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right)
-            )
-        ):
-            strip.keyPressEvent(event)
-            if event.isAccepted():
-                return True
         if w.word_actions is not None and not w.locked:
             from polyglotic_desktop.ui_next.caption.mark_menu import (
                 key_press as mark_key,

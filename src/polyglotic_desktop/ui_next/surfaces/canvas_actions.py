@@ -118,9 +118,11 @@ class CanvasActions[S: CaptionSurface]:
     def place_line_actions(self) -> None:
         c = self._canvas
         hovered = self._placed_item(c.hovered_line)
+        line = self.line_by_key(c.hovered_line) if c.hovered_line is not None else None
         if (
             hovered is None
-            or hovered[0].live
+            or line is None
+            or line.live
             or c._input.gestures.selecting
             or c._state.hover_suppressed
         ):
@@ -137,7 +139,7 @@ class CanvasActions[S: CaptionSurface]:
             self.pill = LineActionPill(c, self.invoke_line_action, edit=can_edit)
             self.pill.installEventFilter(c)
         pill = self.pill
-        line, rect = hovered
+        rect = hovered[1]
         colors = c.colors
         pill.dress(colors.background, colors.surface_3, colors.border, colors.text)
         has_recording = self.has_recording(line)

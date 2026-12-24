@@ -150,8 +150,6 @@ def saved_captions(kept: Attached) -> tuple[Line, Line, Line]:
     for line in (last, first, middle):
         hover(kept.caption, line)
         click(kept.caption.line_save_button)
-        if kept.caption.save_strip is not None and kept.caption.save_strip.isVisible():
-            kept.caption.save_strip.save_button.click()
         spoken = original_utterance(line)
         reference = kept.windows.line_for(line.caption_id)
         assert spoken is not None and reference is not None

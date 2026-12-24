@@ -37,9 +37,9 @@ def make_hover_hold(window: _Window) -> canvas_host.HoverHoldController:
         window,
         lambda: window.view.scroll,
         lambda: hold_anchor(window),
-        lambda: not window.locked and window.save_strip is None,
+        lambda: not window.locked,
         lambda animate: window.go_live() if animate else window._follow_live(),
-        can_release=lambda: window.save_strip is None,
+        can_release=lambda: True,
         card_holds=lambda: (
             window.card is not None
             and window.isVisible()
@@ -276,10 +276,6 @@ class ScrollController:
     def go_live(self) -> None:
         w = self.window
         w.canvas.start_live_return()
-        if w.save_strip is not None:
-            w._interactions.close_save_strip()
-            if w.view.scroll.following:
-                return
         self.follow_live()
 
     def follow_live(self) -> None:

@@ -18,7 +18,7 @@ from polyglotic_desktop.ui_next.saved_parts.sentence_actions import (
     export_clip,
     export_share_for_help,
 )
-from polyglotic_desktop.ui_next.session_chrome import (
+from polyglotic_desktop.ui_next.session_parts.document_io import (
     build_more_menu,
     confirm_delete_session,
     write_session_transcript,

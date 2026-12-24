@@ -108,6 +108,9 @@ class Measured(QLabel):
     """The width its words need in its font (`_needs`), until either changes."""
     _needs_total: int | None = None
     """`_widest` plus horizontal contents margins and frame margin."""
+    _bottom_room: int = 0
+    """Extra vertical clearance included in `heightForWidth`/`sizeHint` (kept
+    inside `contentsRect()` rather than `contentsMargins().bottom()`)."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self._heights: dict[int, int] = {}
@@ -194,11 +197,17 @@ class Measured(QLabel):
         )
         return self._needs_total
 
+    def set_bottom_room(self, px: int) -> None:
+        """Reserve `px` pixels below wrapped lines inside `contentsRect()`."""
+        room = max(0, px)
+        if room != self._bottom_room:
+            self._bottom_room = room
+            self.updateGeometry()
+
     def sizeHint(self) -> QSize:
         hint = super().sizeHint()
-        if not self.measured():
-            return hint
-        return QSize(self._needs(), hint.height())
+        width = self._needs() if self.measured() else hint.width()
+        return QSize(width, hint.height() + self._bottom_room)
 
     def heightForWidth(self, width: int) -> int:
         if self.measured():
@@ -208,7 +217,7 @@ class Measured(QLabel):
             if len(self._heights) > 8:  # a window dragged wider and wider
                 self._heights.clear()
             height = self._heights[width] = super().heightForWidth(width)
-        return height
+        return height + self._bottom_room
 
     def _changed(self) -> None:
         """Its words, its font or its margins changed: measured again."""

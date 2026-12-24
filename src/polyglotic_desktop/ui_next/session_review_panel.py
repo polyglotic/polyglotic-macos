@@ -30,7 +30,7 @@ from polyglotic_desktop.ui_next.kit.controls import Flow
 from polyglotic_desktop.ui_next.kit.form import column, named
 from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.kit.list_chrome import action_button
-from polyglotic_desktop.ui_next.session_chrome import formatted_audio_size
+from polyglotic_desktop.ui_next.session_parts.document_io import formatted_audio_size
 from polyglotic_desktop.ui_next.session_recall import SessionRecall
 from polyglotic_desktop.ui_next.views.history_tiles import (
     REVIEW_COLUMN_MIN_WIDTH,

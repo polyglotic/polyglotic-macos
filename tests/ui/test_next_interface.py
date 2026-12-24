@@ -562,9 +562,6 @@ def test_hover_save_toast_opens_the_newest_sentence_in_words(
     assert window.line_save_button.isVisible()
     QTest.mouseClick(window.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    if window.save_strip is not None and window.save_strip.isVisible():
-        QTest.mouseClick(window.save_strip.save_button, Qt.MouseButton.LeftButton)
-        qapp.processEvents()
 
     newest = vocabulary.sentences[0]
     assert newest.original == caption.original

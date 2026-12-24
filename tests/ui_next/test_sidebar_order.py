@@ -734,8 +734,8 @@ def test_embedded_session_keeps_chrome_stylesheet_across_theme_switches(
     from dataclasses import asdict
 
     from polyglotic_desktop.ui import theme as ui_theme
-    from polyglotic_desktop.ui_next import session_chrome as chrome
     from polyglotic_desktop.ui_next.kit import style
+    from polyglotic_desktop.ui_next.session_parts import shell as chrome
     from polyglotic_desktop.ui_next.words_page import OUTER_SESSION
 
     window = with_history.hub.window

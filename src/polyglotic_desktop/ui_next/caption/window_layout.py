@@ -125,7 +125,6 @@ class LayoutController:
         self.stop_timers()
         w.held.clear()
         w._interactions.watch_line_keys(False)
-        w.close_save_strip()
         w._playback.stop()
         w.close_settings()
         if w.set_up is not None:
@@ -136,7 +135,6 @@ class LayoutController:
         """Clean up active gestures, popovers, and cached panel images when hidden."""
         w = self.window
         w._mark_feedback.stop()
-        w.close_save_strip()
         w.hidden.emit()
         w.canvas.finish_glide()
         w.let_in()
@@ -250,8 +248,6 @@ class LayoutController:
             w._interactions.place_line_actions()
         if w.kept_notice.isVisible():
             w._notice_display.place_kept_notice()
-        if (strip := w._interactions.visible_save_strip()) is not None:
-            strip.raise_()
         w._mark_feedback.place_undo()
 
     def place_line_actions(self) -> None:

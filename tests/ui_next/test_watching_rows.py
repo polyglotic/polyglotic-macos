@@ -247,9 +247,6 @@ def test_row3_saved_bookmark_is_filled_and_stays_without_hover(
     _hover_last_caption(shown, qapp)
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    if shown.save_strip is not None and shown.save_strip.isVisible():
-        shown.save_strip.save_button.click()
-        qapp.processEvents()
     assert shown._saved_line(line.key)
     assert shown._line_save_glyph() is Glyph.SAVE_FILLED  # filled on the bar
     hide_toast()
@@ -277,9 +274,6 @@ def _press_bar_save(shown: CaptionWindow, qapp: QApplication) -> None:
     """The hover bar's Save, clicked."""
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    if shown.save_strip is not None and shown.save_strip.isVisible():
-        shown.save_strip.save_button.click()
-        qapp.processEvents()
 
 
 def _click_undo(qapp: QApplication) -> None:
@@ -409,9 +403,6 @@ def test_row3_an_unsaved_caption_draws_no_bookmark_at_rest(
     last_bar = shown.line_actions.geometry()
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    if shown.save_strip is not None and shown.save_strip.isVisible():
-        shown.save_strip.save_button.click()
-        qapp.processEvents()
     assert shown._saved_line(last)
     hide_toast()
     _rest(shown, qapp)
@@ -542,9 +533,6 @@ def test_hover_pill_icons_listen_button_props_saved_tooltip_and_bookmark_reserve
     assert shown.line_save_button.accessibleName() == "Save caption"
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    if shown.save_strip is not None and shown.save_strip.isVisible():
-        shown.save_strip.save_button.click()
-        qapp.processEvents()
     assert shown.line_save_button.toolTip() == "Unsave caption (S)"
     assert shown.line_save_button.accessibleName() == "Unsave caption"
     hide_toast()

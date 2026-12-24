@@ -1,4 +1,4 @@
-"""The lookup from a transcript window (`ui_next.transcript_window`): the
+"""The lookup from a transcript canvas (`ui_next.transcript_canvas`): the
 word under the mouse looked up in the card the caption windows share -
 after the hover delay, pinned by a click - offscreen, with made-up
 captions and the sample dictionary."""

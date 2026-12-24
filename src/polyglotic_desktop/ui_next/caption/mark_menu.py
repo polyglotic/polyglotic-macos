@@ -134,7 +134,6 @@ def _focused(window: _Window, actions: WordActions) -> bool:
         and QApplication.activePopupWidget() is None
         and _available(window, actions)
         and not window.keyboard_bar_open
-        and window._interactions.visible_save_strip() is None
     )
 
 

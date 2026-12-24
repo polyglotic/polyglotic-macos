@@ -284,7 +284,6 @@ class SettingsController:
             set_click_through(w, locked)  # re-mapped, never live
         if locked:
             w._mark_feedback.stop()
-            w._interactions.close_save_strip()
             w.unsetCursor()
             if w.resize_hint is not None:
                 w.resize_hint.hide()
@@ -311,7 +310,6 @@ class SettingsController:
         w = self.window
         if host is w.host:
             return
-        w._interactions.close_save_strip()
         w.leave_study()
         w.close_settings()
         w._interactions.let_go_of_word()

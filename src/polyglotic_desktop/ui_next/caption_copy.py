@@ -26,9 +26,9 @@ from polyglotic_desktop.ui_next.views.captions import (
 def activate_caption_window(widget: QWidget) -> None:
     """Activate and focus a caption window after an explicit click inside it.
 
-    Uses `QApplication.setActiveWindow` (matching `transcript_window.py`) so
-    clicking back onto a caption or joined window activates it even where Qt's
-    `activateWindow()` is ignored on passive or offscreen windows.
+    Uses `QApplication.setActiveWindow` so clicking back onto a caption or
+    joined window activates it even where Qt's `activateWindow()` is ignored
+    on passive or offscreen windows.
     """
     QApplication.setActiveWindow(widget.window())
     widget.setFocus(Qt.FocusReason.MouseFocusReason)

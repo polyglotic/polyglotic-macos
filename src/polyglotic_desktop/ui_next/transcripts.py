@@ -373,7 +373,7 @@ class Transcripts(QObject):
         bind_volume: Callable[[SessionPlayback], None] | None = None,
     ) -> None:
         def make_playback(audio: RecordedSession) -> _LivePlayer:
-            from polyglotic_desktop.ui_next.session_chrome import live_playback
+            from polyglotic_desktop.ui_next.session_parts.shell import live_playback
 
             return live_playback(audio, speaker, sounding, bind_volume=bind_volume)
 

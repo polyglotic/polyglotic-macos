@@ -180,7 +180,6 @@ def test_streaming_panel_updates_in_place_and_only_finished_lines_can_be_saved(
         assert canvas._actions.pill is None or not canvas._actions.pill.isVisible()
         QTest.keyClick(canvas, Qt.Key.Key_E)
         assert canvas.editing is not None and canvas.editing.editor is None
-        assert panel.save_strip is None
         panel.search.setText("Draft")
         assert not panel.model.lines
         panel.search.clear()
@@ -198,10 +197,33 @@ def test_streaming_panel_updates_in_place_and_only_finished_lines_can_be_saved(
     QTest.mouseMove(canvas, canvas.placed[-1][1].center().toPoint())
     assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
     canvas._actions.pill.buttons[LineActionKey.SAVE].click()
-    assert panel.save_strip is not None
-    panel.save_strip.save_button.click()
     session.qapp.processEvents()
     assert canvas.is_bookmarked(line)
+
+
+def test_hover_pill_shows_even_if_placed_still_holds_stale_live_line(
+    session: Session,
+) -> None:
+    panel = session.open()
+    panel.tabs["transcript"].click()
+    canvas = panel.canvas
+    draft = replace(finished_updates(1)[0], kind=CaptionKind.LIVE)
+    session.feed(replace(draft, clauses=(Clause("Draft"),)))
+    session.qapp.processEvents()
+    canvas.grab()
+    (live_line,) = panel.model.lines
+    assert live_line.live
+    rect = canvas.placed[-1][1]
+    QTest.mouseMove(canvas, rect.center().toPoint())
+    assert canvas.hovered_line == live_line.key
+    assert canvas._actions.pill is None or not canvas._actions.pill.isVisible()
+
+    # Simulate the line finishing in model while canvas.placed still holds the
+    # prior draft snapshot (e.g. an intermediate partial repaint returned early).
+    session.feed(replace(draft, kind=CaptionKind.FINISHED))
+    canvas.placed = [(live_line, rect)]
+    QTest.mouseMove(canvas, rect.center().toPoint())
+    assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
 
 
 def caption_pixels(host: CaptionTopLevel) -> QRect:

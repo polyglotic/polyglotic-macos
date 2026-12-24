@@ -62,14 +62,11 @@ class SidePanelControls:
 
     def filter_lines(self, source: SourceId | None) -> None:
         p = self._panel
-        p.close_save_strip()
         self.stop_listen()
         p.model.select(source)
 
     def display_tab(self, tab: str) -> None:
         p = self._panel
-        if tab != self.tab:
-            p.close_save_strip()
         self.tab = tab
         if tab != "saved":
             p.saved.karaoke.stop()

@@ -61,7 +61,6 @@ FLAT_UI_MODULES = {
     "saved_sentences.py",
     "selection_reading.py",
     "sentence_card.py",
-    "session_chrome.py",
     "session_page.py",
     "session_playback.py",
     "session_recall.py",

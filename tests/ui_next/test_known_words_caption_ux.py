@@ -294,66 +294,19 @@ def test_caption_window_save_hotkeys_route_s_and_shift_s(
         line = window.view.lines[0]
         window._pointer.hovered_line = line.key
         saved: list[int] = []
-        opened: list[int] = []
 
         def _save_line(k: int, **_kw: Any) -> bool:
             saved.append(k)
             return True
 
-        def _open_strip(k: int, **_kw: Any) -> object:
-            opened.append(k)
-            return object()
-
         monkeypatch.setattr(window, "save_line", _save_line)
-        monkeypatch.setattr(window, "open_save_strip", _open_strip)
 
         plain_s = QKeyEvent(
             QEvent.Type.KeyPress, Qt.Key.Key_S, Qt.KeyboardModifier.NoModifier, "s"
         )
         window.keyPressEvent(plain_s)
         assert saved == [line.key]
-        assert opened == []
-
-        shift_s = QKeyEvent(
-            QEvent.Type.KeyPress, Qt.Key.Key_S, Qt.KeyboardModifier.ShiftModifier, "S"
-        )
-        window.keyPressEvent(shift_s)
-        assert opened == [line.key]
-
-        # Auto-repeat Shift+S must not re-open the strip.
-        repeat_s = QKeyEvent(
-            QEvent.Type.KeyPress,
-            Qt.Key.Key_S,
-            Qt.KeyboardModifier.ShiftModifier,
-            "S",
-            True,
-        )
-        window.keyPressEvent(repeat_s)
-        assert opened == [line.key]
-
-        # Disabled line keys must not trigger Shift+S.
-        window.local_keys.follow({}, {}, False)
-        window.keyPressEvent(
-            QKeyEvent(
-                QEvent.Type.KeyPress,
-                Qt.Key.Key_S,
-                Qt.KeyboardModifier.ShiftModifier,
-                "S",
-            )
-        )
-        assert opened == [line.key]
-
-        # Rebinding another LineKey to Shift+S must win over Save Strip.
-        window.local_keys.follow({}, {"save": "s", "copy": "shift+s"}, True)
-        window.keyPressEvent(
-            QKeyEvent(
-                QEvent.Type.KeyPress,
-                Qt.Key.Key_S,
-                Qt.KeyboardModifier.ShiftModifier,
-                "S",
-            )
-        )
-        assert opened == [line.key]
+        assert not hasattr(window, "open_save_strip")
     finally:
         window.close()
         window.deleteLater()

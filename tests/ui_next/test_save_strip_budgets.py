@@ -191,40 +191,6 @@ def _wire_all_archive_rows(
 
 
 @pytest.mark.timing
-def test_save_strip_open_200_line_caption_window_within_budget(
-    qapp: QApplication,
-) -> None:
-    sid = "budget-cap-200"
-    rows = _session_lines_200(sid)
-    with (
-        closing(_MemoryLearning()) as learner,
-        closing(_live_history(sid, rows)) as history,
-        closing(_make_200_caption_window(qapp, learner, rows)) as win,
-    ):
-        _wire_all_archive_rows(win, history, sid)
-        finished = win._finished_lines()
-        assert len(finished) == SESSION_LINES
-        targets = [finished[i].key for i in (100, 101, 140, 150, 180, 195, 198)]
-
-        def reset(_idx: int) -> None:
-            win.close_save_strip()
-            qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            qapp.processEvents()
-
-        def open_strip(idx: int) -> None:
-            strip = win.open_save_strip(targets[idx % len(targets)])
-            assert strip is not None and strip.isVisible()
-            strip.repaint()
-
-        def take() -> Sampled:
-            sample = _measure(qapp, len(targets), open_strip, before_each=reset)
-            print(f"\nopen_caption_window_200: {sample.describe()}")
-            return sample
-
-        within(SAVE_STRIP_OPEN, take)
-
-
-@pytest.mark.timing
 def test_save_strip_open_200_line_session_page_within_budget(
     qapp: QApplication,
 ) -> None:
@@ -274,12 +240,20 @@ def test_save_strip_handle_drag_across_20_words_within_budget(
     with (
         closing(_MemoryLearning()) as learner,
         closing(_live_history(sid, rows)) as history,
-        closing(_make_200_caption_window(qapp, learner, rows)) as win,
+        closing(
+            SessionPage(
+                history,
+                _session_header(sid),
+                learner=learner,  # type: ignore[arg-type]
+                zone=QTimeZone(b"UTC"),
+            )
+        ) as page,
     ):
-        _wire_all_archive_rows(win, history, sid)
+        page.resize(980, 760)
+        page.show()
+        qapp.processEvents()
         # Line 102 + 103 form a multi-caption sentence; extend once so >20 words are visible in context.
-        finished = win._finished_lines()
-        strip = win.open_save_strip(finished[101].key)
+        strip = open_session_page_strip(page, line_key=102)
         assert isinstance(strip, SaveStripWidget)
         strip.prev_line_button.click()
         strip.next_line_button.click()
@@ -389,11 +363,19 @@ def test_save_strip_inline_edit_apply_within_budget(
     with (
         closing(_MemoryLearning()) as learner,
         closing(_live_history(sid, rows)) as history,
-        closing(_make_200_caption_window(qapp, learner, rows)) as win,
+        closing(
+            SessionPage(
+                history,
+                _session_header(sid),
+                learner=learner,  # type: ignore[arg-type]
+                zone=QTimeZone(b"UTC"),
+            )
+        ) as page,
     ):
-        _wire_all_archive_rows(win, history, sid)
-        finished = win._finished_lines()
-        strip = win.open_save_strip(finished[100].key)
+        page.resize(980, 760)
+        page.show()
+        qapp.processEvents()
+        strip = open_session_page_strip(page, line_key=101)
         assert isinstance(strip, SaveStripWidget)
         qapp.processEvents()
 

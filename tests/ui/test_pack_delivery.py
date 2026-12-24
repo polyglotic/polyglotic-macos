@@ -294,6 +294,9 @@ def test_one_delivery_owner_closes_both_worker_lanes_once(
         def close(self) -> None:
             events.append(("close", self.lane))
 
+        def join(self, timeout: float) -> None:
+            events.append(("join", self.lane))
+
     monkeypatch.setattr(pack_downloads, "PackDeliveries", FakeWorker)
     built = Built()
     packs = main.PackDelivery(
@@ -328,6 +331,8 @@ def test_one_delivery_owner_closes_both_worker_lanes_once(
         ("start", "fonts"),
         ("close", "dictionaries"),
         ("close", "fonts"),
+        ("join", "dictionaries"),
+        ("join", "fonts"),
     ]
     assert list_getters["dictionaries"] is not signed_feed.fetch
     assert list_getters["fonts"] is signed_feed.fetch
@@ -1337,3 +1342,44 @@ def test_start_with_learner_meanings_pack_does_not_leak_english_pack(
     with english.open("r+b") as file:
         file.truncate(4096)
     english.unlink()
+
+
+def test_close_joins_worker_and_warmer_and_stops_signals(
+    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Closing PackDelivery joins its worker and warmer threads so no
+    background thread emits signals or reads closed SQLite handles during GC."""
+    folder = tmp_path / "packs"
+    tiny_pack(folder, "es", "wiktes")
+    entered = threading.Event()
+    release = threading.Event()
+    words = BasicDictionary.words
+
+    def held(self: BasicDictionary, text: str) -> object:
+        entered.set()
+        release.wait(5)
+        return words(self, text)
+
+    monkeypatch.setattr(BasicDictionary, "words", held)
+    basic: dict[str, BasicDictionary] = {}
+    packs = delivery(server, folder, basic)
+    assert entered.wait(5)
+    assert packs.deliveries is not None
+    worker_thread = packs.deliveries._thread
+    warmer_thread = packs._warmer
+    assert warmer_thread is not None
+    readied: list[str] = []
+    packs.readied.connect(readied.append)
+
+    def unblock_soon() -> None:
+        time.sleep(0.05)
+        release.set()
+
+    threading.Thread(target=unblock_soon, daemon=True).start()
+    packs.close()
+    assert not worker_thread.is_alive()
+    assert not warmer_thread.is_alive()
+    QApplication.processEvents()
+    assert readied == []
+    # Calling close() a second time is safe (idempotent disconnect).
+    packs.close()

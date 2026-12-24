@@ -43,7 +43,7 @@ from polyglotic_desktop.ui_next.saved_sentence_readings import (
     DEFAULT_READING_APPEARANCE,
     ReadingSentenceLabel,
 )
-from polyglotic_desktop.ui_next.session_chrome import SessionLineEditor
+from polyglotic_desktop.ui_next.session_parts.editor import SessionLineEditor
 from polyglotic_desktop.ui_next.session_words import WordOccurrences, toggle_saved_word
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.lookup import Learner

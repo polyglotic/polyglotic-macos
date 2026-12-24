@@ -264,6 +264,10 @@ def test_switch_row_detail_has_bottom_breathing_room(qapp: object) -> None:
     from polyglotic_desktop.ui_next.kit.controls import SwitchRow
 
     row = SwitchRow("Lyrics", "Only send speech.", "languages.lyrics")
-    assert row.detail.contentsMargins().bottom() >= 4
+    assert row.detail.contentsMargins().bottom() == 0
+    assert row.detail._bottom_room >= 4
+    base_hfw = row.detail.heightForWidth(300) - row.detail._bottom_room
+    assert row.detail.heightForWidth(300) >= base_hfw + 4
     empty = SwitchRow("Lyrics", "", "languages.lyrics")
     assert empty.detail.contentsMargins().bottom() == 0
+    assert empty.detail._bottom_room == 0

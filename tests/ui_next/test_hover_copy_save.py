@@ -84,13 +84,6 @@ def _mean_luma(image: QImage, x: int, y: int) -> float:
 
 def _confirm_strip(host: object, *, only_line: int | None = None) -> None:
     strip = getattr(host, "save_strip", None)
-    if (strip is None or not strip.isVisible()) and hasattr(host, "findChildren"):
-        from polyglotic_desktop.ui_next.side_panel import SidePanel
-
-        for panel in host.findChildren(SidePanel):
-            if panel.save_strip is not None and panel.save_strip.isVisible():
-                strip = panel.save_strip
-                break
     if strip is not None and strip.isVisible():
         if only_line is not None:
             for item in strip.state.lines:

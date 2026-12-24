@@ -18,10 +18,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
-    QPushButton,
     QScrollArea,
-    QVBoxLayout,
-    QWidget,
 )
 from tests.ui_next.history_memory_clips import memory_clips  # noqa: F401 - shared fixture
 from tools.recorded_captions import MIC
@@ -52,20 +49,12 @@ from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget, commit_strip_save
-from polyglotic_desktop.ui_next.save_strip_hosts import (
-    _open_transcript,
-    open_side_panel_strip,
-    session_context_lines,
-)
+from polyglotic_desktop.ui_next.save_strip_hosts import session_context_lines
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.side_panel import SidePanel
-from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
-from polyglotic_desktop.ui_next.transcript_editing import TranscriptEditing
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
-from polyglotic_desktop.ui_next.views.captions import Line
-from polyglotic_desktop.ui_next.views.card_window_defaults import VIEW_GRACE_SEC
 from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.views.save_strip import (
     SENTENCE_PAUSE_GAP_MS,
@@ -73,15 +62,6 @@ from polyglotic_desktop.ui_next.views.save_strip import (
     align_edited_words,
     build_strip_lines_from_session,
     sentence_bounds,
-)
-from polyglotic_desktop.ui_next.views.sentence_playback import (
-    PlaybackTarget,
-    RecordingSlice,
-)
-from polyglotic_desktop.ui_next.views.sentences import saved_key
-from polyglotic_desktop.ui_next.views.transcript import (
-    Transcript,
-    TranscriptEdit,
 )
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
@@ -376,54 +356,6 @@ def _show_session_page(
     return page
 
 
-def test_01_save_on_line_2_of_split_sentence_saves_both_lines(
-    qapp: QApplication,
-) -> None:
-    with closing(_MemoryLearning()) as learner:
-        win = _make_caption_window(
-            qapp,
-            learner,
-            lines_spec=[
-                ("Wait, listen up.", "Wait, listen."),
-                ("Yesterday at a cafe by chance", "Yesterday at a cafe"),
-                ("I ran into my ex.", "I ran into my ex."),
-                ("But he said hi first.", "But he said hi."),
-            ],
-        )
-        with closing(win):
-            finished = win._finished_lines()
-            assert len(finished) == 4
-            line2 = finished[1]
-            win._set_hovered_line(line2.key)
-            qapp.processEvents()
-
-            win.line_save_button.click()
-            qapp.processEvents()
-
-            strip = win.save_strip
-            assert strip is not None and strip.isVisible()
-            assert win.focusWidget() is strip
-            assert not strip.isModal()
-            assert strip.state.caption_count == 2
-            assert "Whole sentence" in strip.note_label.text()
-            assert "2" in strip.note_label.text()
-            assert strip.state.selected_original() == (
-                "Yesterday at a cafe by chance I ran into my ex."
-            )
-
-            QTest.keyClick(strip, Qt.Key.Key_Return)
-            qapp.processEvents()
-
-            assert not strip.isVisible()
-            (saved,) = learner.vocabulary.sentences
-            assert saved.original == "Yesterday at a cafe by chance I ran into my ex."
-            assert len(saved.parts) == 2
-            assert saved.start_line_id == "c-2"
-            assert saved.start_word_index == 0
-            assert saved.end_line_id == "c-3"
-            assert saved.end_word_index == 4
-
-
 def test_01b_unpunctuated_sentence_growth_respects_tunable_pause_gap() -> None:
     # Languages without punctuation separate sentences by SENTENCE_PAUSE_GAP_MS.
     gap = SENTENCE_PAUSE_GAP_MS.value
@@ -638,158 +570,6 @@ def test_05_unrecorded_session_uses_read_aloud_of_exact_text(
         strip.close()
 
 
-class _TranscriptHarness(QWidget):
-    def __init__(self, transcript: Transcript, learner: _MemoryLearning) -> None:
-        super().__init__()
-        self.transcript = transcript
-        self.list = CaptionLineCanvas(
-            transcript,
-            learner=learner,  # type: ignore[arg-type]
-            parent=self,
-        )
-        self.list.motion_reduced = lambda: True
-        self.save_strip: SaveStripWidget | None = None
-        self.recordings = None
-        self.exact_translator = None
-        self.collections = None
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.list, 1)
-        self._strip_slot = layout
-        self.list.editing = TranscriptEditing(
-            host_widget=self,
-            canvas=self.list,
-            model=lambda: self.transcript,
-            mount_editor=self._strip_slot.addWidget,
-            reveal_saved=lambda _line: None,
-            refresh=self.refresh,
-        )
-        self.list.on_save_strip = self.open_save_strip_for_line
-        self.list.on_drag_select = self._open_drag_strip
-
-    def refresh(self) -> None:
-        self.list.changed()
-
-    def close_save_strip(self) -> None:
-        if self.save_strip is not None:
-            strip = self.save_strip
-            self.save_strip = None
-            strip.close_strip()
-
-    def _mount_save_strip(self, strip: SaveStripWidget) -> None:
-        self.save_strip = strip
-        self._strip_slot.addWidget(strip)
-
-    def mount_editor(self, widget: QWidget) -> None:
-        self._strip_slot.addWidget(widget)
-
-    def _strip_closed(self, strip: SaveStripWidget) -> None:
-        if self.save_strip is strip:
-            self.save_strip = None
-
-    def open_save_strip_for_line(self, line: Line) -> SaveStripWidget | None:
-        return _open_transcript(
-            self,  # type: ignore[arg-type]
-            self.list,
-            self.transcript,
-            line.key,
-            None,
-            epoch_of=lambda: 0,
-        )
-
-    def _open_drag_strip(
-        self, start_key: int, start_char: int, end_key: int, end_char: int
-    ) -> SaveStripWidget | None:
-        return _open_transcript(
-            self,  # type: ignore[arg-type]
-            self.list,
-            self.transcript,
-            None,
-            (start_key, start_char, end_key, end_char),
-            epoch_of=lambda: 0,
-        )
-
-
-def _show_transcript(
-    transcript: Transcript, learner: _MemoryLearning
-) -> _TranscriptHarness:
-    tw = _TranscriptHarness(transcript, learner)
-    tw.resize(640, 420)
-    tw.show()
-    return tw
-
-
-def test_06_drag_select_across_two_lines_opens_strip_and_plain_click_looks_up(
-    qapp: QApplication,
-) -> None:
-    with closing(_MemoryLearning()) as learner:
-        transcript = Transcript(APP, Language("en"))
-        transcript.apply(
-            _make_caption_update("d-1", "Yesterday at a cafe", "Yesterday at a cafe")
-        )
-        last = _make_caption_update("d-2", "I met my friend.", "I met my friend.")
-        transcript.apply(replace(last, kind=CaptionKind.LIVE))
-        first, draft = transcript.all_lines
-        assert not first.live and draft.live and transcript.kept == 1
-        with closing(_show_transcript(transcript, learner)) as tw:
-
-            def drag_across_rows() -> None:
-                start = tw.list.placed[0][1].topLeft() + QPointF(80, 14)
-                end = tw.list.placed[1][1].topLeft() + QPointF(80, 14)
-                QTest.mousePress(
-                    tw.list, Qt.MouseButton.LeftButton, pos=start.toPoint()
-                )
-                QTest.mouseMove(tw.list, end.toPoint())
-                QTest.mouseRelease(
-                    tw.list, Qt.MouseButton.LeftButton, pos=end.toPoint()
-                )
-                qapp.processEvents()
-
-            qapp.processEvents()
-            drag_across_rows()
-            assert tw.list.hasSelectedText()
-            assert tw.save_strip is None
-            transcript.apply(last)
-            tw.refresh()
-            tw.list.repaint()
-            qapp.processEvents()
-            assert len(tw.list.placed) >= 2
-            line1, rect1 = tw.list.placed[0]
-            line2, _ = tw.list.placed[1]
-            assert line2.key == draft.key and not line2.live
-            # Plain click on line 1 should NOT open Save Strip.
-            QTest.mouseClick(
-                tw.list, Qt.MouseButton.LeftButton, pos=rect1.center().toPoint()
-            )
-            qapp.processEvents()
-            assert tw.save_strip is None or not tw.save_strip.isVisible()
-
-            # Drag across line 1 -> line 2 opens Save Strip with that selection.
-            drag_across_rows()
-
-            assert tw.save_strip is not None and tw.save_strip.isVisible()
-            assert tw.save_strip.state.caption_count == 2
-            assert (
-                tw.save_strip.state.words[tw.save_strip.state.start].line_key
-                == line1.key
-            )
-            assert (
-                tw.save_strip.state.words[tw.save_strip.state.end].line_key == line2.key
-            )
-            assert tw.list.hasSelectedText()  # Ctrl+C copy still preserved
-            strip = tw.save_strip
-            transcript.apply(
-                _make_caption_update("d-3", "Later.", "Later.", language="ko")
-            )
-            tw.refresh()
-            qapp.processEvents()
-            assert tw.save_strip is strip and strip.isVisible()
-            QTest.mouseClick(strip.save_button, Qt.MouseButton.LeftButton)
-            (saved,) = learner.vocabulary.sentences
-            assert (saved.start_line_id, saved.end_line_id) == ("d-1", "d-2")
-            assert len(saved.parts) == 2
-
-
 def test_07_adjust_updates_in_place_with_no_duplicate(qapp: QApplication) -> None:
     session_id = "sess-adj-7"
     history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
@@ -832,60 +612,6 @@ def test_07_adjust_updates_in_place_with_no_duplicate(qapp: QApplication) -> Non
         page.close()
         learner.close()
         history.close()
-
-
-def test_08_edit_in_strip_propagates_to_transcript_and_reverse(
-    qapp: QApplication,
-) -> None:
-    with closing(_MemoryLearning()) as learner:
-        transcript = Transcript(APP, Language("en"))
-        transcript.apply(
-            _make_caption_update("e-1", "Yesterday at a calf", "Yesterday at a cafe")
-        )
-        with closing(_show_transcript(transcript, learner)) as tw:
-            qapp.processEvents()
-            line1 = transcript.all_lines[0]
-            tw.open_save_strip_for_line(line1)
-            qapp.processEvents()
-
-            strip = tw.save_strip
-            assert strip is not None and strip.isVisible()
-            strip.edit_button.click()
-            qapp.processEvents()
-            assert strip.edit_original is not None and strip.edit_original.isVisible()
-
-            strip.edit_original.setText("Yesterday at a cafe")
-            assert strip.edit_apply_button is not None
-            strip.edit_apply_button.click()
-            qapp.processEvents()
-
-            # Propagated to transcript as line edit while heard caption stays intact!
-            assert tw.list.editing is not None and tw.list.editing.has_edits()
-            shown_line = transcript.lines[0]
-            assert shown_line.rows[0].text == "Yesterday at a cafe"
-            raw_line = transcript.all_lines[0]
-            assert raw_line.rows[0].text == "Yesterday at a calf"
-
-            # Undo reverts the edit cleanly.
-            assert strip.undo_edit()
-            qapp.processEvents()
-            assert transcript.lines[0].rows[0].text == "Yesterday at a calf"
-
-            # Reverse: edit via transcript model, then open strip -> strip shows edit!
-            strip.close_strip()
-            transcript.set_edit(
-                raw_line,
-                TranscriptEdit(
-                    "Yesterday at a coffee shop", "Yesterday at a cafe", True
-                ),
-            )
-            tw.refresh()
-            tw.open_save_strip_for_line(transcript.lines[0])
-            qapp.processEvents()
-            assert tw.save_strip is not None
-            assert (
-                tw.save_strip.state.selected_original() == "Yesterday at a coffee shop"
-            )
 
 
 def test_save_strip_keeps_text_order_when_playback_times_are_reversed() -> None:
@@ -1015,60 +741,6 @@ def test_10_old_saved_sentences_load_unchanged_after_v16_migration(
     assert b"Fixed sentence." not in path.read_bytes()
 
 
-def test_11_esc_cancels_with_nothing_saved(qapp: QApplication) -> None:
-    with closing(_MemoryLearning()) as learner:
-        win = _make_caption_window(
-            qapp,
-            learner,
-            lines_spec=[("Hello there", "Hello there")],
-        )
-        with closing(win):
-            line1 = win._finished_lines()[0]
-            win._set_hovered_line(line1.key)
-            qapp.processEvents()
-            win.line_save_button.click()
-            qapp.processEvents()
-
-            assert win.save_strip is not None and win.save_strip.isVisible()
-            QTest.keyClick(win.save_strip, Qt.Key.Key_Escape)
-            qapp.processEvents()
-
-            assert win.save_strip is None
-            assert learner.vocabulary.sentences == []
-
-
-def test_12_following_pauses_while_open_and_resumes_after_close(
-    qapp: QApplication,
-) -> None:
-    with closing(_MemoryLearning()) as learner:
-        win = _make_caption_window(
-            qapp,
-            learner,
-            lines_spec=[
-                ("First caption.", "First caption."),
-                ("Second caption.", "Second caption."),
-            ],
-        )
-        with closing(win):
-            assert win.view.scroll.following is True
-            line2 = win._finished_lines()[-1]
-            win._set_hovered_line(line2.key)
-            qapp.processEvents()
-
-            win.line_save_button.click()
-            qapp.processEvents()
-
-            assert win.save_strip is not None and win.save_strip.isVisible()
-            assert win.view.scroll.following is False
-            assert win.pill.isVisible()
-
-            QTest.keyClick(win.save_strip, Qt.Key.Key_Escape)
-            qapp.processEvents()
-
-            assert win.save_strip is None
-            assert win.view.scroll.following is True
-
-
 def test_13_exact_selection_translation_note_and_capability_hook(
     qapp: QApplication,
 ) -> None:
@@ -1141,154 +813,6 @@ def _select_saved_tab(qapp: QApplication, panel: SidePanel) -> None:
     qapp.processEvents()
 
 
-def test_14_side_panel_and_session_page_adjust_update_in_place(
-    qapp: QApplication,
-) -> None:
-    with (
-        closing(_MemoryLearning()) as learner,
-        _caption_hosts(learner) as (windows, transcripts),
-    ):
-        windows.set_captioned([("app", APP)])
-        u1 = _make_caption_update("sp-1", "Yesterday at a cafe", "Yesterday at a cafe")
-        u2 = _make_caption_update("sp-2", "I ran into my ex.", "I ran into my ex.")
-        for upd in (u1, u2):
-            windows.apply(upd)
-            transcripts.apply(upd)
-        panel = _open_side_panel(qapp, windows.windows["app"])
-        assert panel.isVisible()
-
-        line1 = panel.model.all_lines[0]
-        saved = learner.vocabulary.save_sentence(
-            (SentencePart("Yesterday at a cafe", "Yesterday at a cafe"),),
-            "Yesterday at a cafe",
-            "Yesterday at a cafe",
-            "en",
-            spoken_language="en",
-            start_line_id="sp-1",
-            start_word_index=0,
-            end_line_id="sp-1",
-            end_word_index=3,
-        )
-        panel.canvas._saved_occurrences[saved_key(line1)] = (
-            learner.vocabulary,
-            saved.id,
-        )
-        _select_saved_tab(qapp, panel)
-
-        adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
-        assert adj_btn is not None and adj_btn.isVisible()
-        adj_btn.click()
-        qapp.processEvents()
-
-        assert panel.save_strip is not None and panel.save_strip.isVisible()
-        assert panel.save_strip.save_button.text() == "Save changes"
-        panel.save_strip.next_line_button.click()
-        panel.save_strip.save_button.click()
-        qapp.processEvents()
-
-        assert len(learner.vocabulary.sentences) == 1
-        (updated,) = learner.vocabulary.sentences
-        assert updated.id == saved.id
-        assert updated.original == "Yesterday at a cafe I ran into my ex."
-
-    session_id = "sess-page-adj"
-    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
-    header = _session_header(session_id)
-    history.add_lines(header, _sample_session_lines(session_id))
-    sp_learner = _MemoryLearning()
-    saved_sp = _save_second_line(sp_learner.vocabulary, session_id)
-    page = _show_session_page(qapp, history, header, sp_learner, saved_sp)
-    try:
-        assert page.open_at_line(2)
-        qapp.processEvents()
-        assert page.adjust_line.isEnabled()
-        page.adjust_line.click()
-        qapp.processEvents()
-
-        assert page.save_strip is not None and page.save_strip.isVisible()
-        assert page.save_strip.save_button.text() == "Save changes"
-        page.save_strip.next_line_button.click()
-        page.save_strip.save_button.click()
-        qapp.processEvents()
-
-        assert len(sp_learner.vocabulary.sentences) == 1
-        (updated_sp,) = sp_learner.vocabulary.sentences
-        assert updated_sp.id == saved_sp.id
-        assert updated_sp.original == "Yesterday at a cafe by chance I ran into my ex."
-        assert updated_sp.clip_end_ms == 4500
-    finally:
-        page.close()
-        sp_learner.close()
-        history.close()
-
-
-@pytest.mark.parametrize(
-    "key", [Qt.Key.Key_Enter, Qt.Key.Key_Return, Qt.Key.Key_Escape]
-)
-def test_15_caption_window_drag_select_opens_strip_and_plain_click_keeps_lookup(
-    qapp: QApplication, key: Qt.Key
-) -> None:
-    with closing(_MemoryLearning()) as learner:
-        win = _make_caption_window(
-            qapp,
-            learner,
-            lines_spec=[
-                ("Yesterday at a cafe", "At a cafe yesterday"),
-                ("I ran into my ex.", "I ran into my ex."),
-            ],
-        )
-        with closing(win):
-            win.canvas.repaint()
-            qapp.processEvents()
-            assert len(win.canvas.placed) >= 2
-            line1, _, _ = win.canvas.placed[0]
-            line2, _, _ = win.canvas.placed[1]
-
-            # Plain click on line 1 does not open Save Strip.
-            from tests.sandbox.test_caption_selection_journeys import (
-                SAID,
-                drag,
-                point,
-            )
-
-            pt1 = point(win, line1.key, SAID, 2)
-            QTest.mouseClick(win, Qt.MouseButton.LeftButton, pos=pt1.toPoint())
-            qapp.processEvents()
-            assert win.save_strip is None or not win.save_strip.isVisible()
-
-            # Drag across line 1 -> line 2 opens Save Strip AND preserves held selection.
-            drag(win, point(win, line1.key, SAID, 0), point(win, line2.key, SAID, 4))
-            qapp.processEvents()
-
-            assert win.save_strip is not None and win.save_strip.isVisible()
-            state = win.save_strip.state
-            assert state.caption_count == 2
-            assert state.start_word.line_key == line1.key
-            assert state.end_word.line_key == line2.key
-            assert win.held.selection is not None
-            assert win.hasFocus()
-
-            qapp.clipboard().clear()
-            QTest.keyClick(win, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
-            assert (
-                qapp.clipboard().text()
-                == "Yesterday at a cafe\nAt a cafe yesterday\nI ran"
-            )
-
-            QTest.keyClick(win, Qt.Key.Key_Right, Qt.KeyboardModifier.ShiftModifier)
-            assert state.selected_original() == "Yesterday at a cafe I ran into"
-            QTest.keyClick(win, Qt.Key.Key_Left, Qt.KeyboardModifier.ShiftModifier)
-            assert state.selected_original() == "Yesterday at a cafe I ran"
-            QTest.keyClick(win, key)
-            qapp.processEvents()
-            assert win.save_strip is None
-            if key == Qt.Key.Key_Escape:
-                assert learner.vocabulary.sentences == []
-            else:
-                (saved,) = learner.vocabulary.sentences
-                assert saved.original == "Yesterday at a cafe I ran"
-
-
 def _assert_strip_controls(win: CaptionWindow, strip: SaveStripWidget) -> None:
     for button in (
         strip.prev_line_button,
@@ -1306,163 +830,7 @@ def _assert_strip_controls(win: CaptionWindow, strip: SaveStripWidget) -> None:
         assert hit is not None and (hit is strip or strip.isAncestorOf(hit))
 
 
-@pytest.mark.parametrize("latest", ["finished", "finishes_during_drag", "live"])
-def test_latest_caption_drag_survives_hover_release_and_arrivals(
-    qapp: QApplication, latest: str
-) -> None:
-    from tests.sandbox.test_caption_selection_journeys import SAID, point
-
-    learner = _MemoryLearning()
-    win = _make_caption_window(
-        qapp, learner, lines_spec=[("One short line", "One short line")]
-    )
-    try:
-        last = _make_caption_update("c-2", "Two more words.", "Two more words.")
-        win._into_view(
-            last if latest == "finished" else replace(last, kind=CaptionKind.LIVE)
-        )
-        win.apply_changed(new_caption=True)
-        win.canvas.repaint()
-        qapp.processEvents()
-        first, second = [line for line, _, _ in win.canvas.placed][-2:]
-        assert second.live == (latest != "finished")
-        start = point(win, first.key, SAID, 0).toPoint()
-        end = point(win, second.key, SAID, 6).toPoint()
-        QTest.mousePress(win, Qt.MouseButton.LeftButton, pos=start)
-        QTest.mouseMove(win, end)
-        if latest == "finishes_during_drag":
-            win._into_view(last)
-            win.apply_changed(new_caption=True)
-        qapp.sendEvent(win, QEvent(QEvent.Type.Leave))
-        timer = win._hold_timer
-        assert timer.isActive() and timer.isSingleShot()
-        assert timer.interval() == round(VIEW_GRACE_SEC.value * 1000)
-        QTest.mouseRelease(win, Qt.MouseButton.LeftButton, pos=end)
-        qapp.processEvents()
-        strip = win.save_strip
-        assert strip is not None and strip.isVisible()
-        _assert_strip_controls(win, strip)
-        disarmed = not timer.isActive()
-        QTest.mouseMove(strip.note_label, QPoint(5, 5))
-        qapp.sendEvent(win, QEvent(QEvent.Type.Leave))
-        timer.timeout.emit()
-        win.let_in()
-        assert win.save_strip is strip and not win.view.scroll.following
-        if latest == "live":
-            win._into_view(_make_caption_update("c-2", "Revised.", "Revised."))
-        win._into_view(_make_caption_update("c-3", "Later.", "Later."))
-        win.apply_changed(new_caption=True)
-        qapp.processEvents()
-        assert win.save_strip is strip and strip.isVisible()
-        assert disarmed and not timer.isActive() and not win.view.scroll.following
-        _assert_strip_controls(win, strip)
-        assert strip.geometry().isValid() and win.caption_rect().contains(
-            strip.geometry()
-        )
-        assert win.focusWidget() is win
-        QTest.mouseClick(strip.note_label, Qt.MouseButton.LeftButton)
-        assert win.save_strip is strip and strip.isVisible()
-        QTest.mouseClick(strip.save_button, Qt.MouseButton.LeftButton)
-        assert win.save_strip is None and win.view.scroll.following
-        (saved,) = learner.vocabulary.sentences
-        assert (saved.start_line_id, saved.end_line_id) == ("c-1", "c-2")
-        assert [part.original for part in saved.parts] == ["One short line", "Two more"]
-    finally:
-        win.close()
-        learner.close()
-
-
-def test_compact_caption_strip_keeps_handles_and_controls_in_the_window(
-    qapp: QApplication,
-) -> None:
-    learner = _MemoryLearning()
-    win = _make_caption_window(
-        qapp,
-        learner,
-        lines_spec=[("First caption sentence.", "Translation.") for _ in range(12)],
-    )
-    try:
-        win.resize(360, 120)
-        win._set_hovered_line(win._finished_lines()[-1].key)
-        qapp.processEvents()
-        win.line_save_button.click()
-        qapp.processEvents()
-        strip = win.save_strip
-        assert strip is not None and win.caption_rect().contains(strip.geometry())
-        _assert_strip_controls(win, strip)
-        win._into_view(_make_caption_update("c-13", "Later.", "Later."))
-        win.apply_changed(new_caption=True)
-        qapp.processEvents()
-        _assert_strip_controls(win, strip)
-        win.resize(370, 120)
-        qapp.processEvents()
-        _assert_strip_controls(win, strip)
-        bar = strip.word_bar
-        viewport = bar.parentWidget()
-        assert viewport is not None
-        height = viewport.height()
-        assert viewport.rect().contains(
-            bar._end_handle.toAlignedRect().translated(bar.pos())
-        )
-        for _ in range(8):
-            QTest.mouseClick(strip.prev_line_button, Qt.MouseButton.LeftButton)
-            qapp.processEvents()
-            assert viewport.height() == height
-            assert viewport.rect().contains(
-                bar._start_handle.toAlignedRect().translated(bar.pos())
-            )
-        assert strip.state.caption_count == 9
-        assert strip.state.start_word.line_key == win._finished_lines()[3].key
-        _assert_strip_controls(win, strip)
-        QTest.mouseClick(strip.cancel_button, Qt.MouseButton.LeftButton)
-        assert win.save_strip is None and win.view.scroll.following
-    finally:
-        win.close()
-        learner.close()
-
-
-@pytest.mark.parametrize("action", ["lock", "go_live", "pill", "end", "ctrl_end"])
-def test_explicit_live_return_closes_caption_strip(
-    qapp: QApplication, action: str
-) -> None:
-    learner = _MemoryLearning()
-    win = _make_caption_window(
-        qapp, learner, lines_spec=[("First.", "First.") for _ in range(10)]
-    )
-    try:
-        if action == "ctrl_end":
-            win.go_to_oldest()
-            assert not win.view.scroll.following
-        win._set_hovered_line(
-            win._finished_lines()[0 if action == "ctrl_end" else -1].key
-        )
-        win.line_save_button.click()
-        strip = win.save_strip
-        assert strip is not None and strip.isVisible()
-        for i in range(11, 21):
-            win._into_view(_make_caption_update(f"c-{i}", "Later.", "Later."))
-            win.apply_changed(new_caption=True)
-        qapp.processEvents()
-        assert win.pill.isVisible() and not win.view.scroll.following
-        if action == "lock":
-            win.set_locked(True)
-        elif action == "pill":
-            win.pill.click()
-        elif action == "end":
-            QTest.keyClick(strip, Qt.Key.Key_End)
-        elif action == "ctrl_end":
-            QTest.keyClick(strip, Qt.Key.Key_End, Qt.KeyboardModifier.ControlModifier)
-        else:
-            win.go_live()
-        assert win.save_strip is None
-        assert win.view.scroll.following
-        assert not learner.vocabulary.sentences
-    finally:
-        win.close()
-        learner.close()
-
-
-def test_caption_strip_ignores_vocabulary_after_window_deletion(
+def test_caption_save_ignores_vocabulary_after_window_deletion(
     qapp: QApplication,
 ) -> None:
     with closing(_MemoryLearning()) as learner:
@@ -1472,10 +840,7 @@ def test_caption_strip_ignores_vocabulary_after_window_deletion(
         try:
             win._set_hovered_line(win._finished_lines()[-1].key)
             win.line_save_button.click()
-            strip = win.save_strip
-            assert strip is not None
-            strip.save_button.click()
-            assert win.save_strip is None
+            assert len(pending) == 1
         finally:
             win.close()
             win.deleteLater()
@@ -1912,73 +1277,6 @@ def _recorded_playback(
     return speaker, line_speaker, has_clip
 
 
-def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
-    qapp: QApplication, clip_store: ClipStore
-) -> None:
-    rec = ClipRecorder(clip_store, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning()
-    learner.vocabulary.sentence_clips = rec
-
-    win = _make_caption_window(
-        qapp,
-        learner,
-        lines_spec=[
-            ("Yesterday at a cafe", "Yesterday at a cafe"),
-            ("I ran into my ex. How are you?", "I ran into my ex. How are you?"),
-        ],
-    )
-    try:
-        finished = win._finished_lines()
-        line1, line2 = finished[0], finished[1]
-        win._set_hovered_line(line1.key)
-        win.line_save_button.click()
-        qapp.processEvents()
-        assert win.save_strip is not None
-        QTest.keyClick(win.save_strip, Qt.Key.Key_Return)
-        qapp.processEvents()
-        assert len(learner.vocabulary.sentences) == 1
-        saved = learner.vocabulary.sentences[0]
-
-        clip_store.replace_recording(
-            Recording(saved.id, "sess-p3", 1.0, ClipMode.SENTENCE, "Video", 0),
-            [(0, flac((_sine_pcm(1.0) * 32767).astype(np.int16)))],
-        )
-        assert clip_store.has(saved.id)
-
-        # Unsave line 1 -> clears BOTH line 1 and line 2 bookmarks for this sentence.
-        win.save_line(line1.key)
-        qapp.processEvents()
-        rec.drain()
-        assert saved_key(line1) not in win._saved_occurrences
-        assert saved_key(line2) not in win._saved_occurrences
-
-        # Clicking line 2 while Undo is active must NOT destroy saved's owned clip.
-        win.save_line(line2.key)
-        qapp.processEvents()
-        rec.drain()
-
-        assert win._line_bookmarks.undo()
-        qapp.processEvents()
-        rec.drain()
-        assert learner.vocabulary.sentence(saved.id) is not None
-        assert clip_store.has(saved.id)
-
-        # Overlapping second Save Strip commit on line 2 ("How are you?") must NOT be dropped.
-        count_before = len(learner.vocabulary.sentences)
-        strip2 = win.open_save_strip(char_selection=(line2.key, 18, line2.key, 30))
-        qapp.processEvents()
-        assert strip2 is not None
-        assert strip2.state.selected_original() == "How are you?"
-        QTest.keyClick(strip2, Qt.Key.Key_Return)
-        qapp.processEvents()
-        assert len(learner.vocabulary.sentences) == count_before + 1
-        assert any(s.original == "How are you?" for s in learner.vocabulary.sentences)
-    finally:
-        win.close()
-        rec.close()
-        learner.close()
-
-
 def test_20_corrupt_optional_span_column_degrades_gracefully(
     learning_file: Path,
 ) -> None:
@@ -2198,209 +1496,6 @@ def _wire_archive_rows(
     host.archive_row_for = lookup_row
 
 
-def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
-    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
-) -> None:
-    sid = "sess-p23"
-    sample = _sample_session_lines(sid)[:3]
-    history = _live_history(sid, sample)
-    learner = _MemoryLearning()
-
-    win = _make_caption_window(
-        qapp,
-        learner,
-        lines_spec=[(sl.original, sl.translation) for sl in sample],
-    )
-    _wire_archive_rows(win, history, sid)
-    try:
-        finished = win._finished_lines()
-        win._set_hovered_line(finished[1].key)
-        win.line_save_button.click()
-        qapp.processEvents()
-        assert win.save_strip is not None
-        assert win.save_strip.state.clip_span() == (1200, 4500)
-        assert "3.3 s" in win.save_strip.play_button.text()
-        QTest.keyClick(win.save_strip, Qt.Key.Key_Return)
-        qapp.processEvents()
-        saved = learner.vocabulary.sentences[0]
-        assert (saved.clip_start_ms, saved.clip_end_ms) == (1200, 4500)
-    finally:
-        win.close()
-
-    # With recordings attached directly to the side panel, Adjust also needs exact word times.
-    with (
-        closing(_MemoryLearning()) as learner2,
-        _caption_hosts(learner2) as (windows, transcripts),
-    ):
-        windows.set_captioned([("app", APP)])
-        for i, sl in enumerate(sample[1:], start=2):
-            upd = _make_caption_update(f"sp-{i}", sl.original, sl.translation)
-            windows.apply(upd)
-            transcripts.apply(upd)
-        panel = _open_side_panel(qapp, windows.windows["app"])
-        panel.recordings = history
-        sp_map = {"sp-2": LineRef(sid, 2), "sp-3": LineRef(sid, 3)}
-        panel.canvas.line_for = lambda cid: sp_map.get(str(cid))
-        line2 = panel.model.all_lines[0]
-        saved_exact = _save_second_line(learner2.vocabulary, sid)
-        panel.canvas._saved_occurrences[saved_key(line2)] = (
-            learner2.vocabulary,
-            saved_exact.id,
-        )
-        _select_saved_tab(qapp, panel)
-        adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
-        assert adj_btn is not None
-        adj_btn.click()
-        qapp.processEvents()
-        assert panel.save_strip is not None
-        panel.save_strip.save_button.click()
-        qapp.processEvents()
-        after = learner2.vocabulary.sentence(saved_exact.id)
-        assert after is not None
-        assert (after.clip_start_ms, after.clip_end_ms) == (1200, 2800)
-
-    # Until recording stops, playback must use the live span.
-    rec = ClipRecorder(
-        clip_store,
-        session_audio=session_audio,
-        clock=lambda: 0.0,
-        label_of=lambda _: "Video",
-    )
-    learner3 = _MemoryLearning()
-    learner3.use_owned_clips(rec, history)
-    try:
-        _start_session_recording(rec, sid)
-        pending = learner3.vocabulary.save_sentence(
-            (
-                SentencePart("cafe by chance", "cafe by chance"),
-                SentencePart("I ran", "I ran"),
-            ),
-            "cafe by chance I ran",
-            "cafe by chance I ran",
-            "en",
-            session_id=sid,
-            line_number=2,
-            spoken_language="en",
-            start_line_id="2",
-            start_word_index=3,
-            end_line_id="3",
-            end_word_index=1,
-            clip_start_ms=1950,
-            clip_end_ms=3500,
-        )
-        rec.drain()
-        assert not rec.has(pending.id)
-
-        _, line_speaker, _ = _recorded_playback(learner3, rec, session_audio, history)
-        target = PlaybackTarget(
-            text=pending.original, language="en", sentence_id=pending.id
-        )
-        assert line_speaker.recording_resolver is not None
-        slice_info = line_speaker.recording_resolver(target)
-        assert slice_info is not None
-        assert (slice_info.line_start_ms, slice_info.line_end_ms) == (1950, 3500)
-    finally:
-        rec.close()
-        learner3.close()
-        learner.close()
-        history.close()
-
-
-def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
-    qapp: QApplication,
-) -> None:
-    sid = "sess-p24"
-    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
-    header = _session_header(sid)
-    history.add_lines(header, _sample_session_lines(sid))
-    learner = _MemoryLearning()
-    saved_sp = _save_second_line(learner.vocabulary, sid)
-    page = _show_session_page(qapp, history, header, learner, saved_sp)
-    try:
-        assert page.open_at_line(2)
-        qapp.processEvents()
-        page.adjust_line.click()
-        qapp.processEvents()
-        assert page.save_strip is not None
-        page.save_strip.open_inline_edit()
-        page.save_strip.edit_original.setText("Yesterday at a coffee shop")
-        page.save_strip.edit_apply_button.click()
-        qapp.processEvents()
-
-        # History should see the correction before the strip is saved.
-        (archived_row,) = history.lines_for_refs([LineRef(sid, 2)])
-        assert archived_row.edited_original == "Yesterday at a coffee shop"
-
-        # Moving the start must move the bookmark too.
-        page.save_strip.prev_line_button.click()
-        page.save_strip.save_button.click()
-        qapp.processEvents()
-        assert 1 in page._nav.marked_lines
-        assert 2 not in page._nav.marked_lines
-
-        # Esc must also undo the write to History.
-        assert page.open_at_line(1)
-        qapp.processEvents()
-        page.adjust_line.click()
-        qapp.processEvents()
-        assert page.save_strip is not None
-        page.save_strip.open_inline_edit()
-        page.save_strip.edit_original.setText("Should be reverted on Esc")
-        page.save_strip.edit_apply_button.click()
-        qapp.processEvents()
-        QTest.keyClick(page.save_strip, Qt.Key.Key_Escape)
-        qapp.processEvents()
-        (reverted_row,) = history.lines_for_refs([LineRef(sid, 1)])
-        assert not reverted_row.has_edit
-    finally:
-        page.close()
-        learner.close()
-        history.close()
-
-    with (
-        closing(_MemoryLearning()) as learner2,
-        _caption_hosts(learner2) as (windows, transcripts),
-    ):
-        windows.set_captioned([("app", APP)])
-        upd = _make_caption_update(
-            "sp-edit-1", "Yesterday at a calf", "Yesterday at a cafe"
-        )
-        windows.apply(upd)
-        transcripts.apply(upd)
-        panel = _open_side_panel(qapp, windows.windows["app"])
-        line1 = panel.model.all_lines[0]
-        saved_p = learner2.vocabulary.save_sentence(
-            (SentencePart("Yesterday at a calf", "Yesterday at a cafe"),),
-            "Yesterday at a calf",
-            "Yesterday at a cafe",
-            "en",
-            spoken_language="en",
-            start_line_id="sp-edit-1",
-            start_word_index=0,
-            end_line_id="sp-edit-1",
-            end_word_index=3,
-        )
-        panel.canvas._saved_occurrences[saved_key(line1)] = (
-            learner2.vocabulary,
-            saved_p.id,
-        )
-        _select_saved_tab(qapp, panel)
-        adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
-        assert adj_btn is not None
-        adj_btn.click()
-        qapp.processEvents()
-        assert panel.save_strip is not None
-        panel.save_strip.open_inline_edit()
-        panel.save_strip.edit_original.setText("Yesterday at a cafe")
-        panel.save_strip.edit_apply_button.click()
-        qapp.processEvents()
-
-        assert panel.model.lines[0].rows[0].text == "Yesterday at a cafe"
-        raw_heard = panel.model.raw_line(panel.model.lines[0].key)
-        assert raw_heard is not None
-        assert raw_heard.rows[0].text == "Yesterday at a calf"
-
-
 def _translated_selection(session_id: str, original: str) -> SaveStripState:
     lines = build_strip_lines_from_session(
         [
@@ -2570,367 +1665,6 @@ def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
         page.close()
         learner.close()
         history.close()
-
-
-def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
-    qapp: QApplication, clip_store: ClipStore
-) -> None:
-    rec = ClipRecorder(clip_store, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning()
-    learner.vocabulary.sentence_clips = rec
-    with (
-        closing(learner),
-        closing(rec),
-        _caption_hosts(learner) as (windows, transcripts),
-    ):
-        windows.set_captioned([("app", APP)])
-        for i, text in enumerate(
-            (
-                "Yesterday at a cafe",
-                "I ran into my ex. Then we talked",
-                "for an hour straight.",
-            ),
-            start=1,
-        ):
-            upd = _make_caption_update(f"tw28-{i}", text, text)
-            windows.apply(upd)
-            transcripts.apply(upd)
-        cap = windows.windows["app"]
-        transcripts.side_panels.toggle("app")
-        tw = transcripts.side_panels.shown[cap]
-        tw.select_tab("transcript")
-        assert tw is not None
-        qapp.processEvents()
-        tw_lines = [ln for ln in tw.model.all_lines if not ln.live]
-        t1, t2, t3 = tw_lines[0], tw_lines[1], tw_lines[2]
-
-        # Save A across [t1, t2] and attach owned FLAC clip.
-        strip_a = open_side_panel_strip(tw, line_key=t1.key)
-        assert strip_a is not None
-        QTest.keyClick(strip_a, Qt.Key.Key_Return)
-        qapp.processEvents()
-        s_a = learner.vocabulary.sentences[0]
-        clip_store.replace_recording(
-            Recording(s_a.id, "sess-28", 1.0, ClipMode.SENTENCE, "Video", 0),
-            [(0, flac((_sine_pcm(1.0) * 32767).astype(np.int16)))],
-        )
-
-        # Unsave A via t1 -> clears both t1 and t2; clicking t2 during Undo restores A + aliases + clip.
-        assert tw.canvas.save_line(t1)
-        qapp.processEvents()
-        rec.drain()
-        assert saved_key(t1) not in tw.canvas._saved_occurrences
-        assert saved_key(t2) not in tw.canvas._saved_occurrences
-
-        assert tw.canvas.save_line(t2)
-        qapp.processEvents()
-        rec.drain()
-        assert learner.vocabulary.sentence(s_a.id) is not None
-        assert clip_store.has(s_a.id)
-        assert saved_key(t1) in tw.canvas._saved_occurrences
-        assert saved_key(t2) in tw.canvas._saved_occurrences
-
-        # After B overlaps unsaved A, clicking the shared line must unsave B.
-        assert tw.canvas.save_line(t1)
-        qapp.processEvents()
-        rec.drain()
-        assert learner.vocabulary.sentence(s_a.id) is None
-
-        strip_b = open_side_panel_strip(
-            tw, char_selection=(t2.key, 18, t3.key, len("for an hour straight."))
-        )
-        assert strip_b is not None
-        QTest.keyClick(strip_b, Qt.Key.Key_Return)
-        qapp.processEvents()
-        s_b = learner.vocabulary.sentences[0]
-        assert s_b.id != s_a.id
-
-        assert tw.canvas.save_line(t2)
-        qapp.processEvents()
-        rec.drain()
-        assert learner.vocabulary.sentence(s_b.id) is None
-        assert learner.vocabulary.sentence(s_a.id) is None
-
-
-def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
-    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
-) -> None:
-    sid = "sess-p29"
-    sample = _sample_session_lines(sid)[:3]
-    history = _live_history(sid, sample)
-    rec = ClipRecorder(
-        clip_store,
-        session_audio=session_audio,
-        clock=lambda: 0.0,
-        label_of=lambda _: "Video",
-    )
-    learner = _MemoryLearning()
-    learner.use_owned_clips(rec, history)
-
-    with (
-        closing(history),
-        closing(learner),
-        closing(rec),
-        _caption_hosts(learner) as (windows, transcripts),
-    ):
-        # Only wire the top-level callbacks, as in main. Child hosts must inherit both.
-        _wire_archive_rows(windows, history, sid)
-        _start_session_recording(rec, sid)
-
-        windows.set_captioned([("app", APP)])
-        for i, sl in enumerate(sample, start=1):
-            upd = _make_caption_update(f"c-{i}", sl.original, sl.translation)
-            windows.apply(upd)
-            transcripts.apply(upd)
-        qapp.processEvents()
-
-        cap_win = windows.windows["app"]
-        finished = cap_win._finished_lines()
-        cap_win._set_hovered_line(finished[1].key)
-        cap_win.line_save_button.click()
-        qapp.processEvents()
-        assert cap_win.save_strip is not None
-        assert cap_win.save_strip.state.clip_span() == (1200, 4500)
-        QTest.keyClick(cap_win.save_strip, Qt.Key.Key_Return)
-        qapp.processEvents()
-        saved = learner.vocabulary.sentences[0]
-        assert (saved.clip_start_ms, saved.clip_end_ms) == (1200, 4500)
-
-        # The child panel must get its clip bounds through the archive callbacks.
-        panel = _open_side_panel(qapp, cap_win)
-        assert panel.recordings is None
-        _select_saved_tab(qapp, panel)
-        adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
-        assert adj_btn is not None
-        adj_btn.click()
-        qapp.processEvents()
-        assert panel.save_strip is not None
-        assert panel.save_strip.state.clip_span() == (1200, 4500)
-        panel.save_strip.save_button.click()
-        qapp.processEvents()
-        after_panel = learner.vocabulary.sentence(saved.id)
-        assert after_panel is not None
-        assert (after_panel.clip_start_ms, after_panel.clip_end_ms) == (1200, 4500)
-
-        rec.stop("app")
-        rec.drain()
-        raw_flac = rec.sentence_flac(saved.id)
-        assert raw_flac is not None
-        decoded, sr = sf.read(io.BytesIO(raw_flac), dtype="float32")
-        dur_ms = round(len(decoded) / sr * 1000)
-        assert abs(dur_ms - (4500 - 1200)) <= 60
-
-        cap = windows.windows["app"]
-        transcripts.side_panels.toggle("app")
-        tw = transcripts.side_panels.shown[cap]
-        tw.select_tab("transcript")
-        assert tw is not None
-        qapp.processEvents()
-        tw_lines = [ln for ln in tw.model.all_lines if not ln.live]
-        tw_strip = open_side_panel_strip(tw, line_key=tw_lines[1].key)
-        assert tw_strip is not None
-        assert tw_strip.state.clip_span() == (1200, 4500)
-        tw_strip.cancel()
-        qapp.processEvents()
-
-
-def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
-    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
-) -> None:
-    sid = "sess-deleted-30"
-    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
-    header = _session_header(sid)
-    history.add_lines(header, _sample_session_lines(sid))
-
-    rec = ClipRecorder(
-        clip_store,
-        session_audio=session_audio,
-        clock=lambda: 0.0,
-        label_of=lambda _: "Video",
-    )
-    learner = _MemoryLearning()
-    _save_with_owned_clip(learner, clip_store, sid)
-
-    # Delete a session and let the undo period expire before checking the recording.
-    deleted = history.delete_session_for_undo(sid)
-    assert deleted is not None
-    history.complete_audio_deletion(sid)
-    assert not history.audio_deletion_pending(sid)
-
-    speaker, line_speaker, has_clip = _recorded_playback(
-        learner, rec, session_audio, history
-    )
-    seen_targets: list[PlaybackTarget] = []
-    real_resolver = line_speaker.recording_resolver
-    assert real_resolver is not None
-
-    def _observe(target: PlaybackTarget) -> RecordingSlice | None:
-        seen_targets.append(target)
-        return real_resolver(target)
-
-    line_speaker.recording_resolver = _observe
-
-    panel = SavedSentences(lambda: learner.vocabulary, language="en")
-    panel.history_lines = history
-    panel.use_clips(has_clip, line_speaker)
-    panel.show()
-    qapp.processEvents()
-    try:
-        # SavedSentences.refresh() must not crash with HistoryIntegrityError and must detect the owned clip.
-        panel.refresh()
-        qapp.processEvents()
-        assert len(panel._row_list) == 1
-        row = panel._row_list[0]
-        assert row.has_clip
-
-        # Row Play plays the owned clip without raising HistoryIntegrityError.
-        row.play.click()
-        qapp.processEvents()
-        assert len(speaker.clips_played) == 1
-        assert speaker.spoken == []
-        line_speaker.stop()
-
-        # Adjust Play on initial selection plays owned clip and omits fallback LineRef.
-        row.adjust.click()
-        qapp.processEvents()
-        strip = panel.save_strip
-        assert strip is not None
-        assert strip.state.touched_lines()[0].from_sentence_fallback
-        seen_targets.clear()
-        strip.play_button.click()
-        qapp.processEvents()
-        assert seen_targets and seen_targets[-1].line_ref is None
-        assert len(speaker.clips_played) == 2
-        assert speaker.spoken == []
-        line_speaker.stop()
-
-        # Adjust Play after trimming falls back cleanly to TTS and omits fallback LineRef.
-        assert strip.state.move_start(1)
-        seen_targets.clear()
-        strip.play_button.click()
-        qapp.processEvents()
-        assert seen_targets and seen_targets[-1].line_ref is None
-        assert len(speaker.clips_played) == 2
-        assert speaker.spoken == [("by chance I ran", "en")]
-    finally:
-        panel.close_save_strip()
-        panel.close()
-        rec.close()
-        learner.close()
-        history.close()
-
-
-def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
-    qapp: QApplication,
-) -> None:
-    with (
-        closing(_MemoryLearning()) as learner,
-        _caption_hosts(learner) as (windows, transcripts),
-    ):
-        windows.set_captioned([("app", APP)])
-        captions = (
-            ("c-1", "Hello everyone."),
-            ("c-2", "Yesterday at a cafe by chance"),
-            ("c-3", "I ran into my ex."),
-            ("c-4", "Then we talked for hours."),
-        )
-        for cid, text in captions:
-            upd = _make_caption_update(cid, text, text)
-            windows.apply(upd)
-            transcripts.apply(upd)
-        qapp.processEvents()
-
-        cap_win = windows.windows["app"]
-        finished = cap_win._finished_lines()
-        assert len(finished) == 4
-
-        # Save single-caption sentence (c-1).
-        cap_win._set_hovered_line(finished[0].key)
-        cap_win.line_save_button.click()
-        qapp.processEvents()
-        assert cap_win.save_strip is not None
-        QTest.keyClick(cap_win.save_strip, Qt.Key.Key_Return)
-        qapp.processEvents()
-
-        # Save two-caption sentence ([c-2, c-3]).
-        cap_win._set_hovered_line(finished[1].key)
-        cap_win.line_save_button.click()
-        qapp.processEvents()
-        assert cap_win.save_strip is not None
-        assert len(cap_win.save_strip.state.touched_lines()) == 2
-        QTest.keyClick(cap_win.save_strip, Qt.Key.Key_Return)
-        qapp.processEvents()
-
-        assert len(learner.vocabulary.sentences) == 2
-        multi_sentence = next(
-            s for s in learner.vocabulary.sentences if "cafe" in s.original
-        )
-
-        # Open SidePanel -> Saved tab: 2 distinct sentences must render 2 SavedCards and "Saved (2)".
-        panel = _open_side_panel(qapp, cap_win)
-        _select_saved_tab(qapp, panel)
-
-        panel_lines = [ln for ln in panel.model.all_lines if not ln.live]
-        assert len(panel_lines) == 4
-        l1, l2, l3, l4 = panel_lines
-        # All three saved caption lines remain bookmarked on canvas.
-        assert panel.canvas.is_bookmarked(l1)
-        assert panel.canvas.is_bookmarked(l2)
-        assert panel.canvas.is_bookmarked(l3)
-        assert not panel.canvas.is_bookmarked(l4)
-        # Saved tab deduplicates by (vocab, sentence_id).
-        assert len(panel.saved_cards) == 2
-        assert panel.tabs["saved"].text() == "Saved (2)"
-
-        # Expand the 2-caption sentence onto l4 via SidePanel Adjust -> l4 becomes bound in _saved_occurrences.
-        multi_card = next(card for card in panel.saved_cards if card.line.key == l2.key)
-        adj_btn = multi_card.findChild(QPushButton, "side_panel.saved_card.adjust")
-        assert adj_btn is not None
-        adj_btn.click()
-        qapp.processEvents()
-        assert panel.save_strip is not None
-        panel.save_strip.next_line_button.click()
-        panel.save_strip.save_button.click()
-        qapp.processEvents()
-
-        assert panel.canvas._saved_occurrences.get(saved_key(l4)) == (
-            learner.vocabulary,
-            multi_sentence.id,
-        )
-        assert saved_key(l2) in panel.canvas._saved_occurrences
-        assert saved_key(l3) in panel.canvas._saved_occurrences
-        assert len(panel.saved_cards) == 2
-        assert panel.tabs["saved"].text() == "Saved (2)"
-
-        # Shrink off l2 via SidePanel Adjust -> l2 is removed while l3 and l4 stay bound.
-        multi_card2 = next(
-            card for card in panel.saved_cards if card.line.key == l2.key
-        )
-        adj_btn2 = multi_card2.findChild(QPushButton, "side_panel.saved_card.adjust")
-        assert adj_btn2 is not None
-        adj_btn2.click()
-        qapp.processEvents()
-        assert panel.save_strip is not None
-        l3_first_word = next(
-            ln.words[0].index
-            for ln in panel.save_strip.state.lines
-            if ln.line_key == l3.key
-        )
-        panel.save_strip.state.set_start(l3_first_word)
-        panel.save_strip.save_button.click()
-        qapp.processEvents()
-
-        assert saved_key(l2) not in panel.canvas._saved_occurrences
-        assert panel.canvas._saved_occurrences.get(saved_key(l3)) == (
-            learner.vocabulary,
-            multi_sentence.id,
-        )
-        assert panel.canvas._saved_occurrences.get(saved_key(l4)) == (
-            learner.vocabulary,
-            multi_sentence.id,
-        )
-        assert len(panel.saved_cards) == 2
-        assert panel.tabs["saved"].text() == "Saved (2)"
 
 
 def test_32_translation_only_edit_leaves_edited_text_none_and_keeps_reset() -> None:
@@ -3395,3 +2129,93 @@ def test_drag_start_into_top_edge_prepends_with_scroll_anchor_and_stops_on_hide(
         assert not bar._autoscroll_timer.isActive()
     finally:
         strip.close_strip()
+
+
+def test_caption_window_one_click_save_and_undo_preserves_clip(
+    qapp: QApplication, session_audio: SessionAudio, clip_store: ClipStore
+) -> None:
+    sid = "sess-one-click"
+    sample = _sample_session_lines(sid)[:2]
+    history = _live_history(sid, sample)
+    rec = ClipRecorder(
+        clip_store,
+        session_audio=session_audio,
+        clock=lambda: 0.0,
+        label_of=lambda _: "Video",
+    )
+    learner = _MemoryLearning()
+    learner.use_owned_clips(rec, history)
+    with (
+        closing(history),
+        closing(learner),
+        closing(rec),
+        _caption_hosts(learner) as (windows, _transcripts),
+    ):
+        _wire_archive_rows(windows, history, sid)
+        _start_session_recording(rec, sid)
+        windows.set_captioned([("app", APP)])
+        for i, sl in enumerate(sample, start=1):
+            windows.apply(_make_caption_update(f"oc-{i}", sl.original, sl.translation))
+        qapp.processEvents()
+        win = windows.windows["app"]
+        line = win._finished_lines()[0]
+        win._set_hovered_line(line.key)
+        win.line_save_button.click()
+        qapp.processEvents()
+        assert not hasattr(win, "save_strip")
+        (saved,) = learner.vocabulary.sentences
+        assert saved.original == sample[0].original
+
+        # Clicking again unsaves with Undo restoring the saved sentence.
+        win.line_save_button.click()
+        qapp.processEvents()
+        assert learner.vocabulary.sentence(saved.id) is None
+        assert win._line_bookmarks.undo()
+        qapp.processEvents()
+        assert learner.vocabulary.sentence(saved.id) is not None
+
+
+def test_session_page_adjust_updates_in_place(qapp: QApplication) -> None:
+    session_id = "sess-page-adj"
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    header = _session_header(session_id)
+    history.add_lines(header, _sample_session_lines(session_id))
+    sp_learner = _MemoryLearning()
+    saved = sp_learner.vocabulary.save_sentence(
+        (SentencePart("Yesterday at a cafe", "Yesterday at a cafe"),),
+        "Yesterday at a cafe",
+        "Yesterday at a cafe",
+        "en",
+        spoken_language="en",
+        session_id=session_id,
+        line_number=2,
+        start_line_id="2",
+        start_word_index=0,
+        end_line_id="2",
+        end_word_index=3,
+    )
+    with closing(history), closing(sp_learner):
+        page = SessionPage(
+            history,
+            header,
+            saved_sentences=sp_learner.vocabulary.sentences,
+            learner=sp_learner,  # type: ignore[arg-type]
+            zone=QTimeZone(b"UTC"),
+        )
+        try:
+            page.resize(980, 780)
+            page.show()
+            page.transcript.setCurrentRow(1)
+            page.adjust_line.click()
+            qapp.processEvents()
+            assert page.save_strip is not None and page.save_strip.isVisible()
+            assert page.save_strip.save_button.text() == "Save changes"
+            page.save_strip.next_line_button.click()
+            page.save_strip.save_button.click()
+            qapp.processEvents()
+            (updated,) = sp_learner.vocabulary.sentences
+            assert updated.id == saved.id
+            assert "I ran into my ex." in updated.original
+        finally:
+            page.close()
+            page.deleteLater()

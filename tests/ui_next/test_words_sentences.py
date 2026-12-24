@@ -408,9 +408,6 @@ def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
         assert window.line_save_button.isVisible()
         QTest.mouseClick(window.line_save_button, left)
         settle()
-        assert window.save_strip is not None and window.save_strip.isVisible()
-        QTest.mouseClick(window.save_strip.save_button, left)
-        settle()
         hub.window.activateWindow()
         QTest.mouseClick(hub.window.nav_buttons["words"], left)
         page.select_tab(0)
@@ -1353,9 +1350,6 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
         qapp.processEvents()
         assert window.line_save_button.isVisible()
         QTest.mouseClick(window.line_save_button, Qt.MouseButton.LeftButton)
-        qapp.processEvents()
-        assert window.save_strip is not None and window.save_strip.isVisible()
-        QTest.mouseClick(window.save_strip.save_button, Qt.MouseButton.LeftButton)
         qapp.processEvents()
         saved = en.vocabulary.sentences[0]
         assert saved.original == "they keep running"

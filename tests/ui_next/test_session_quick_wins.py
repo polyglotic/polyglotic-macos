@@ -11,7 +11,7 @@ from tests.ui_next.history_seed import chinese_video, history_archive
 from tests.ui_next.test_side_panel import Session
 
 from polyglotic_desktop.ui_next.history_page import HistoryPage
-from polyglotic_desktop.ui_next.session_chrome import SessionHeaderBar
+from polyglotic_desktop.ui_next.session_parts.header import SessionHeaderBar
 
 
 def test_session_title_enter_focus_out_and_escape(qapp: QApplication) -> None:

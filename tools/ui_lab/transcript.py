@@ -39,7 +39,7 @@ from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.render.live_pill import LivePill
-from polyglotic_desktop.ui_next.session_chrome import TranscriptShell
+from polyglotic_desktop.ui_next.session_parts.shell import TranscriptShell
 from polyglotic_desktop.ui_next.surfaces.transcript_controls import make_search_edit
 from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts

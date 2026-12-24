@@ -143,7 +143,7 @@ class _Window(_Widget):
         self._hold_timer = Mock()
         self._hold_timer.isActive.return_value = False
         self.locked = False
-        self.save_strip = self.host = self._drag = self._selecting = None
+        self.host = self._drag = self._selecting = None
         self._scroll = scrolling.ScrollController(self)
         self._hover_hold = self._scroll.bind_hover_hold()
         self.follow_card = Mock()

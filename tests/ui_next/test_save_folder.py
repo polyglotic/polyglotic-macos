@@ -16,13 +16,14 @@ from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import save_folder, session_chrome, words_page
+from polyglotic_desktop.ui_next import save_folder, words_page
 from polyglotic_desktop.ui_next.save_folder import (
     STORED_KEY,
     SaveFolder,
     install_folder,
 )
-from polyglotic_desktop.ui_next.session_chrome import TranscriptShell
+from polyglotic_desktop.ui_next.session_parts import shell as session_shell
+from polyglotic_desktop.ui_next.session_parts.shell import TranscriptShell
 from polyglotic_desktop.ui_next.views.transcript import Transcript
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
@@ -199,7 +200,7 @@ class Dialog:
 @pytest.fixture
 def dialog(monkeypatch: pytest.MonkeyPatch) -> Dialog:
     found = Dialog()
-    monkeypatch.setattr(session_chrome.QFileDialog, "getSaveFileName", found)
+    monkeypatch.setattr(session_shell.QFileDialog, "getSaveFileName", found)
     return found
 
 
@@ -207,7 +208,7 @@ def dialog(monkeypatch: pytest.MonkeyPatch) -> Dialog:
 def warnings(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     said: list[str] = []
     monkeypatch.setattr(
-        session_chrome.QMessageBox,
+        session_shell.QMessageBox,
         "warning",
         lambda _parent, _title, text, *_a: said.append(text),
     )
@@ -328,7 +329,7 @@ def test_a_transcript_that_cant_be_saved_says_so_in_plain_words(
     shell = TranscriptShell("Discord.exe")
     dialog.answer = places["home"] / "gone" / "evening.txt"
     shell._save_document(shared, write, "Text (*.txt)")
-    assert warnings == [session_chrome.not_saved("evening.txt")]
+    assert warnings == [session_shell.not_saved("evening.txt")]
     assert "Couldn't save evening.txt" in warnings[0]
     assert shared.folder() == places["documents"]  # not remembered
 

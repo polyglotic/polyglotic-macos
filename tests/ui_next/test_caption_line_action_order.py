@@ -919,53 +919,25 @@ def test_save_strip_and_adjust_strip_close_and_reject_stale_callbacks_on_reset(
         )
         panel.canvas._actions.pill.buttons[LineActionKey.SAVE].click()
         qapp.processEvents()
-        pill_strip = panel.save_strip
-        assert pill_strip is not None and pill_strip.isVisible()
+        assert panel.tabs["saved"].text() == "Saved (1)"
 
         coordinator.begin_listening_session()
         qapp.processEvents()
         panel.refresh()
-        assert panel.save_strip is None
-        assert pill_strip._is_closed and not pill_strip.isVisible()
-
-        feed(_simple_update("h1-fresh-1", "第三轮", "Fresh 1"))
-        panel.refresh()
-        qapp.processEvents()
-        # Drive late edit/save/close attempts against the old strip reference.
-        pill_strip.open_inline_edit()
-        pill_strip.edit_original.setText("stale pill edit")
-        pill_strip._apply_inline_edit()
-        pill_strip.saved.emit(pill_strip.state.build_save_payload())
-        pill_strip.closed.emit()
-        qapp.processEvents()
         assert not panel.model.has_edits()
         assert panel.model.scroll.following
 
-        # SidePanel Adjust Save Strip left open across reset.
-        panel.refresh()
-        qapp.processEvents()
-        panel_line = panel.model.all_lines[0]
-        panel.canvas.save_line(panel_line)
-        qapp.processEvents()
-        panel._adjust_saved_line(panel_line)
-        qapp.processEvents()
-        adjust_strip = panel.save_strip
-        assert adjust_strip is not None and panel.save_strip is adjust_strip
-
-        coordinator.begin_listening_session()
-        qapp.processEvents()
-        panel.refresh()
-        assert panel.save_strip is None
-        assert adjust_strip._is_closed and not adjust_strip.isVisible()
-
+        # SidePanel Adjust button routes to Library instead of opening a live strip.
         feed(_simple_update("h1-fresh-4", "第六轮", "Fresh 4"))
         panel.refresh()
         qapp.processEvents()
-        adjust_strip.open_inline_edit()
-        adjust_strip.edit_original.setText("stale adjust edit")
-        adjust_strip._apply_inline_edit()
-        adjust_strip.saved.emit(adjust_strip.state.build_save_payload())
+        panel_line = panel.model.all_lines[0]
+        opened_library: list[bool] = []
+        cap.saved_sentences_wanted.connect(lambda: opened_library.append(True))
+        panel.canvas.save_line(panel_line)
         qapp.processEvents()
+        panel._adjust_saved_line(panel_line)
+        assert opened_library == [True]
         assert not panel.model.has_edits()
         assert panel.model.scroll.following
     finally:
@@ -1381,26 +1353,23 @@ def test_ended_study_cannot_adjust_a_new_session(
         panel = transcripts.side_panels.shown[windows.windows["app"]]
         panel.tabs["transcript"].click()
         _click_save(panel.canvas)
-        assert panel.save_strip is not None and panel.save_strip.isVisible()
-        assert not windows.saved_occurrences.entries
-        panel.save_strip.save_button.click()
         qapp.processEvents()
         [(vocabulary, sentence_id)] = windows.saved_occurrences.entries.values()
         saved = vocabulary.sentence(sentence_id)
         assert saved is not None and saved.original == SAMPLE_ORIG
         panel.tabs["saved"].click()
         qapp.processEvents()
+        opened_library: list[bool] = []
+        windows.windows["app"].saved_sentences_wanted.connect(
+            lambda: opened_library.append(True)
+        )
         button = panel.saved_cards[0].adjust_button
         assert button is not None and button.isVisible()
         button.click()
-        strip = panel.save_strip
-        assert strip is not None and strip.isVisible()
+        assert opened_library == [True]
         windows.set_captioned([])
         qapp.processEvents()
         assert hub.current == "study" and panel.isVisible()
-        if reopen:
-            strip.cancel()
-            assert panel.save_strip is None
 
         coordinator.begin_listening_session()
         windows.set_captioned([("app", APP)])
@@ -1409,20 +1378,11 @@ def test_ended_study_cannot_adjust_a_new_session(
         assert not fresh_tx.edits
         if reopen and isValid(button):
             button.click()  # deliver even before Qt processes the deferred deletes
-        stale = panel.save_strip or strip
-        closed = not isValid(stale) or stale._is_closed
-        if isValid(stale):
-            stale.edit_button.click()
-            stale.edit_original.setText("edited in ended view")
-            stale.edit_apply_button.click()
-            stale.save_button.click()
         qapp.processEvents()
         assert fresh_tx.edits == {}
         assert fresh_tx.edits is not old_edits
-        assert closed and not windows.saved_occurrences.entries
+        assert not windows.saved_occurrences.entries
         assert vocabulary.sentence(sentence_id) == saved
-        assert not isValid(strip) or strip._is_closed
-        assert not isValid(panel) or panel.save_strip is None
         assert [(line.caption_id, line.rows[0].text) for line in fresh_tx.lines] == [
             ("newStudy", "第三轮")
         ]
@@ -1459,8 +1419,6 @@ def test_delayed_vocabulary_save_after_source_closes(
         shown.select_tab("transcript")
         shown.resize(420, 480)
         _click_save(shown.canvas)
-        assert shown.save_strip is not None and shown.save_strip.isVisible()
-        shown.save_strip.save_button.click()
         assert len(queue) == len(bookmarks.pending) == 1
         return queue.pop()
 

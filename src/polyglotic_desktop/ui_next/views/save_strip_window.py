@@ -5,9 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from polyglotic_desktop.core.learning.sentences import SavedSentence
-from polyglotic_desktop.ports.history import LineRef
-from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.save_strip import (
     MAX_AUTO_SENTENCE_CAPTIONS,
     SaveStripState,
@@ -147,40 +144,3 @@ def lazy_selection(
         index_by_key.get(line_key, total - 1) if line_key is not None else total - 1
     )
     return lazy.build_for_anchor(anchor_idx)
-
-
-def sentence_raw_range(
-    raw_lines: Sequence[Line],
-    sentence: SavedSentence,
-    adjust: Line,
-    *,
-    raw_for: Callable[[int], Line],
-    line_for: Callable[[str], LineRef | None],
-) -> tuple[int, int]:
-    """Locate the raw-line index span covering a saved sentence without archive I/O."""
-    start_idx = end_idx = adjust_idx = None
-    for idx, ln in enumerate(raw_lines):
-        if ln.key == adjust.key:
-            adjust_idx = idx
-        raw = raw_for(ln.key)
-        ref = line_for(raw.caption_id) if raw.caption_id else None
-        line_id = (
-            str(ref.line_number) if ref is not None else str(raw.caption_id or raw.key)
-        )
-        if sentence.start_line_id is not None:
-            if line_id == sentence.start_line_id:
-                start_idx = idx
-        elif (
-            sentence.line_number is not None
-            and ref is not None
-            and ref.line_number == sentence.line_number
-        ):
-            start_idx = idx
-        if sentence.end_line_id is not None and line_id == sentence.end_line_id:
-            end_idx = idx
-    if start_idx is not None:
-        hi = end_idx if end_idx is not None else start_idx
-        return (start_idx, hi) if start_idx <= hi else (hi, start_idx)
-    if adjust_idx is not None:
-        return adjust_idx, adjust_idx
-    return 0, len(raw_lines) - 1

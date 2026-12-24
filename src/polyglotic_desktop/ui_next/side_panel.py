@@ -65,7 +65,6 @@ from polyglotic_desktop.ui_next.side_panel_parts.recording import SidePanelRecor
 from polyglotic_desktop.ui_next.side_panel_parts.saved import SidePanelSaved
 from polyglotic_desktop.ui_next.surfaces.transcript_controls import make_search_edit
 from polyglotic_desktop.ui_next.surfaces.transcript_surface import (
-    close_host_save_strip,
     create_mark_feedback,
     create_viewing_mode,
     current_display,
@@ -91,7 +90,6 @@ def _button(text: str, action: Callable[[], None]) -> QPushButton:
 if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import RecordedSession
     from polyglotic_desktop.ports.history import SessionIndex
-    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
     from polyglotic_desktop.ui_next.selection_reading import SelectionReading
     from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -126,7 +124,6 @@ class SidePanel(above_all.DockedPanel):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setAccessibleName(_tr("Side panel"))
         self.model = PanelTranscript()
-        self.save_strip: SaveStripWidget | None = None
         self.collections: CollectionStore | None = None
         self.recordings: SessionIndex | None = None
         self.recording_sessions: dict[SourceId, str] = {}
@@ -297,16 +294,6 @@ class SidePanel(above_all.DockedPanel):
             self._remove_unsaved_from_collections
         )
         if learner is not None:
-            from polyglotic_desktop.ui_next.save_strip_hosts import (
-                open_side_panel_strip,
-            )
-
-            self.canvas.on_save_strip = lambda line: open_side_panel_strip(
-                self, line_key=line.key
-            )
-            self.canvas.on_drag_select = lambda a, b, c, d: open_side_panel_strip(
-                self, char_selection=(a, b, c, d)
-            )
             self.canvas.editing = TranscriptEditing(
                 host_widget=self,
                 canvas=self.canvas,
@@ -374,13 +361,9 @@ class SidePanel(above_all.DockedPanel):
     def mount_editor(self, editor: QWidget) -> None:
         self._editor_slot.addWidget(editor)
 
-    def close_save_strip(self) -> None:
-        close_host_save_strip(self, self.canvas)
-
-    def _adjust_saved_line(self, line: Line) -> None:
-        from polyglotic_desktop.ui_next.save_strip_hosts import open_side_panel_strip
-
-        open_side_panel_strip(self, adjust=line)
+    def _adjust_saved_line(self, _line: Line) -> None:
+        if hasattr(self._host, "saved_sentences_wanted"):
+            self._host.saved_sentences_wanted.emit()
 
     def reveal_saved_copy(self, line: Line) -> None:
         self.select_tab("saved")
@@ -473,7 +456,6 @@ class SidePanel(above_all.DockedPanel):
     def hideEvent(self, event: QHideEvent) -> None:
         self.mark_feedback.stop()
         self.local_view.dismiss()
-        self.close_save_strip()
         self.controls.stop_listen()
         self.recording.poll_timer.stop()
         self.dock_reveal.settle()

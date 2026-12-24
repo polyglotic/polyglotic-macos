@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtWidgets import QApplication, QWidget
-from shiboken6 import isValid
 
 from polyglotic_desktop.ui_next.caption import gestures
 from polyglotic_desktop.ui_next.caption.pointer_state import _Drag, _PointerHit
@@ -53,8 +52,6 @@ class PointerController:
         """Resize canvas, fit controls and overlays, and report new geometry."""
         w = self.window
         w.canvas.setGeometry(w.caption_rect())
-        if strip := w._interactions.visible_save_strip():
-            strip.resized_content.emit()
         w._fit_band()
         w._layout.place_overlays()
         if w.set_up is not None:
@@ -218,8 +215,6 @@ class PointerController:
     def press_left(self, event: QMouseEvent, hit: _PointerHit | None = None) -> None:
         """Begin word selection, divider resize, or window move/resize."""
         w = self.window
-        if w.save_strip is not None and isValid(w.save_strip):
-            w.close_save_strip()
         activate_caption_window(w)
         w.held.clear()  # a click elsewhere, or a drag of its own
         pos = event.position()
@@ -325,9 +320,7 @@ class PointerController:
                     w.setCursor(Qt.CursorShape.PointingHandCursor)
                 bounds = w._selection.finish(selecting, can_save=w.learner is not None)
                 if bounds:
-                    w.open_save_strip(
-                        char_selection=bounds, at=event.globalPosition().toPoint()
-                    )
+                    w.save_line(bounds[0], at=event.globalPosition().toPoint())
             elif selecting.anchor.lookup:
                 gestures.pin(w, w.card, w.word_at(selecting.anchor.word))
             self.restore_pointer_after_gesture(event.position())

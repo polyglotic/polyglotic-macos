@@ -404,7 +404,7 @@ layers = [
         progress : \
         save_folder : save_strip : save_strip_hosts : saved_sentence_history : \
         saved_sentence_readings : saved_sentence_row : saved_sentence_view : \
-        saved_sentences : saved_parts : selection_reading : sentence_card : session_chrome : \
+        saved_sentences : saved_parts : selection_reading : sentence_card : \
         session_page : session_parts : session_playback : session_recall : session_retention : \
         session_review : session_review_panel : session_timeline : session_words : \
         settings_accordion : settings_finder : settings_groups : settings_page : \

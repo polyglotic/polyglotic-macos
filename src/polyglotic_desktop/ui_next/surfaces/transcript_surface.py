@@ -5,12 +5,11 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QContextMenuEvent, QPainter
 from PySide6.QtWidgets import QApplication, QLineEdit, QSizePolicy, QWidget
-from shiboken6 import isValid
 
 from polyglotic_desktop.ui_next.caption import word_actions as wa
 from polyglotic_desktop.ui_next.caption.mark_feedback import MarkFeedback
@@ -23,26 +22,10 @@ from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.surface_display import SurfaceDisplay
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
     from polyglotic_desktop.ui_next.surfaces.canvas_types import CaptionSurface
     from polyglotic_desktop.ui_next.transcript_canvas import (
         CaptionLineCanvas as _Canvas,
     )
-
-
-class _SaveStripHost(Protocol):
-    save_strip: SaveStripWidget | None
-
-
-def close_host_save_strip[S: CaptionSurface](
-    host: _SaveStripHost, canvas: _Canvas[S]
-) -> None:
-    """Close any open Save Strip on a transcript host and restore canvas hover."""
-    if (strip := host.save_strip) is not None and isValid(strip):
-        strip.close_strip()
-    host.save_strip = None
-    if isValid(canvas):
-        canvas._state.set_hover_suppressed(False)
 
 
 def surface_only_look_change(before: CaptionLook, after: CaptionLook) -> bool:

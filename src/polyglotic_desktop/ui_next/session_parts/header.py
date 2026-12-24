@@ -1,27 +1,22 @@
-"""Session page chrome: header bar, single-row toolbar, inline line editor, and archive helpers."""
+"""Session page header bar, metadata chips, clock formatter, and single-row toolbar."""
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
     QDateTime,
     QEvent,
-    QIODevice,
     QLocale,
     QRectF,
-    QSaveFile,
     QSize,
     Qt,
     QTime,
     QTimeZone,
 )
 from PySide6.QtGui import (
-    QAction,
     QColor,
     QFocusEvent,
     QIcon,
@@ -33,14 +28,9 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
-    QCheckBox,
-    QFileDialog,
     QFrame,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMenu,
-    QMessageBox,
     QPushButton,
     QSizePolicy,
     QWidget,
@@ -53,113 +43,17 @@ from polyglotic_desktop.ui_next.archive_presentation import (
 from polyglotic_desktop.ui_next.kit import glyphs, style
 from polyglotic_desktop.ui_next.kit.controls import Flow, GlyphButton
 from polyglotic_desktop.ui_next.kit.dictation_key import key_words
-from polyglotic_desktop.ui_next.kit.form import column, fill, named, row
+from polyglotic_desktop.ui_next.kit.form import column, named, row
 from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.kit.line_actions import attach_icon_tooltip, key_tooltip
 
 if TYPE_CHECKING:
-    from polyglotic_desktop.core.learning.saved_words import SavedWord
-    from polyglotic_desktop.ports.history import SessionLine, SessionLines, SessionMark
+    from polyglotic_desktop.ports.history import SessionLine
     from polyglotic_desktop.ui_next.history_groups import GroupTranscript
-    from polyglotic_desktop.ui_next.views.lookup import Learner
 
 
 def _tr(text: str) -> str:
     return QApplication.translate("SessionPage", text)
-
-
-def formatted_audio_size(size_bytes: int) -> str:
-    """Format recording size in decimal SI units (kB / MB / GB), never MiB."""
-    units = ((1_000_000_000, "GB"), (1_000_000, "MB"), (1_000, "kB"))
-    divisor, unit = next(((n, word) for n, word in units if size_bytes >= n), units[-1])
-    value = size_bytes / divisor
-    decimals = 1 if value < 10 else 0
-    return f"{QLocale().toString(value, 'f', decimals)} {unit}"
-
-
-def build_more_menu(
-    parent: QWidget,
-    *,
-    can_delete_audio: bool,
-    encoded_bytes: int | None,
-    on_delete_audio: Callable[[], None] | None,
-    on_delete_session: Callable[[], None],
-) -> QMenu:
-    """Build the session header overflow menu with Delete audio (size) and Delete session."""
-    menu = QMenu(parent)
-    menu.setObjectName("session_page.more_menu")
-    if can_delete_audio and on_delete_audio is not None:
-        label = (
-            _tr("Delete audio ({size})").format(
-                size=formatted_audio_size(encoded_bytes)
-            )
-            if encoded_bytes is not None
-            else _tr("Delete audio")
-        )
-        delete_audio_action = QAction(label, menu)
-        delete_audio_action.setObjectName("history.delete_audio")
-        delete_audio_action.triggered.connect(on_delete_audio)
-        menu.addAction(delete_audio_action)
-    delete_session_action = QAction(_tr("Delete session"), menu)
-    delete_session_action.setObjectName("session_page.delete_session")
-    delete_session_action.triggered.connect(on_delete_session)
-    menu.addAction(delete_session_action)
-    return menu
-
-
-def confirm_delete_session(parent: QWidget, *, collections: Sequence[str] = ()) -> bool:
-    """Confirm deleting a session from History when no delegate handler is wired."""
-    box = QMessageBox(
-        QMessageBox.Icon.Warning,
-        _tr("Delete session"),
-        _tr("Delete this session from History?"),
-        QMessageBox.StandardButton.Cancel,
-        parent,
-    )
-    if collections:
-        box.setInformativeText(
-            _tr("This session will also be removed from: {collections}.").format(
-                collections=", ".join(collections)
-            )
-        )
-    box.setObjectName("session_page.confirm_delete_session")
-    delete = box.addButton(
-        _tr("Delete session"), QMessageBox.ButtonRole.DestructiveRole
-    )
-    box.setDefaultButton(QMessageBox.StandardButton.Cancel)
-    box.exec()
-    return box.clickedButton() is delete
-
-
-def write_session_transcript(
-    path: Path,
-    session_id: str,
-    read_lines: Callable[[str, int | None, int], list[SessionLine]],
-    local_time: Callable[[str], datetime],
-    *,
-    window_lines: int,
-) -> None:
-    """Export the full kept transcript (with edits) to ``path`` atomically."""
-    target = QSaveFile(str(path))
-    if not target.open(QIODevice.OpenModeFlag.WriteOnly):
-        raise OSError(target.errorString())
-    after: int | None = None
-    try:
-        while rows := read_lines(session_id, after, window_lines):
-            for line in rows:
-                original = line.edited_original or line.edited or line.original
-                translated = line.corrected_translation
-                clock = local_time(line.at).strftime("%H:%M:%S")
-                body = f"{original}\n{translated}" if translated else original
-                entry = f"[{clock}] {body}\n\n".encode()
-                if target.write(entry) != len(entry):
-                    raise OSError(target.errorString())
-            after = rows[-1].number
-    except BaseException:
-        target.cancelWriting()
-        raise
-    if not target.commit():
-        raise OSError(target.errorString())
 
 
 class SessionClock:
@@ -222,51 +116,6 @@ class SessionClock:
             result.append(archive_line_text(line, prefix))
             previous_minute = minute
         return result, prefixes
-
-
-def saved_mark_entries(
-    marks: Sequence[SessionMark],
-    reader: SessionLines,
-    session_id: str,
-    lines: Sequence[SessionLine],
-    indexes_by_number: dict[int, int],
-    *,
-    fallback_words: Sequence[SavedWord],
-    learner: Learner | None,
-    edited_mark_text: str,
-) -> list[tuple[str, int, str | None]]:
-    """Build ``(text, line_number, sentence_id)`` entries for mark-backed saved items."""
-    from polyglotic_desktop.ui_next.session_words import saved_word_for_mark
-
-    entries: list[tuple[str, int, str | None]] = []
-    for mark in marks:
-        row_index = indexes_by_number.get(mark.line)
-        line = lines[row_index] if row_index is not None else None
-        if line is None:
-            consecutive = reader.lines_after(session_id, mark.line - 1, limit=1)
-            if consecutive and consecutive[0].number == mark.line:
-                line = consecutive[0]
-        suffix = f" · {edited_mark_text}" if line is not None and line.has_edit else ""
-        if mark.kind == "sentence":
-            if line is not None:
-                original = line.edited_original or line.edited or line.original
-                translation = line.corrected_translation
-                text = f"{original}\n{translation}" if translation else original
-            else:
-                text = mark.saved_id
-        else:
-            word = saved_word_for_mark(mark.saved_id, fallback_words, learner)
-            head = word.headword if word is not None else mark.saved_id
-            meaning = word.meaning if word is not None else ""
-            text = f"{head}\n{meaning}" if meaning else head
-        entries.append(
-            (
-                text + suffix,
-                mark.line,
-                mark.saved_id if mark.kind == "sentence" else None,
-            )
-        )
-    return entries
 
 
 class SessionMetaChips(QWidget):
@@ -787,246 +636,3 @@ class SessionToolbar(QWidget):
         self.find_box.setMinimumWidth(style.px(160))
         tools.add_widget(self.find_box, 1)
         tools.addWidget(links_button)
-
-
-if TYPE_CHECKING:
-    from polyglotic_desktop.app.transcript_player import RecordedSession
-    from polyglotic_desktop.ports.speaker import ClipSpeaker, Sounding
-    from polyglotic_desktop.ui_next.save_folder import SaveFolder
-    from polyglotic_desktop.ui_next.session_playback import SessionPlayback
-
-_log = logging.getLogger(__name__)
-
-
-def _tr_shell(text: str) -> str:
-    return QApplication.translate("TranscriptWindow", text)
-
-
-def not_saved(name: str) -> str:
-    """What Save transcript as... says when the file couldn't be written."""
-    return _tr_shell(
-        "Couldn't save {name}. It may be open in another program, or the "
-        "folder may be read-only - close it or pick another folder, and "
-        "try again."
-    ).format(name=name)
-
-
-def stylesheet(theme: style.Theme) -> str:
-    """The transcript/session shell stylesheet - scoped to it, never the app's."""
-    from polyglotic_desktop.ui_next.render.live_pill import LivePill
-    from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors
-
-    c = TranscriptColors.of(theme)
-    ink = QColor(c.accent_text)
-    key_ink = f"{ink.red()},{ink.green()},{ink.blue()}"
-    return (
-        style.stylesheet(theme)
-        + f"""
-QWidget#transcript_window {{ background: {c.background}; }}
-QWidget#transcript_window\\.strip {{ border-bottom: 1px solid {c.border}; }}
-QWidget#transcript_window\\.strip QToolButton {{ border-radius: 6px; padding: 3px 6px; }}
-QToolButton::menu-indicator {{ image: none; width: 0; }}
-QPushButton#transcript_window\\.back_to_live {{ background: {c.accent};
-  border: none; border-radius: 10px; }}
-QPushButton#transcript_window\\.back_to_live QLabel#live_pill\\.words {{
-  color: {c.accent_text}; background: transparent; font-weight: 600; }}
-QPushButton#transcript_window\\.back_to_live QLabel#live_pill\\.keycap {{
-  color: rgba({key_ink},{LivePill.KEY_INK_ALPHA}); background: rgba({key_ink},24);
-  border: 1px solid rgba({key_ink},95); border-radius: {LivePill.KEY_RADIUS_PX}px;
-  padding: 0px 4px; font-weight: 400; }}
-QLabel#transcript_window\\.notice {{ background: {c.surface}; border: 1px solid {c.border};
-  border-radius: 9px; padding: 2px 12px; }}
-QLabel[foot="true"] {{ color: {c.dim}; font-size: {style.px(12)}px; }}
-QLineEdit#transcript_window\\.search {{ placeholder-text-color: {c.dim}; }}
-QWidget#SessionHeading {{ border-bottom: 1px solid {c.border}; }}
-QWidget#SessionHeading QLineEdit#PageTitle {{
-  background: transparent; border: 1px solid transparent; padding: 1px 6px; }}
-QWidget#SessionHeading QLineEdit#PageTitle:hover {{ background: {c.surface}; }}
-QWidget#SessionHeading QLineEdit#PageTitle:focus {{ border-color: {c.focus}; }}
-QToolButton[inlineEdit="true"] {{
-  background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px; }}
-QToolButton[inlineEdit="true"]:hover:enabled {{ background: {c.surface_2}; }}
-QToolButton[inlineEdit="true"]:pressed:enabled {{ background: {c.surface_3}; }}
-QToolButton[inlineEdit="true"]:focus {{ border-color: {c.focus}; }}
-QWidget#SessionPlayback {{ background: {c.surface}; border-bottom: 1px solid {c.border}; }}
-QPushButton#SessionPlay {{ background: {c.accent}; color: {c.accent_text};
-  border-radius: 12px; min-width: {style.px(40)}px; padding: 4px 12px; }}
-QWidget#SessionToolbar {{ background: {c.background}; border-bottom: 1px solid {c.border}; }}
-QPushButton[sourceChip="true"] {{
-  background: {c.surface}; color: {c.dim}; border: 1px solid {c.border};
-  border-radius: 10px; padding: 4px 12px; }}
-QPushButton[sourceChip="true"]:hover {{ background: {c.surface_2}; color: {c.text}; }}
-QPushButton[sourceChip="true"]:checked {{
-  background: {c.surface_3}; color: {c.text}; border-color: {c.accent}; }}
-QPushButton[sourceChip="true"]:focus {{ border-color: {c.focus}; }}
-QWidget#session_page\\.review_drawer {{ background: {c.surface}; border-bottom: 1px solid {c.border}; }}
-QWidget#session_page\\.review_drawer[column="true"] {{
-  background: {c.surface}; border-bottom: none; border-left: 1px solid {c.border}; }}
-QWidget#session_page\\.review_panel, QWidget#session_page\\.review_body {{ background: {c.surface}; }}
-QLabel[railTitle="true"] {{ font-size: {style.px(16)}px; font-weight: 700; color: {c.text}; }}
-QLabel[sectionHeading="true"] {{ font-size: {style.px(13)}px; font-weight: 700; color: {c.text}; }}
-QLabel[statValue="true"] {{ font-size: {style.px(18)}px; font-weight: 700; color: {c.text}; }}
-QFrame[reviewStat="true"] {{ background: {c.surface_2}; border-radius: 9px; }}
-QLabel[countPill="true"] {{
-  background: {c.surface_3}; color: {c.dim}; border-radius: 8px;
-  padding: 1px 7px; font-size: {style.px(11)}px; font-weight: 600; }}
-QFrame[metaChip="true"] {{ background: {c.surface}; border-radius: 10px; }}
-QFrame[sessionState="live"] {{
-  background: {c.surface_2}; border: 1px solid {c.success}; border-radius: 10px; }}
-QFrame[sessionState="live"] QLabel {{ color: {c.success}; font-weight: 600; font-size: {style.px(12)}px; }}
-QFrame[sessionState="ended"] {{
-  background: {c.surface_2}; border: 1px solid {c.border}; border-radius: 10px; }}
-QFrame[sessionState="ended"] QLabel {{ color: {c.dim}; font-weight: 600; font-size: {style.px(12)}px; }}
-QLabel[keycap="true"] {{
-  color: {c.dim}; border: 1px solid {c.border}; border-radius: 4px;
-  padding: 1px 6px; font-size: {style.px(11)}px; }}
-QWidget#session_page\\.narrow_tabs {{
-  background: {c.background}; border-bottom: 1px solid {c.border}; }}
-QListWidget#session_page\\.saved_list, QListWidget#session_page\\.new_words_list {{
-  background: transparent; border: none; padding: 0px; }}
-QListWidget#session_page\\.saved_list::item, QListWidget#session_page\\.new_words_list::item {{
-  background: {c.surface_2}; border-radius: 8px; padding: 6px 8px; }}
-QListWidget#session_page\\.saved_list::item:hover, QListWidget#session_page\\.new_words_list::item:hover {{
-  background: {c.surface_3}; }}
-QFrame[keywordChip="true"] {{
-  background: {c.surface_2}; border: 1px solid {c.border}; border-radius: 10px; }}
-QToolButton[keywordRemove="true"] {{
-  background: transparent; border: none; border-radius: 6px; padding: 0px; color: {c.dim}; }}
-QToolButton[keywordRemove="true"]:hover {{ background: {c.surface_3}; color: {c.text}; }}
-QToolButton[keywordRemove="true"]:focus {{ border: 1px solid {c.focus}; }}
-ArchiveList {{ background: {c.background}; border: none; border-radius: 0px; padding: 0px; }}
-"""
-    )
-
-
-def live_playback(
-    audio: RecordedSession,
-    speaker: ClipSpeaker,
-    sounding: Sounding,
-    *,
-    bind_volume: Callable[[SessionPlayback], None] | None = None,
-) -> tuple[SessionPlayback, Callable[[RecordedSession], None]]:
-    """Build a live recording SessionPlayback widget and its update callback."""
-    from polyglotic_desktop.ui_next.session_playback import SessionPlayback
-
-    player = SessionPlayback(audio, speaker, sounding)
-    if bind_volume is not None:
-        bind_volume(player)
-    player.setObjectName("LiveRecording")
-    player.timeline.setObjectName("LiveRecordingPosition")
-    return player, player.update_audio
-
-
-class TranscriptShell(QWidget):
-    """Window or embedded container and tabs shared by live and kept transcripts."""
-
-    def __init__(
-        self,
-        title: str,
-        theme: style.Theme | None = None,
-        *,
-        owner: QWidget | None = None,
-        as_window: bool = True,
-    ) -> None:
-        flags = Qt.WindowType.Window if as_window else Qt.WindowType.Widget
-        super().__init__(owner, flags)
-        self.setObjectName("transcript_window")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.apply_theme(theme or style.current())
-        self.setWindowTitle(title)
-
-    def apply_theme(self, theme: style.Theme) -> None:
-        scale = style.text_scale()
-        if (
-            self.styleSheet()
-            and getattr(self, "_applied_theme_scale", None) == scale
-            and getattr(self, "theme", None) == theme
-        ):
-            return
-        self.theme = theme
-        self._applied_theme_scale = scale
-        self.setStyleSheet(stylesheet(theme))
-
-    def _transcript_tabs(
-        self, show: Callable[[bool], None]
-    ) -> tuple[QWidget, QPushButton, QPushButton]:
-        tabs = QWidget(self)
-        tabs.setObjectName("Segmented")
-        row = QHBoxLayout(tabs)
-        row.setContentsMargins(4, 4, 4, 4)
-        row.setSpacing(4)
-        transcript = QPushButton(_tr_shell("Transcript"), tabs)
-        saved = QPushButton(tabs)
-        for button in (transcript, saved):
-            button.setCheckable(True)
-            row.addWidget(button)
-        tabs.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-        transcript.clicked.connect(lambda: show(False))
-        saved.clicked.connect(lambda: show(True))
-        return tabs, transcript, saved
-
-    @staticmethod
-    def _saved_tab_text(count: int) -> str:
-        return _tr_shell("Saved ({count})").format(count=count)
-
-    def _save_document(
-        self, folder: SaveFolder, write: Callable[[Path], None], formats: str
-    ) -> bool:
-        path, _ = QFileDialog.getSaveFileName(
-            self, _tr_shell("Save transcript"), folder.start("transcript.txt"), formats
-        )
-        if not path:
-            return False
-        target = Path(path)
-        try:
-            write(target)
-        except OSError:
-            _log.warning("Could not write the transcript export")
-            QMessageBox.warning(
-                self, _tr_shell("Save transcript"), not_saved(target.name)
-            )
-            return False
-        folder.saved(target)
-        return True
-
-
-class SessionLineEditor(QWidget):
-    """Inline editor for fixing a transcript line or its saved copy."""
-
-    def __init__(
-        self,
-        *,
-        on_save: Callable[[], None],
-        on_cancel: Callable[[], None],
-        on_restore: Callable[[], None],
-        parent: QWidget | None = None,
-    ) -> None:
-        super().__init__(parent)
-        self.original = named(QLineEdit(self), spoken=_tr("Fixed line"))
-        self.translation = named(QLineEdit(self), spoken=_tr("Fixed translation"))
-        self.as_heard = QLabel(self)
-        self.as_heard.setWordWrap(True)
-        self.fix_transcript = QCheckBox(_tr("Also fix it in the transcript"), self)
-        self.fix_transcript.setChecked(True)
-        self.save_button = QPushButton(_tr("Save edit"), self)
-        self.cancel_button = named(
-            QPushButton(_tr("Cancel"), self), "session_page.cancel_edit", kind="quiet"
-        )
-        self.restore_button = named(
-            QPushButton(_tr("Back to as heard"), self),
-            "session_page.restore_edit",
-            kind="quiet",
-        )
-        self.restore_button.hide()
-        fill(
-            column(self, margins=(16, 8, 16, 8), spacing=6),
-            self.original,
-            self.translation,
-            self.as_heard,
-            self.fix_transcript,
-            row(self.save_button, self.cancel_button, self.restore_button, 1),
-        )
-        self.hide()
-        self.save_button.clicked.connect(on_save)
-        self.cancel_button.clicked.connect(on_cancel)
-        self.restore_button.clicked.connect(on_restore)

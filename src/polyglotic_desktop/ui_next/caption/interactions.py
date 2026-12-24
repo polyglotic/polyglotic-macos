@@ -67,7 +67,6 @@ if TYPE_CHECKING:
 
     from polyglotic_desktop.core.listening.caption_model import Words
     from polyglotic_desktop.ui_next.caption_window import CaptionWindow as _Window
-    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 
 _DIRTY_LINE_ACTIONS: WeakSet[QWidget] = WeakSet()
 
@@ -214,13 +213,7 @@ class InteractionsController:
     def hoverable_line_at(self, hit: _PointerHit) -> Line | None:
         """The padded caption block eligible for the tint and side buttons."""
         w = self.window
-        if (
-            w.locked
-            or self.visible_save_strip() is not None
-            or hit.over_band
-            or hit.divider is not None
-            or hit.edges
-        ):
+        if w.locked or hit.over_band or hit.divider is not None or hit.edges:
             return None
         y = hit.canvas_pos.y()
         if y < w.canvas.clear_top:
@@ -246,13 +239,7 @@ class InteractionsController:
         w = self.window
         box = w.line_actions
         key = w._pointer.hovered_line
-        if (
-            key is None
-            or w.locked
-            or self.visible_save_strip() is not None
-            or w._drag is not None
-            or w._selecting is not None
-        ):
+        if key is None or w.locked or w._drag is not None or w._selecting is not None:
             if box.isVisible():
                 box.hide()
             return
@@ -354,11 +341,7 @@ class InteractionsController:
         ink: Ink,
     ) -> tuple[QRectF | None, str]:
         w = self.window
-        if (
-            w._pointer.hovered_line is None
-            or w.locked
-            or self.visible_save_strip() is not None
-        ):
+        if w._pointer.hovered_line is None or w.locked:
             return None, ""
         found = next(
             ((ln, r) for ln, _, r in placed if ln.key == w._pointer.hovered_line), None
@@ -405,12 +388,6 @@ class InteractionsController:
             if hit.over_band
             else Qt.CursorShape.ArrowCursor
         )
-        if self.visible_save_strip() is not None:
-            w.setCursor(idle)
-            self.unhover_word()
-            if w.card is not None:
-                w.card.dismiss_for(w)
-            return
         block = self.hoverable_line_at(hit)
         self.set_hovered_line(block.key if block is not None else None)
         word, _ = gestures.hover_targets(w.learner, hit.character, composed=True)
@@ -563,25 +540,10 @@ class InteractionsController:
         w._saved_occurrences[occurrence_key] = (vocabulary, sentence.id)
         return True
 
-    def visible_save_strip(self) -> SaveStripWidget | None:
-        strip = self.window.save_strip
-        if strip is not None and isValid(strip) and strip.isVisible():
-            return strip
-        return None
-
-    def close_save_strip(self) -> None:
-        strip = self.window.save_strip
-        if strip is not None and isValid(strip):
-            strip.close_strip()
-        self.window.save_strip = None
-
     def save_hovered_line(self) -> None:
         key = self.window._pointer.hovered_line
-        if key is None:
-            return
-        self.save_line(key) if self.saved_line(key) else self.window.open_save_strip(
-            key
-        )
+        if key is not None:
+            self.save_line(key)
 
     def sentence_save_state(self, key: int) -> bool | None:
         w = self.window
