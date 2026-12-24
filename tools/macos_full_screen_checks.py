@@ -690,7 +690,7 @@ class Run:
         finally:
             # Reset the cached popover so later checks build one with their own key
             # watch, and return TextEdit to full-screen even on an early exit.
-            self.window.reset_popover()
+            self.window._popovers.reset_popover()
             self.full_screen(True)
             self.wait(0.3)
 
@@ -966,7 +966,7 @@ class Run:
             return said
 
         self.window.keys = asked
-        self.window.reset_popover()
+        self.window._popovers.reset_popover()
         self.window.show()
         self.wait(0.5)
         self.window.toggle_settings()

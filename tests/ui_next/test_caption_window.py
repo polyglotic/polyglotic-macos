@@ -490,13 +490,13 @@ def test_a_sentence_saved_before_keeps_its_text_and_shows_saved(
     line = shown._finished_lines()[0]
     shown._set_hovered_line(line.key)
 
-    assert shown._line_save_glyph() is Glyph.SAVE_FILLED
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE_FILLED
     assert reopened.vocabulary.sentence(legacy.id) == before
     assert clips.refs[legacy.id] == before_refs == ((str(APP), "grouped-0"),)
 
     shown.line_save_button.click()
     assert reopened.vocabulary.sentences == []
-    assert shown._line_save_glyph() is Glyph.SAVE
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE
     shown.close()
     history.close()
     hide_toast()
@@ -567,7 +567,7 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
     after_edit, _ = _stored_tools(learning_stores, learning_file, clips)
     (persisted,) = after_edit.vocabulary.sentences
     assert (persisted.session_id, persisted.line_number) == original_location
-    assert shown._line_save_glyph() is Glyph.SAVE_FILLED
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE_FILLED
 
     words.sentences.refresh()
     edited_row = next(
@@ -580,7 +580,7 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
     edited_row.remove.click()
     qapp.processEvents()
     assert tools.vocabulary.sentences == []
-    assert shown._line_save_glyph() is Glyph.SAVE
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE
 
     words.close()
     shown.close()
@@ -615,7 +615,7 @@ def test_unsaved_line_bookmark_does_not_rescan_a_large_vocabulary_on_hover(
     monkeypatch.setattr(tools.vocabulary, "sentence_saved_at", counted)
     for _ in range(3):
         shown._set_hovered_line(line.key)
-        assert shown._line_save_glyph() is Glyph.SAVE
+        assert shown._interactions.line_save_glyph() is Glyph.SAVE
         shown._set_hovered_line(None)
 
     assert looked_up == 1  # one indexed miss, kept: not 3 full-store scans
@@ -2046,7 +2046,7 @@ def test_windows_uses_system_move_or_falls_back(
     moved: list[tuple[int, int]] = []
     landed: list[None] = []
     monkeypatch.setattr(window, "move_by", lambda _drag, dx, dy: moved.append((dx, dy)))
-    monkeypatch.setattr(window, "_stop_glide", lambda: landed.append(None))
+    monkeypatch.setattr(window.canvas, "finish_glide", lambda: landed.append(None))
     point = QPointF(window.width() / 2, window.height() / 2)
     _mouse(window, "press", point)
     _mouse(window, "move", point + QPointF(10, 10))

@@ -153,7 +153,9 @@ def test_join_takes_the_commanding_windows_place_and_height_and_the_widths_toget
     second.setGeometry(600, 300, 500, 150)
     windows.windows["a"].resize(400, 180)
     windows.windows["c"].resize(450, 180)
-    second.set_preset(Preset.TOP_CENTRE)  # centred: the joined window keeps its centre
+    second._settings.set_preset(
+        Preset.TOP_CENTRE
+    )  # centred: the joined window keeps its centre
     commanding = place(second)
     windows.join("b")
     window = place(joined(windows))
@@ -667,7 +669,7 @@ def test_after_joining_a_windows_controls_still_work_without_errors(
     qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)  # the popover gone
     windows.separate()
     qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    first.set_preset(Preset.TOP_CENTRE)
+    first._settings.set_preset(Preset.TOP_CENTRE)
     first.step_text(4)
     first.set_show_mic(True)
     assert errors == []
@@ -802,7 +804,7 @@ def test_the_lookup_works_over_any_column(qapp: QApplication) -> None:
         for _line, laid, rect in reversed(column.canvas.placed):
             row = laid.rows[-1]
             point = QPointF(rect.x() + 20, rect.y() + row.top + 8)
-            marked = column._marked_at(point)
+            marked = column._interactions.marked_at(point)
             if marked is not None:
                 break
         else:

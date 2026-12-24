@@ -322,7 +322,7 @@ def test_hover_save_stores_the_whole_caption_in_saved(
     assert saved.original == caption.original
     assert saved.translation
     assert toast_text() == "Saved — Open in Polyglotic"
-    assert shown._line_save_glyph() is Glyph.SAVE_FILLED
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE_FILLED
 
     # the toast opens this very sentence, in its language
     opened: list[tuple[str, str]] = []
@@ -338,7 +338,7 @@ def test_hover_save_stores_the_whole_caption_in_saved(
     qapp.processEvents()
 
     assert vocabulary.sentences == []
-    assert shown._line_save_glyph() is Glyph.SAVE
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE
 
 
 def heard_twice(apply: Callable[[CaptionUpdate], object], start: int) -> None:
@@ -366,13 +366,17 @@ def test_the_same_words_heard_twice_are_two_bookmarks(
 
     assert shown.save_line(first.key) and shown.save_line(second.key)
     assert len(vocabulary.sentences) == 2
-    assert shown._saved_line(first.key) and shown._saved_line(second.key)
+    assert shown._interactions.saved_line(first.key) and shown._interactions.saved_line(
+        second.key
+    )
 
     assert shown.save_line(second.key)  # the second unsaved
     assert [s.id for s in vocabulary.sentences] == [
         shown._saved_occurrences[saved_key(first)][1]
     ]
-    assert shown._saved_line(first.key) and not shown._saved_line(second.key)
+    assert shown._interactions.saved_line(
+        first.key
+    ) and not shown._interactions.saved_line(second.key)
     hide_toast()
 
 
@@ -396,7 +400,7 @@ def test_a_caption_unsaved_on_the_words_page_empties_its_bookmark(
     vocabulary.unsave_sentence(saved.id)  # the Words page's Remove
 
     assert saved_key(line) not in shown._saved_occurrences
-    assert shown._line_save_glyph() is Glyph.SAVE
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE
     hide_toast()
 
 
@@ -473,7 +477,7 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
     assert transcript.canvas.save_line(saved)
     assert transcript.tabs["saved"].text() == "Saved"
     assert transcript.canvas.lines == ()
-    assert not caption._saved_line(line.key)
+    assert not caption._interactions.saved_line(line.key)
 
 
 def test_transcript_bookmark_fills_and_unsaves_on_second_click(

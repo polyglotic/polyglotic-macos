@@ -120,7 +120,7 @@ def test_lookup_card_saves_and_unsaves_sentence_in_one_step_without_activating(
     assert bool(shared.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus)
     assert not shared.hasFocus()
     assert len(tools.vocabulary.sentences) == before_sentences + 1
-    assert shown._saved_line(word.key)
+    assert shown._interactions.saved_line(word.key)
     assert panel.tabs["saved"].text() == "Saved (1)"
     assert any(
         run.text == "✓ Sentence saved" for run in shared.card_layout.painted.runs
@@ -147,7 +147,7 @@ def test_lookup_card_saves_and_unsaves_sentence_in_one_step_without_activating(
         pos=saved_sentence_rect.center().toPoint(),
     )
     qapp.processEvents()
-    assert not shown._saved_line(word.key)
+    assert not shown._interactions.saved_line(word.key)
     assert panel.tabs["saved"].text() == "Saved"
     assert any(run.text == "Save sentence" for run in shared.card_layout.painted.runs)
 
@@ -168,7 +168,7 @@ def test_lookup_card_handles_already_saved_and_unavailable_sentence_states(
     qapp.processEvents()
     shown.line_save_button.click()
     qapp.processEvents()
-    assert shown._saved_line(word.key)
+    assert shown._interactions.saved_line(word.key)
 
     mouse(shown, "press", at)
     mouse(shown, "release", at)

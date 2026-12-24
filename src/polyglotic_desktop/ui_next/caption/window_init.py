@@ -28,6 +28,7 @@ from polyglotic_desktop.ui_next.caption.window_keys import KeysController
 from polyglotic_desktop.ui_next.caption.window_layout import LayoutController
 from polyglotic_desktop.ui_next.caption.window_pointer import PointerController
 from polyglotic_desktop.ui_next.caption.window_settings import SettingsController
+from polyglotic_desktop.ui_next.caption_copy import copy_line_by_key
 from polyglotic_desktop.ui_next.follow_trace import watch_window
 from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.kit.above_all import (
@@ -597,7 +598,9 @@ def build_line_actions(window: CaptionWindow) -> None:
     invoke = {
         LineActionKey.SAVE: lambda: window._interactions.save_hovered_line(),
         LineActionKey.LISTEN: lambda: window._interactions.listen_hovered_line(),
-        LineActionKey.COPY: window.copy_hovered_line,
+        LineActionKey.COPY: lambda: copy_line_by_key(
+            window, window.view, window._pointer.hovered_line
+        ),
         LineActionKey.EDIT: lambda: window._interactions.edit_hovered_line(),
     }
     box = window.line_actions = LineActionPill(

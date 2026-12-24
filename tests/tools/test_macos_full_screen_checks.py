@@ -313,11 +313,11 @@ def test_popover_in_front_teardown_resets_caption_window_popover_and_restores_fu
         qapp.processEvents()
         assert window.popover is not None and window.popover.isVisible()
         assert "mouse" in asked
-        window.reset_popover()
+        window._popovers.reset_popover()
         qapp.processEvents()
         assert window.popover is None
     finally:
-        window.reset_popover()
+        window._popovers.reset_popover()
         window.close()
         window.deleteLater()
         qapp.processEvents()
@@ -342,5 +342,5 @@ def test_popover_in_front_restores_full_screen_when_popover_does_not_open(
     assert [(r.check, r.outcome) for r in run.results] == [
         ("popover_in_front", UNKNOWN)
     ]
-    window.reset_popover.assert_called_once_with()
+    window._popovers.reset_popover.assert_called_once_with()
     assert full_screen_calls == [False, True]

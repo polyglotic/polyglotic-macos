@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, Signal
 from PySide6.QtGui import (
     QCloseEvent,
-    QColor,
     QContextMenuEvent,
     QEnterEvent,
     QHideEvent,
@@ -90,7 +89,7 @@ from polyglotic_desktop.ui_next.caption.wording import (
     reading_hint,  # noqa: F401 - public caption_window import
     word_hint,  # noqa: F401 - public caption_window import
 )
-from polyglotic_desktop.ui_next.caption_copy import caption_line_text, copy_line_by_key
+from polyglotic_desktop.ui_next.caption_copy import copy_line_by_key
 from polyglotic_desktop.ui_next.caption_set_up import CaptionSetUp
 from polyglotic_desktop.ui_next.follow_trace import record_window
 from polyglotic_desktop.ui_next.kit.above_all import (
@@ -102,7 +101,6 @@ from polyglotic_desktop.ui_next.kit.above_all import (
     to_rect,  # noqa: F401
     work_areas,
 )
-from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.kit.line_actions import (
     LocalKeys,
     SavedOccurrences,
@@ -149,7 +147,7 @@ from polyglotic_desktop.ui_next.views.card_window_defaults import (
     VIEW_GRACE_SEC,  # noqa: F401 - public caption_window import
 )
 from polyglotic_desktop.ui_next.views.lookup import Learner, WordAt
-from polyglotic_desktop.ui_next.views.placement import Preset, Rect, Size
+from polyglotic_desktop.ui_next.views.placement import Rect, Size
 from polyglotic_desktop.ui_next.views.scroll import Anchor
 
 if TYPE_CHECKING:
@@ -384,14 +382,8 @@ class CaptionWindow(CaptionHost):
     def _into_view(self, update: CaptionUpdate) -> bool:
         return self._settings.into_view(update)
 
-    def _stop_glide(self) -> None:
-        self.canvas.finish_glide()
-
     def apply_changed(self, new_caption: bool) -> None:
         self._settings.apply_changed(new_caption, now=time.monotonic())
-
-    def correction_colour(self, key: int, now: float, row: QColor) -> QColor | None:
-        return self.frames.correction_colour(key, now, row, self.look.background)
 
     @property
     def sliding(self) -> bool:
@@ -400,9 +392,6 @@ class CaptionWindow(CaptionHost):
             and self.view.scroll.following
             and not self.always_shown
         )
-
-    def age_of(self, key: int, now: float) -> float | None:
-        return self.frames.age_of(key, now)
 
     def _note_arrivals(self) -> None:
         self.frames.note_text(self.clock())
@@ -494,18 +483,12 @@ class CaptionWindow(CaptionHost):
     def set_language_sizes(self, sizes: Mapping[Language, float]) -> None:
         self._settings.set_language_sizes(sizes)
 
-    def choose_size(self, index: int, size: float) -> None:
-        presentation.choose_size(self, index, size)
-
     def set_text_size(self, size: float) -> None:
         with spans.span("caption_window.text_size"):
             self._settings.set_text_sizes(size, self.choices.translation_size)
 
     def step_text(self, steps: int) -> None:
         presentation.step_text(self, steps)
-
-    def size_readout(self, index: int, fallback: float) -> float:
-        return presentation.size_readout(self, index, fallback)
 
     def set_translation_size(self, size: float) -> None:
         with spans.span("caption_window.translation_size"):
@@ -528,9 +511,6 @@ class CaptionWindow(CaptionHost):
     def set_show_mic(self, on: bool) -> None:
         self._settings.set_show_mic(on)
 
-    def set_preset(self, preset: Preset) -> None:
-        self._settings.set_preset(preset)
-
     def reset_position(self) -> None:
         self._settings.reset_position()
 
@@ -550,9 +530,6 @@ class CaptionWindow(CaptionHost):
 
     def set_live_keys(self, keys: str) -> None:
         self._scroll.set_live_keys(keys)
-
-    def set_record_keys(self, keys: str) -> None:
-        self.record_button.set_shortcut(keys)
 
     def set_host(self, host: "JoinedWindow | None", *, notify: bool = True) -> None:
         self._settings.set_host(host, notify=notify)
@@ -618,9 +595,6 @@ class CaptionWindow(CaptionHost):
     def sync_line_listen(self) -> None:
         self._interactions.sync_line_listen()
 
-    def _line_save_glyph(self) -> Glyph:
-        return self._interactions.line_save_glyph()
-
     @property
     def popover(self) -> SettingsPopover | None:
         return self._popovers.popover
@@ -657,9 +631,6 @@ class CaptionWindow(CaptionHost):
     def close_settings(self) -> None:
         self._popovers.close_settings()
 
-    def reset_popover(self) -> None:
-        self._popovers.reset_popover()
-
     def toggle_languages(self, *, keyboard: bool = False) -> None:
         self._popovers.toggle_languages(keyboard=keyboard)
 
@@ -677,9 +648,6 @@ class CaptionWindow(CaptionHost):
 
     def ask_set_up(self) -> None:
         self._popovers.ask_set_up()
-
-    def finish_set_up(self) -> None:
-        self._popovers.finish_set_up()
 
     def set_lyrics(self, on: bool) -> None:
         self._popovers.set_lyrics(on)
@@ -778,9 +746,6 @@ class CaptionWindow(CaptionHost):
         if not self.locked:
             self._interactions.hover(pos, hit)
 
-    def follow_card(self) -> None:
-        Marked.follow_card(self.card, self, self.word_at)
-
     def _finished_lines(self) -> list[Line]:
         return self._interactions.finished_lines()
 
@@ -801,26 +766,14 @@ class CaptionWindow(CaptionHost):
             headed=_tr("Copy with time and language"),
         )
 
-    def copy_caption_text(self, line: Line) -> str:
-        return caption_line_text(self.view, line)
-
-    def copy_hovered_line(self) -> bool:
-        return copy_line_by_key(self, self.view, self._pointer.hovered_line)
-
     def save_line(self, key: int, *, at: QPoint | None = None) -> bool:
         return self._interactions.save_line(key, at=at)
-
-    def _saved_line(self, key: int) -> bool:
-        return self._interactions.saved_line(key)
 
     def sentence_save_state(self, key: int) -> bool | None:
         return self._interactions.sentence_save_state(key)
 
     def toggle_sentence_save(self, key: int) -> bool:
         return self.save_line(key)
-
-    def _marked_at(self, pos: QPointF) -> Marked | None:
-        return self._interactions.marked_at(pos)
 
     def word_at(self, marked: Marked) -> WordAt | None:
         return self._interactions.word_at(marked)

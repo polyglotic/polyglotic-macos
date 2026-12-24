@@ -18,6 +18,7 @@ from tools.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind, WordLinks
 from polyglotic_desktop.core.shared.tunables import declarations
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, caption_style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.kit import caption_faces, fonts
@@ -592,8 +593,8 @@ def test_text_hotkey_steps_each_windows_spoken_language_independently(
         first, second = windows.windows.values()
         first.set_spoken_language("zh")
         second.set_spoken_language("ja")
-        first.choose_size(0, 1.5)
-        second.choose_size(1, 0.8)
+        presentation.choose_size(first, 0, 1.5)
+        presentation.choose_size(second, 1, 0.8)
 
         windows.step_text(1)
 
@@ -719,9 +720,13 @@ def test_language_sizes_follow_a_detected_conversation_and_persist(
     try:
         windows.apply(finished("first", clause("\u4f60\u597d", "Hello"), language=zh))
         assert window.size_languages() == (zh, en)
-        assert window.size_readout(0, 1.0) == window.size_readout(1, 1.0) == 1.0
-        window.choose_size(0, 1.5)
-        window.choose_size(1, 0.8)
+        assert (
+            presentation.size_readout(window, 0, 1.0)
+            == presentation.size_readout(window, 1, 1.0)
+            == 1.0
+        )
+        presentation.choose_size(window, 0, 1.5)
+        presentation.choose_size(window, 1, 0.8)
         before = {
             row.row.language: row.layout.font().pixelSize()
             for row in window.canvas.engine.laid(window.view.lines[-1], 800, 1.0).rows
@@ -731,8 +736,8 @@ def test_language_sizes_follow_a_detected_conversation_and_persist(
             finished("second", clause("Hello", "\u4f60\u597d", into=zh), language=en)
         )
         assert window.size_languages() == (en, zh)
-        assert window.size_readout(0, 1.0) == 0.8
-        assert window.size_readout(1, 1.0) == 1.5
+        assert presentation.size_readout(window, 0, 1.0) == 0.8
+        assert presentation.size_readout(window, 1, 1.0) == 1.5
         after = {
             row.row.language: row.layout.font().pixelSize()
             for row in window.canvas.engine.laid(window.view.lines[-1], 800, 1.0).rows

@@ -408,7 +408,7 @@ def test_every_word_of_a_mixed_caption_opens_its_own_languages_card_in_every_lay
                         rect.x() + cursor_x(line, at) + 2,
                         rect.y() + row.top + line.y() + line.height() / 2,
                     )
-                    marked = shown._marked_at(point)
+                    marked = shown._interactions.marked_at(point)
                     assert marked is not None, (layout, text, at)  # found to hover
                     found = shown.word_at(marked)
                     assert found is not None

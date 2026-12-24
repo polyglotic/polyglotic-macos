@@ -2881,7 +2881,7 @@ def _save_own_speech_record(state, server, out):
     QTest.mouseMove(window, rect.center().toPoint() + window.canvas.pos())
     assert window.hovered_line == line.key
     QTest.mouseClick(window.line_save_button, Qt.MouseButton.LeftButton)
-    wait(lambda: window._saved_line(line.key))
+    wait(lambda: window._interactions.saved_line(line.key))
     capture.drain()
 
 

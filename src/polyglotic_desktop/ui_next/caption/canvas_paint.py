@@ -361,14 +361,16 @@ class PaintController:
             alpha = translation = 1.0
             place = places.get(line.key, OLDER_STEPS)
             if not line.provisional and place > 0:
-                new = newness(owner.age_of(line.key, now))
+                new = newness(owner.frames.age_of(line.key, now))
                 new = max(new, by_place(place))
                 alpha = ink_between(older, new)
                 translation = ink_between(older_translation, new) / alpha
             ink = c.ink
             if alpha < 1.0 or translation != 1.0:
                 ink = replace(c.ink, alpha=alpha, translation_alpha=translation)
-            correction = owner.correction_colour(line.key, now, ink.original)
+            correction = owner.frames.correction_colour(
+                line.key, now, ink.original, owner.look.background
+            )
             if correction is not None:  # a quiet correction
                 ink = replace(ink, correction=correction)
             saved = c._saved(line)

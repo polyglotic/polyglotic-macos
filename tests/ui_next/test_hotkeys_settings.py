@@ -52,6 +52,7 @@ from polyglotic_desktop.main import (
 from polyglotic_desktop.main.hotkeys import LocalDictationKey, type_in_app
 from polyglotic_desktop.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui.app import DesktopApp, key_sequence
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.caption_window import LivePill, live_tip, pill_style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.hotkeys_card import HotkeysCard
@@ -678,11 +679,11 @@ def test_text_size_and_copying_from_anywhere(
 ) -> None:
     desktop, windows = wired
     (window,) = windows.windows.values()
-    size = window.size_readout(0, 1.0)
+    size = presentation.size_readout(window, 0, 1.0)
     desktop.text_bigger.trigger()
-    assert window.size_readout(0, 1.0) > size
+    assert presentation.size_readout(window, 0, 1.0) > size
     desktop.text_smaller.trigger()
-    assert window.size_readout(0, 1.0) == size
+    assert presentation.size_readout(window, 0, 1.0) == size
     clipboard = QGuiApplication.clipboard()
     clipboard.setText("before")
     desktop.copy_caption.trigger()  # nothing captioned yet: left alone

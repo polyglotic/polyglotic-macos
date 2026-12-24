@@ -306,7 +306,7 @@ def test_w3_following_the_card_is_a_key_check_with_none_up(
         times = []
         for _ in range(200):
             start = time.perf_counter()
-            shown.follow_card()
+            Marked.follow_card(shown.card, shown, shown.word_at)
             times.append(time.perf_counter() - start)
         return sorted(times)[len(times) // 2] * 1000
 

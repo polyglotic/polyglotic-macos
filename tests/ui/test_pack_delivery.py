@@ -137,7 +137,7 @@ def test_japanese_fake_storage_download_reaches_caption_lookup(
         for _line, _laid, rect in shown.canvas.placed:
             for x in range(round(rect.left()), round(rect.right()) + 1, 2):
                 at = QPointF(x, rect.center().y())
-                marked = shown._marked_at(at)
+                marked = shown._interactions.marked_at(at)
                 if marked is not None:
                     request = shown.word_at(marked)
                     assert request is not None

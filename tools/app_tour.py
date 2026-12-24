@@ -784,7 +784,7 @@ def a_word(window: Any) -> QPointF | None:
     for y in range(top, area.bottom() - 3, 4):
         for x in range(area.left() + 6, area.right() - 3, 6):
             at = QPointF(x, y)
-            marked = window._marked_at(at)
+            marked = window._interactions.marked_at(at)
             if (
                 marked is not None
                 and canvas._layout.shown_row(

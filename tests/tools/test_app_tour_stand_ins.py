@@ -99,7 +99,7 @@ def test_a_word_finds_lookup_word_on_compact_caption_window_with_hint(
         assert window.canvas.placed
         spot = app_tour.a_word(window)
         assert spot is not None
-        marked = window._marked_at(spot)
+        marked = window._interactions.marked_at(spot)
         assert marked is not None
         assert window.word_at(marked) is not None
     finally:

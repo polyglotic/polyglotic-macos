@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.ports.system import KeyState  # theirs: the OS's
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.kit.above_all import POPOVERS_TAKE_THE_KEYBOARD
 from polyglotic_desktop.ui_next.kit.controls import SwitchButton, TickButton
@@ -304,7 +305,7 @@ class SettingsPopover(QWidget):
             if visible:
                 if per_language:
                     title = language_name(codes[index])
-                value = window.size_readout(index, fallback)
+                value = presentation.size_readout(window, index, fallback)
                 slider.setAccessibleName(title)
                 slider.show_size(value)
                 badge = size_badge(value)

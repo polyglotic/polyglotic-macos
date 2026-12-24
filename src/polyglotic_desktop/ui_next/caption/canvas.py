@@ -342,7 +342,7 @@ class Canvas(QWidget):
             p.drawn_revision = self.view.revision
             p.drawn_clear_top = self.clear_top
             if fresh:
-                self.owner.follow_card()
+                Marked.follow_card(self.owner.card, self.owner, self.owner.word_at)
             if self._pending_card and self.placed:
                 self._card_changed()
 

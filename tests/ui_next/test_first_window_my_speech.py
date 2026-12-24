@@ -134,7 +134,7 @@ def test_a_later_window_asks_again_with_my_speech_off(
     """Without Use as my default, the next window that opens asks again - with its own
     switch, off: only the first shows my speech."""
     window = first(windows, qapp)
-    window.finish_set_up()  # Start captions, not as my default
+    window._popovers.finish_set_up()  # Start captions, not as my default
     windows.set_captioned([("Discord.exe", APP), ("Video", VIDEO)])
     video = windows.windows["Video"]
     video.show()

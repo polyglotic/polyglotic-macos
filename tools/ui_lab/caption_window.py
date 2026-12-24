@@ -47,6 +47,7 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
+from polyglotic_desktop.ui_next.caption_copy import copy_line_by_key
 from polyglotic_desktop.ui_next.caption_window import (
     MIN_PANEL,
     CaptionWindow,
@@ -459,7 +460,7 @@ def copied_toast(lab: Lab) -> QWidget:
     shown.canvas.repaint()
     target = shown.canvas.placed[-1][2].center()
     shown._hover(target)
-    assert shown.copy_hovered_line()
+    assert copy_line_by_key(shown, shown.view, shown._pointer.hovered_line)
     toast = current_toast()
     assert toast is not None and toast.isVisible()
     toast._hold.stop()

@@ -106,7 +106,11 @@ def test_selected_line_lets_keys_act_without_a_pointer(
     QTest.keyClick(shown, Qt.Key.Key_S)
     qapp.processEvents()
 
-    saved_keys = {line.key for line in shown.view.lines if shown._saved_line(line.key)}
+    saved_keys = {
+        line.key
+        for line in shown.view.lines
+        if shown._interactions.saved_line(line.key)
+    }
     assert selected in saved_keys
     assert other not in saved_keys
     assert len(vocabulary.sentences) == 1

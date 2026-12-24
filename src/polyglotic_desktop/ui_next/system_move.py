@@ -286,9 +286,9 @@ class SystemMove:
         self.moving = True
         if self.joined:
             for column in self.window.columns:
-                column._stop_glide()
+                column.canvas.finish_glide()
         else:
-            self.window._stop_glide()
+            self.window.canvas.finish_glide()
         return True
 
     def drag_to(self, at: QPointF) -> None:

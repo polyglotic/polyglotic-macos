@@ -25,6 +25,7 @@ from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui_next.caption_copy import caption_line_text
 from polyglotic_desktop.ui_next.caption_window import GLYPH_PX, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.kit import style
@@ -247,8 +248,10 @@ def test_row3_saved_bookmark_is_filled_and_stays_without_hover(
     _hover_last_caption(shown, qapp)
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    assert shown._saved_line(line.key)
-    assert shown._line_save_glyph() is Glyph.SAVE_FILLED  # filled on the bar
+    assert shown._interactions.saved_line(line.key)
+    assert (
+        shown._interactions.line_save_glyph() is Glyph.SAVE_FILLED
+    )  # filled on the bar
     hide_toast()
     QTest.mouseMove(shown, QPoint(2, 2))
     shown.leaveEvent(None)
@@ -310,18 +313,18 @@ def _second_press_and_undo(
     press(shown, qapp)
     steps.append(len(written))
     (saved,) = vocabulary.sentences
-    assert shown._saved_line(key)
+    assert shown._interactions.saved_line(key)
 
     press(shown, qapp)  # the second press removes it
     steps.append(len(written) - sum(steps))
     assert vocabulary.sentences == []
-    assert not shown._saved_line(key)
+    assert not shown._interactions.saved_line(key)
 
     _click_undo(qapp)  # Undo restores the same sentence, and its bookmark
     steps.append(len(written) - sum(steps))
     assert [sentence.id for sentence in vocabulary.sentences] == [saved.id]
-    assert shown._saved_line(key)
-    assert shown._line_save_glyph() is Glyph.SAVE_FILLED
+    assert shown._interactions.saved_line(key)
+    assert shown._interactions.line_save_glyph() is Glyph.SAVE_FILLED
     assert written == list(WRITES)
     hide_toast()
     return steps
@@ -403,7 +406,7 @@ def test_row3_an_unsaved_caption_draws_no_bookmark_at_rest(
     last_bar = shown.line_actions.geometry()
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    assert shown._saved_line(last)
+    assert shown._interactions.saved_line(last)
     hide_toast()
     _rest(shown, qapp)
     assert not last_bar.intersects(first_bar)
@@ -429,7 +432,7 @@ def test_row4_s_reads_the_declared_key_not_a_literal(
         QTest.keyClick(shown, Qt.Key.Key_B)
         qapp.processEvents()
         assert len(vocabulary.sentences) == 1
-        assert shown._saved_line(key)
+        assert shown._interactions.saved_line(key)
     finally:
         hide_toast()
 
@@ -446,7 +449,9 @@ def test_row4_s_with_nothing_hovered_or_clicked_saves_nothing(
     assert shown.hovered_line is None and shown._interactions.clicked_line is None
     _press_s(shown, qapp)
     assert vocabulary.sentences == []
-    assert not any(shown._saved_line(line.key) for line in shown.view.lines)
+    assert not any(
+        shown._interactions.saved_line(line.key) for line in shown.view.lines
+    )
 
     _hover_last_caption(shown, qapp)
     _press_s(shown, qapp)
@@ -548,7 +553,7 @@ def test_l_key_listens_on_hovered_and_clicked_line_and_bare_c_copies(
     shown.line_speaker = line_speaker
     _hover_last_caption(shown, qapp)
     last_line = shown.canvas.placed[-1][0]
-    expected_last = shown.copy_caption_text(last_line)
+    expected_last = caption_line_text(shown.view, last_line)
 
     QTest.keyClick(shown, Qt.Key.Key_L)
     qapp.processEvents()
@@ -565,7 +570,7 @@ def test_l_key_listens_on_hovered_and_clicked_line_and_bare_c_copies(
     # Unhover and click an earlier line: L and bare C follow clicked_line.
     _rest(shown, qapp)
     first_line, _, first_rect = shown.canvas.placed[-2]
-    expected_first = shown.copy_caption_text(first_line)
+    expected_first = caption_line_text(shown.view, first_line)
     QTest.mouseClick(
         shown,
         Qt.MouseButton.LeftButton,

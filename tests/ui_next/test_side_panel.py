@@ -194,7 +194,10 @@ def test_streaming_panel_updates_in_place_and_only_finished_lines_can_be_saved(
     assert not line.live and keys == [line.key, line.key]
     assert session.finished == [finished]
     assert canvas.sentence_save_state(line.key) is False
-    QTest.mouseMove(canvas, canvas.placed[-1][1].center().toPoint())
+    visible = canvas.placed[-1][1].toRect().intersected(canvas.rect())
+    assert not visible.isEmpty()
+    QTest.mouseMove(canvas, visible.center())
+    assert canvas.hovered_line == line.key
     assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
     canvas._actions.pill.buttons[LineActionKey.SAVE].click()
     session.qapp.processEvents()

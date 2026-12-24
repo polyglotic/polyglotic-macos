@@ -37,8 +37,8 @@ __all__ = ["keys", "problem", "windows"]
 def test_a_word_hits_but_the_gap_beside_it_does_not(windows: CaptionWindows) -> None:
     shown = window(windows)
     word, at = find(shown, "电脑")
-    assert shown._marked_at(at) == word
-    assert shown._marked_at(QPointF(shown.width() - 40, at.y())) is None
+    assert shown._interactions.marked_at(at) == word
+    assert shown._interactions.marked_at(QPointF(shown.width() - 40, at.y())) is None
 
 
 @breaks("pointing.only-ink-is-a-word")
@@ -46,7 +46,7 @@ def test_a_planted_wordless_hit_test_is_seen(windows: CaptionWindows) -> None:
     shown = window(windows)
     _, at = find(shown, "电脑")
     with patch.object(shown.canvas, "hit", return_value=None):
-        assert shown._marked_at(at) is None
+        assert shown._interactions.marked_at(at) is None
 
 
 @pins("pointing.hover-lights-one-word")
@@ -171,13 +171,13 @@ def test_every_gesture_restores_pointer_hit_testing(
         QTest.mousePress(shown, Qt.MouseButton.LeftButton, pos=start.toPoint())
         QTest.mouseMove(shown, same.toPoint())
         QTest.mouseRelease(shown, Qt.MouseButton.LeftButton, pos=same.toPoint())
-        released_word = shown._marked_at(same)
+        released_word = shown._interactions.marked_at(same)
     elif gesture == "across":
         QTest.mousePress(shown, Qt.MouseButton.LeftButton, pos=start.toPoint())
         QTest.mouseMove(shown, across.toPoint())
         QTest.mouseRelease(shown, Qt.MouseButton.LeftButton, pos=across.toPoint())
         released = across
-        released_word = shown._marked_at(across)
+        released_word = shown._interactions.marked_at(across)
     elif gesture == "outside":
         outside = QPoint(-20, shown.height() + 20)
         QTest.mousePress(shown, Qt.MouseButton.LeftButton, pos=start.toPoint())
@@ -187,7 +187,7 @@ def test_every_gesture_restores_pointer_hit_testing(
     elif gesture == "click":
         QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=start.toPoint())
         released = start
-        released_word = shown._marked_at(start)
+        released_word = shown._interactions.marked_at(start)
     else:
         origin = edge if gesture == "resize" else gap
         delta = QPointF(-8, -8) if gesture == "resize" else QPointF(8, 8)

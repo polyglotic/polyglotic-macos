@@ -127,15 +127,25 @@ def test_the_window_shows_a_correction_for_a_moment_once(qapp: QApplication) -> 
         window.apply_changed(new_caption=True)
         key = window.view.lines[-1].key
         white = QColor("#ffffff")
-        at_once = window.correction_colour(key, now[0], white)
+        at_once = window.frames.correction_colour(
+            key, now[0], white, window.look.background
+        )
         assert at_once is not None and at_once.name() == QColor(CORRECTION).name()
         now[0] += CORRECTION_SEC * 0.75
-        easing = window.correction_colour(key, now[0], white)
+        easing = window.frames.correction_colour(
+            key, now[0], white, window.look.background
+        )
         assert easing is not None and easing.name() not in (CORRECTION, "#ffffff")
         assert window.frames._correcting(now[0])
         now[0] += CORRECTION_SEC
-        assert window.correction_colour(key, now[0], white) is None
+        assert (
+            window.frames.correction_colour(key, now[0], white, window.look.background)
+            is None
+        )
         window.apply_changed(new_caption=False)  # the same caption again
-        assert window.correction_colour(key, now[0], white) is None  # not twice
+        assert (
+            window.frames.correction_colour(key, now[0], white, window.look.background)
+            is None
+        )  # not twice
     finally:
         window.close()

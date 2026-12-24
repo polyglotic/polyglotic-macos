@@ -43,6 +43,7 @@ from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.ports.learning import StoredSentence
 from polyglotic_desktop.ui.learning import LearningTools
+from polyglotic_desktop.ui_next.caption_copy import copy_line_by_key
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.kit import list_keys
 from polyglotic_desktop.ui_next.kit.toast import (
@@ -1265,7 +1266,7 @@ def test_caption_window_click_on_line_copies_with_ctrl_c_and_hover_never_focuses
     assert caption is not None
     # Pick a margin spot on the line so a click doesn't open a word lookup card.
     line_spot = QPointF(rect.right() - 4, rect.bottom() - 3)
-    assert shown._marked_at(line_spot) is None
+    assert shown._interactions.marked_at(line_spot) is None
 
     # Hover alone never takes keyboard focus.
     mouse(shown, "move", line_spot, held=False)
@@ -1276,7 +1277,7 @@ def test_caption_window_click_on_line_copies_with_ctrl_c_and_hover_never_focuses
 
     # Hover Copy treats wrapped clauses as one spoken caption too; only a
     # grouped card keeps distinct source captions on distinct clipboard rows.
-    assert shown.copy_hovered_line()
+    assert copy_line_by_key(shown, shown.view, shown._pointer.hovered_line)
     assert QGuiApplication.clipboard().text() == caption.original.strip()
     QGuiApplication.clipboard().setText(UNTOUCHED)
 

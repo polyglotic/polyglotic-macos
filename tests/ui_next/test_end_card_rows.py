@@ -486,7 +486,7 @@ def test_the_card_follows_the_captions_when_the_panel_changes_sides(
     panel = _reviewed(end)
     assert panel.geometry().right() < window.caption_rect().left()
     size = window.size()
-    window.set_preset(Preset.BOTTOM_LEFT)
+    window._settings.set_preset(Preset.BOTTOM_LEFT)
     QApplication.processEvents()
     assert panel.isVisible() and panel.geometry().left() > window.caption_rect().right()
     assert window.size() == size

@@ -53,7 +53,7 @@ def test_leaving_caption_keeps_one_click_save_and_releases_scroll(
             caption.hide()
         caption._set_hovered_line(caption.view.lines[-1].key)
         caption.line_save_button.click()
-        assert caption._saved_line(caption.view.lines[-1].key)
+        assert caption._interactions.saved_line(caption.view.lines[-1].key)
         if action == "hide":
             caption.hide()
         elif action == "close":

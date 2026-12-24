@@ -139,14 +139,12 @@ class _Window(_Widget):
             )
         )
         self.canvas._paint.log_paint_failure = self.fail_paint
-        self._stop_glide = self.canvas.finish_glide
         self._hold_timer = Mock()
         self._hold_timer.isActive.return_value = False
         self.locked = False
         self.host = self._drag = self._selecting = None
         self._scroll = scrolling.ScrollController(self)
         self._hover_hold = self._scroll.bind_hover_hold()
-        self.follow_card = Mock()
         self._wake = self._refresh = self._trace_follow = Mock()
         self._follow_live = self._scroll.follow_live
         self.heights: dict[int, float] = {}
@@ -155,8 +153,12 @@ class _Window(_Widget):
         self.band_shown = True
         self.band_bottom = lambda: self.clip - 1
         self.notice_foot = lambda: 0.0
-        self.age_of = lambda key, now: 0.0
-        self.link_fades = self.correction_colour = Mock(return_value=None)
+        self.frames = SimpleNamespace(
+            age_of=lambda key, now: 0.0,
+            correction_colour=Mock(return_value=None),
+        )
+        self.link_fades = Mock(return_value=None)
+        self.word_at = Mock(return_value=None)
         self._saved_occurrences: set[object] = set()
         self.held = SimpleNamespace(selection=None)
         self.inner_sides = Mock()

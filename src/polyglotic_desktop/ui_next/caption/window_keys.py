@@ -13,7 +13,10 @@ from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.os_words import on_a_mac
 from polyglotic_desktop.ui_next import canvas_host
 from polyglotic_desktop.ui_next.caption import gestures
-from polyglotic_desktop.ui_next.caption_copy import handle_caption_copy_key
+from polyglotic_desktop.ui_next.caption_copy import (
+    copy_line_by_key,
+    handle_caption_copy_key,
+)
 from polyglotic_desktop.ui_next.kit.copying import copy_focus_is_ours
 
 if TYPE_CHECKING:
@@ -176,7 +179,7 @@ class KeysController:
             and copy_focus_is_ours()
             and not (w.card is not None and w.card.pinned)
         ):
-            return w.copy_hovered_line()
+            return copy_line_by_key(w, w.view, w._pointer.hovered_line)
         return None
 
     def wheel_event(self, event: QWheelEvent, *, meta: bool) -> None:

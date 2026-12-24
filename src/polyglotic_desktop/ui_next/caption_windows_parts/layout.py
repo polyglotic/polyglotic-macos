@@ -230,7 +230,7 @@ class CaptionLayout:
         window.set_connection(*manager.connection)
         window.set_unlock_keys(manager.unlock_keys)
         window.set_live_keys(manager.live_keys)
-        window.set_record_keys(manager.record_keys)
+        window.record_button.set_shortcut(manager.record_keys)
         window.unlock_spot.catch(manager.unlock_spot)
         window.set_locked(manager.locked)
         window.record_button.clicked.connect(

@@ -537,7 +537,7 @@ class CaptionWindows(QObject):
     def set_record_keys(self, keys: str) -> None:
         self.record_keys = keys
         for window in self.windows.values():
-            window.set_record_keys(keys)
+            window.record_button.set_shortcut(keys)
 
     def go_live(self) -> None:
         for window in self.windows.values():

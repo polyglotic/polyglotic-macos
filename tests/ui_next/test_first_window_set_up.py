@@ -215,7 +215,7 @@ def test_a_windows_chip_brings_it_back(
     set_up = window.set_up
     assert set_up is not None
     set_up.as_default.trigger()
-    window.finish_set_up()
+    window._popovers.finish_set_up()
     assert windows.stored.set_up
     assert not window.controls["ask_set_up"].isChecked()
     window.controls["ask_set_up"].trigger()  # the chip's "Ask when a window opens"
@@ -409,7 +409,7 @@ def test_the_chip_says_what_they_speak_and_what_its_translated_into(
 ) -> None:
     assert chip_text(None, None) == "Detect → Original only  ▾"
     window = first(windows, qapp)
-    window.finish_set_up()
+    window._popovers.finish_set_up()
     window.resize(960, 300)
     assert window.chip.text() == "Detect → English  ▾"
     window.set_spoken_language("zh")
@@ -424,7 +424,7 @@ def test_the_chip_opens_the_three_rows_and_start_like_this(
     window = first(windows, qapp)
     assert window.set_up is not None
     window.set_up.as_default.trigger()  # Use as my default
-    window.finish_set_up()  # Start new windows like this: on
+    window._popovers.finish_set_up()  # Start new windows like this: on
     window.resize(960, 300)
     window.hovered = True
     window._show_band(True)

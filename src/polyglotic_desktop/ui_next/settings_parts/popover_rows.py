@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.kit.controls import (
     INSET,
@@ -319,7 +320,7 @@ def _size_slider(
 ) -> SizeSlider:
     slider = named(SizeSlider(*sizes, FINE_STEP, pop), name)
     slider.valueChanged.connect(
-        lambda _: pop._window.choose_size(index, slider.chosen())
+        lambda _: presentation.choose_size(pop._window, index, slider.chosen())
     )
     return slider
 

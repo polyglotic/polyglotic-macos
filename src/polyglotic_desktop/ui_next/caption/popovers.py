@@ -192,7 +192,7 @@ class Popovers:
         shown now if it is, else when it shows."""
         if self.set_up is None:
             self.set_up = self._make_setup()
-            self.set_up.done.connect(self.window.finish_set_up)
+            self.set_up.done.connect(self.finish_set_up)
         self.show_set_up()
 
     def show_set_up(self) -> None:

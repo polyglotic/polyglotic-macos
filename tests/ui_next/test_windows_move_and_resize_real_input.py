@@ -379,7 +379,7 @@ def _run_child(out_dir: str, start_mode: str, main_args: list[str]) -> None:
             if visible:
                 for window in visible:
                     if window.set_up is not None:
-                        window.finish_set_up()
+                        window._popovers.finish_set_up()
                 cw.apply(
                     CaptionUpdate(
                         caption_id=CaptionId("1"),

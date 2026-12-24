@@ -122,7 +122,10 @@ def test_preview_revisions_across_you_then_late_translation(
     assert window.receive(first)
     frames(window, clock, ["remote"], 90)
     key = window.view.lines[0].key
-    assert window.view.lines[0].provisional and window.age_of(key, clock.now) is None
+    assert (
+        window.view.lines[0].provisional
+        and window.frames.age_of(key, clock.now) is None
+    )
     mine = replace(update("you", "Two rivers."), source_id=MIC)
     assert window.receive(mine)
     frames(window, clock, ["remote", "you"], 10)
@@ -137,7 +140,7 @@ def test_preview_revisions_across_you_then_late_translation(
         frames(window, clock, ["remote", "you"], 4)
     finished = update("remote", text, kind=CaptionKind.FINISHED)
     assert window.receive(finished)
-    assert window.age_of(key, clock.now) == 0
+    assert window.frames.age_of(key, clock.now) == 0
     assert window.arriving
     assert window.receive(
         replace(finished, clauses=(Clause(text, {EN: "A quiet lake."}),))
