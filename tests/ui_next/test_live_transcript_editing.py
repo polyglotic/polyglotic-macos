@@ -10,7 +10,8 @@ from time import perf_counter
 from typing import cast
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -37,7 +38,8 @@ from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ports.history import LineRef
-from polyglotic_desktop.ui_next.transcript_window import PAD, TranscriptWindow
+from polyglotic_desktop.ui_next.side_panel import SidePanel
+from polyglotic_desktop.ui_next.transcript_canvas import PAD
 from polyglotic_desktop.ui_next.views.captions import Line
 from tools import busy_pc
 
@@ -62,7 +64,7 @@ PAINT_BUDGET = Budget(
 )
 
 
-LiveTranscript = tuple[TranscriptWindow, CaptionArchiveSubscription, LineRef, LineRef]
+LiveTranscript = tuple[SidePanel, CaptionArchiveSubscription, LineRef, LineRef]
 
 
 @pytest.fixture
@@ -88,11 +90,12 @@ def in_memory(qapp: QApplication) -> Iterator[LiveTranscript]:
 def _live(
     qapp: QApplication, path: Path, *, lines: int = 32
 ) -> Iterator[LiveTranscript]:
+    tools = chinese_tools()
     fixture = Attached(qapp)
-    fixture.transcripts.attached = False
     fixture.windows.learner = fixture.caption.learner = fixture.transcripts.learner = (
-        chinese_tools()
+        tools
     )
+    fixture.transcripts.side_panels.shown.clear()
     history = caption_archive(
         lambda: SqliteHistory(path, rules=RETENTION),
         rules=RETENTION,
@@ -113,20 +116,23 @@ def _live(
     first, second = refs
     assert first is not None and second is not None
     try:
-        shown = fixture.open()
-        shown.animate = False
-        shown._strip.focus_search()
-        shown.list.repaint()
+        fixture.transcripts.show("app")
+        shown = fixture.transcripts.side_panels.shown[fixture.caption]
+        shown.select_tab("transcript")
+        shown.resize(480, 600)
+        fixture.caption.show()
+        qapp.processEvents()
+        shown.canvas.repaint()
         yield shown, history, first, second
     finally:
         fixture.close()
         history.close()
 
 
-def action(shown: TranscriptWindow, line: Line, label: str) -> None:
-    shown.list.repaint()
-    _, rect = next(entry for entry in shown.list.placed if entry[0].key == line.key)
-    menu = shown.list.menu_at(rect.center().y())
+def action(shown: SidePanel, line: Line, label: str) -> None:
+    shown.canvas.repaint()
+    _, rect = next(entry for entry in shown.canvas.placed if entry[0].key == line.key)
+    menu = shown.canvas.menu_at(rect.center().y())
     assert menu is not None
     found = next((entry for entry in menu.actions() if entry.text() == label), None)
     assert found is not None and found.isEnabled(), [
@@ -136,7 +142,7 @@ def action(shown: TranscriptWindow, line: Line, label: str) -> None:
     menu.deleteLater()
 
 
-def edit(shown: TranscriptWindow, line: Line) -> QWidget:
+def edit(shown: SidePanel, line: Line) -> QWidget:
     action(shown, line, "Edit")
     QApplication.processEvents()
     editor = shown.findChild(QWidget, "transcript_window.editor")
@@ -145,12 +151,12 @@ def edit(shown: TranscriptWindow, line: Line) -> QWidget:
     return editor
 
 
-def marker(shown: TranscriptWindow, line: Line, label: str) -> QPoint:
-    shown.list.repaint()
+def marker(shown: SidePanel, line: Line, label: str) -> QPoint:
+    shown.canvas.repaint()
     current, rect = next(
-        entry for entry in shown.list.placed if entry[0].key == line.key
+        entry for entry in shown.canvas.placed if entry[0].key == line.key
     )
-    heading = shown.list._paint.heading(current)
+    heading = shown.canvas._paint.heading(current)
     index = heading.layout.text().index(label) + len(label) // 2
     x, _ = cast(tuple[float, int], heading.layout.lineAt(0).cursorToX(index))
     return QPoint(round(PAD + x), round(rect.top() + heading.height / 2))
@@ -178,7 +184,7 @@ def test_open_live_editor_and_paint_correction_within_budget(
     live: LiveTranscript,
 ) -> None:
     shown, *_ = live
-    raw = shown.transcript.all_lines[-1]
+    raw = shown.model.all_lines[-1]
     opened_ms = 0.0
     paint_ms = 0.0
     editor: QWidget | None = None
@@ -211,7 +217,7 @@ def test_open_live_editor_and_paint_correction_within_budget(
         editor.grab()
         started = perf_counter()
         save(editor, FIXED, checked=True)
-        shown.list.repaint()
+        shown.canvas.repaint()
         paint_ms = (perf_counter() - started) * 1000
         editor = None
         return Sampled((paint_ms,))
@@ -223,7 +229,7 @@ def test_open_live_editor_and_paint_correction_within_budget(
         print(
             f"live editor open {opened_ms:.2f} ms, corrected row paint {paint_ms:.2f} ms"
         )
-    assert shown.transcript.lines[-1].rows[0].text == FIXED
+    assert shown.model.lines[-1].rows[0].text == FIXED
 
 
 @pytest.mark.parametrize(
@@ -284,36 +290,49 @@ def test_checked_edit_targets_the_second_identical_line_after_stop_and_reopen(
     history_file: Path,
 ) -> None:
     shown, history, first, second = kept_live
-    raw = shown.transcript.all_lines[-1]
+    raw = shown.model.all_lines[-1]
     assert raw.rows[0].text == HEARD
     assert_png_capture(shown)
     editor = edit(shown, raw)
     assert_png_capture(editor)
     save(editor, FIXED, checked=True)
-    shown.list.repaint()
-    assert shown.transcript.lines[-1].rows[0].text == FIXED
-    assert shown.transcript.lines[-1].rows[1].text == FIXED_TRANSLATION
-    assert shown.transcript.lines[-2].rows[0].text == HEARD
-    assert shown.transcript.all_lines[-1].rows[0].text == HEARD
-    assert shown.transcript.all_lines[-1].rows[1].text == HEARD_TRANSLATION
+    shown.canvas.repaint()
+    assert shown.model.lines[-1].rows[0].text == FIXED
+    assert shown.model.lines[-1].rows[1].text == FIXED_TRANSLATION
+    assert shown.model.lines[-2].rows[0].text == HEARD
+    orig_raw = shown.model.raw_line(raw.key)
+    assert orig_raw is not None
+    assert orig_raw.rows[0].text == HEARD
+    assert orig_raw.rows[1].text == HEARD_TRANSLATION
     assert_png_capture(shown)
 
     fixed_mark = marker(shown, raw, "Edited")
-    QTest.mouseMove(shown.list, fixed_mark)
-    assert HEARD in shown.list.toolTip()
-    QTest.mouseClick(shown.list, Qt.MouseButton.LeftButton, pos=fixed_mark)
-    assert shown.transcript.lines[-1].rows[0].text == HEARD
+    QTest.mouseMove(shown.canvas, fixed_mark)
+    QApplication.sendEvent(
+        shown.canvas,
+        QMouseEvent(
+            QEvent.Type.MouseMove,
+            fixed_mark,
+            shown.canvas.mapToGlobal(fixed_mark),
+            Qt.MouseButton.NoButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        ),
+    )
+    assert HEARD in shown.canvas.toolTip()
+    QTest.mouseClick(shown.canvas, Qt.MouseButton.LeftButton, pos=fixed_mark)
+    assert shown.model.lines[-1].rows[0].text == HEARD
     assert_png_capture(shown)
     action(shown, raw, "Show the fix")
-    assert shown.transcript.lines[-1].rows[0].text == FIXED
+    assert shown.model.lines[-1].rows[0].text == FIXED
     shown.search.setText(HEARD)
-    assert "in the line as heard" in shown.foot.text()
+    assert "in the line as heard" in shown.search_status.text()
     shown.search.setText(FIXED)
-    assert [line.caption_id for line in shown.transcript.lines] == [raw.caption_id]
-    assert "in the edited text" in shown.foot.text()
+    assert [line.caption_id for line in shown.model.lines] == [raw.caption_id]
+    assert "in the edited text" in shown.search_status.text()
     assert_png_capture(shown)
     shown.search.setText(FIXED_TRANSLATION)
-    assert [line.caption_id for line in shown.transcript.lines] == [raw.caption_id]
+    assert [line.caption_id for line in shown.model.lines] == [raw.caption_id]
     shown.search.clear()
 
     history.finish_session()
@@ -347,7 +366,7 @@ def test_checked_edit_targets_the_second_identical_line_after_stop_and_reopen(
     assert restore is not None
     assert_png_capture(editor)
     QTest.mouseClick(restore, Qt.MouseButton.LeftButton)
-    assert shown.transcript.lines[-1].rows[0].text == HEARD
+    assert shown.model.lines[-1].rows[0].text == HEARD
     assert history.recorder.flush()
     archive = SqliteHistory(history_file, rules=RETENTION)
     try:
@@ -363,25 +382,25 @@ def test_unchecked_edit_reveals_the_saved_copy_then_restores_as_heard(
     history_file: Path,
 ) -> None:
     shown, history, first_ref, ref = kept_live
-    raw = shown.transcript.all_lines[-1]
+    raw = shown.model.all_lines[-1]
     save(edit(shown, raw), COPY, checked=False)
-    assert shown.transcript.lines[-1].rows[0].text == HEARD
+    assert shown.model.lines[-1].rows[0].text == HEARD
     assert_png_capture(shown)
 
     shown.search.setText(COPY)
-    assert [line.caption_id for line in shown.transcript.lines] == [raw.caption_id]
-    assert "in the edited text" in shown.foot.text()
+    assert [line.caption_id for line in shown.model.lines] == [raw.caption_id]
+    assert "in the edited text" in shown.search_status.text()
     shown.search.clear()
     copy_mark = marker(shown, raw, "Edited copy")
-    QTest.mouseClick(shown.list, Qt.MouseButton.LeftButton, pos=copy_mark)
-    assert shown.saved_tab.isChecked()
-    assert shown.list.lines[-1].rows[0].text == COPY
+    QTest.mouseClick(shown.canvas, Qt.MouseButton.LeftButton, pos=copy_mark)
+    assert shown.tabs["saved"].isChecked()
+    assert shown.canvas.lines[-1].rows[0].text == COPY
     assert_png_capture(shown)
 
     history.finish_session()
     assert history.recorder.flush()
     archive = SqliteHistory(history_file, rules=RETENTION)
-    learner, language = shown.list.learner, raw.rows[0].language
+    learner, language = shown.canvas.learner, raw.rows[0].language
     assert learner is not None and language is not None
     page = _page(archive, learner=learner)
     try:
@@ -399,14 +418,14 @@ def test_unchecked_edit_reveals_the_saved_copy_then_restores_as_heard(
         page.close()
         archive.close()
 
-    QTest.mouseClick(shown.transcript_tab, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(shown.tabs["transcript"], Qt.MouseButton.LeftButton)
     editor = edit(shown, raw)
     restore = editor.findChild(QPushButton, "transcript_window.editor.restore")
     assert restore is not None
     QTest.mouseClick(restore, Qt.MouseButton.LeftButton)
-    assert shown.transcript.lines[-1].rows[0].text == HEARD
+    assert shown.model.lines[-1].rows[0].text == HEARD
     shown.search.setText(COPY)
-    assert not shown.transcript.lines
+    assert not shown.model.lines
     assert history.recorder.flush()
     archive = SqliteHistory(history_file, rules=RETENTION)
     try:
@@ -416,8 +435,8 @@ def test_unchecked_edit_reveals_the_saved_copy_then_restores_as_heard(
         archive.close()
 
     shown.search.clear()
-    QTest.mouseClick(shown.saved_tab, Qt.MouseButton.LeftButton)
-    assert shown.list.lines[-1].rows[0].text == HEARD
+    QTest.mouseClick(shown.tabs["saved"], Qt.MouseButton.LeftButton)
+    assert shown.canvas.lines[-1].rows[0].text == HEARD
     assert_png_capture(shown)
 
 
@@ -428,16 +447,16 @@ def test_find_with_a_live_edit_stays_within_the_transcript_budget(
     qapp: QApplication,
 ) -> None:
     shown, _, _, _ = live
-    raw = shown.transcript.all_lines[-1]
+    raw = shown.model.all_lines[-1]
     save(edit(shown, raw), FIXED, checked=True)
 
     def search(query: str) -> None:
         shown.search.setText(query)
-        shown.list.repaint()
+        shown.canvas.repaint()
 
     queries = ("f", "fr", "fruit", "", HEARD, FIXED, FIXED_TRANSLATION, "")
     shown.search.setText(FIXED_TRANSLATION)
-    assert [line.caption_id for line in shown.transcript.lines] == [raw.caption_id]
+    assert [line.caption_id for line in shown.model.lines] == [raw.caption_id]
     shown.search.clear()
     within(budgets.CLICK, lambda: sampled(qapp, [partial(search, q) for q in queries]))
 
@@ -447,7 +466,7 @@ def test_inline_editor_supports_cancel_esc_ctrl_enter_inline_toggle_and_truthful
     in_memory: LiveTranscript,
 ) -> None:
     shown, _, _, _ = in_memory
-    raw = shown.transcript.all_lines[-1]
+    raw = shown.model.all_lines[-1]
     editor = edit(shown, raw)
     assert isinstance(editor, QFrame) and not isinstance(editor, QDialog)
     original = editor.findChild(QLineEdit, "transcript_window.editor.original")
@@ -459,7 +478,7 @@ def test_inline_editor_supports_cancel_esc_ctrl_enter_inline_toggle_and_truthful
     QTest.keyClick(original, Qt.Key.Key_Escape)
     QApplication.processEvents()
     assert shown.findChild(QWidget, "transcript_window.editor") is None
-    assert shown.transcript.lines[-1].rows[0].text == HEARD
+    assert shown.model.lines[-1].rows[0].text == HEARD
 
     # Cancel button cancels cleanly.
     editor = edit(shown, raw)
@@ -477,32 +496,32 @@ def test_inline_editor_supports_cancel_esc_ctrl_enter_inline_toggle_and_truthful
     QTest.keyClick(original, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
     QApplication.processEvents()
     assert shown.findChild(QWidget, "transcript_window.editor") is None
-    assert shown.transcript.lines[-1].rows[0].text == FIXED
-    shown.list.repaint()
-    heading_text = shown.list._paint.heading(shown.transcript.lines[-1]).layout.text()
+    assert shown.model.lines[-1].rows[0].text == FIXED
+    shown.canvas.repaint()
+    heading_text = shown.canvas._paint.heading(shown.model.lines[-1]).layout.text()
     assert "Show as heard" in heading_text
 
     # Clicking the visible inline "Show as heard" toggles to heard and shows "Show the fix".
     toggle_pos = marker(shown, raw, "Show as heard")
-    QTest.mouseClick(shown.list, Qt.MouseButton.LeftButton, pos=toggle_pos)
-    assert shown.transcript.lines[-1].rows[0].text == HEARD
-    shown.list.repaint()
+    QTest.mouseClick(shown.canvas, Qt.MouseButton.LeftButton, pos=toggle_pos)
+    assert shown.model.lines[-1].rows[0].text == HEARD
+    shown.canvas.repaint()
     assert (
         "Show the fix"
-        in shown.list._paint.heading(shown.transcript.lines[-1]).layout.text()
+        in shown.canvas._paint.heading(shown.model.lines[-1]).layout.text()
     )
     back_pos = marker(shown, raw, "Show the fix")
-    QTest.mouseClick(shown.list, Qt.MouseButton.LeftButton, pos=back_pos)
-    assert shown.transcript.lines[-1].rows[0].text == FIXED
+    QTest.mouseClick(shown.canvas, Qt.MouseButton.LeftButton, pos=back_pos)
+    assert shown.model.lines[-1].rows[0].text == FIXED
 
     # unedited lines and unchanged shared words never say "in the line as heard".
-    unedited_word = shown.transcript.all_lines[0].rows[0].text
+    unedited_word = shown.model.all_lines[0].rows[0].text
     shown.search.setText(unedited_word)
-    assert "in the line as heard" not in shown.foot.text()
-    assert "in the edited text" not in shown.foot.text()
+    assert "in the line as heard" not in shown.search_status.text()
+    assert "in the edited text" not in shown.search_status.text()
     shown.search.setText("我喝")
-    assert "in the line as heard" not in shown.foot.text()
-    assert "in the edited text" not in shown.foot.text()
+    assert "in the line as heard" not in shown.search_status.text()
+    assert "in the edited text" not in shown.search_status.text()
     shown.search.clear()
 
 

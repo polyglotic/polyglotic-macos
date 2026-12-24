@@ -47,7 +47,6 @@ if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.session_page import SessionPage
     from polyglotic_desktop.ui_next.side_panel import SidePanel
     from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
-    from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 
 
 def _parse_line_number(value: str | None) -> int | None:
@@ -527,27 +526,6 @@ def _persist(archive: SessionIndex, ref: LineRef, item: StripLine) -> None:
         archive.restore_line(ref.session_id, ref.line_number)
 
 
-def open_transcript_window_strip(
-    window: TranscriptWindow,
-    *,
-    line_key: int | None = None,
-    char_selection: tuple[int, int, int, int] | None = None,
-    clause_index: int | None = None,
-    anchor_char: int | None = None,
-) -> SaveStripWidget | None:
-    """Open the Save Strip inside the transcript's inline editor slot."""
-    return _open_transcript(
-        window,
-        window.list,
-        window.transcript,
-        line_key,
-        char_selection,
-        epoch_of=lambda: window._session_epoch,
-        clause_index=clause_index,
-        anchor_char=anchor_char,
-    )
-
-
 def open_side_panel_strip(
     panel: SidePanel,
     *,
@@ -573,7 +551,7 @@ def open_side_panel_strip(
 
 
 def _open_transcript(
-    window: TranscriptWindow | SidePanel,
+    window: SidePanel,
     canvas: CaptionLineCanvas[Any],
     model: Transcript | PanelTranscript,
     line_key: int | None,

@@ -85,7 +85,6 @@ FLAT_UI_MODULES = {
     "system_move.py",
     "transcript_canvas.py",
     "transcript_editing.py",
-    "transcript_window.py",
     "transcripts.py",
     "unlock_spot.py",
     "upgrade.py",

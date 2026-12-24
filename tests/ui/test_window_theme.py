@@ -13,7 +13,7 @@ from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.kit import style
-from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
+from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors
 
 
 def _luminance(color: QColor) -> float:

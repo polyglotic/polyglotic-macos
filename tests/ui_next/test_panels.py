@@ -258,3 +258,12 @@ def test_in_settings_every_setting_has_its_line_under_its_name(
             assert control.toolTip() == ""
             assert control.accessibleDescription() == row.detail.text()
         panel.close()
+
+
+def test_switch_row_detail_has_bottom_breathing_room(qapp: object) -> None:
+    from polyglotic_desktop.ui_next.kit.controls import SwitchRow
+
+    row = SwitchRow("Lyrics", "Only send speech.", "languages.lyrics")
+    assert row.detail.contentsMargins().bottom() >= 4
+    empty = SwitchRow("Lyrics", "", "languages.lyrics")
+    assert empty.detail.contentsMargins().bottom() == 0

@@ -16,7 +16,7 @@ from tests.ui_next.test_transcript_lookup import both, card, find, listed, mouse
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.kit.line_actions import LineActionKey
 from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
-from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.transcript import selected_text
 

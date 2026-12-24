@@ -722,7 +722,7 @@ QSplitter#study\\.divider::handle:hover {{ background: {ACCENT}; }}
 {section_pills}
 #FootButton {{ background: transparent; border: none; border-radius: 8px; text-align: left; padding: 5px 12px 5px {px(34)}px; color: {TEXT_FAINT}; font-size: {px(12)}px; }}
 #SidebarQuitButton {{ padding-left: {px(34)}px; }}
-#sidebar\\.toggle {{ background: transparent; border: none; border-radius: 6px; padding: 4px; }}
+#sidebar\\.toggle {{ background: transparent; border: none; border-radius: 6px; padding: 2px; }}
 #sidebar\\.toggle:hover {{ background: {SURFACE_2}; }}
 #Sidebar[collapsed="true"] #NavButton, #Sidebar[collapsed="true"] #FootButton, #Sidebar[collapsed="true"] #SidebarQuitButton {{ padding: 9px 0; text-align: center; }}
 #Sidebar[collapsed="true"] QPushButton[startCaptions="true"], #Sidebar[collapsed="true"] QPushButton[liveStrip="true"] {{ padding: 8px 0; text-align: center; }}

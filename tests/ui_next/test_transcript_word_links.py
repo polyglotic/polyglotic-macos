@@ -55,7 +55,6 @@ from polyglotic_desktop.ui_next.saved_sentence_readings import ReadingSentenceLa
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.session_review import SessionReview
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.placement import Rect
@@ -68,7 +67,7 @@ from polyglotic_desktop.ui_next.views.sentence_links import (
 from polyglotic_desktop.ui_next.views.surface_display import (
     SurfaceDisplayMode as Mode,
 )
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 APP = SourceId("video")
@@ -184,64 +183,6 @@ def test_toggled_links_look_preserves_chosen_style() -> None:
         "Hola", "Hello", _links_json((((0, 4), (0, 5), True),))
     )
     assert len(j_orig) == 1 and len(j_trans) == 1
-
-
-# -- 1. Live Transcript window ---------------------------------------------------
-
-
-def test_live_transcript_word_links_toggle_and_karaoke(qapp: QApplication) -> None:
-    transcript = Transcript(APP, EN, mic=MIC)
-    transcript.apply(_update("live-1"))
-    window = TranscriptWindow(
-        "video",
-        transcript,
-        SourceLabel("Video", "#4dd0e1"),
-        TranscriptChoices(),
-        look=ARROWS_LOOK,
-    )
-    wanted: list[bool] = []
-    window.links_wanted.connect(wanted.append)
-    try:
-        window.resize(900, 420)
-        window.show()
-        qapp.processEvents()
-
-        # Starts from caption setting (ON) with unified Viewing Mode trigger
-        assert window.local_view.button.isVisible()
-        assert not hasattr(window, "links_button")
-        assert "Transcript view" in window.local_view.button.accessibleName()
-        assert window.list.engine.style.arrows is True
-        line_on = window.list.lines[0]
-        assert line_on.rows[0].links and line_on.rows[1].links
-        assert _has_link_marks(window.list, line_on)
-
-        # Karaoke highlight with links ON keeps link marks intact
-        window.list.said_now = {
-            line_on.key: [
-                Words(RowKind.ORIGINAL, 0, 0, 2),
-                Words(RowKind.TRANSLATION, 0, 0, 2),
-            ]
-        }
-        img_on = window.list.grab().toImage()
-        assert _has_link_marks(window.list, line_on)
-
-        # Choose Plain via unified Viewing Mode popover -> links disappear
-        window.local_view._choose_mode(Mode.PLAIN)
-        qapp.processEvents()
-        assert not wanted
-        assert window.list.engine.style.arrows is False
-        line_off = window.list.lines[0]
-        assert not _has_link_marks(window.list, line_off)
-        img_off = window.list.grab().toImage()
-        assert img_on != img_off
-
-        # Follow Settings -> links return
-        window.local_view._choose_mode(None)
-        qapp.processEvents()
-        assert window.list.engine.style.arrows is True
-        assert _has_link_marks(window.list, window.list.lines[0])
-    finally:
-        window.close()
 
 
 # -- 2. History's session page ---------------------------------------------------
@@ -660,19 +601,16 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
         windows.apply(upd)
         transcripts.apply(upd)
         transcripts.show("Video")
-        transcripts.side_panels.toggle("Video")
         assert history.open_session(header.id)
         qapp.processEvents()
 
         cap_win = windows.windows["Video"]
-        live_win = transcripts.shown["Video"]
         side_panel = transcripts.side_panels.shown[cap_win]
         session = history.session
         assert session is not None
 
-        # All five start ON matching the global setting
+        # All four start ON matching the global setting
         assert cap_win.controls["links"].isChecked()
-        assert live_win.local_view.look.word_links is WordLinks.ARROWS
         assert side_panel.local_view.look.word_links is WordLinks.ARROWS
         assert session.links_button.isChecked()
         assert words.sentences.links_button.isChecked()
@@ -682,7 +620,6 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
         qapp.processEvents()
         assert settings.value.word_links == WordLinks.OFF.value
         assert not cap_win.controls["links"].isChecked()
-        assert live_win.local_view.look.word_links is WordLinks.OFF
         assert side_panel.local_view.look.word_links is WordLinks.OFF
         assert not session.links_button.isChecked()
         assert not words.sentences.links_button.isChecked()
@@ -692,7 +629,6 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
         qapp.processEvents()
         assert settings.value.word_links == WordLinks.ARROWS.value
         assert cap_win.controls["links"].isChecked()
-        assert live_win.local_view.look.word_links is WordLinks.ARROWS
         assert side_panel.local_view.look.word_links is WordLinks.ARROWS
         assert session.links_button.isChecked()
         assert words.sentences.links_button.isChecked()
@@ -702,8 +638,6 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
         history.close()
         words.close()
         transcripts.side_panels.close()
-        for shown in list(transcripts.shown.values()):
-            shown.close()
         windows.close()
         archive.close()
 
@@ -715,42 +649,39 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
 def test_transcript_word_links_paint_and_toggle_within_budgets(
     qapp: QApplication,
 ) -> None:
+    from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
+
     transcript = Transcript(APP, EN, mic=MIC)
     for n in range(1_000):
         transcript.apply(_update(f"b-{n}"))
-    window = TranscriptWindow(
-        "video",
-        transcript,
-        SourceLabel("Video", "#4dd0e1"),
-        TranscriptChoices(),
-        look=ARROWS_LOOK,
-    )
+    canvas = CaptionLineCanvas(transcript, look=ARROWS_LOOK)
     try:
-        window.resize(900, 600)
-        window.show()
+        canvas.motion_reduced = lambda: True
+        canvas.resize(900, 600)
+        canvas.show()
         qapp.processEvents()
-        window.list.repaint()
+        canvas.repaint()
 
-        width, height = window.list.width(), window.list.height()
+        width, height = canvas.width(), canvas.height()
 
         def resize_step(n: int) -> None:
-            window.list.resize(width - 120 + n * 8, height + n)
-            window.list.repaint()
+            canvas.resize(width - 120 + n * 8, height + n)
+            canvas.repaint()
 
         within(
             budgets.FRAME,
             lambda: sampled(qapp, [partial(resize_step, n) for n in range(20)]),
         )
 
-        toggle_mode = cycle((Mode.PLAIN, None))
+        toggle_look = cycle((CaptionLook(), ARROWS_LOOK))
 
         def toggle_step() -> None:
-            window.local_view._choose_mode(next(toggle_mode))
-            window.list.repaint()
+            canvas.set_look(next(toggle_look))
+            canvas.repaint()
 
         within(
             budgets.DISPLAY_CHANGE,
             lambda: sampled(qapp, [toggle_step] * 6),
         )
     finally:
-        window.close()
+        canvas.close()

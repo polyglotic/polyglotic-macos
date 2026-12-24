@@ -56,7 +56,7 @@ from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.settings_finder import search_words
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.study_page import StudyPage
-from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.history_tiles import (
     REVIEW_COLUMN_MIN_WIDTH,
     SESSION_OPEN_WIDTH,

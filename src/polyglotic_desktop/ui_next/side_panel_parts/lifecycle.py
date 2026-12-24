@@ -79,7 +79,7 @@ class SidePanelLifecycle:
                 opacity,
                 display=current_display(p.local_view),
             )
-            for btn in (p.popout_button, p.close_button):
+            for btn in (p.popout_button, p.popout_session_button, p.close_button):
                 btn.ink = ink
                 btn.update()
             p.local_view.restyle()

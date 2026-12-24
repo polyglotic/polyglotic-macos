@@ -434,6 +434,17 @@ class HistoryBindings:
                         return hub._open_study_in_front(key)
             return False
 
+        def open_live_session_window(key: str) -> bool:
+            window = windows.windows.get(key)
+            if window is None or self.page is None:
+                return False
+            live_id = history.session_id_for(window.source)
+            if live_id is None:
+                return False
+            return self.page.open_session(live_id, allow_live_study=False, pop_out=True)
+
+        transcripts.side_panels.open_session_window = open_live_session_window
+
         def session_title_source(source: str, source_id: str) -> str:
             label = desktop.source_labels().get(SourceId(source))
             if label is not None and label.name.casefold() != source_id.casefold():

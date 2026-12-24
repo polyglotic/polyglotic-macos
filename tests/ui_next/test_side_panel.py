@@ -1203,7 +1203,7 @@ def test_row93_p_routes_over_open_panel_rect_and_from_main_or_transcript_window(
 def _panel_heading_pos(panel: SidePanel, line_key: int, label: str) -> QPoint:
     from typing import cast
 
-    from polyglotic_desktop.ui_next.transcript_window import PAD
+    from polyglotic_desktop.ui_next.transcript_canvas import PAD
 
     panel.canvas.repaint()
     line, rect = next(

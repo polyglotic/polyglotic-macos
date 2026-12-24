@@ -131,27 +131,22 @@ def test_saved_volume_reaches_history_transcript_and_docked_player():
         windows.set_captioned([(KEY, SOURCE)])
         transcripts.recording_started(SOURCE, "s")
         publish(windows, transcripts, SOURCE, "a", "Example")
-        transcripts.show(KEY)
-        window = transcripts.shown[KEY]
-        wait(lambda: window.live_player is not None)
-        live = window.live_player
-        assert live.isVisible() and live.volume.value() == 60
-        live.play.click()
-        assert np.all(np.frombuffer(speaker.clips[-1][0][0], "<i2") == 9830)
-        live.play.click()
-        live.mute.click()
-        assert Settings(store).recording_volume == 0
-        assert history.volume.value() == 0
 
         panel = open_panel(windows, transcripts)
         wait(lambda: panel.findChild(SessionPlayback) is not None)
         docked = panel.findChild(SessionPlayback)
-        assert docked.isVisible() and docked.volume.value() == 0
+        assert docked.isVisible() and docked.volume.value() == 60
+        docked.play.click()
+        assert np.all(np.frombuffer(speaker.clips[-1][0][0], "<i2") == 9830)
+        docked.play.click()
+        docked.mute.click()
+        assert Settings(store).recording_volume == 0
+        assert history.volume.value() == 0
         docked.play.click()
         assert not any(speaker.clips[-1][0][0])
         docked.mute.click()
-        assert docked.volume.value() == 100
-        assert Settings(store).recording_volume == 1.0
+        assert docked.volume.value() == 60
+        assert Settings(store).recording_volume == 0.6
         docked.stop()
     finally:
         if page.session is not None:

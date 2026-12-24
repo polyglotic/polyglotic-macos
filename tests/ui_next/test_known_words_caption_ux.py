@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication, QFrame, QLabel, QToolButton
 from tests.ui_next.test_caption_window import window_of
 
 from polyglotic_desktop.core.shared import WordStatus
+from polyglotic_desktop.os_words import hotkeys_here
 from polyglotic_desktop.ui_next.caption import mark_menu
 from polyglotic_desktop.ui_next.caption.mark_feedback import (
     ANIMATION_MS,
@@ -88,7 +89,8 @@ def test_viewing_mode_popover_stay_open_checkboxes_legend_and_themes(
         labels = [w.text() for w in popup.findChildren(QLabel)]
         for expected in ("BASIC", "LEARNING", "Unknown", "Unlinked", "Known", "Saved"):
             assert expected in labels
-        assert any("Right-click" in text and "Ctrl+Z" in text for text in labels)
+        undo_key = hotkeys_here("Ctrl+Z")
+        assert any("Right-click" in text and undo_key in text for text in labels)
 
         # Selecting Unknown words enables both stay-open checkboxes.
         popup.mode_buttons[Mode.UNKNOWN_WORDS].clicked.emit()

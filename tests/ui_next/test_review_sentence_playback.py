@@ -417,10 +417,17 @@ def _worker(scene):
         del scene.speaker.play_clip, scene.speaker.stop
 
 
-def wait_for(condition, details: Callable[[], str] | None = None):
-    for _ in range(120):
-        if condition():
-            break
+def wait_for(
+    condition,
+    details: Callable[[], str] | None = None,
+    *,
+    timeout_ms: int = 10_000,
+):
+    # Use a real deadline rather than a fixed loop count so loaded parallel
+    # runners still finish real Opus decode + SpeakerThread polling cleanly
+    # while fast runs return as soon as `condition()` holds.
+    deadline = QDeadlineTimer(timeout_ms)
+    while not condition() and not deadline.hasExpired():
         QTest.qWait(25)
     assert condition(), details() if details is not None else "condition timed out"
     QTest.qWait(65)
@@ -471,15 +478,10 @@ def test_missing_on_first_read(scene, entry, worker):
             show_line(scene)
             scene.transcripts.show(KEY)
             scene.qapp.processEvents()
-            window = scene.transcripts.shown[KEY]
-            window.poll_recording()
-            wait_for(lambda: window.live_player is not None)
-            # Stop the 400 ms live-recording poll so renaming *.opus to
-            # *.unavailable cannot delete live_player before the final assertions.
-            window._strip.recording_poll.stop()
-            assert not window._strip.recording_poll.isActive()
-            player = window.live_player
-            view = window.list
+            panel = scene.transcripts.side_panels.shown[scene.shown]
+            panel.select_tab("transcript")
+            player = panel.recording.player
+            view = panel.canvas
             menu = view.line_menu(view.lines[-1])
             action = next(a for a in menu.actions() if a.text() == "Play the recording")
             action.trigger()
@@ -556,7 +558,7 @@ def test_caption_click(scene):
     assert scene.speaker.said == [("Hello world", "en")]
 
 
-@pytest.mark.parametrize("surface", ["caption", "side", "window"])
+@pytest.mark.parametrize("surface", ["caption", "side"])
 def test_caption_gap(playback, surface):
     line = show_line(playback)
     if surface == "caption":
@@ -566,16 +568,12 @@ def test_caption_gap(playback, surface):
         canvas = playback.shown.canvas
         playback.shown.line_listen_button.click()
     else:
-        if surface == "side":
-            panels = playback.transcripts.side_panels
-            panels.toggle(KEY)
-            playback.qapp.processEvents()
-            panel = panels.shown[playback.shown]
-            panel.select_tab("transcript")
-            canvas = panel.canvas
-        else:
-            playback.transcripts.show(KEY)
-            canvas = playback.transcripts.shown[KEY].list
+        panels = playback.transcripts.side_panels
+        panels.toggle(KEY)
+        playback.qapp.processEvents()
+        panel = panels.shown[playback.shown]
+        panel.select_tab("transcript")
+        canvas = panel.canvas
         playback.qapp.processEvents()
         canvas._line_karaoke._karaoke._clock = lambda: playback.speaker.clock.now
         line = canvas.lines[-1]

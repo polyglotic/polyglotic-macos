@@ -43,6 +43,7 @@ def make_search_edit(
     edit.setClearButtonEnabled(True)
     if clear_label and (clear := edit.findChild(QToolButton)) is not None:
         clear.setAccessibleName(clear_label)
+        clear.setToolTip(clear_label)
         clear.setFocusPolicy(Qt.FocusPolicy.TabFocus)
     return edit
 

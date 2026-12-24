@@ -10218,6 +10218,26 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <translation>Simpan sebagai…</translation>
     </message>
     <message>
+        <location/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Tidak dapat menyimpan {name}. Ia mungkin dibuka dalam program lain, atau folder mungkin baca sahaja - tutupnya atau pilih folder lain, dan cuba lagi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript</source>
+        <translation type="unfinished">Transkrip</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">Disimpan ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save transcript</source>
+        <translation>Simpan transkrip</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{app} - Transcript</source>
         <translation>{app} - Transkrip</translation>
@@ -10256,197 +10276,6 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Nothing yet - finished captions collect here.</source>
         <translation>Belum ada - kapsyen lengkap terkumpul di sini.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved ({count})</source>
-        <translation type="unfinished">Disimpan ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save transcript</source>
-        <translation>Simpan transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Teks (*.txt);;Kapsyen (*.srt);;Hamparan (*.csv)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Tidak dapat menyimpan {name}. Ia mungkin dibuka dalam program lain, atau folder mungkin baca sahaja - tutupnya atau pilih folder lain, dan cuba lagi.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - menunjukkan pertuturan saya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Baris disimpan sebelumnya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Next saved line</source>
-        <translation type="unfinished">Baris disimpan seterusnya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Find</source>
-        <translation type="unfinished">Cari</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved line marks: {count}</source>
-        <translation type="unfinished">Tanda baris disimpan: {count}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{position} of {total} saved</source>
-        <translation type="unfinished">{position} daripada {total} yang disimpan</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln padanan</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>dalam %Ln baris terbaru</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>{n} baris terbaru daripada {total} · semua dalam Salin semua dan Simpan</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln baris</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>mengikuti</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>ditatal ke belakang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">tidak disimpan selepas anda keluar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Kembali ke langsung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Kembali ke langsung · {n} baharu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
-        <source>Copy all</source>
-        <translation>Salin semua</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">Tanggalkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">Tanggalkan transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>Teks lebih kecil (Ctrl+roda)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>Teks lebih besar (Ctrl+roda)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Asal sahaja (tanpa terjemahan)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>Cari dalam transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>Kosongkan carian</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>Simpan kapsyen lengkap sebagai teks, kapsyen (SRT) atau CSV</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>Salin semua, Simpan sebagai…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>Lagi: Salin semua, Simpan sebagai…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Tetapan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">Lekatkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">Lekatkan transkrip</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Asal sahaja</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>Terjemah ke: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>Asal sahaja - tanpa terjemahan</translation>
     </message>
 </context>
 <context>

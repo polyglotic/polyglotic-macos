@@ -24,7 +24,6 @@ from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import Built, MemorySettingsStore, tools_for
 from tests.ui_next.history_seed import history_archive
 from tests.ui_next.test_caption_window import window_of
-from tests.ui_next.test_transcript_window import DISCORD, made_up
 
 from polyglotic_desktop import os_words
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -47,14 +46,12 @@ from polyglotic_desktop.ui_next.kit.line_actions import LocalKeys, SavedOccurren
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.side_panel import SidePanel
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (
     LanguagesView,
     LookView,
     SessionLanguages,
 )
-from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 from polyglotic_desktop.ui_next.words_page import TAB_WORDS, WordsPage
 
 MADE: list[QWidget] = []
@@ -448,43 +445,6 @@ def test_row54_side_panel_respects_rebound_and_cleared_find_and_back(
     assert panel.controls.tab == "transcript"
     QTest.keyClick(panel.canvas, Qt.Key.Key_F4)
     assert panel.controls.tab == "saved"
-
-
-@pytest.mark.row(54)
-def test_row54_transcript_window_follows_rebound_find_and_back(
-    qapp: QApplication,
-) -> None:
-    keys = LocalKeys()
-    window = TranscriptWindow(
-        "Discord.exe",
-        made_up(),
-        DISCORD,
-        TranscriptChoices(),
-        local_keys=keys,
-    )
-    MADE.append(window)
-    window.show()
-    qapp.processEvents()
-
-    keys.follow({"find": "f3", "back": "f4"}, {}, True)
-
-    window.list.setFocus()
-    QTest.keyClick(window.list, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
-    assert not window.search.hasFocus()
-    QTest.keyClick(window.list, Qt.Key.Key_F3)
-    assert window.search.hasFocus()
-
-    key = window.transcript.lines[0].key
-    assert window.show_saved_line(key, [key], row_id="words", offset=0)
-    qapp.processEvents()
-    assert window.line_navigation.isVisible()
-    back_spy = QSignalSpy(window.back_wanted)
-    window.list.setFocus()
-    back_key, back_mods = _default_back_key()
-    QTest.keyClick(window.list, back_key, back_mods)
-    assert back_spy.count() == 0
-    QTest.keyClick(window.list, Qt.Key.Key_F4)
-    assert back_spy.count() == 1
 
 
 @pytest.mark.row(54)
@@ -1250,36 +1210,6 @@ def test_mac_window_action_back_uses_control_left_bracket_across_surfaces(
         )
         qapp.processEvents()
         assert panel.controls.tab == "saved"
-
-        # 3. TranscriptWindow: Alt+Left does not trigger Back; ⌃[ emits back_wanted.
-        transcript_window = TranscriptWindow(
-            "Discord.exe",
-            made_up(),
-            DISCORD,
-            TranscriptChoices(),
-            local_keys=keys,
-        )
-        MADE.append(transcript_window)
-        transcript_window.show()
-        transcript_window.activateWindow()
-        qapp.processEvents()
-        key = transcript_window.transcript.lines[0].key
-        assert transcript_window.show_saved_line(key, [key], row_id="words", offset=0)
-        qapp.processEvents()
-        back_spy = QSignalSpy(transcript_window.back_wanted)
-        transcript_window.list.setFocus()
-        QTest.keyClick(
-            transcript_window.list, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier
-        )
-        qapp.processEvents()
-        assert back_spy.count() == 0
-        QTest.keyClick(
-            transcript_window.list,
-            Qt.Key.Key_BracketLeft,
-            Qt.KeyboardModifier.MetaModifier,
-        )
-        qapp.processEvents()
-        assert back_spy.count() == 1
     finally:
         archive.close()
 
@@ -1290,7 +1220,7 @@ def test_mac_window_action_back_rebind_unbinds_control_left_bracket_across_surfa
 ) -> None:
     """Under simulated macOS (`os_words.on_a_mac -> True`), rebinding Back to F4
     unbinds the Mac default ⌃[ (`MetaModifier + Key_BracketLeft`) across Settings,
-    SessionPage, SidePanel, TranscriptWindow, and WordsPage."""
+    SessionPage, SidePanel, and WordsPage."""
     monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
     mac_back = (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
 
@@ -1370,34 +1300,6 @@ def test_mac_window_action_back_rebind_unbinds_control_left_bracket_across_surfa
         assert panel.controls.tab == "saved"
         panel.close()
         host.close()
-
-        # 4. TranscriptWindow
-        keys = LocalKeys()
-        transcript_window = TranscriptWindow(
-            "Discord.exe",
-            made_up(),
-            DISCORD,
-            TranscriptChoices(),
-            local_keys=keys,
-        )
-        MADE.append(transcript_window)
-        transcript_window.show()
-        transcript_window.activateWindow()
-        qapp.processEvents()
-        keys.follow({"back": "f4"}, {}, True)
-        qapp.processEvents()
-        key = transcript_window.transcript.lines[0].key
-        assert transcript_window.show_saved_line(key, [key], row_id="words", offset=0)
-        qapp.processEvents()
-        tw_back = QSignalSpy(transcript_window.back_wanted)
-        transcript_window.list.setFocus()
-        QTest.keyClick(transcript_window.list, *mac_back)
-        qapp.processEvents()
-        assert tw_back.count() == 0
-        QTest.keyClick(transcript_window.list, Qt.Key.Key_F4)
-        qapp.processEvents()
-        assert tw_back.count() == 1
-        transcript_window.close()
 
         # 5. WordsPage WordDetailView
         keys = LocalKeys()

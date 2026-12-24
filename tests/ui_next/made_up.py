@@ -14,10 +14,16 @@ from polyglotic_desktop.core.listening.captions import (
     CaptionUpdate,
     Language,
 )
-from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.speaker import Ended, Sounding, Voice
-from polyglotic_desktop.ui_next.views.caption_window import JoinedChoices
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, JoinedChoices
+from polyglotic_desktop.ui_next.views.panels import (
+    LanguagesView,
+    LookView,
+    SessionLanguages,
+)
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 from tools import busy_pc
 
 if TYPE_CHECKING:
@@ -29,6 +35,23 @@ ZH = Language("zh")
 OTHER_APP = SourceId("other-app")
 SEPARATE = JoinedChoices(on=False, chosen=True)
 """Windows start joined, so tests of separate windows must opt out."""
+DISCORD = SourceLabel("Discord", "#4dd0e1")
+
+
+def made_up(count: int = 10, **options: object) -> Transcript:
+    """A transcript over `count` finished captions from the app."""
+    found = Transcript(APP, EN, mic=SourceId("mic"), **options)  # type: ignore[arg-type]
+    for update in finished_updates(count):
+        found.apply(update)
+    return found
+
+
+class Views:
+    """The session's panels' views, as `main.Panels` holds them."""
+
+    def __init__(self) -> None:
+        self.languages = LanguagesView(SessionLanguages())
+        self.look = LookView(CaptionLook())
 
 
 class FakeSpeaker:

@@ -10218,6 +10218,26 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <translation>Dökümü farklı kaydet…</translation>
     </message>
     <message>
+        <location/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name} kaydedilemedi. Başka bir programda açık olabilir ya da klasör salt okunur olabilir - kapat ya da başka bir klasör seç ve yeniden dene.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript</source>
+        <translation type="unfinished">Döküm</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">Kaydedilenler ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save transcript</source>
+        <translation>Dökümü kaydet</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{app} - Transcript</source>
         <translation>{app} - Döküm</translation>
@@ -10256,197 +10276,6 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Nothing yet - finished captions collect here.</source>
         <translation>Henüz bir şey yok - kesin altyazılar burada toplanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Döküm</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved ({count})</source>
-        <translation type="unfinished">Kaydedilenler ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save transcript</source>
-        <translation>Dökümü kaydet</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Metin (*.txt);;Altyazı (*.srt);;Tablo (*.csv)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name} kaydedilemedi. Başka bir programda açık olabilir ya da klasör salt okunur olabilir - kapat ya da başka bir klasör seç ve yeniden dene.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - konuşmamı gösteriyor</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Önceki kaydedilen satır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Next saved line</source>
-        <translation type="unfinished">Sonraki kaydedilen satır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Find</source>
-        <translation type="unfinished">Bul</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved line marks: {count}</source>
-        <translation type="unfinished">Kaydedilen satır işaretleri: {count}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{position} of {total} saved</source>
-        <translation type="unfinished">Kaydedilen {total} satırdan {position}. satır</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln eşleşme</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>en yeni %Ln satırda</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>{total} satırın en yeni {n} tanesi · hepsi Tümünü kopyala ve Kaydet&apos;te</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln satır</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>takip ediliyor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>geri kaydırıldı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">çıkınca saklanmaz</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Canlıya dön</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Canlıya dön · {n} yeni</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
-        <source>Copy all</source>
-        <translation>Tümünü kopyala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">Ayır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">Dökümü ayır</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>Daha küçük yazı (Ctrl+tekerlek)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>Daha büyük yazı (Ctrl+tekerlek)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Yalnızca orijinal (çevirisiz)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>Dökümde ara</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>Aramayı temizle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>Kesin altyazıları metin, altyazı (SRT) ya da CSV olarak kaydet</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>Tümünü kopyala, Dökümü farklı kaydet…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>Daha fazla: Tümünü kopyala, Dökümü farklı kaydet…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Ayarlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">Ekle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">Dökümü ekle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Yalnızca orijinal</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>Çeviri dili: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>Yalnızca orijinal - çevirisiz</translation>
     </message>
 </context>
 <context>

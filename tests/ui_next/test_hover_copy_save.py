@@ -84,6 +84,13 @@ def _mean_luma(image: QImage, x: int, y: int) -> float:
 
 def _confirm_strip(host: object, *, only_line: int | None = None) -> None:
     strip = getattr(host, "save_strip", None)
+    if (strip is None or not strip.isVisible()) and hasattr(host, "findChildren"):
+        from polyglotic_desktop.ui_next.side_panel import SidePanel
+
+        for panel in host.findChildren(SidePanel):
+            if panel.save_strip is not None and panel.save_strip.isVisible():
+                strip = panel.save_strip
+                break
     if strip is not None and strip.isVisible():
         if only_line is not None:
             for item in strip.state.lines:
@@ -435,7 +442,8 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
 ) -> None:
     windows, transcripts = both
     caption = windows.windows["app"]
-    transcript = transcripts.shown["app"]
+    transcript = transcripts.side_panels.shown[caption]
+    transcript.select_tab("transcript")
     caption.canvas.repaint()
     line, _, tile = caption.canvas.placed[-2]
     point = (round(tile.right()) - 4, round(tile.bottom()) - 3)
@@ -449,11 +457,11 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
     caption.line_save_button.click()
     _confirm_strip(caption, only_line=line.key)
 
-    assert transcript.saved_tab.text() == "Saved (1)"
-    transcript.saved_tab.click()
-    (saved,) = transcript.list.lines
+    assert transcript.tabs["saved"].text() == "Saved (1)"
+    transcript.select_tab("saved")
+    (saved,) = transcript.canvas.lines
     assert saved.caption_id == line.caption_id
-    assert transcript.list._actions.save_glyph(saved) is Glyph.SAVE_FILLED
+    assert transcript.canvas._actions.save_glyph(saved) is Glyph.SAVE_FILLED
 
     mouse(caption, "move", caption.canvas.placed[-1][2].center(), held=False)
     caption.canvas.repaint()
@@ -469,9 +477,9 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
         > _mean_luma(rested, *point) + 30
     )
 
-    assert transcript.list.save_line(saved)
-    assert transcript.saved_tab.text() == "Saved (0)"
-    assert transcript.list.lines == ()
+    assert transcript.canvas.save_line(saved)
+    assert transcript.tabs["saved"].text() == "Saved"
+    assert transcript.canvas.lines == ()
     assert not caption._saved_line(line.key)
 
 

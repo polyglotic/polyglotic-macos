@@ -10218,6 +10218,26 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>字幕记录另存为…</translation>
     </message>
     <message>
+        <location/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>无法保存 {name}。文件可能正在其他程序中打开，或文件夹是只读的：请关闭文件或换个文件夹，然后重试。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript</source>
+        <translation type="unfinished">转录</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">已保存 ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save transcript</source>
+        <translation>保存字幕记录</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{app} - Transcript</source>
         <translation>{app} 字幕记录</translation>
@@ -10256,197 +10276,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Nothing yet - finished captions collect here.</source>
         <translation>暂无内容：整句字幕会汇集在这里。</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">转录</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved ({count})</source>
-        <translation type="unfinished">已保存 ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save transcript</source>
-        <translation>保存字幕记录</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>文本 (*.txt);;字幕 (*.srt);;电子表格 (*.csv)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>无法保存 {name}。文件可能正在其他程序中打开，或文件夹是只读的：请关闭文件或换个文件夹，然后重试。</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app}（含我说的话）</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">上一条已收藏字幕</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Next saved line</source>
-        <translation type="unfinished">下一条已收藏字幕</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Find</source>
-        <translation type="unfinished">查找</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved line marks: {count}</source>
-        <translation type="unfinished">已收藏字幕标记：{count}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{position} of {total} saved</source>
-        <translation type="unfinished">已保存的第 {position} 条，共 {total} 条</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln 处匹配</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>（仅搜索最新的 %Ln 行）</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>显示最新 {n} 行，共 {total} 行 · “全部复制”和“保存”包含全部</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln 行</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>跟随最新</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>正在回看</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">退出后不保留</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>回到最新</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>回到最新 · {n} 条新字幕</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
-        <source>Copy all</source>
-        <translation>全部复制</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">弹出</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">弹出转录</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>缩小文字（Ctrl+滚轮）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>放大文字（Ctrl+滚轮）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>仅原文（不翻译）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>搜索字幕记录</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>清除搜索</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>把整句字幕保存为文本、字幕文件（SRT）或 CSV</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>全部复制、字幕记录另存为…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>更多：全部复制、字幕记录另存为…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>设置</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">附加</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">附加转录</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>仅原文</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>翻译成：{language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>仅原文（不翻译）</translation>
     </message>
 </context>
 <context>

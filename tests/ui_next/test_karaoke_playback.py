@@ -23,17 +23,9 @@ from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.listening.caption_model import Words
-from polyglotic_desktop.core.listening.captions import (
-    CaptionKind,
-    CaptionUpdate,
-    Clause,
-    Language,
-)
 from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
-from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionLine
+from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ports.speaker import Ended, LocalPlayback, Sounding, Voice
 from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_LINE_ROLE,
@@ -45,14 +37,9 @@ from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
-from polyglotic_desktop.ui_next.transcript_window import (
-    TranscriptColors,
-    TranscriptWindow,
-    live_playback,
-)
+from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 
 
 class _SpySpeaker:
@@ -294,168 +281,6 @@ def _archive_karaoke_repaint_ms(qapp: QApplication) -> float:
         return elapsed_ms
     finally:
         page.close()
-        archive.close()
-
-
-def test_live_transcript_karaoke_follows_words_pauses_seeks_and_clears_on_go_live(
-    qapp: QApplication,
-) -> None:
-    now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
-    header = SessionHeader(
-        "live-1",
-        now.isoformat(),
-        now.isoformat(),
-        "system",
-        "System",
-        "en",
-        "Live",
-        "",
-        True,
-    )
-    words = json.dumps(
-        [
-            {"original": [0, 4], "start_ms": 0, "end_ms": 200},
-            {"original": [5, 11], "start_ms": 200, "end_ms": 450},
-        ]
-    )
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                "live-1",
-                1,
-                now.isoformat(),
-                "Good morning",
-                "",
-                spoken_language="en",
-                start_ms=0,
-                end_ms=450,
-                words_json=words,
-            ),
-            SessionLine(
-                "live-1",
-                2,
-                (now + timedelta(seconds=1)).isoformat(),
-                "No word times here",
-                "",
-                spoken_language="en",
-                start_ms=500,
-                end_ms=900,
-                words_json="[]",
-            ),
-        ],
-    )
-    transcript = Transcript(SourceId("system"), Language("en"))
-    transcript.apply(
-        CaptionUpdate(
-            CaptionId("c1"),
-            SourceId("system"),
-            CaptionKind.FINISHED,
-            (Clause("Good morning"),),
-            Language("en"),
-        )
-    )
-    transcript.apply(
-        CaptionUpdate(
-            CaptionId("c2"),
-            SourceId("system"),
-            CaptionKind.FINISHED,
-            (Clause("No word times here"),),
-            Language("en"),
-        )
-    )
-    refs = {
-        CaptionId("c1"): LineRef("live-1", 1),
-        CaptionId("c2"): LineRef("live-1", 2),
-    }
-    speaker = _SpySpeaker()
-    window = TranscriptWindow(
-        "system",
-        transcript,
-        SourceLabel("System", "#669ce0"),
-        TranscriptChoices(),
-        style.Theme(),
-        None,
-        SourceLabel("You", "#7c9cff"),
-        None,
-        [],
-        None,
-        True,
-        CaptionLook(),
-    )
-    try:
-        # Wire the same live follow logic Transcripts._open uses.
-        from polyglotic_desktop.app.transcript_player import current_word
-        from polyglotic_desktop.ui_next.archive_presentation import _timed_line
-
-        cached = None
-
-        def follow(position: int | None) -> None:
-            nonlocal cached
-            if position is None:
-                cached = None
-                window.list.said_now = {}
-                window.list.update()
-                return
-            num = archive.timed_line_at("live-1", position)
-            if num is None:
-                return
-            row = archive.open_at("live-1", num, limit=1)[0]
-            timed = _timed_line(row)
-            line = next(
-                (
-                    ln
-                    for ln in window.list.lines
-                    if refs.get(ln.caption_id) == LineRef("live-1", num)
-                ),
-                None,
-            )
-            assert line is not None
-            window.list.show_line(line.key)
-            if timed is not None:
-                hit = current_word((timed,), position)
-                span = hit.span if hit is not None else None
-            else:
-                span = (0, len(line.rows[0].text))
-            window.list.said_now = (
-                {line.key: [Words(RowKind.ORIGINAL, 0, *span)]} if span else {}
-            )
-            window.list.update()
-
-        window.recording_key = lambda: "live-1"
-        window.read_recording = lambda _s: _silent_session(1000)
-        window.make_playback = lambda audio: live_playback(
-            audio, speaker, lambda *_: None
-        )
-        window.recording_position = follow
-        window.show()
-        qapp.processEvents()
-        window._strip.show_recording("live-1", _silent_session(1000))
-        assert window.live_player is not None
-
-        # Seeking highlights word 1, then word 2, then untimed whole line.
-        window.live_player.timeline.setValue(100)
-        assert list(window.list.said_now.values()) == [
-            [Words(RowKind.ORIGINAL, 0, 0, 4)]
-        ]
-        window.live_player.timeline.setValue(300)
-        assert list(window.list.said_now.values()) == [
-            [Words(RowKind.ORIGINAL, 0, 5, 11)]
-        ]
-        window.live_player.timeline.setValue(650)
-        assert list(window.list.said_now.values()) == [
-            [Words(RowKind.ORIGINAL, 0, 0, len("No word times here"))]
-        ]
-
-        # Speaker colour comes from SourceLabel.color.
-        assert window.list.source_color == "#669ce0"
-
-        # Back to live clears karaoke highlight.
-        window.go_live()
-        assert window.list.said_now == {}
-    finally:
-        window.close()
         archive.close()
 
 

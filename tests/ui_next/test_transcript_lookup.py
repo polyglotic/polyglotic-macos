@@ -3,14 +3,12 @@ word under the mouse looked up in the card the caption windows share -
 after the hover delay, pinned by a click - offscreen, with made-up
 captions and the sample dictionary."""
 
-import time
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import finished_updates
@@ -23,7 +21,7 @@ from polyglotic_desktop.ui_next.caption_window import Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
-from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -43,18 +41,23 @@ def both(qapp: QApplication) -> Iterator[tuple[CaptionWindows, Transcripts]]:
     # Detect, kept: the spoken-language question these captions raise would take the
     # top rows the tests click
     windows.windows["app"].set_spoken_language(None)
+    windows.windows["app"].setGeometry(100, 150, 960, 600)
+    windows.windows["app"].show()
     transcripts.show("app")
-    shown = transcripts.shown["app"]
-    shown.resize(900, 600)
+    panel = transcripts.side_panels.shown[windows.windows["app"]]
+    panel.select_tab("transcript")
+    panel.resize(480, 600)
     qapp.processEvents()
-    shown.list.repaint()
+    panel.canvas.repaint()
     yield windows, transcripts
     transcripts.close()
     windows.close()
 
 
 def listed(transcripts: Transcripts) -> CaptionLineCanvas:
-    return transcripts.shown["app"].list
+    panel = transcripts.side_panels.shown[transcripts.windows.windows["app"]]
+    panel.select_tab("transcript")
+    return panel.canvas
 
 
 def find(shown: CaptionLineCanvas, text: str) -> tuple[Marked, QPointF]:
@@ -165,12 +168,19 @@ def test_a_pinned_card_closes_with_the_window_it_came_from(
     shown, shared = listed(transcripts), card(windows)
     caption_window = windows.windows["app"]
     caption_window.show()
+    shown.repaint()
     _, point = find(shown, "游戏")
     click_list(shown, point)
     assert shared.pinned
-    caption_window.hide()  # not where it came from: it stays
+    caption_window.hide()  # SidePanel lives inside caption_window: hiding closes the card
+    assert not shared.isVisible() and shared.origin is None
+
+    caption_window.show()
+    shown.repaint()
+    _, point = find(shown, "游戏")
+    click_list(shown, point)
     assert shared.pinned
-    transcripts.shown["app"].close()  # its title bar's x, Alt+F4...
+    transcripts.side_panels.shown[caption_window].close()
     assert not shared.isVisible() and shared.origin is None
 
     caption_window.setGeometry(480, 600, 960, 360)
@@ -248,35 +258,11 @@ def test_two_clicks_apart_are_still_two_lookups(
     assert told == [True, True]
 
 
-def test_pinned_lookup_in_popped_out_transcript_keeps_header_controls(
-    both: tuple[CaptionWindows, Transcripts],
-) -> None:
-    """Deferred secondary controls (Search, Copy, Save, Settings) settle in a
-    popped-out transcript and stay visible while a lookup card is pinned."""
-    windows, transcripts = both
-    window = transcripts.shown["app"]
-    deadline = time.monotonic() + 2.0
-    while "settings" not in window.buttons and time.monotonic() < deadline:
-        QTest.qWait(10)
-    assert "settings" in window.buttons
-    assert window.search.isVisible()
-    assert window.buttons["more"].isVisible() or window.buttons["copy"].isVisible()
-    assert window.buttons["settings"].isVisible()
-
-    shown, shared = listed(transcripts), card(windows)
-    _, point = find(shown, "游戏")
-    click_list(shown, point)
-    assert shared.pinned
-    assert window.search.isVisible()
-    assert window.buttons["more"].isVisible() or window.buttons["copy"].isVisible()
-    assert window.buttons["settings"].isVisible()
-
-
 def test_transcript_lab_fixtures_show_live_shortcut_and_header_controls(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """Regression check for held UI lab fixtures: transcript_scrolled_back sets
-    the Back to live shortcut, and w2_lookup waits for deferred header controls."""
+    the Back to live shortcut, and w2_lookup shows SidePanel search & pop-out."""
     from tools.ui_lab.lab import Lab
     from tools.ui_lab.new_parts import transcript_scrolled_back
     from tools.ui_lab.transcript import lookup as lookup_state
@@ -293,10 +279,9 @@ def test_transcript_lab_fixtures_show_live_shortcut_and_header_controls(
     lookup_lab = Lab(qapp, tmp_path)
     try:
         together = lookup_state(lookup_lab)
-        transcript_window = together.shown[0]  # type: ignore[attr-defined]
-        assert "settings" in transcript_window.buttons
-        assert transcript_window.search.isVisible()
-        assert transcript_window.buttons["settings"].isVisible()
+        panel = together.shown[0]  # type: ignore[attr-defined]
+        assert panel.search.isVisible()
+        assert panel.popout_session_button.isVisible()
     finally:
         for close in reversed(lookup_lab.closing):
             close()

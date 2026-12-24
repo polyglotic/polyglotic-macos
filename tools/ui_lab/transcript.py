@@ -1,20 +1,11 @@
-"""W2, the transcript window's states, held to their budgets: 1,000 lines with the rail
-closed and open, searching (with matches, and none), empty, scrolled back,
-my speech with an ordinary corrected line, paused, at its minimum
-size, the rail as a popover there, and a word looked up (the card the
-caption windows share, on the sample dictionary).
-
-Every window is over 1,000 made-up captions unless empty. Timed: a resize
-step, a scroll step, a text size step, a new caption with its caption
-window showing too, a search, the rail opened or closed (a click), each
-frame of the rail sliding, the window opened, its rail's panels made (one per turn of the event
-loop, each held to the 50 ms slot), and the lookup from it (after the
-hover delay, and pinned).
+"""W2, the live transcript surface states, held to their budgets: 1,000 lines,
+searching (with matches, and none), empty, scrolled back, my speech with an
+ordinary corrected line, paused, at minimum size, and a word looked up (the
+card the caption windows share, on the sample dictionary, inside SidePanel).
 """
 
 import gc
 import itertools
-import time
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -23,7 +14,14 @@ from functools import partial
 from PySide6.QtCore import QElapsedTimer, QPoint
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QRegion
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -33,38 +31,113 @@ from polyglotic_desktop.core.listening.captions import (
     WordLink,
 )
 from polyglotic_desktop.core.listening.display import WordLinks
+from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.kit import style
-from polyglotic_desktop.ui_next.panels import LanguagesPanel
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+from polyglotic_desktop.ui_next.render.live_pill import LivePill
+from polyglotic_desktop.ui_next.session_chrome import TranscriptShell
+from polyglotic_desktop.ui_next.surfaces.transcript_controls import make_search_edit
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, Notice
-from polyglotic_desktop.ui_next.views.panels import (
-    LanguagesView,
-    WindowLanguage,
-    WindowLanguageView,
+from polyglotic_desktop.ui_next.views.caption_window import (
+    CaptionLook,
+    Notice,
+    stepped,
 )
-from polyglotic_desktop.ui_next.views.transcript import (
-    RAIL_WIDTH,
-    Transcript,
-    TranscriptChoices,
-)
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 from tools.recorded_captions import APP, MIC
 from tools.ui_lab.caption_window import LABELS, _areas
 from tools.ui_lab.caption_window import window as caption_window
 from tools.ui_lab.lab import Lab, State
 from tools.ui_lab.lookup import sample_tools
 from tools.ui_lab.new_parts import CAPTIONS, finished
-from tools.ui_lab.panels import SESSION, margin_dark
+from tools.ui_lab.panels import margin_dark
 
 EN = Language("en")
 SIZE = (900, 600)
-INLINE_RAIL_WIDTH = 750
-"""Fixture width in px at 1× text scale, above the 700 px inline threshold."""
+
+
+class _LabTranscript(TranscriptShell):
+    """Minimal shell hosting CaptionLineCanvas for live transcript lab states."""
+
+    def __init__(
+        self,
+        lines: Transcript,
+        *,
+        theme: style.Theme,
+        learner: LearningTools | None = None,
+        you: SourceLabel | None = None,
+    ) -> None:
+        super().__init__(LABELS[APP].name, theme)
+        self.transcript = lines
+        self.list = CaptionLineCanvas(lines, learner=learner, parent=self)
+        self.list.zone = UTC
+        if you is not None:
+            self.list.you = you
+        self.list.motion_reduced = lambda: True
+        self.search: QLineEdit = make_search_edit(
+            self,
+            "Search",
+            clear_label=QApplication.translate("Words", "Clear search"),
+        )
+        self.search.textChanged.connect(self._apply_search)
+        self.notice = QLabel(self)
+        self.notice.setObjectName("transcript_window.notice")
+        self.notice.hide()
+        self.pill = LivePill(self.list)
+        self.pill.clicked.connect(self.go_live)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(12, 10, 12, 10)
+        root.setSpacing(8)
+        header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.addWidget(self.search)
+        header.addWidget(self.notice)
+        header.addStretch(1)
+        root.addLayout(header)
+        root.addWidget(self.list, 1)
+        self.list.scrolled.connect(self._sync_pill)
+        self._sync_pill()
+
+    def _apply_search(self, query: str) -> None:
+        self.transcript.search(query)
+        self.refresh()
+
+    def refresh(self) -> None:
+        self.list.changed()
+        self._sync_pill()
+
+    def _sync_pill(self) -> None:
+        self.pill.setVisible(not self.transcript.scroll.following)
+        self.pill.raise_()
+
+    def go_live(self) -> None:
+        self.transcript.scroll.follow()
+        self.refresh()
+
+    def set_live_keys(self, keys: str) -> None:
+        self.pill.set_key(keys)
+        self.pill.show()
+
+    def set_text_size(self, size: float) -> None:
+        self.transcript.set_text_size(size)
+        self.list._paint.drawn_revision = -1
+        self.list.update()
+
+    def step_text(self, steps: int) -> None:
+        self.set_text_size(stepped(self.transcript.text_size, steps))
+
+    def follow_look(self, look: CaptionLook) -> None:
+        self.list.set_look(look)
+
+    def set_notice(self, notice: Notice | None) -> None:
+        self.notice.setText(notice.value if notice is not None else "")
+        self.notice.setVisible(notice is not None)
 
 
 def made_up_clock() -> Callable[[], datetime]:
@@ -88,44 +161,26 @@ def window(
     lab: Lab,
     captions: int = CAPTIONS,
     size: tuple[int, int] = SIZE,
-    rail_open: bool = False,
     show_mic: bool = False,
     lines: Transcript | None = None,
-    panels: bool = True,
     learner: LearningTools | None = None,
-) -> TranscriptWindow:
-    """A transcript window over `lines` (made here if not given)."""
+) -> _LabTranscript:
+    """A live transcript canvas host over `lines` (made here if not given)."""
     theme = margin_dark()
     style.use(theme)
-    shown = TranscriptWindow(
-        "lab",
+    shown = _LabTranscript(
         lines or transcript(captions, show_mic),
-        LABELS[APP],
-        TranscriptChoices(rail_open=rail_open),
         theme=theme,
         learner=learner,
         you=LABELS[MIC],
-        panels=rail_panels(show_mic) if panels else (),
     )
-    shown.animate = False
-    shown.list.zone = UTC  # the times as made up, wherever the lab runs
-    shown.follow(LABELS[APP], "en", show_mic, LABELS[MIC])
     shown.resize(*size)
     shown.show()
     lab.pump()
     return shown
 
 
-def rail_panels(show_mic: bool) -> list[Callable[[], QWidget]]:
-    """What makes the session's panels, as a transcript's rail shows them:
-    Languages with "This window"."""
-    own = WindowLanguageView(WindowLanguage("Discord", "en", show_mic))
-    return [
-        partial(LanguagesPanel, LanguagesView(SESSION), own),
-    ]
-
-
-def resize_steps(lab: Lab, shown: TranscriptWindow) -> None:
+def resize_steps(lab: Lab, shown: _LabTranscript) -> None:
     width, height = shown.width(), shown.height()
 
     def step(n: int) -> None:
@@ -137,7 +192,7 @@ def resize_steps(lab: Lab, shown: TranscriptWindow) -> None:
     shown.resize(width, height)
 
 
-def scroll_steps(lab: Lab, shown: TranscriptWindow) -> None:
+def scroll_steps(lab: Lab, shown: _LabTranscript) -> None:
     def step(dy: float) -> None:
         shown.list.scroll_by(dy)
         shown.list.repaint()
@@ -148,7 +203,7 @@ def scroll_steps(lab: Lab, shown: TranscriptWindow) -> None:
         )
 
 
-def text_steps(lab: Lab, shown: TranscriptWindow) -> None:
+def text_steps(lab: Lab, shown: _LabTranscript) -> None:
     def step(steps: int) -> None:
         shown.step_text(steps)
         shown.list.repaint()
@@ -158,7 +213,7 @@ def text_steps(lab: Lab, shown: TranscriptWindow) -> None:
 
 
 def new_captions(
-    lab: Lab, shown: TranscriptWindow, beside: CaptionWindow | None = None
+    lab: Lab, shown: _LabTranscript, beside: CaptionWindow | None = None
 ) -> None:
     """A new caption to the transcript and to its caption window if open."""
     arriving = iter(finished(10, start=CAPTIONS))
@@ -176,40 +231,13 @@ def new_captions(
     lab.time("new_caption", arrive, repeat=10, budget=budget)
 
 
-def searches(lab: Lab, shown: TranscriptWindow, queries: tuple[str, ...]) -> None:
+def searches(lab: Lab, shown: _LabTranscript, queries: tuple[str, ...]) -> None:
     def search(query: str) -> None:
         shown.search.setText(query)
         shown.list.repaint()
 
     for query in queries:
         lab.time("search", partial(search, query), budget=budgets.CLICK)
-
-
-def rail_toggles(lab: Lab, shown: TranscriptWindow) -> None:
-    gc.collect()  # a collection due from earlier work isn't the rail's
-
-    def toggle() -> None:
-        shown.toggle_rail()
-        shown.repaint()
-
-    for _ in range(6):
-        lab.time("rail", toggle, budget=budgets.CLICK)
-
-    def slide(width: int) -> None:  # a frame of the rail sliding in
-        shown._rail.set_rail_width(width)
-        layout = shown.layout()
-        if layout is not None:
-            layout.activate()  # the list narrowed in this frame
-        shown.repaint()
-
-    shown.rail.show()
-    for n in range(1, 11):
-        lab.time(
-            "rail_slide_step",
-            partial(slide, RAIL_WIDTH * n // 10),
-            budget=budgets.FRAME,
-        )
-    shown._rail.show_rail(shown.choices.rail_open, animate=False)
 
 
 # -- the states --------------------------------------------------------------------------
@@ -221,26 +249,12 @@ def lines_1000(lab: Lab) -> QWidget:
 
     collected = [transcript(), transcript()]  # collected before it opens
 
-    def open_window() -> TranscriptWindow:  # its rail's panels timed above
-        return window(lab, lines=collected.pop(), panels=False)
+    def open_window() -> _LabTranscript:
+        return window(lab, lines=collected.pop())
 
-    makers = rail_panels(False)
-    unshown = TranscriptWindow(
-        "lab",
-        collected[0],
-        LABELS[APP],
-        TranscriptChoices(),
-        theme=margin_dark(),
-        panels=makers,
-    )
-    gc.collect()  # a collection due from earlier work isn't the rail's
-    for _ in makers:  # the rail's panels, one per turn; then laid out, drawn
-        lab.time("rail_prepare_step", unshown._rail.make_panel, budget=budgets.SLOT)
-    lab.time("rail_prepare_step", unshown._rail.predraw_rail, budget=budgets.SLOT)
-    lab.time("rail_prepare_step", unshown._rail.predraw_rail, budget=budgets.SLOT)
-    unshown.deleteLater()
-    lab.time("open_first", open_window)  # recorded: the first window's first show
-    lab.time("open", open_window, budget=budgets.CLICK)  # another app's
+    gc.collect()
+    lab.time("open_first", open_window)
+    lab.time("open", open_window, budget=budgets.CLICK)
     shown = window(lab)
     resize_steps(lab, shown)
     scroll_steps(lab, shown)
@@ -249,17 +263,7 @@ def lines_1000(lab: Lab) -> QWidget:
     shown.set_text_size(1.0)
     new_captions(lab, shown, beside)
     searches(lab, shown, ("f", "fr", "fru", "fruit", "", "水果", ""))
-    rail_toggles(lab, shown)
-    settled(lab)  # the search's clear button has faded out
-    return shown
-
-
-def rail_open(lab: Lab) -> QWidget:
-    shown = window(lab, size=(style.px(INLINE_RAIL_WIDTH), SIZE[1]), rail_open=True)
-    resize_steps(lab, shown)
-    scroll_steps(lab, shown)
-    shown.go_live()
-    assert shown.rail.isVisible() and shown.rail.width() > 0 and not shown.popover_open
+    settled(lab)
     return shown
 
 
@@ -296,7 +300,7 @@ def saved_nav_bar(lab: Lab) -> QWidget:
     lines = shown.transcript.lines[7:43:3]
     for line in lines:
         shown.list.save_line(line)
-    shown.show_saved_line(lines[1].key, tuple(line.key for line in lines))
+    shown.list.show_saved(True)
     lab.pump()
     return shown
 
@@ -353,29 +357,16 @@ def paused(lab: Lab) -> QWidget:
 
 
 def minimum(lab: Lab) -> QWidget:
-    shown = window(lab, size=(520, 320), rail_open=True)
+    shown = window(lab, size=(520, 320))
     resize_steps(lab, shown)
     shown.resize(520, 320)
     lab.pump()
     return shown
 
 
-def rail_popover(lab: Lab) -> QWidget:
-    shown = window(lab, size=(600, 460))
-
-    def toggle() -> None:
-        shown.toggle_rail()
-
-    for _ in range(4):  # open, close, ...: each a click
-        lab.time("rail_popover", toggle, budget=budgets.CLICK)
-    shown.toggle_rail()
-    lab.pump()
-    return shown
-
-
-def _word(shown: TranscriptWindow, text: str) -> Marked:
+def _word(canvas: CaptionLineCanvas, text: str) -> Marked:
     """`text` in the newest lines drawn."""
-    for line, laid, _ in reversed(shown.list.drawn):
+    for line, laid, _ in reversed(canvas.drawn):
         for row in laid.rows:
             at = row.row.text.find(text)
             if at >= 0:
@@ -384,8 +375,7 @@ def _word(shown: TranscriptWindow, text: str) -> Marked:
 
 
 def lookup(lab: Lab) -> QWidget:
-    """A word in the transcript looked up: hovered (the delay gone by),
-    then pinned - in the card the caption windows share."""
+    """A word in the live side-panel transcript looked up: hovered, then pinned."""
     tools = sample_tools()
     windows = CaptionWindows(None, MIC, _areas, learner=tools)
     windows.set_labels(LABELS, "You")
@@ -393,31 +383,27 @@ def lookup(lab: Lab) -> QWidget:
         windows, None, learner=tools, areas=_areas, clock=made_up_clock()
     )
     windows.set_captioned([("lab", APP)])
+    windows.windows["lab"].setGeometry(200, 200, 420, SIZE[1])
+    windows.windows["lab"].show()
     for update in finished(60):
         found.apply(update)
     found.show("lab")
-    shown = found.shown["lab"]
-    shown.animate = False
-    shown.list.zone = UTC
-    shown.setGeometry(200, 200, *SIZE)
-    deadline = time.monotonic() + 2.0
-    while "settings" not in shown.buttons and time.monotonic() < deadline:
-        lab.pump()
-        time.sleep(0.005)
-    assert "settings" in shown.buttons
+    panel = found.side_panels.shown[windows.windows["lab"]]
+    panel.select_tab("transcript")
+    panel.canvas.zone = UTC
     lab.pump()
-    shown.list.repaint()
+    panel.canvas.repaint()
     card = windows.card
     assert card is not None
     words = iter(["电脑", "游戏", "这个"] * 8)
 
     def hovered() -> None:
-        word = _word(shown, next(words))
-        shown.list._input.hover(word)
-        card._show_pending()  # the hover delay, gone by
+        word = _word(panel.canvas, next(words))
+        panel.canvas._input.hover(word)
+        card._show_pending()
 
     def pinned() -> None:
-        request = shown.list.word_at(_word(shown, next(words)))
+        request = panel.canvas.word_at(_word(panel.canvas, next(words)))
         assert request is not None
         card.pin(request)
 
@@ -429,11 +415,11 @@ def lookup(lab: Lab) -> QWidget:
         lab.time("lookup_pinned", pinned, budget=budgets.LOOKUP_PINNED)
     lab.closing.append(found.close)
     lab.closing.append(windows.close)
-    return _Together([shown, card])
+    return _Together([panel, card])
 
 
 class _Together(QWidget):
-    """The transcript and the card over it, as on the screen."""
+    """The transcript panel and the card over it, as on the screen."""
 
     def __init__(self, shown: list[QWidget]) -> None:
         super().__init__()
@@ -462,7 +448,7 @@ class _Together(QWidget):
 
 
 def word_links(lab: Lab) -> QWidget:
-    """Live Transcript window with the word-links toggle enabled."""
+    """Live transcript canvas with word links enabled."""
     found = Transcript(APP, EN, mic=MIC, clock=made_up_clock())
     zh = Language("zh")
     samples = (
@@ -498,7 +484,7 @@ def word_links(lab: Lab) -> QWidget:
                 (zh,),
             )
         )
-    shown = window(lab, lines=found, panels=False)
+    shown = window(lab, lines=found)
     shown.follow_look(
         CaptionLook(
             word_links=WordLinks.ARROWS,
@@ -514,7 +500,6 @@ STATES = [
     State(f"ui_next.w2_{name}", run, gated=True)
     for name, run in (
         ("1000", lines_1000),
-        ("rail_open", rail_open),
         ("searching", searching),
         ("no_matches", no_matches),
         ("empty", empty),
@@ -523,7 +508,6 @@ STATES = [
         ("respoken", respoken),
         ("paused", paused),
         ("minimum", minimum),
-        ("rail_popover", rail_popover),
         ("lookup", lookup),
         ("saved_nav_bar", saved_nav_bar),
         ("line_hovered", line_hovered),

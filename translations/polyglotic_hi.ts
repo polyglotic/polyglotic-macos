@@ -10273,6 +10273,26 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>इस रूप में सहेजें…</translation>
     </message>
     <message>
+        <location/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name} सहेजा नहीं जा सका। शायद यह किसी दूसरे प्रोग्राम में खुला है, या फ़ोल्डर सिर्फ़ पढ़ने के लिए है - उसे बंद करें या कोई दूसरा फ़ोल्डर चुनें, और फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript</source>
+        <translation type="unfinished">ट्रांसक्रिप्ट</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">सहेजे गए ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save transcript</source>
+        <translation>ट्रांसक्रिप्ट सहेजें</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{app} - Transcript</source>
         <translation>{app} - ट्रांसक्रिप्ट</translation>
@@ -10311,200 +10331,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Nothing yet - finished captions collect here.</source>
         <translation>अभी कुछ नहीं - पूरे कैप्शन यहाँ जमा होते हैं।</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">ट्रांसक्रिप्ट</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved ({count})</source>
-        <translation type="unfinished">सहेजे गए ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save transcript</source>
-        <translation>ट्रांसक्रिप्ट सहेजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>टेक्स्ट (*.txt);;सबटाइटल (*.srt);;स्प्रेडशीट (*.csv)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name} सहेजा नहीं जा सका। शायद यह किसी दूसरे प्रोग्राम में खुला है, या फ़ोल्डर सिर्फ़ पढ़ने के लिए है - उसे बंद करें या कोई दूसरा फ़ोल्डर चुनें, और फिर कोशिश करें।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - मेरी बोली दिखाता है</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">पिछली सहेजी गई पंक्ति</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Next saved line</source>
-        <translation type="unfinished">अगली सहेजी गई पंक्ति</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Find</source>
-        <translation type="unfinished">ढूँढें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved line marks: {count}</source>
-        <translation type="unfinished">सहेजी गई पंक्ति के निशान: {count}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{position} of {total} saved</source>
-        <translation type="unfinished">सेव की गई {total} में से {position}</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln मेल</numerusform>
-            <numerusform>%Ln मेल</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>सबसे नई %Ln पंक्ति में</numerusform>
-            <numerusform>सबसे नई %Ln पंक्तियों में</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>{total} में से सबसे नई {n} पंक्तियाँ · सब कॉपी करें और सहेजें में सभी</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln पंक्ति</numerusform>
-            <numerusform>%Ln पंक्तियाँ</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>साथ चल रहा है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>पीछे स्क्रॉल किया</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">बाहर निकलने के बाद नहीं रखा जाएगा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>लाइव पर वापस</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>लाइव पर वापस · {n} नए</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
-        <source>Copy all</source>
-        <translation>सब कॉपी करें</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">अलग करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">ट्रांसक्रिप्ट अलग करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>छोटा टेक्स्ट (Ctrl+व्हील)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>बड़ा टेक्स्ट (Ctrl+व्हील)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>केवल मूल (अनुवाद नहीं)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>ट्रांसक्रिप्ट में खोजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>खोज साफ़ करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>पूरे कैप्शन को टेक्स्ट, सबटाइटल (SRT) या CSV के रूप में सहेजें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>सब कॉपी करें, इस रूप में सहेजें…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>और: सब कॉपी करें, इस रूप में सहेजें…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>सेटिंग</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">जोड़ें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">ट्रांसक्रिप्ट जोड़ें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>केवल मूल</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>इसमें अनुवाद करें: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>केवल मूल - अनुवाद नहीं</translation>
     </message>
 </context>
 <context>

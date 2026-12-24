@@ -12,16 +12,14 @@ from tests.ui_next.test_caption_line_action_order import NOW, _send_hover, _them
 from tests.ui_next.test_hover_copy_save import _confirm_strip
 from tests.ui_next.test_light_mode_caption_polish import _light_look, _render
 from tests.ui_next.test_side_panel import Session
-from tests.ui_next.test_transcript_window import DISCORD, made_up
+from tests.ui_next.test_transcript_window import made_up
 
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.kit.toast import hide_toast
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.contrast import _mix, contrast
-from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 
 
 def _leave(widget: QWidget) -> None:
@@ -184,16 +182,13 @@ def test_side_panel_row_hover(qapp: QApplication, dark: bool, study: bool) -> No
 
 
 @pytest.mark.parametrize("dark", [False, True])
-def test_transcript_window_row_hover(qapp: QApplication, dark: bool) -> None:
-    with closing(
-        TranscriptWindow("Video", made_up(), DISCORD, TranscriptChoices())
-    ) as window:
-        window.animate = False
-        window.resize(900, 600)
-        window.set_theme(_theme(dark))
-        window.follow_look(CaptionLook() if dark else _light_look())
-        window.show()
-        _check_hover(window, window.list, dark)
+def test_transcript_canvas_row_hover(qapp: QApplication, dark: bool) -> None:
+    with closing(CaptionLineCanvas(made_up())) as canvas:
+        canvas.motion_reduced = lambda: True
+        canvas.resize(900, 600)
+        canvas.set_look(CaptionLook() if dark else _light_look())
+        canvas.show()
+        _check_hover(canvas, canvas, dark)
 
 
 @pytest.mark.parametrize("dark", [False, True])

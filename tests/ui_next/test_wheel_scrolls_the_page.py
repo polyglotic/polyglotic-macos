@@ -20,20 +20,13 @@ from PySide6.QtWidgets import (
     QSlider,
     QWidget,
 )
-from tests.ui.fakes import Built, WindowStore
-from tests.ui_next.made_up import OTHER_APP
+from tests.ui.fakes import Built
 from tests.ui_next.test_caption_window import window_of
-from tests.ui_next.test_transcript_window import DISCORD, Views
-from tools.recorded_captions import APP
 
-from polyglotic_desktop.core.listening.sources import MIC, SourceLabel
-from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.kit import wheel
 from polyglotic_desktop.ui_next.progress import ProgressPage
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER, SettingsPage
-from polyglotic_desktop.ui_next.transcripts import Transcripts
-from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 A_LISTS_KEYS = (
@@ -191,28 +184,6 @@ def test_the_wheel_changes_nothing_on_any_page(
             changed += changed_by_the_wheel(page, key)
     assert changed == []
     assert never_wheel_focus(window) == []
-
-
-def test_the_wheel_changes_nothing_on_a_transcripts_rail(qapp: QApplication) -> None:
-    store = WindowStore()
-    areas = [Rect(0, 0, 1920, 1040)]
-    windows = CaptionWindows(store, MIC, lambda: areas)
-    windows.set_labels({APP: DISCORD, OTHER_APP: SourceLabel("Zoom", "#a5d66f")}, "")
-    transcripts = Transcripts(windows, store, areas=lambda: areas)
-    transcripts.panels = Views()
-    windows.set_captioned([("Discord.exe", APP)])
-    try:
-        transcripts.show("Discord.exe")
-        shown = transcripts.shown["Discord.exe"]
-        shown.animate = False
-        shown.resize(1000, 700)
-        shown.toggle_rail()
-        qapp.processEvents()
-        assert changed_by_the_wheel(shown.rail, "the rail") == []
-        assert never_wheel_focus(shown.rail) == []
-    finally:
-        transcripts.close()
-        windows.close()
 
 
 def test_the_wheel_changes_nothing_in_a_caption_windows_popover(

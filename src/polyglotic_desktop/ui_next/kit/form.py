@@ -267,11 +267,14 @@ class SheetParts:
         page: QScrollArea,
         always: Callable[[], Iterable[QWidget]],
         lazy: Sequence[Lazy] = (),
+        *,
+        skip: Callable[[QWidget], bool] | None = None,
     ) -> None:
-        self._page, self._always, self._lazy, self.sheet = (
+        self._page, self._always, self._lazy, self._skip, self.sheet = (
             page,
             always,
             tuple(lazy),
+            skip,
             "",
         )
 
@@ -286,7 +289,11 @@ class SheetParts:
         if (body := self._page.widget()) is not None:
             body.setAutoFillBackground(False)
         for child in (*self._page.children(), *self._always()):
-            if isinstance(child, QWidget) and child is not view:
+            if (
+                isinstance(child, QWidget)
+                and child is not view
+                and (self._skip is None or not self._skip(child))
+            ):
                 self.reveal(child)
         for each in self._lazy:
             if each.shown():

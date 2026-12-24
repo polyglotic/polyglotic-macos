@@ -10328,6 +10328,26 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <translation>Uložit jako…</translation>
     </message>
     <message>
+        <location/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name} nešlo uložit. Možná je otevřený v jiném programu, nebo je složka jen pro výslovnost – zavřete ho nebo zvolte jinou složku a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript</source>
+        <translation type="unfinished">Přepis</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">Uloženo ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save transcript</source>
+        <translation>Uložit přepis</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{app} - Transcript</source>
         <translation>{app} – přepis</translation>
@@ -10366,203 +10386,6 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Nothing yet - finished captions collect here.</source>
         <translation>Zatím nic – hotové titulky se shromažďují zde.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Přepis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved ({count})</source>
-        <translation type="unfinished">Uloženo ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save transcript</source>
-        <translation>Uložit přepis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>Text (*.txt);;Titulky (*.srt);;Tabulka (*.csv)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name} nešlo uložit. Možná je otevřený v jiném programu, nebo je složka jen pro výslovnost – zavřete ho nebo zvolte jinou složku a zkuste to znovu.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} – zobrazuje moji řeč</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">Předchozí uložený řádek</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Next saved line</source>
-        <translation type="unfinished">Následující uložený řádek</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Find</source>
-        <translation type="unfinished">Najít</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved line marks: {count}</source>
-        <translation type="unfinished">Značky uložených řádků: {count}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{position} of {total} saved</source>
-        <translation type="unfinished">{position} z {total} uložených</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>%Ln shoda</numerusform>
-            <numerusform>%Ln shody</numerusform>
-            <numerusform>%Ln shod</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>v nejnovějším %Ln řádku</numerusform>
-            <numerusform>v nejnovějších %Ln řádcích</numerusform>
-            <numerusform>v nejnovějších %Ln řádcích</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>nejnovějších {n} z {total} řádků · všechny v Kopírovat vše a Uložit</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln řádek</numerusform>
-            <numerusform>%Ln řádky</numerusform>
-            <numerusform>%Ln řádků</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>sleduje</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>posunuto zpět</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">po ukončení se neuchová</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>Zpět na živé</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>Zpět na živé · {n} nových</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
-        <source>Copy all</source>
-        <translation>Kopírovat vše</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">Oddělit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">Oddělit přepis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>Menší text (Ctrl+kolečko)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>Větší text (Ctrl+kolečko)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>Jen originál (bez překladu)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>Hledat v přepisu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>Vymazat hledání</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>Uložit hotové titulky jako text, titulky (SRT) nebo CSV</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>Kopírovat vše, Uložit jako…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>Další: Kopírovat vše, Uložit jako…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Nastavení</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">Připojit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">Připojit přepis</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Jen originál</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>Přeložit do: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>Jen originál – bez překladu</translation>
     </message>
 </context>
 <context>

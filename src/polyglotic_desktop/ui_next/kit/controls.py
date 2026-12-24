@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 import shiboken6
-from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
     QFontMetrics,
@@ -633,11 +633,33 @@ class SwitchRow(QWidget):
         if tip:
             explain_on_hover(self, self.switch, tip, shown=detail)
         column.addWidget(self.switch)
+        self._has_detail = bool(detail)
+        self._detail_bottom = -1
         self.detail = label(detail, "Faint", wrap=True)
-        self.detail.setContentsMargins(INSET, 0, SWITCH[0] + INSET, 0)
-        if not detail:  # hidden, never shown: shown before it has a parent, a
+        if detail:
+            # Top-align wrapped detail copy so the full scaled bottom margin
+            # clears CJK descenders at Largest text size.
+            self.detail.setAlignment(
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
+            )
+            self._sync_detail_margins()
+        else:  # hidden, never shown: shown before it has a parent, a
+            self.detail.setContentsMargins(INSET, 0, SWITCH[0] + INSET, 0)
             self.detail.hide()  # label is a window of its own for a moment
         column.addWidget(self.detail)
+
+    def _sync_detail_margins(self) -> None:
+        if not self._has_detail:
+            return
+        bottom = style.px(4)
+        if bottom != self._detail_bottom:
+            self._detail_bottom = bottom
+            self.detail.setContentsMargins(INSET, 0, SWITCH[0] + INSET, bottom)
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            self._sync_detail_margins()
 
 
 def swatch(colour: str, size: int = 16) -> QIcon:

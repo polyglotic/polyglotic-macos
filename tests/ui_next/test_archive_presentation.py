@@ -36,7 +36,7 @@ from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.platform.clip_store import flac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
-from polyglotic_desktop.ui_next import transcript_window
+from polyglotic_desktop.ui_next import transcript_canvas as transcript_window
 from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_LINE_ROLE,
     PLAYING_WORD_ROLE,
@@ -48,7 +48,7 @@ from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.surfaces import canvas_paint
-from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
+from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
 OLD_WRITER_REF = RELEASE_WRITERS["0.1.17"].commit  # the last writer before 0.2.0

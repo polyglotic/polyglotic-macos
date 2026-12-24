@@ -10218,6 +10218,26 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>บันทึกเป็นไฟล์…</translation>
     </message>
     <message>
+        <location/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>บันทึก {name} ไม่ได้ อาจเปิดอยู่ในโปรแกรมอื่น หรือโฟลเดอร์อาจอ่านได้อย่างเดียว - ปิดไฟล์หรือเลือกโฟลเดอร์อื่น แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Transcript</source>
+        <translation type="unfinished">ข้อความถอด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">ที่บันทึกไว้ ({count})</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save transcript</source>
+        <translation>บันทึกไฟล์คำบรรยาย</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{app} - Transcript</source>
         <translation>{app} - บันทึกคำบรรยาย</translation>
@@ -10256,197 +10276,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Nothing yet - finished captions collect here.</source>
         <translation>ยังไม่มี - คำบรรยายฉบับสมบูรณ์จะรวมอยู่ที่นี่</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">ข้อความถอด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved ({count})</source>
-        <translation type="unfinished">ที่บันทึกไว้ ({count})</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save transcript</source>
-        <translation>บันทึกไฟล์คำบรรยาย</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
-        <translation>ข้อความ (*.txt);;ซับไตเติล (*.srt);;สเปรดชีต (*.csv)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/chrome.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>บันทึก {name} ไม่ได้ อาจเปิดอยู่ในโปรแกรมอื่น หรือโฟลเดอร์อาจอ่านได้อย่างเดียว - ปิดไฟล์หรือเลือกโฟลเดอร์อื่น แล้วลองอีกครั้ง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{app} - shows my speech</source>
-        <translation>{app} - แสดงเสียงพูดของฉัน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/navigation.py"/>
-        <source>Previous saved line</source>
-        <translation type="unfinished">บรรทัดที่บันทึกไว้ก่อนหน้า</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Next saved line</source>
-        <translation type="unfinished">บรรทัดที่บันทึกไว้ถัดไป</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Find</source>
-        <translation type="unfinished">ค้นหา</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Saved line marks: {count}</source>
-        <translation type="unfinished">เครื่องหมายบรรทัดที่บันทึกไว้: {count}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{position} of {total} saved</source>
-        <translation type="unfinished">{position} จาก {total} รายการที่บันทึก</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln match(es)</source>
-        <translation>
-            <numerusform>ตรงกัน %Ln รายการ</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>in the newest %Ln line(s)</source>
-        <translation>
-            <numerusform>ใน %Ln บรรทัดล่าสุด</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>the newest {n} of {total} lines · all in Copy all and Save</source>
-        <translation>{n} บรรทัดล่าสุดจาก {total} · ทั้งหมดอยู่ใน คัดลอกทั้งหมด และ บันทึก</translation>
-    </message>
-    <message numerus="yes">
-        <location/>
-        <source>%Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln บรรทัด</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location/>
-        <source>following</source>
-        <translation>กำลังติดตาม</translation>
-    </message>
-    <message>
-        <location/>
-        <source>scrolled back</source>
-        <translation>เลื่อนย้อนอยู่</translation>
-    </message>
-    <message>
-        <location/>
-        <source>not kept after you quit</source>
-        <translation type="unfinished">จะไม่เก็บไว้หลังออก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live</source>
-        <translation>กลับไปสด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to live · {n} new</source>
-        <translation>กลับไปสด · ใหม่ {n}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/rail.py"/>
-        <source>Copy all</source>
-        <translation>คัดลอกทั้งหมด</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window_parts/strip.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">แยกออก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Pop out transcript</source>
-        <translation type="unfinished">แยกข้อความถอดออก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller text (Ctrl+wheel)</source>
-        <translation>ข้อความเล็กลง (Ctrl+ล้อเมาส์)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger text (Ctrl+wheel)</source>
-        <translation>ข้อความใหญ่ขึ้น (Ctrl+ล้อเมาส์)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only (no translation)</source>
-        <translation>ต้นฉบับเท่านั้น (ไม่แปล)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Search the transcript</source>
-        <translation>ค้นในบันทึกคำบรรยาย</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Clear the search</source>
-        <translation>ล้างการค้น</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
-        <translation>บันทึกคำบรรยายฉบับสมบูรณ์เป็นข้อความ ซับไตเติล (SRT) หรือ CSV</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all, Save transcript as…</source>
-        <translation>คัดลอกทั้งหมด, บันทึกเป็นไฟล์…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More: Copy all, Save transcript as…</source>
-        <translation>เพิ่มเติม: คัดลอกทั้งหมด, บันทึกเป็นไฟล์…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>การตั้งค่า</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach</source>
-        <translation type="unfinished">แนบ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Attach transcript</source>
-        <translation type="unfinished">แนบข้อความถอด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>ต้นฉบับเท่านั้น</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Translate into: {language}</source>
-        <translation>แปลเป็น: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only - no translation</source>
-        <translation>ต้นฉบับเท่านั้น - ไม่แปล</translation>
     </message>
 </context>
 <context>

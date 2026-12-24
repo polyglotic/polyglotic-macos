@@ -38,7 +38,7 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, drag_distance
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.render.caption_layout import cursor_x
-from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 
 __all__ = ["both", "keys", "problem", "windows"]  # imported pytest fixtures

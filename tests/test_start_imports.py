@@ -41,7 +41,6 @@ DEFERRED_UI_AND_DIALOGS = (
     "polyglotic_desktop.ui_next.views.side_panel",
     # Transcript window widgets: imported when a transcript opens.
     "polyglotic_desktop.ui_next.transcript_canvas",
-    "polyglotic_desktop.ui_next.transcript_window",
     "polyglotic_desktop.ui_next.surfaces.transcript_controls",
     # Caption window, canvas and layout: imported when captioning starts.
     "polyglotic_desktop.ui_next.caption_window",
@@ -102,7 +101,6 @@ def test_importing_main_defers_caption_history_side_panel_and_post_paint_modules
     [
         "render.word_links_control",
         "transcript_canvas",
-        "transcript_window",
         "side_panel",
         "archive_canvas",
     ],
@@ -139,7 +137,6 @@ print(json.dumps({
             "polyglotic_desktop.ui_next.end_session",
             "polyglotic_desktop.ui_next.strip_tips",
             "polyglotic_desktop.ui_next.transcript_canvas",
-            "polyglotic_desktop.ui_next.transcript_window",
         )
         if name in sys.modules
     ],

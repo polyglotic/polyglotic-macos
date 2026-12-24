@@ -7,8 +7,8 @@ import pytest
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
+from tests.ui_next.made_up import made_up
 from tests.ui_next.test_caption_window import window_of
-from tests.ui_next.test_transcript_window import DISCORD, made_up
 
 from polyglotic_desktop.core.learning.sentences import SentenceId
 from polyglotic_desktop.ui_next.caption import interactions, panel_paint
@@ -19,9 +19,8 @@ from polyglotic_desktop.ui_next.render.caption_paint import (
     same_saved_sentence,
     saved_block_runs,
 )
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.sentences import SavedLines, saved_key
-from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 
 
 def _caption_lines(window: CaptionWindow) -> tuple[Any, ...]:
@@ -188,9 +187,9 @@ def test_caption_window_merges_same_sentence_highlight_and_bookmark(
 
 
 @pytest.fixture
-def transcript_win(qapp: QApplication) -> Iterator[TranscriptWindow]:
-    shown = TranscriptWindow("Discord.exe", made_up(4), DISCORD, TranscriptChoices())
-    shown.animate = False
+def transcript_canvas(qapp: QApplication) -> Iterator[CaptionLineCanvas]:
+    shown = CaptionLineCanvas(made_up(4))
+    shown.motion_reduced = lambda: True
     shown.resize(900, 600)
     shown.show()
     qapp.processEvents()
@@ -201,10 +200,10 @@ def transcript_win(qapp: QApplication) -> Iterator[TranscriptWindow]:
 def _paint_transcript(
     qapp: QApplication,
     monkeypatch: pytest.MonkeyPatch,
-    window: TranscriptWindow,
+    canvas: CaptionLineCanvas,
 ) -> list[float]:
     # Stage the current frame once so the spy records exactly one paint pass.
-    window.list.repaint()
+    canvas.repaint()
     qapp.processEvents()
     bookmarks: list[float] = []
     real_paint = caption_paint.paint
@@ -220,11 +219,11 @@ def _paint_transcript(
         real_paint(painter, glyph, box, colour)
 
     monkeypatch.setattr(caption_paint, "paint", record_paint)
-    image = QImage(window.list.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    image = QImage(canvas.size(), QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
     try:
-        window.list._paint.paint_page(painter)
+        canvas._paint.paint_page(painter)
     finally:
         painter.end()
     return bookmarks
@@ -233,36 +232,36 @@ def _paint_transcript(
 def test_transcript_canvas_draws_one_bookmark_per_contiguous_saved_sentence(
     qapp: QApplication,
     monkeypatch: pytest.MonkeyPatch,
-    transcript_win: TranscriptWindow,
+    transcript_canvas: CaptionLineCanvas,
 ) -> None:
-    l1, l2, l3, _ = transcript_win.transcript.lines
+    l1, l2, l3, _ = transcript_canvas.transcript.lines
     vocab_a = _fake_vocab()
     vocab_b = _fake_vocab()
     sid_1 = SentenceId("s1")
     sid_2 = SentenceId("s2")
 
     # 3 consecutive captions with same (vocab, SentenceId) -> 1 bookmark on first.
-    transcript_win.list._saved_occurrences = {
+    transcript_canvas._saved_occurrences = {
         saved_key(l1): (vocab_a, sid_1),
         saved_key(l2): (vocab_a, sid_1),
         saved_key(l3): (vocab_a, sid_1),
     }
-    bookmarks = _paint_transcript(qapp, monkeypatch, transcript_win)
+    bookmarks = _paint_transcript(qapp, monkeypatch, transcript_canvas)
     assert len(bookmarks) == 1
 
     # Different SentenceIds -> 2 bookmarks.
-    transcript_win.list._saved_occurrences = {
+    transcript_canvas._saved_occurrences = {
         saved_key(l1): (vocab_a, sid_1),
         saved_key(l2): (vocab_a, sid_2),
     }
-    bookmarks = _paint_transcript(qapp, monkeypatch, transcript_win)
+    bookmarks = _paint_transcript(qapp, monkeypatch, transcript_canvas)
     assert len(bookmarks) == 2
     assert bookmarks[1] > bookmarks[0]
 
     # Same SentenceId in two vocabularies -> 2 bookmarks.
-    transcript_win.list._saved_occurrences = {
+    transcript_canvas._saved_occurrences = {
         saved_key(l1): (vocab_a, sid_1),
         saved_key(l2): (vocab_b, sid_1),
     }
-    bookmarks = _paint_transcript(qapp, monkeypatch, transcript_win)
+    bookmarks = _paint_transcript(qapp, monkeypatch, transcript_canvas)
     assert len(bookmarks) == 2

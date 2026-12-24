@@ -16,7 +16,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from tools.release_check import migration_count
+from tools.release_check import read_migration_count
 
 from polyglotic_desktop.adapters import sqlite_learning, sqlite_outbox
 
@@ -52,15 +52,14 @@ def reference() -> str | None:
 def test_a_schema_version_never_goes_down(name: str) -> None:
     path, module = ADAPTERS[name]
     ref = reference()
-    old_source = git("show", f"{ref}:{path}") if ref else None
-    if old_source is None:
+    before = read_migration_count(git, ref, path) if ref else None
+    if before is None:
         message = (
             "no release tag or main to compare with (git missing or a shallow clone)"
         )
         if os.environ.get("CI"):
             pytest.fail(message)
         pytest.skip(message)
-    before = migration_count(old_source)
     assert before <= module.VERSION, (
         f"the {name} schema version is {module.VERSION}, lower than {before} at {ref}: "
         "add migrations, never remove or merge them (RELEASING.md section 5)"

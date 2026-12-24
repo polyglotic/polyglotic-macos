@@ -288,10 +288,10 @@ class Flow(QLayout):
     def sizeHint(self) -> QSize:
         """All on one line - as tall as its lines are at its width now, so
         a widget of fixed height holding it is as tall as they are."""
-        shown = self._shown()
-        width = sum(item.sizeHint().width() for item in shown)
-        width += self._spacing * max(0, len(shown) - 1)
-        height = max((item.sizeHint().height() for item in shown), default=0)
+        hints = [item.sizeHint() for item in self._shown()]
+        width = sum(hint.width() for hint in hints)
+        width += self._spacing * max(0, len(hints) - 1)
+        height = max((hint.height() for hint in hints), default=0)
         hint = QSize(width, height) + self._margins()
         if 0 < self._placed < hint.width():
             hint.setHeight(self.heightForWidth(self._placed))
@@ -299,9 +299,9 @@ class Flow(QLayout):
 
     def minimumSize(self) -> QSize:
         if self._least is None:
-            shown = self._shown()
-            width = max((item.minimumSize().width() for item in shown), default=0)
-            height = max((item.minimumSize().height() for item in shown), default=0)
+            mins = [item.minimumSize() for item in self._shown()]
+            width = max((size.width() for size in mins), default=0)
+            height = max((size.height() for size in mins), default=0)
             self._least = QSize(width, height) + self._margins()
         return QSize(self._least)
 
@@ -311,6 +311,7 @@ class Flow(QLayout):
         if rect.width() != self._placed and height != self._height_placed:
             self._placed, self._height_placed = rect.width(), height
             self.invalidate()  # its size hint's height follows its lines
+        self._heights[rect.width()] = height
         self._placed = rect.width()
 
     # -- the lines -----------------------------------------------------------
@@ -328,37 +329,6 @@ class Flow(QLayout):
             if not item.isEmpty() and item.spacerItem() is None
         ]
 
-    def _width(self, item: QLayoutItem, room: int) -> int:
-        least = item.minimumSize().width()
-        return max(least, min(item.sizeHint().width(), room))
-
-    def _height(self, item: QLayoutItem, width: int) -> int:
-        if item.hasHeightForWidth():
-            height = item.heightForWidth(width)
-        else:
-            height = item.sizeHint().height()
-        return max(height, item.minimumSize().height())
-
-    def _lines(self, room: int) -> list[list[QLayoutItem]]:
-        """The items (stretches among them) on each line, at `room` wide."""
-        lines: list[list[QLayoutItem]] = [[]]
-        used = 0
-        for item in self._items:
-            if item.spacerItem() is not None:
-                lines[-1].append(item)
-                continue
-            if item.isEmpty():
-                continue
-            width = self._width(item, room)
-            taken = [i for i in lines[-1] if i.spacerItem() is None]
-            if taken and used + self._spacing + width > room:
-                lines.append([])
-                used = 0
-                taken = []
-            used += width + (self._spacing if taken else 0)
-            lines[-1].append(item)
-        return lines
-
     def _lay_out(self, rect: QRect, place: bool) -> int:
         """Places the items in `rect` (if `place`); its height either way."""
         m = self.contentsMargins()
@@ -366,22 +336,75 @@ class Flow(QLayout):
         room = max(0, area.width())
         y = area.y()
         first = True
-        for line in self._lines(room):
-            items = [i for i in line if i.spacerItem() is None]
-            if not items:
+        spacing = self._spacing
+        min_cache: dict[int, QSize] = {}
+        hint_cache: dict[int, QSize] = {}
+
+        def cached_min(item: QLayoutItem) -> QSize:
+            key = id(item)
+            found = min_cache.get(key)
+            if found is None:
+                found = item.minimumSize()
+                min_cache[key] = found
+            return found
+
+        def cached_hint(item: QLayoutItem) -> QSize:
+            key = id(item)
+            found = hint_cache.get(key)
+            if found is None:
+                found = item.sizeHint()
+                hint_cache[key] = found
+            return found
+
+        # Group items into wrapped lines while reusing per-pass item sizes.
+        lines: list[tuple[list[QLayoutItem], list[QLayoutItem], dict[int, int]]] = []
+        line: list[QLayoutItem] = []
+        items: list[QLayoutItem] = []
+        widths: dict[int, int] = {}
+        used = 0
+        for item in self._items:
+            if item.spacerItem() is not None:
+                line.append(item)
                 continue
+            if item.isEmpty():
+                continue
+            width = max(cached_min(item).width(), min(cached_hint(item).width(), room))
+            if items and used + spacing + width > room:
+                lines.append((line, items, widths))
+                line = []
+                items = []
+                widths = {}
+                used = 0
+            used += width + (spacing if items else 0)
+            line.append(item)
+            items.append(item)
+            widths[id(item)] = width
+        if items:
+            lines.append((line, items, widths))
+
+        for line, items, widths in lines:
             # a stretch counts only between two of the line's items
             start = line.index(items[0])
             end = line.index(items[-1])
-            spacers = [i for i in line[start : end + 1] if i.spacerItem() is not None]
-            widths = {id(i): self._width(i, room) for i in items}
-            spare = room - sum(widths.values()) - self._spacing * (len(items) - 1)
+            active = line[start : end + 1]
+            spacers = [i for i in active if i.spacerItem() is not None]
+            spare = room - sum(widths.values()) - spacing * (len(items) - 1)
             stretched = [i for i in items if self._stretch.get(id(i))]
             extra = self._share(spare, spacers + stretched, line)
+            tall = 0
+            heights: dict[int, int] = {}
             for item in items:
-                widths[id(item)] += extra[id(item)]
-            heights = {id(i): self._height(i, widths[id(i)]) for i in items}
-            tall = max(heights.values())
+                key = id(item)
+                item_w = widths[key] + extra[key]
+                widths[key] = item_w
+                height = (
+                    item.heightForWidth(item_w)
+                    if item.hasHeightForWidth()
+                    else cached_hint(item).height()
+                )
+                item_h = max(height, cached_min(item).height())
+                heights[key] = item_h
+                tall = max(tall, item_h)
             if not first:
                 y += self._line_spacing
             first = False
@@ -389,18 +412,19 @@ class Flow(QLayout):
                 x = area.x()
                 if self._right and not any(extra.values()):
                     x += max(0, spare)
-                for item in line[start : end + 1]:
+                for item in active:
                     if item.spacerItem() is not None:
                         x += extra[id(item)]
                         continue
                     if item.isEmpty():
                         continue
-                    width, height = widths[id(item)], heights[id(item)]
+                    key = id(item)
+                    width, height = widths[key], heights[key]
                     top = y + (tall - height) // 2
                     if item.alignment() & Qt.AlignmentFlag.AlignTop:
                         top = y
                     item.setGeometry(QRect(x, top, width, height))
-                    x += width + self._spacing
+                    x += width + spacing
             y += tall
         return y - area.y() + m.top() + m.bottom()
 

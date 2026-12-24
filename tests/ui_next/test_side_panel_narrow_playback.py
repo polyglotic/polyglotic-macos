@@ -550,22 +550,21 @@ def test_narrow_docked_and_wide_views_share_lines_words_saved_and_bidirectional_
         assert not wide._nav.lines[0].has_edit and "我喝茶。" in item0.text()
 
         built.transcripts.show("system")
-        shown = built.transcripts.shown["system"]
+        panel = built.transcripts.side_panels.shown[built.windows.windows["system"]]
+        panel.select_tab("transcript")
         wide.transcript.setCurrentRow(1)
         QTest.keyClick(wide.transcript, Qt.Key.Key_E)
         wide.editor_original.setText("笔记本很有趣。")
         wide.editor_translation.setText("Notebooks are fun.")
         wide.save_edit.click()
         qapp.processEvents()
-        for canvas in (panel.canvas, shown.list):
-            assert canvas.lines[1].rows[0].text == "笔记本很有趣。"
-            assert canvas.lines[1].rows[1].text == "Notebooks are fun."
+        assert panel.canvas.lines[1].rows[0].text == "笔记本很有趣。"
+        assert panel.canvas.lines[1].rows[1].text == "Notebooks are fun."
 
         QTest.keyClick(wide.transcript, Qt.Key.Key_E)
         wide.restore_edit.click()
         qapp.processEvents()
-        for canvas in (panel.canvas, shown.list):
-            assert canvas.lines[1].rows[0].text == "电脑很有趣。"
+        assert panel.canvas.lines[1].rows[0].text == "电脑很有趣。"
 
 
 def test_live_save_strip_edit_and_undo_reach_docked_and_open_transcripts(
@@ -594,12 +593,10 @@ def test_live_save_strip_edit_and_undo_reach_docked_and_open_transcripts(
         panel = caption.findChild(SidePanel)
         assert session and panel
         panel.tabs["transcript"].click()
-        shown = built.transcripts.shown["system"]
         qapp.processEvents()
 
         canvas = session.transcript
         assert len(panel.canvas.lines) == 2
-        assert len(shown.list.lines) == 2
         assert canvas.on_save_strip is not None
         canvas.on_save_strip(canvas.lines[1])
         strip = session.save_strip
@@ -608,12 +605,12 @@ def test_live_save_strip_edit_and_undo_reach_docked_and_open_transcripts(
         strip.edit_original.setText("New wording")
         strip.edit_apply_button.click()
         qapp.processEvents()
-        for view in (canvas, panel.canvas, shown.list):
+        for view in (canvas, panel.canvas):
             assert view.lines[1].rows[0].text == "New wording"
         strip.edit_button.click()
         strip.edit_undo_button.click()
         qapp.processEvents()
-        for view in (canvas, panel.canvas, shown.list):
+        for view in (canvas, panel.canvas):
             assert view.lines[1].rows[0].text == "电脑很有趣。"
 
 
@@ -1414,11 +1411,8 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
     and resting bookmark on the left."""
     from tools.recorded_captions import APP, MIC
 
-    from polyglotic_desktop.ui_next.transcript_window import PAD, TranscriptWindow
-    from polyglotic_desktop.ui_next.views.transcript import (
-        Transcript,
-        TranscriptChoices,
-    )
+    from polyglotic_desktop.ui_next.transcript_canvas import PAD, CaptionLineCanvas
+    from polyglotic_desktop.ui_next.views.transcript import Transcript
 
     now = NOW
     transcript = Transcript(
@@ -1431,18 +1425,12 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
     now += timedelta(seconds=1)
     transcript.apply(u_you)
 
-    win = TranscriptWindow(
-        "Demo",
-        transcript,
-        SourceLabel("Demo", "#4dd0e1"),
-        TranscriptChoices(),
-        learner=chinese_tools(),
-    )
-    win.resize(520, 420)
-    win.show()
+    canvas = CaptionLineCanvas(transcript, learner=chinese_tools())
+    canvas.motion_reduced = lambda: True
+    canvas.resize(520, 420)
+    canvas.show()
     qapp.processEvents()
     try:
-        canvas = win.list
         canvas.repaint()
         assert len(canvas.drawn) == 2
         (other_line, other_laid, other_at), (you_line, you_laid, you_at) = canvas.drawn
@@ -1482,8 +1470,8 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
         assert canvas._save_rect(other_line.key).left() > canvas.width() / 2
         assert canvas._save_rect(you_line.key).left() == PAD
     finally:
-        win.close()
-        win.deleteLater()
+        canvas.close()
+        canvas.deleteLater()
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     # Also verify inside docked SidePanel Transcript tab with mixed sources.

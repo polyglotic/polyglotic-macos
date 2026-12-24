@@ -100,6 +100,7 @@ class SidePanel(above_all.DockedPanel):
     close_requested = Signal()
     visibility_changed = Signal(object)
     popout_requested = Signal()
+    popout_session_requested = Signal()
     width_changed = Signal(int)
     saved_word_count_changed = Signal(int)
     links_wanted = Signal(bool)
@@ -191,6 +192,13 @@ class SidePanel(above_all.DockedPanel):
             _tr("Open in Polyglotic"),
             self.popout_requested.emit,
         )
+        self.popout_session_button = header_glyph_button(
+            Glyph.EXPORT,
+            self,
+            "caption.side_panel.popout_session",
+            QApplication.translate("SessionPage", "Pop out"),
+            self.popout_session_requested.emit,
+        )
         self.close_button = header_glyph_button(
             Glyph.CLOSE,
             self,
@@ -216,13 +224,22 @@ class SidePanel(above_all.DockedPanel):
     ) -> None:
         self.source_bar = SourceChipBar(self)
         self.source_bar.source_chosen.connect(self.select_source)
-        self.search = make_search_edit(self, _tr("Find in transcript"))
+        self.search = make_search_edit(
+            self,
+            _tr("Find in transcript"),
+            clear_label=QApplication.translate("Words", "Clear search"),
+        )
         self.search.textChanged.connect(self.controls.search)
         self.search.returnPressed.connect(self.controls.jump_first_match)
         self.search_status = note("", "caption.side_panel.search_status", hidden=True)
         self.search_status.setParent(self)
         self.body = QStackedWidget()
-        fill(layout, self.source_bar, self.search, self.search_status)
+        search_row = QHBoxLayout()
+        search_row.setContentsMargins(0, 0, 0, 0)
+        search_row.setSpacing(4)
+        search_row.addWidget(self.search, 1)
+        search_row.addWidget(self.popout_session_button)
+        fill(layout, self.source_bar, search_row, self.search_status)
         layout.addWidget(self.body, 1)
 
         self.saved_view = PanelSavedView(self)

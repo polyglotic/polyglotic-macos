@@ -2292,29 +2292,10 @@
     "in the line as heard"
   ],
   "TranscriptWindow": [
-    [
-      "%Ln line(s)",
-      "",
-      true
-    ],
-    [
-      "%Ln match(es)",
-      "",
-      true
-    ],
-    "Attach",
-    "Attach transcript",
     "Back",
-    "Back to live",
-    "Back to live · {n} new",
-    "Bigger text (Ctrl+wheel)",
-    "Clear the search",
-    "Copy all",
-    "Copy all, Save transcript as…",
     "Copy the translation",
     "Copy what was said",
     "Couldn't save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.",
-    "Find",
     [
       "Mark %n word(s) as known",
       "",
@@ -2325,43 +2306,17 @@
       "",
       true
     ],
-    "More: Copy all, Save transcript as…",
-    "Next saved line",
     "No matches.",
     "No words changed. Check the selection and try again.",
     "Nothing saved yet - click Save on a caption to save it.",
     "Nothing saved yet - press {key} on a caption to save it.",
     "Nothing yet - finished captions collect here.",
-    "Original only",
-    "Original only (no translation)",
-    "Original only - no translation",
-    "Pop out",
-    "Pop out transcript",
-    "Previous saved line",
-    "Save the finished captions as text, subtitles (SRT) or CSV",
     "Save transcript",
     "Save transcript as…",
     "Saved ({count})",
-    "Saved line marks: {count}",
-    "Search the transcript",
-    "Settings",
-    "Smaller text (Ctrl+wheel)",
-    "Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)",
     "Transcript",
-    "Translate into: {language}",
-    "following",
-    [
-      "in the newest %Ln line(s)",
-      "",
-      true
-    ],
-    "not kept after you quit",
     "re-spoken",
-    "scrolled back",
-    "the newest {n} of {total} lines · all in Copy all and Save",
-    "{app} - Transcript",
-    "{app} - shows my speech",
-    "{position} of {total} saved"
+    "{app} - Transcript"
   ],
   "Transcripts": [
     "Transcript"

@@ -339,6 +339,15 @@ class WordsPage(Page):
                 Lazy(self.collections_detail.header, lambda: at(OUTER_DETAIL)),
                 Lazy(self._sentences_pane, lambda: at(OUTER_DETAIL, TAB_SENTENCES)),
                 Lazy(self._words_pane, lambda: at(OUTER_DETAIL, TAB_WORDS)),
+                Lazy(self.in_use, lambda: not self.in_use.isHidden()),
+            ),
+            # language_filter is an off-screen backing combo for collection
+            # filtering; qt_scrollarea_hcontainer is never shown because
+            # horizontal scrolling is disabled on Page.
+            skip=lambda w: (
+                w is self.language_filter
+                or w is self.in_use
+                or w.objectName() == "qt_scrollarea_hcontainer"
             ),
         )
 

@@ -114,8 +114,7 @@ def try_the_windows(
     windows.separate()
     transcripts.follow()
     transcripts.show("check-1")
-    shown = transcripts.shown.get("check-1")
-    if shown is not None and shown.isVisible():
+    if transcripts.is_open("check-1"):
         built.append("transcript")
     card = windows.card
     if card is not None:

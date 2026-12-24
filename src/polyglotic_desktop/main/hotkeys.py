@@ -52,7 +52,6 @@ _HOTKEY_WINDOWS = (NextMainWindow,)
 _LAZY_HOTKEY_WINDOWS = (
     ("polyglotic_desktop.ui_next.caption_window", "CaptionWindow"),
     ("polyglotic_desktop.ui_next.joined_window", "JoinedWindow"),
-    ("polyglotic_desktop.ui_next.transcript_window", "TranscriptWindow"),
 )
 
 

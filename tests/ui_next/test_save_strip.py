@@ -16,7 +16,13 @@ import pytest
 import soundfile as sf
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimeZone
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea
+from PySide6.QtWidgets import (
+    QApplication,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 from tests.ui_next.history_memory_clips import memory_clips  # noqa: F401 - shared fixture
 from tools.recorded_captions import MIC
 
@@ -46,13 +52,19 @@ from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget, commit_strip_save
-from polyglotic_desktop.ui_next.save_strip_hosts import session_context_lines
+from polyglotic_desktop.ui_next.save_strip_hosts import (
+    _open_transcript,
+    open_side_panel_strip,
+    session_context_lines,
+)
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.side_panel import SidePanel
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_editing import TranscriptEditing
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
+from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.card_window_defaults import VIEW_GRACE_SEC
 from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.views.save_strip import (
@@ -69,7 +81,6 @@ from polyglotic_desktop.ui_next.views.sentence_playback import (
 from polyglotic_desktop.ui_next.views.sentences import saved_key
 from polyglotic_desktop.ui_next.views.transcript import (
     Transcript,
-    TranscriptChoices,
     TranscriptEdit,
 )
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
@@ -627,16 +638,82 @@ def test_05_unrecorded_session_uses_read_aloud_of_exact_text(
         strip.close()
 
 
+class _TranscriptHarness(QWidget):
+    def __init__(self, transcript: Transcript, learner: _MemoryLearning) -> None:
+        super().__init__()
+        self.transcript = transcript
+        self.list = CaptionLineCanvas(
+            transcript,
+            learner=learner,  # type: ignore[arg-type]
+            parent=self,
+        )
+        self.list.motion_reduced = lambda: True
+        self.save_strip: SaveStripWidget | None = None
+        self.recordings = None
+        self.exact_translator = None
+        self.collections = None
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.list, 1)
+        self._strip_slot = layout
+        self.list.editing = TranscriptEditing(
+            host_widget=self,
+            canvas=self.list,
+            model=lambda: self.transcript,
+            mount_editor=self._strip_slot.addWidget,
+            reveal_saved=lambda _line: None,
+            refresh=self.refresh,
+        )
+        self.list.on_save_strip = self.open_save_strip_for_line
+        self.list.on_drag_select = self._open_drag_strip
+
+    def refresh(self) -> None:
+        self.list.changed()
+
+    def close_save_strip(self) -> None:
+        if self.save_strip is not None:
+            strip = self.save_strip
+            self.save_strip = None
+            strip.close_strip()
+
+    def _mount_save_strip(self, strip: SaveStripWidget) -> None:
+        self.save_strip = strip
+        self._strip_slot.addWidget(strip)
+
+    def mount_editor(self, widget: QWidget) -> None:
+        self._strip_slot.addWidget(widget)
+
+    def _strip_closed(self, strip: SaveStripWidget) -> None:
+        if self.save_strip is strip:
+            self.save_strip = None
+
+    def open_save_strip_for_line(self, line: Line) -> SaveStripWidget | None:
+        return _open_transcript(
+            self,  # type: ignore[arg-type]
+            self.list,
+            self.transcript,
+            line.key,
+            None,
+            epoch_of=lambda: 0,
+        )
+
+    def _open_drag_strip(
+        self, start_key: int, start_char: int, end_key: int, end_char: int
+    ) -> SaveStripWidget | None:
+        return _open_transcript(
+            self,  # type: ignore[arg-type]
+            self.list,
+            self.transcript,
+            None,
+            (start_key, start_char, end_key, end_char),
+            epoch_of=lambda: 0,
+        )
+
+
 def _show_transcript(
     transcript: Transcript, learner: _MemoryLearning
-) -> TranscriptWindow:
-    tw = TranscriptWindow(
-        "app",
-        transcript,
-        SourceLabel("Video", "#4dd0e1"),
-        TranscriptChoices(),
-        learner=learner,  # type: ignore[arg-type]
-    )
+) -> _TranscriptHarness:
+    tw = _TranscriptHarness(transcript, learner)
     tw.resize(640, 420)
     tw.show()
     return tw
@@ -2518,15 +2595,17 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
             upd = _make_caption_update(f"tw28-{i}", text, text)
             windows.apply(upd)
             transcripts.apply(upd)
-        transcripts.toggle("app")
-        tw = transcripts.shown["app"]
+        cap = windows.windows["app"]
+        transcripts.side_panels.toggle("app")
+        tw = transcripts.side_panels.shown[cap]
+        tw.select_tab("transcript")
         assert tw is not None
         qapp.processEvents()
-        tw_lines = [ln for ln in tw.transcript.all_lines if not ln.live]
+        tw_lines = [ln for ln in tw.model.all_lines if not ln.live]
         t1, t2, t3 = tw_lines[0], tw_lines[1], tw_lines[2]
 
         # Save A across [t1, t2] and attach owned FLAC clip.
-        strip_a = tw.open_save_strip_for_line(t1)
+        strip_a = open_side_panel_strip(tw, line_key=t1.key)
         assert strip_a is not None
         QTest.keyClick(strip_a, Qt.Key.Key_Return)
         qapp.processEvents()
@@ -2537,28 +2616,28 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
         )
 
         # Unsave A via t1 -> clears both t1 and t2; clicking t2 during Undo restores A + aliases + clip.
-        assert tw.list.save_line(t1)
+        assert tw.canvas.save_line(t1)
         qapp.processEvents()
         rec.drain()
-        assert saved_key(t1) not in tw.list._saved_occurrences
-        assert saved_key(t2) not in tw.list._saved_occurrences
+        assert saved_key(t1) not in tw.canvas._saved_occurrences
+        assert saved_key(t2) not in tw.canvas._saved_occurrences
 
-        assert tw.list.save_line(t2)
+        assert tw.canvas.save_line(t2)
         qapp.processEvents()
         rec.drain()
         assert learner.vocabulary.sentence(s_a.id) is not None
         assert clip_store.has(s_a.id)
-        assert saved_key(t1) in tw.list._saved_occurrences
-        assert saved_key(t2) in tw.list._saved_occurrences
+        assert saved_key(t1) in tw.canvas._saved_occurrences
+        assert saved_key(t2) in tw.canvas._saved_occurrences
 
         # After B overlaps unsaved A, clicking the shared line must unsave B.
-        assert tw.list.save_line(t1)
+        assert tw.canvas.save_line(t1)
         qapp.processEvents()
         rec.drain()
         assert learner.vocabulary.sentence(s_a.id) is None
 
-        strip_b = tw.open_save_strip_for_selection(
-            t2.key, 18, t3.key, len("for an hour straight.")
+        strip_b = open_side_panel_strip(
+            tw, char_selection=(t2.key, 18, t3.key, len("for an hour straight."))
         )
         assert strip_b is not None
         QTest.keyClick(strip_b, Qt.Key.Key_Return)
@@ -2566,7 +2645,7 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
         s_b = learner.vocabulary.sentences[0]
         assert s_b.id != s_a.id
 
-        assert tw.list.save_line(t2)
+        assert tw.canvas.save_line(t2)
         qapp.processEvents()
         rec.drain()
         assert learner.vocabulary.sentence(s_b.id) is None
@@ -2641,12 +2720,14 @@ def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
         dur_ms = round(len(decoded) / sr * 1000)
         assert abs(dur_ms - (4500 - 1200)) <= 60
 
-        transcripts.toggle("app")
-        tw = transcripts.shown["app"]
+        cap = windows.windows["app"]
+        transcripts.side_panels.toggle("app")
+        tw = transcripts.side_panels.shown[cap]
+        tw.select_tab("transcript")
         assert tw is not None
         qapp.processEvents()
-        tw_lines = [ln for ln in tw.transcript.all_lines if not ln.live]
-        tw_strip = tw.open_save_strip_for_line(tw_lines[1])
+        tw_lines = [ln for ln in tw.model.all_lines if not ln.live]
+        tw_strip = open_side_panel_strip(tw, line_key=tw_lines[1].key)
         assert tw_strip is not None
         assert tw_strip.state.clip_span() == (1200, 4500)
         tw_strip.cancel()

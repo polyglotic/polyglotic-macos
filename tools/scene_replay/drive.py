@@ -45,11 +45,11 @@ from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.render import caption_layout
 from polyglotic_desktop.ui_next.render.caption_layout import CaptionLayout
-from polyglotic_desktop.ui_next.transcript_window import PAD as LIST_PAD
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+from polyglotic_desktop.ui_next.transcript_canvas import PAD as LIST_PAD
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 from tools.scene_replay import inks
 from tools.scene_replay.clock import START, Hands
 from tools.scene_replay.frames import FRAME, Char, Frame, Row, Surface, q
@@ -202,7 +202,7 @@ class Stage:
         self.app = app()
         self.windows: list[CaptionWindow] = []
         self.group: CaptionWindows | None = None
-        self.transcript: TranscriptWindow | None = None
+        self.transcript: CaptionLineCanvas | None = None
         self.paints = _Paints()
         size = NARROW if setup.narrow else (stream.width, stream.height)
         if setup.surface == "transcript":
@@ -255,26 +255,23 @@ class Stage:
             show_mic=True,
             clock=lambda: DAY + timedelta(seconds=hands.now - START),
         )
-        window = TranscriptWindow(
-            "Video Player.exe", found, LABELS[FIRST], TranscriptChoices()
-        )
-        window.animate = False
-        window.list.clock = self.hands
-        window.list.motion_reduced = lambda: False
-        window.list.zone = UTC
+        canvas = CaptionLineCanvas(found)
+        canvas.clock = self.hands
+        canvas.motion_reduced = lambda: False
+        canvas.zone = UTC
         if self.setup.readings or self.setup.links:
             look = CaptionLook()
             if self.setup.readings:
                 stream = self.stream
-                window.list._paint.readings = lambda *_: stream.readings(True)
+                canvas._paint.readings = lambda *_: stream.readings(True)
                 look = replace(look, reading_lines=("zh", "ja"))
             if self.setup.links:
                 look = replace(look, word_links=LINKS)
-            window.list._state.set_reading(look)
-        self.transcript = window
-        self.top = window
-        window.resize(max(size[0], 480), max(size[1], 420))
-        window.show()
+            canvas._state.set_reading(look)
+        self.transcript = canvas
+        self.top = canvas
+        canvas.resize(max(size[0], 480), max(size[1], 420))
+        canvas.show()
 
     def _dress(self, window: CaptionWindow) -> None:
         setup, stream = self.setup, self.stream
@@ -296,8 +293,9 @@ class Stage:
 
     def receive(self, update: CaptionUpdate) -> None:
         if self.transcript is not None:
-            self.transcript.transcript.apply(update)
-            self.transcript.refresh()
+            if isinstance(self.transcript.transcript, Transcript):
+                self.transcript.transcript.apply(update)
+            self.transcript.changed()
         elif self.group is not None:
             self.group.apply(update)
         else:
@@ -310,7 +308,7 @@ class Stage:
 
     def canvases(self) -> list[tuple[str, QWidget]]:
         if self.transcript is not None:
-            return [("list", self.transcript.list)]
+            return [("list", self.transcript)]
         found: list[tuple[str, QWidget]] = []
         for n, window in enumerate(self.windows):
             prefix = f"col{n}." if self.group is not None else ""
@@ -367,7 +365,7 @@ class Stage:
                     rows.append(found)
                     shapes.append(shape)
         bursts = (
-            self.transcript.list.bursts
+            self.transcript.bursts
             if self.transcript is not None
             else sum(window.canvas.bursts for window in self.windows)
         )
@@ -566,9 +564,9 @@ def play(
                 stage.receive(events.pop(0)[1])
             if (
                 stage.transcript is not None
-                and stage.transcript.list._state.glide_timer.isActive()
+                and stage.transcript._state.glide_timer.isActive()
             ):
-                stage.transcript.list.update()
+                stage.transcript.update()
             stage.settle()
             if last is None or stage.paints.count != painted:
                 last = stage.frame(n)

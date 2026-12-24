@@ -26,7 +26,6 @@ from tests.ui.fakes import Built, FakeAppList, MemorySettingsStore
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_lock_says_how_to_unlock import wired  # noqa: F401 - fixture
 from tests.ui_next.test_show_in_transcript_rows import hover
-from tests.ui_next.test_transcript_window import DISCORD, made_up
 from tools.recorded_captions import APP
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -59,13 +58,11 @@ from polyglotic_desktop.ui_next.hotkeys_card import HotkeysCard
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
 from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, JoinedChoices
 from polyglotic_desktop.ui_next.views.panels import (
     LookView,
 )
 from polyglotic_desktop.ui_next.views.scroll import Anchor
-from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 
 LINUX = sys.platform.startswith("linux")
 OWN = pc_mac_or_linux("ctrl+alt", "ctrl+win", "ctrl+alt+shift")
@@ -853,7 +850,7 @@ def test_space_goes_live_but_a_focused_edit_keeps_it(
         window.close()
 
 
-@pytest.mark.parametrize("kind", ["caption", "transcript", "joined"])
+@pytest.mark.parametrize("kind", ["caption", "joined"])
 def test_space_still_goes_live_after_clicking_back_on_window_text(
     qapp: QApplication, kind: str, default_hotkeys: DesktopApp
 ) -> None:
@@ -866,12 +863,6 @@ def test_space_still_goes_live_after_clicking_back_on_window_text(
         window = captions[0]
         text = window
         click_at = captions[0].canvas.geometry().center()
-    elif kind == "transcript":
-        window = TranscriptWindow(
-            "Discord.exe", made_up(), DISCORD, TranscriptChoices()
-        )
-        text = window.list
-        click_at = text.rect().center()
     else:
         window = JoinedWindow(JoinedChoices())
         window.set_columns(captions)
@@ -975,38 +966,6 @@ def test_back_to_live_says_less_rather_than_clip_and_keeps_its_name(
         window.close()
 
 
-@pytest.mark.parametrize(("full", "short"), LONGEST_LIVE_WORDS)
-@pytest.mark.parametrize("least", [False, True], ids=["usual-width", "least-width"])
-def test_the_transcript_s_back_to_live_says_less_rather_than_clip(
-    qapp: QApplication,
-    full: str,
-    short: str,
-    least: bool,
-) -> None:
-    from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
-    from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
-
-    shown = TranscriptWindow("Discord.exe", made_up(), DISCORD, TranscriptChoices())
-    shown.show()
-    try:
-        shown.list.scroll_by(400)
-        shown.refresh()
-        if least:
-            shown.resize(shown.minimumWidth(), shown.height())
-        shown.set_live_keys("Space")
-        shown._navigation.live_text, shown._navigation.live_short = full, short
-        shown._navigation.place_overlays()
-        assert not shown.pill.isHidden()
-        assert pill_findings(shown) == []
-        assert shown.pill.accessibleName() == f"{full} (Space)"
-        assert shown.pill.x() >= 0
-        assert shown.pill.x() + shown.pill.width() <= shown.list.width()
-        if shown.pill.words.text() != full or shown.pill.keycap.isHidden():
-            assert full in shown.pill.toolTip()
-    finally:
-        shown.close()
-
-
 def pill_design_findings(window: QWidget) -> list[str]:
     """The UI lab's own type-scale and corner-radius findings on Back to
     live and its keycap, as the gate judges them (`tools.ui_lab.design`)."""
@@ -1025,13 +984,8 @@ def pill_design_findings(window: QWidget) -> list[str]:
 def test_back_to_live_s_keycap_is_on_the_type_and_corner_scales(
     qapp: QApplication,
 ) -> None:
-    """Both windows use the type and radius scales for the keycap."""
-    from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
-    from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
-
+    """Caption window uses the type and radius scales for the keycap."""
     window = window_of(qapp, captions=25)
-    shown = TranscriptWindow("Discord.exe", made_up(), DISCORD, TranscriptChoices())
-    shown.show()
     try:
         window.canvas.scroll_by(400)
         window._refresh()
@@ -1039,14 +993,7 @@ def test_back_to_live_s_keycap_is_on_the_type_and_corner_scales(
         window._layout.place_overlays()
         assert window.pill.keycap.isVisible()
         assert pill_design_findings(window) == []
-        shown.list.scroll_by(400)
-        shown.refresh()
-        shown.set_live_keys("Space")
-        shown._navigation.place_overlays()
-        assert shown.pill.keycap.isVisible()
-        assert pill_design_findings(shown) == []
     finally:
-        shown.close()
         window.close()
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -63,6 +64,7 @@ class SidePanels(QObject):
         self._tab_picked: set[CaptionTopLevel] = set()
         self._study: StudyPage | None = None
         self._hub: MainWindow | None = None
+        self.open_session_window: Callable[[str], bool] | None = None
         self._closing = False
         self.shown: dict[CaptionTopLevel, SidePanel] = {}
         self._watched_open: set[CaptionWindow] = set()
@@ -101,6 +103,21 @@ class SidePanels(QObject):
         columns = self._columns().get(host)
         if columns:
             self.study_wanted.emit(columns[0].key)
+
+    def _on_panel_popout_session(self) -> None:
+        if (host := self._host_for_panel(self.sender())) is not None:
+            self.pop_out_session_host(host)
+
+    def pop_out_session_host(self, host: CaptionTopLevel) -> bool:
+        """Open or focus the host's live session in a popped-out SessionPage."""
+        columns = self._columns().get(host)
+        if not columns:
+            return False
+        key = columns[0].key
+        if self.open_session_window is not None and self.open_session_window(key):
+            return True
+        self.study_wanted.emit(key)
+        return False
 
     def _watch_open(self) -> None:
         current = set(self.windows.windows.values())
@@ -267,6 +284,25 @@ class SidePanels(QObject):
         if (window := self.windows.windows.get(key)) is not None:
             self._toggle_host(self._host(window))
 
+    def show(self, key: str, line: CaptionId | None = None) -> bool:
+        """Show `key`'s docked SidePanel (idempotent) and jump to `line` if given."""
+        if line is not None:
+            self.reveal(key, line)
+            return True
+        window = self.windows.windows.get(key)
+        if window is None:
+            return False
+        return self._show(self._host(window)) is not None
+
+    def is_open(self, key: str) -> bool:
+        """True if `key`'s docked SidePanel or StudyPage is currently visible."""
+        window = self.windows.windows.get(key)
+        if window is None:
+            return False
+        host = self._host(window)
+        panel = self.shown.get(host)
+        return panel is not None and panel.isVisible()
+
     def open_study(self, hub: MainWindow, key: str, *, dock: bool = False) -> bool:
         window = self.windows.windows.get(key)
         if window is None:
@@ -369,6 +405,7 @@ class SidePanels(QObject):
             panel.visibility_changed.connect(self._sync_host_panel_state)
             panel.links_wanted.connect(self.manager._links_wanted)
             panel.popout_requested.connect(self._on_panel_popout)
+            panel.popout_session_requested.connect(self._on_panel_popout_session)
             panel.width_changed.connect(self._remember_panel_width)
             panel.saved_word_count_changed.connect(self._on_panel_word_count)
             for button in panel.tabs.values():
@@ -543,8 +580,7 @@ class SidePanels(QObject):
             or not (
                 isinstance(top, QMainWindow)
                 or top is self._hub
-                or top in self.manager.shown.values()
-                or top.__class__.__name__ in ("MainWindow", "TranscriptWindow")
+                or top.__class__.__name__ == "MainWindow"
             )
         ):
             return False

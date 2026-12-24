@@ -411,7 +411,7 @@ layers = [
         settings_parts : settings_popover : side_panel : side_panel_parts : side_panels : sound_card : spoken_list : \
         strip_tips : study_page : surface_playback : surfaces : system_move : transcript_canvas : \
         transcript_editing : \
-        transcript_window : transcript_window_parts : transcripts : unlock_spot : upgrade : upgrade_parts : upgrade_terms : \
+        transcripts : unlock_spot : upgrade : upgrade_parts : upgrade_terms : \
         usage : word_speech : word_table : words_page : words_parts""",
     "render",
     "kit",
@@ -462,7 +462,6 @@ forbidden_modules = [
     "polyglotic_desktop.ui_next.joined_window",
     "polyglotic_desktop.ui_next.side_panel",
     "polyglotic_desktop.ui_next.transcript_canvas",
-    "polyglotic_desktop.ui_next.transcript_window",
     "polyglotic_desktop.ui_next.transcripts",
 ]
 

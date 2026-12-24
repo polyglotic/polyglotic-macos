@@ -20,25 +20,18 @@ from tests.ui_next.test_save_strip import (
     _make_caption_update,
     _MemoryLearning,
     _session_header,
-    _show_transcript,
 )
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.listening.captions import Language
-from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
-from polyglotic_desktop.ui_next.save_strip_hosts import (
-    open_session_page_strip,
-    open_transcript_window_strip,
-)
+from polyglotic_desktop.ui_next.save_strip_hosts import open_session_page_strip
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
-from polyglotic_desktop.ui_next.views.transcript import Transcript
 
 AT = datetime(2026, 12, 18, 6, 0, 0, tzinfo=UTC)
 SESSION_LINES = 200
@@ -226,56 +219,6 @@ def test_save_strip_open_200_line_caption_window_within_budget(
         def take() -> Sampled:
             sample = _measure(qapp, len(targets), open_strip, before_each=reset)
             print(f"\nopen_caption_window_200: {sample.describe()}")
-            return sample
-
-        within(SAVE_STRIP_OPEN, take)
-
-
-@pytest.mark.timing
-def test_save_strip_open_200_line_transcript_window_within_budget(
-    qapp: QApplication,
-) -> None:
-    sid = "budget-tw-200"
-    rows = _session_lines_200(sid)
-    transcript = Transcript(APP, Language("en"))
-    for row in rows:
-        transcript.apply(
-            _make_caption_update(f"c-{row.number}", row.original, row.translation)
-        )
-    with (
-        closing(_MemoryLearning()) as learner,
-        closing(_live_history(sid, rows)) as history,
-        closing(_show_transcript(transcript, learner)) as tw,
-    ):
-        tw.list.line_for = lambda cid: LineRef(
-            sid, int(parent_caption_id(str(cid))[2:])
-        )
-        tw.list.archive_row_for = lambda ref: (
-            found[0]
-            if (found := history.open_at(ref.session_id, ref.line_number, limit=1))
-            and found[0].number == ref.line_number
-            else None
-        )
-        qapp.processEvents()
-        all_lines = [ln for ln in transcript.all_lines if not ln.live]
-        assert len(all_lines) == SESSION_LINES
-        targets = [ln.key for ln in all_lines[-7:]]
-
-        def reset(_idx: int) -> None:
-            tw.close_save_strip()
-            qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            qapp.processEvents()
-
-        def open_strip(idx: int) -> None:
-            strip = open_transcript_window_strip(
-                tw, line_key=targets[idx % len(targets)]
-            )
-            assert strip is not None and strip.isVisible()
-            strip.repaint()
-
-        def take() -> Sampled:
-            sample = _measure(qapp, len(targets), open_strip, before_each=reset)
-            print(f"\nopen_transcript_window_200: {sample.describe()}")
             return sample
 
         within(SAVE_STRIP_OPEN, take)

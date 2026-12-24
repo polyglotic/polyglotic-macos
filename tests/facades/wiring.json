@@ -173,7 +173,7 @@
     "timeout()": 1
    },
    "timer": {
-    "active": false,
+    "active": true,
     "interval_ms": 400,
     "singleShot": true
    }
@@ -247,7 +247,7 @@
     "timeout()": 1
    },
    "timer": {
-    "active": true,
+    "active": false,
     "interval_ms": 400,
     "singleShot": true
    }
@@ -497,7 +497,7 @@
    "class": "OneClick"
   },
   "/QApplication[0]": {
-   "children": 8,
+   "children": 9,
    "class": "QApplication",
    "filters": [
     "SidePanels",
@@ -516,7 +516,7 @@
    "class": "PySide::SenderSignalDeletionTracker"
   },
   "/QApplication[0]/QGestureManager[0]": {
-   "children": 14,
+   "children": 15,
    "class": "QGestureManager"
   },
   "/QApplication[0]/QGestureManager[0]/QPanGesture[0]": {
@@ -532,6 +532,9 @@
    "class": "QPanGesture"
   },
   "/QApplication[0]/QGestureManager[0]/QPanGesture[13]": {
+   "class": "QPanGesture"
+  },
+  "/QApplication[0]/QGestureManager[0]/QPanGesture[14]": {
    "class": "QPanGesture"
   },
   "/QApplication[0]/QGestureManager[0]/QPanGesture[1]": {
@@ -572,6 +575,9 @@
   },
   "/QApplication[0]/_ControlTip[0]": {
    "class": "_ControlTip"
+  },
+  "/QApplication[0]/_IconTooltips[0]": {
+   "class": "_IconTooltips"
   },
   "/QApplication[0]/fusion": {
    "class": "QFusionStyle",
@@ -620,6 +626,9 @@
     "triggered(bool)": 1
    }
   },
+  "/QStyleSheetStyle[0]": {
+   "class": "QStyleSheetStyle"
+  },
   "/QTimer[0]": {
    "class": "QTimer",
    "receivers": {
@@ -633,35 +642,14 @@
     "singleShot": true
    }
   },
-  "/QTimer[1]": {
-   "class": "QTimer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "timeout()": 2
-   },
-   "timer": {
-    "active": true,
-    "interval_ms": 50,
-    "singleShot": true
-   }
-  },
   "/SavedOccurrences[0]": {
    "class": "SavedOccurrences",
    "receivers": {
     "changed()": 2
    }
   },
-  "/_RecordingRead[0]": {
-   "class": "_RecordingRead",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "ready(PyObject,PyObject)": 1
-   }
-  },
   "/caption_window.0": {
-   "children": 45,
+   "children": 46,
    "class": "CaptionWindow",
    "filters": [
     "CaptionWindows"
@@ -920,6 +908,752 @@
     "active": false,
     "interval_ms": 200,
     "singleShot": false
+   }
+  },
+  "/caption_window.0/caption.side_panel": {
+   "children": 30,
+   "class": "SidePanel",
+   "filters": [
+    "_WindowKeyBindings"
+   ],
+   "name": "caption.side_panel",
+   "receivers": {
+    "close_requested()": 1,
+    "destroyed()": 4,
+    "destroyed(QObject*)": 4,
+    "links_wanted(bool)": 1,
+    "popout_requested()": 1,
+    "popout_session_requested()": 1,
+    "saved_word_count_changed(int)": 1,
+    "visibility_changed(PyObject)": 1,
+    "width_changed(int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/LocalView[0]": {
+   "class": "LocalView",
+   "receivers": {
+    "changed()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/MarkFeedback[0]": {
+   "class": "MarkFeedback"
+  },
+  "/caption_window.0/caption.side_panel/PanelResizeGrip[0]": {
+   "class": "PanelResizeGrip",
+   "receivers": {
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "resized(int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/PanelReveal[0]": {
+   "class": "PanelReveal"
+  },
+  "/caption_window.0/caption.side_panel/QButtonGroup[0]": {
+   "class": "QButtonGroup"
+  },
+  "/caption_window.0/caption.side_panel/QFrame[0]": {
+   "children": 4,
+   "class": "QFrame",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QFrame[0]/QHBoxLayout[0]": {
+   "class": "QHBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QFrame[0]/SegmentTabButton[0]": {
+   "class": "SegmentTabButton",
+   "receivers": {
+    "clicked()": 2,
+    "clicked(bool)": 2,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QFrame[0]/SegmentTabButton[1]": {
+   "class": "SegmentTabButton",
+   "receivers": {
+    "clicked()": 2,
+    "clicked(bool)": 2,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QFrame[0]/SegmentTabButton[2]": {
+   "class": "SegmentTabButton",
+   "receivers": {
+    "clicked()": 2,
+    "clicked(bool)": 2,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QLineEdit[0]": {
+   "children": 3,
+   "class": "QLineEdit",
+   "receivers": {
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "returnPressed()": 1,
+    "textChanged(QString)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QLineEdit[0]/QLineEditIconButton[0]": {
+   "class": "QLineEditIconButton",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "pressed()": 1,
+    "released()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QLineEdit[0]/QWidgetLineControl[0]": {
+   "class": "QWidgetLineControl",
+   "receivers": {
+    "cursorPositionChanged(int,int)": 2,
+    "displayTextChanged(QString)": 1,
+    "editingFinished()": 1,
+    "inputRejected()": 1,
+    "selectionChanged()": 3,
+    "textChanged(QString)": 2,
+    "textEdited(QString)": 1,
+    "updateMicroFocus()": 1,
+    "updateNeeded(QRect)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QLineEdit[0]/_q_qlineeditclearaction": {
+   "class": "QAction",
+   "name": "_q_qlineeditclearaction",
+   "receivers": {
+    "changed()": 1,
+    "triggered()": 1,
+    "triggered(bool)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QPushButton[0]": {
+   "class": "QPushButton",
+   "filters": [
+    "_IconTooltips"
+   ],
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QPushButton[1]": {
+   "class": "QPushButton",
+   "filters": [
+    "_IconTooltips"
+   ],
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QPushButton[2]": {
+   "class": "QPushButton",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QPushButton[3]": {
+   "class": "QPushButton",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QShortcut[0]": {
+   "class": "QShortcut",
+   "receivers": {
+    "activated()": 1,
+    "activatedAmbiguously()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QShortcut[1]": {
+   "class": "QShortcut",
+   "receivers": {
+    "activated()": 1,
+    "activatedAmbiguously()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]": {
+   "children": 5,
+   "class": "QStackedWidget",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/Dim": {
+   "class": "Text",
+   "name": "Dim",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/QStackedLayout[0]": {
+   "class": "QStackedLayout",
+   "receivers": {
+    "currentChanged(int)": 1,
+    "widgetAdded(int)": 1,
+    "widgetRemoved(int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view": {
+   "children": 3,
+   "class": "PanelSavedView",
+   "name": "caption.side_panel.saved_view",
+   "receivers": {
+    "adjust_wanted(PyObject)": 1,
+    "card_selected(PyObject)": 1,
+    "collection_wanted(PyObject)": 1,
+    "copy_wanted(PyObject)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "edit_committed(PyObject,QString,QString,bool)": 1,
+    "edit_restored(PyObject)": 1,
+    "play_wanted(PyObject)": 1,
+    "reveal_wanted(PyObject)": 1,
+    "unsave_wanted(PyObject)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/QStackedLayout[0]": {
+   "class": "QStackedLayout",
+   "receivers": {
+    "currentChanged(int)": 1,
+    "widgetAdded(int)": 1,
+    "widgetRemoved(int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.empty_saved": {
+   "class": "QLabel",
+   "name": "caption.side_panel.empty_saved",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll": {
+   "children": 3,
+   "class": "QScrollArea",
+   "name": "caption.side_panel.saved_scroll",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_hcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_hcontainer",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_hcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_hcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "rangeChanged(int,int)": 1,
+    "valueChanged(int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_vcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_vcontainer",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_vcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_vcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "rangeChanged(int,int)": 1,
+    "valueChanged(int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_viewport": {
+   "children": 1,
+   "class": "QWidget",
+   "name": "qt_scrollarea_viewport"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_viewport/caption.side_panel.saved_container": {
+   "children": 1,
+   "class": "QWidget",
+   "name": "caption.side_panel.saved_container",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.saved_view/caption.side_panel.saved_scroll/qt_scrollarea_viewport/caption.side_panel.saved_container/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words": {
+   "children": 6,
+   "class": "PanelWordsList",
+   "name": "caption.side_panel.words",
+   "receivers": {
+    "activated(QModelIndex)": 1,
+    "clicked(QModelIndex)": 1,
+    "currentRowChanged(int)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "doubleClicked(QModelIndex)": 1,
+    "entered(QModelIndex)": 1,
+    "expanded_changed()": 1,
+    "pressed(QModelIndex)": 1,
+    "reveal_wanted(PyObject)": 1,
+    "save_changed()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/QItemSelectionModel[0]": {
+   "class": "QItemSelectionModel",
+   "receivers": {
+    "currentChanged(QModelIndex,QModelIndex)": 2,
+    "selectionChanged(QItemSelection,QItemSelection)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/QListModel[0]": {
+   "class": "QListModel",
+   "receivers": {
+    "columnsAboutToBeInserted(QModelIndex,int,int)": 1,
+    "columnsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "columnsAboutToBeRemoved(QModelIndex,int,int)": 2,
+    "columnsInserted(QModelIndex,int,int)": 1,
+    "columnsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "columnsRemoved(QModelIndex,int,int)": 2,
+    "dataChanged(QModelIndex,QModelIndex)": 3,
+    "dataChanged(QModelIndex,QModelIndex,QList<int>)": 3,
+    "destroyed()": 3,
+    "destroyed(QObject*)": 3,
+    "headerDataChanged(Qt::Orientation,int,int)": 1,
+    "layoutAboutToBeChanged()": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>)": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 1,
+    "layoutChanged()": 2,
+    "layoutChanged(QList<QPersistentModelIndex>)": 2,
+    "layoutChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 2,
+    "modelReset()": 2,
+    "rowsAboutToBeInserted(QModelIndex,int,int)": 1,
+    "rowsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "rowsAboutToBeRemoved(QModelIndex,int,int)": 2,
+    "rowsInserted(QModelIndex,int,int)": 2,
+    "rowsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "rowsRemoved(QModelIndex,int,int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/QStyledItemDelegate[0]": {
+   "class": "QStyledItemDelegate",
+   "receivers": {
+    "closeEditor(QWidget*)": 1,
+    "closeEditor(QWidget*,QAbstractItemDelegate::EndEditHint)": 1,
+    "commitData(QWidget*)": 1,
+    "sizeHintChanged(QModelIndex)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/qt_scrollarea_hcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_hcontainer",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/qt_scrollarea_hcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/qt_scrollarea_hcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "rangeChanged(int,int)": 1,
+    "valueChanged(int)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/qt_scrollarea_vcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_vcontainer",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/qt_scrollarea_vcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/qt_scrollarea_vcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "rangeChanged(int,int)": 1,
+    "valueChanged(int)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/caption.side_panel.words/qt_scrollarea_viewport": {
+   "class": "QWidget",
+   "name": "qt_scrollarea_viewport"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list": {
+   "children": 4,
+   "class": "CaptionLineCanvas",
+   "name": "transcript_window.list",
+   "receivers": {
+    "copy_wanted(PyObject,QString)": 1,
+    "destroyed()": 4,
+    "destroyed(QObject*)": 4,
+    "line_clicked(PyObject)": 1,
+    "saved_changed()": 1,
+    "scrolled()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list/LineBookmarkController[0]": {
+   "class": "LineBookmarkController"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list/QVariantAnimation[0]": {
+   "class": "QVariantAnimation",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "valueChanged(QVariant)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list/SurfacePlaybackBinder[0]": {
+   "children": 1,
+   "class": "SurfacePlaybackBinder"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list/SurfacePlaybackBinder[0]/CanvasLineKaraoke[0]": {
+   "children": 1,
+   "class": "CanvasLineKaraoke"
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list/SurfacePlaybackBinder[0]/CanvasLineKaraoke[0]/LineKaraoke[0]": {
+   "children": 1,
+   "class": "LineKaraoke",
+   "receivers": {
+    "span_changed(PyObject,PyObject)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list/SurfacePlaybackBinder[0]/CanvasLineKaraoke[0]/LineKaraoke[0]/QTimer[0]": {
+   "class": "QTimer",
+   "receivers": {
+    "timeout()": 1
+   },
+   "timer": {
+    "active": false,
+    "interval_ms": 16,
+    "singleShot": false
+   }
+  },
+  "/caption_window.0/caption.side_panel/QStackedWidget[0]/transcript_window.list/transcript_window.scrollbar": {
+   "class": "TranscriptScrollbar",
+   "name": "transcript_window.scrollbar",
+   "receivers": {
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "sliderPressed()": 1,
+    "sliderReleased()": 1,
+    "valueChanged(int)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/QTimer[0]": {
+   "class": "QTimer",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "timeout()": 1
+   },
+   "timer": {
+    "active": false,
+    "interval_ms": 400,
+    "singleShot": false
+   }
+  },
+  "/caption_window.0/caption.side_panel/QTimer[1]": {
+   "class": "QTimer",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "timeout()": 1
+   },
+   "timer": {
+    "active": false,
+    "interval_ms": 0,
+    "singleShot": true
+   }
+  },
+  "/caption_window.0/caption.side_panel/QVBoxLayout[0]": {
+   "children": 4,
+   "class": "QVBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QVBoxLayout[0]/QHBoxLayout[0]": {
+   "class": "QHBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QVBoxLayout[0]/QHBoxLayout[1]": {
+   "class": "QHBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QVBoxLayout[0]/QHBoxLayout[2]": {
+   "class": "QHBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/QVBoxLayout[0]/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/SavedCardsKaraoke[0]": {
+   "children": 1,
+   "class": "SavedCardsKaraoke"
+  },
+  "/caption_window.0/caption.side_panel/SavedCardsKaraoke[0]/LineKaraoke[0]": {
+   "children": 1,
+   "class": "LineKaraoke",
+   "receivers": {
+    "span_changed(PyObject,PyObject)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/SavedCardsKaraoke[0]/LineKaraoke[0]/QTimer[0]": {
+   "class": "QTimer",
+   "receivers": {
+    "timeout()": 1
+   },
+   "timer": {
+    "active": false,
+    "interval_ms": 16,
+    "singleShot": false
+   }
+  },
+  "/caption_window.0/caption.side_panel/_WindowKeyBindings[0]": {
+   "class": "_WindowKeyBindings"
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.close": {
+   "class": "GlyphButton",
+   "filters": [
+    "_IconTooltips"
+   ],
+   "name": "caption.side_panel.close",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "pressed()": 1,
+    "released()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.player_box": {
+   "children": 1,
+   "class": "QFrame",
+   "name": "caption.side_panel.player_box",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.player_box/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.popout": {
+   "class": "GlyphButton",
+   "filters": [
+    "_IconTooltips"
+   ],
+   "name": "caption.side_panel.popout",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "pressed()": 1,
+    "released()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.popout_session": {
+   "class": "GlyphButton",
+   "filters": [
+    "_IconTooltips"
+   ],
+   "name": "caption.side_panel.popout_session",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "pressed()": 1,
+    "released()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.review": {
+   "children": 1,
+   "class": "QWidget",
+   "name": "caption.side_panel.review",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.review/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.search_status": {
+   "class": "Text",
+   "name": "caption.side_panel.search_status",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.sources": {
+   "children": 4,
+   "class": "SourceChipBar",
+   "name": "caption.side_panel.sources",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "source_chosen(PyObject)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.sources/Flow[0]": {
+   "class": "Flow"
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.sources/QButtonGroup[0]": {
+   "class": "QButtonGroup"
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.sources/caption.side_panel.source.all": {
+   "class": "_SourceChip",
+   "name": "caption.side_panel.source.all",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.sources/caption.side_panel.source.app": {
+   "class": "_SourceChip",
+   "name": "caption.side_panel.source.app",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.step_count": {
+   "class": "Text",
+   "name": "caption.side_panel.step_count",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption.side_panel.view": {
+   "class": "_CompactModeTrigger",
+   "name": "caption.side_panel.view",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "pressed()": 1,
+    "released()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption_window.mark_undo": {
+   "children": 4,
+   "class": "UndoMarkPill",
+   "name": "caption_window.mark_undo",
+   "receivers": {
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "undo_wanted()": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption_window.mark_undo/QGraphicsOpacityEffect[0]": {
+   "class": "QGraphicsOpacityEffect"
+  },
+  "/caption_window.0/caption.side_panel/caption_window.mark_undo/QHBoxLayout[0]": {
+   "class": "QHBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/caption_window.mark_undo/caption_window.mark_undo.button": {
+   "class": "QPushButton",
+   "name": "caption_window.mark_undo.button",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
+  "/caption_window.0/caption.side_panel/caption_window.mark_undo/caption_window.mark_undo.label": {
+   "class": "QLabel",
+   "name": "caption_window.mark_undo.label",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/side_panel.back_to_live": {
+   "children": 3,
+   "class": "LivePill",
+   "name": "side_panel.back_to_live",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/side_panel.back_to_live/QHBoxLayout[0]": {
+   "class": "QHBoxLayout"
+  },
+  "/caption_window.0/caption.side_panel/side_panel.back_to_live/live_pill.keycap": {
+   "class": "QLabel",
+   "name": "live_pill.keycap",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/caption_window.0/caption.side_panel/side_panel.back_to_live/live_pill.words": {
+   "class": "QLabel",
+   "name": "live_pill.words",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
    }
   },
   "/caption_window.0/caption_window.all_settings": {
@@ -10718,439 +11452,6 @@
   "/main_window/_layout": {
    "class": "QMainWindowLayout",
    "name": "_layout"
-  },
-  "/transcript_window": {
-   "children": 15,
-   "class": "TranscriptWindow",
-   "filters": [
-    "Transcripts",
-    "_WindowKeyBindings"
-   ],
-   "name": "transcript_window",
-   "receivers": {
-    "attach_wanted()": 1,
-    "changed()": 1,
-    "destroyed()": 3,
-    "destroyed(QObject*)": 3,
-    "language_wanted(QString)": 1,
-    "links_wanted(bool)": 1,
-    "objectNameChanged(QString)": 1
-   }
-  },
-  "/transcript_window/LocalView[0]": {
-   "class": "LocalView",
-   "receivers": {
-    "changed()": 1
-   }
-  },
-  "/transcript_window/MarkFeedback[0]": {
-   "class": "MarkFeedback"
-  },
-  "/transcript_window/QShortcut[0]": {
-   "class": "QShortcut",
-   "receivers": {
-    "activated()": 1,
-    "activatedAmbiguously()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/QShortcut[1]": {
-   "class": "QShortcut",
-   "receivers": {
-    "activated()": 1,
-    "activatedAmbiguously()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/QTimer[0]": {
-   "class": "QTimer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "timeout()": 1
-   },
-   "timer": {
-    "active": false,
-    "interval_ms": 0,
-    "singleShot": true
-   }
-  },
-  "/transcript_window/QTimer[1]": {
-   "class": "QTimer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "timeout()": 1
-   },
-   "timer": {
-    "active": false,
-    "interval_ms": 400,
-    "singleShot": false
-   }
-  },
-  "/transcript_window/QVBoxLayout[0]": {
-   "children": 2,
-   "class": "QVBoxLayout"
-  },
-  "/transcript_window/QVBoxLayout[0]/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
-  },
-  "/transcript_window/QVBoxLayout[0]/QVBoxLayout[0]": {
-   "class": "QVBoxLayout"
-  },
-  "/transcript_window/QVariantAnimation[0]": {
-   "class": "QVariantAnimation",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "finished()": 1,
-    "valueChanged(QVariant)": 1
-   }
-  },
-  "/transcript_window/Segmented": {
-   "children": 3,
-   "class": "QWidget",
-   "name": "Segmented",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/Segmented/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
-  },
-  "/transcript_window/Segmented/QPushButton[0]": {
-   "class": "QPushButton",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/transcript_window/Segmented/QPushButton[1]": {
-   "class": "QPushButton",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/transcript_window/_WindowKeyBindings[0]": {
-   "class": "_WindowKeyBindings"
-  },
-  "/transcript_window/caption_window.mark_undo": {
-   "children": 4,
-   "class": "UndoMarkPill",
-   "name": "caption_window.mark_undo",
-   "receivers": {
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2,
-    "undo_wanted()": 1
-   }
-  },
-  "/transcript_window/caption_window.mark_undo/QGraphicsOpacityEffect[0]": {
-   "class": "QGraphicsOpacityEffect"
-  },
-  "/transcript_window/caption_window.mark_undo/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
-  },
-  "/transcript_window/caption_window.mark_undo/caption_window.mark_undo.button": {
-   "class": "QPushButton",
-   "name": "caption_window.mark_undo.button",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/transcript_window/caption_window.mark_undo/caption_window.mark_undo.label": {
-   "class": "QLabel",
-   "name": "caption_window.mark_undo.label",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.foot": {
-   "class": "QLabel",
-   "name": "transcript_window.foot",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.list": {
-   "children": 6,
-   "class": "CaptionLineCanvas",
-   "name": "transcript_window.list",
-   "receivers": {
-    "copy_wanted(PyObject,QString)": 1,
-    "destroyed()": 4,
-    "destroyed(QObject*)": 4,
-    "line_clicked(PyObject)": 1,
-    "saved_changed()": 1,
-    "scrolled()": 1,
-    "text_step(int)": 1
-   }
-  },
-  "/transcript_window/transcript_window.list/LineBookmarkController[0]": {
-   "class": "LineBookmarkController"
-  },
-  "/transcript_window/transcript_window.list/QVariantAnimation[0]": {
-   "class": "QVariantAnimation",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "valueChanged(QVariant)": 1
-   }
-  },
-  "/transcript_window/transcript_window.list/SurfacePlaybackBinder[0]": {
-   "children": 1,
-   "class": "SurfacePlaybackBinder"
-  },
-  "/transcript_window/transcript_window.list/SurfacePlaybackBinder[0]/CanvasLineKaraoke[0]": {
-   "children": 1,
-   "class": "CanvasLineKaraoke"
-  },
-  "/transcript_window/transcript_window.list/SurfacePlaybackBinder[0]/CanvasLineKaraoke[0]/LineKaraoke[0]": {
-   "children": 1,
-   "class": "LineKaraoke",
-   "receivers": {
-    "span_changed(PyObject,PyObject)": 1
-   }
-  },
-  "/transcript_window/transcript_window.list/SurfacePlaybackBinder[0]/CanvasLineKaraoke[0]/LineKaraoke[0]/QTimer[0]": {
-   "class": "QTimer",
-   "receivers": {
-    "timeout()": 1
-   },
-   "timer": {
-    "active": false,
-    "interval_ms": 16,
-    "singleShot": false
-   }
-  },
-  "/transcript_window/transcript_window.list/transcript_window.back_to_live": {
-   "children": 3,
-   "class": "LivePill",
-   "name": "transcript_window.back_to_live",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/transcript_window/transcript_window.list/transcript_window.back_to_live/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
-  },
-  "/transcript_window/transcript_window.list/transcript_window.back_to_live/live_pill.keycap": {
-   "class": "QLabel",
-   "name": "live_pill.keycap",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.list/transcript_window.back_to_live/live_pill.words": {
-   "class": "QLabel",
-   "name": "live_pill.words",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.list/transcript_window.notice": {
-   "class": "QLabel",
-   "name": "transcript_window.notice",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.list/transcript_window.scrollbar": {
-   "class": "TranscriptScrollbar",
-   "name": "transcript_window.scrollbar",
-   "receivers": {
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2,
-    "sliderPressed()": 1,
-    "sliderReleased()": 1,
-    "valueChanged(int)": 1
-   }
-  },
-  "/transcript_window/transcript_window.rail": {
-   "children": 3,
-   "class": "SettingsRail",
-   "filters": [
-    "WheelGuard"
-   ],
-   "name": "transcript_window.rail",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_hcontainer": {
-   "children": 2,
-   "class": "QWidget",
-   "name": "qt_scrollarea_hcontainer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_hcontainer/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_hcontainer/QScrollBar[0]": {
-   "class": "QScrollBar",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "rangeChanged(int,int)": 1,
-    "valueChanged(int)": 1
-   }
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_vcontainer": {
-   "children": 2,
-   "class": "QWidget",
-   "name": "qt_scrollarea_vcontainer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_vcontainer/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_vcontainer/QScrollBar[0]": {
-   "class": "QScrollBar",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "rangeChanged(int,int)": 1,
-    "valueChanged(int)": 1
-   }
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_viewport": {
-   "children": 1,
-   "class": "QWidget",
-   "name": "qt_scrollarea_viewport"
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_viewport/transcript_window.rail_column": {
-   "children": 1,
-   "class": "QWidget",
-   "filters": [
-    "WheelGuard"
-   ],
-   "name": "transcript_window.rail_column",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.rail/qt_scrollarea_viewport/transcript_window.rail_column/QVBoxLayout[0]": {
-   "class": "QVBoxLayout"
-  },
-  "/transcript_window/transcript_window.strip": {
-   "children": 8,
-   "class": "QWidget",
-   "name": "transcript_window.strip",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.strip/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/transcript_window/transcript_window.strip/QVBoxLayout[0]/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
-  },
-  "/transcript_window/transcript_window.strip/QWidget[0]": {
-   "children": 1,
-   "class": "QWidget",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.strip/QWidget[0]/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
-  },
-  "/transcript_window/transcript_window.strip/_AppTag[0]": {
-   "class": "_AppTag",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/transcript_window/transcript_window.strip/transcript_window.attach": {
-   "class": "QToolButton",
-   "name": "transcript_window.attach",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "pressed()": 1,
-    "released()": 1
-   }
-  },
-  "/transcript_window/transcript_window.strip/transcript_window.bigger": {
-   "class": "QToolButton",
-   "name": "transcript_window.bigger",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2,
-    "pressed()": 1,
-    "released()": 1
-   }
-  },
-  "/transcript_window/transcript_window.strip/transcript_window.language": {
-   "class": "QToolButton",
-   "name": "transcript_window.language",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2,
-    "pressed()": 1,
-    "released()": 1
-   }
-  },
-  "/transcript_window/transcript_window.strip/transcript_window.smaller": {
-   "class": "QToolButton",
-   "name": "transcript_window.smaller",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2,
-    "pressed()": 1,
-    "released()": 1
-   }
-  },
-  "/transcript_window/transcript_window.strip/transcript_window.view": {
-   "class": "_CompactModeTrigger",
-   "name": "transcript_window.view",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "pressed()": 1,
-    "released()": 1
-   }
   },
   "/transcripts.menu": {
    "children": 2,

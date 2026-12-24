@@ -806,90 +806,6 @@
    "name": "CaptionLineCanvas._source_label_name"
   },
   {
-   "choices": 2,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [],
-   "name": "TranscriptShell.__init__"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
-    "when"
-   ],
-   "name": "TranscriptShell._save_document"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where",
-    "ink",
-    "when"
-   ],
-   "name": "TranscriptWindow.__init__"
-  },
-  {
-   "choices": 2,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "ink",
-    "when"
-   ],
-   "name": "TranscriptWindow.closeEvent"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where",
-    "when"
-   ],
-   "name": "TranscriptWindow.follow"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [],
-   "name": "TranscriptWindow.apply_theme"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [],
-   "name": "TranscriptWindow.close_save_strip_for_reset"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "TranscriptWindow.set_text_size"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where",
-    "when"
-   ],
-   "name": "TranscriptWindow.showEvent"
-  },
-  {
    "choices": 1,
    "file": "ui_next/render/reading_lines.py",
    "in_paint": false,
@@ -7538,402 +7454,71 @@
    "name": "TranscriptGlide.build_blocks.make"
   }
  ],
- "files": {
-  "core/listening/display.py": {
-   "aside": 0,
-   "choosing": 16,
-   "functions": 19,
-   "lines": 667
-  },
-  "ui_next/canvas_host.py": {
-   "aside": 0,
-   "choosing": 27,
-   "functions": 36,
-   "lines": 522
-  },
-  "ui_next/caption/appearance.py": {
-   "aside": 1,
-   "choosing": 7,
-   "functions": 13,
-   "lines": 224
-  },
-  "ui_next/caption/band.py": {
-   "aside": 13,
-   "choosing": 22,
-   "functions": 33,
-   "lines": 802
-  },
-  "ui_next/caption/canvas.py": {
-   "aside": 0,
-   "choosing": 26,
-   "functions": 54,
-   "lines": 533
-  },
-  "ui_next/caption/canvas_layout.py": {
-   "aside": 0,
-   "choosing": 18,
-   "functions": 23,
-   "lines": 506
-  },
-  "ui_next/caption/canvas_paint.py": {
-   "aside": 0,
-   "choosing": 8,
-   "functions": 12,
-   "lines": 461
-  },
-  "ui_next/caption/frames.py": {
-   "aside": 3,
-   "choosing": 17,
-   "functions": 20,
-   "lines": 300
-  },
-  "ui_next/caption/gestures.py": {
-   "aside": 0,
-   "choosing": 18,
-   "functions": 27,
-   "lines": 257
-  },
-  "ui_next/caption/interactions.py": {
-   "aside": 0,
-   "choosing": 35,
-   "functions": 49,
-   "lines": 681
-  },
-  "ui_next/caption/notices.py": {
-   "aside": 10,
-   "choosing": 18,
-   "functions": 27,
-   "lines": 351
-  },
-  "ui_next/caption/panel_paint.py": {
-   "aside": 1,
-   "choosing": 19,
-   "functions": 24,
-   "lines": 641
-  },
-  "ui_next/caption/pointer_state.py": {
-   "aside": 0,
-   "choosing": 0,
-   "functions": 0,
-   "lines": 42
-  },
-  "ui_next/caption/popovers.py": {
-   "aside": 9,
-   "choosing": 20,
-   "functions": 26,
-   "lines": 243
-  },
-  "ui_next/caption/presentation.py": {
-   "aside": 3,
-   "choosing": 31,
-   "functions": 48,
-   "lines": 565
-  },
-  "ui_next/caption/scrolling.py": {
-   "aside": 0,
-   "choosing": 17,
-   "functions": 25,
-   "lines": 330
-  },
-  "ui_next/caption/selection.py": {
-   "aside": 0,
-   "choosing": 7,
-   "functions": 9,
-   "lines": 152
-  },
-  "ui_next/caption/widgets.py": {
-   "aside": 13,
-   "choosing": 14,
-   "functions": 28,
-   "lines": 423
-  },
-  "ui_next/caption/window_init.py": {
-   "aside": 0,
-   "choosing": 4,
-   "functions": 40,
-   "lines": 740
-  },
-  "ui_next/caption/window_keys.py": {
-   "aside": 0,
-   "choosing": 6,
-   "functions": 9,
-   "lines": 228
-  },
-  "ui_next/caption/window_layout.py": {
-   "aside": 0,
-   "choosing": 15,
-   "functions": 20,
-   "lines": 347
-  },
-  "ui_next/caption/window_pointer.py": {
-   "aside": 0,
-   "choosing": 17,
-   "functions": 20,
-   "lines": 385
-  },
-  "ui_next/caption/window_settings.py": {
-   "aside": 0,
-   "choosing": 16,
-   "functions": 20,
-   "lines": 343
-  },
-  "ui_next/caption/wording.py": {
-   "aside": 7,
-   "choosing": 7,
-   "functions": 14,
-   "lines": 161
-  },
-  "ui_next/caption_window.py": {
-   "aside": 7,
-   "choosing": 22,
-   "functions": 158,
-   "lines": 936
-  },
-  "ui_next/joined_window.py": {
-   "aside": 11,
-   "choosing": 40,
-   "functions": 61,
-   "lines": 850
-  },
-  "ui_next/kit/above_all.py": {
-   "aside": 0,
-   "choosing": 15,
-   "functions": 22,
-   "lines": 281
-  },
-  "ui_next/kit/line_action_pill.py": {
-   "aside": 0,
-   "choosing": 5,
-   "functions": 6,
-   "lines": 180
-  },
-  "ui_next/line_bookmarks.py": {
-   "aside": 0,
-   "choosing": 11,
-   "functions": 15,
-   "lines": 306
-  },
-  "ui_next/render/caption_compose.py": {
-   "aside": 0,
-   "choosing": 11,
-   "functions": 16,
-   "lines": 488
-  },
-  "ui_next/render/caption_layout.py": {
-   "aside": 0,
-   "choosing": 14,
-   "functions": 35,
-   "lines": 682
-  },
-  "ui_next/render/caption_links.py": {
-   "aside": 0,
-   "choosing": 11,
-   "functions": 13,
-   "lines": 554
-  },
-  "ui_next/render/caption_marks.py": {
-   "aside": 0,
-   "choosing": 16,
-   "functions": 22,
-   "lines": 637
-  },
-  "ui_next/render/caption_notices.py": {
-   "aside": 1,
-   "choosing": 1,
-   "functions": 2,
-   "lines": 90
-  },
-  "ui_next/render/caption_paint.py": {
-   "aside": 0,
-   "choosing": 3,
-   "functions": 5,
-   "lines": 101
-  },
-  "ui_next/render/caption_selection.py": {
-   "aside": 0,
-   "choosing": 22,
-   "functions": 35,
-   "lines": 533
-  },
-  "ui_next/render/caption_surface.py": {
-   "aside": 0,
-   "choosing": 0,
-   "functions": 0,
-   "lines": 9
-  },
-  "ui_next/render/caption_types.py": {
-   "aside": 0,
-   "choosing": 21,
-   "functions": 28,
-   "lines": 773
-  },
-  "ui_next/render/live_pill.py": {
-   "aside": 1,
-   "choosing": 7,
-   "functions": 13,
-   "lines": 175
-  },
-  "ui_next/render/reading_lines.py": {
-   "aside": 0,
-   "choosing": 27,
-   "functions": 38,
-   "lines": 772
-  },
-  "ui_next/render/stream_canvas.py": {
-   "aside": 0,
-   "choosing": 4,
-   "functions": 6,
-   "lines": 147
-  },
-  "ui_next/surface_playback.py": {
-   "aside": 0,
-   "choosing": 7,
-   "functions": 8,
-   "lines": 88
-  },
-  "ui_next/surfaces/canvas_paint.py": {
-   "aside": 0,
-   "choosing": 18,
-   "functions": 27,
-   "lines": 634
-  },
-  "ui_next/system_move.py": {
-   "aside": 0,
-   "choosing": 18,
-   "functions": 25,
-   "lines": 434
-  },
-  "ui_next/transcript_canvas.py": {
-   "aside": 0,
-   "choosing": 11,
-   "functions": 70,
-   "lines": 475
-  },
-  "ui_next/transcript_window.py": {
-   "aside": 3,
-   "choosing": 12,
-   "functions": 47,
-   "lines": 528
-  },
-  "ui_next/views/arrivals.py": {
-   "aside": 0,
-   "choosing": 4,
-   "functions": 5,
-   "lines": 104
-  },
-  "ui_next/views/caption_viewport.py": {
-   "aside": 0,
-   "choosing": 12,
-   "functions": 25,
-   "lines": 488
-  },
-  "ui_next/views/caption_window.py": {
-   "aside": 0,
-   "choosing": 29,
-   "functions": 37,
-   "lines": 918
-  },
-  "ui_next/views/captions.py": {
-   "aside": 0,
-   "choosing": 26,
-   "functions": 40,
-   "lines": 798
-  },
-  "ui_next/views/card_window_defaults.py": {
-   "aside": 0,
-   "choosing": 0,
-   "functions": 0,
-   "lines": 175
-  },
-  "ui_next/views/cards.py": {
-   "aside": 0,
-   "choosing": 3,
-   "functions": 7,
-   "lines": 162
-  },
-  "ui_next/views/dwell.py": {
-   "aside": 0,
-   "choosing": 0,
-   "functions": 0,
-   "lines": 106
-  },
-  "ui_next/views/flow.py": {
-   "aside": 0,
-   "choosing": 14,
-   "functions": 15,
-   "lines": 652
-  },
-  "ui_next/views/flow_pieces.py": {
-   "aside": 0,
-   "choosing": 22,
-   "functions": 37,
-   "lines": 637
-  },
-  "ui_next/views/lab.py": {
-   "aside": 0,
-   "choosing": 3,
-   "functions": 4,
-   "lines": 65
-  },
-  "ui_next/views/link_geometry.py": {
-   "aside": 0,
-   "choosing": 2,
-   "functions": 4,
-   "lines": 127
-  },
-  "ui_next/views/links.py": {
-   "aside": 0,
-   "choosing": 3,
-   "functions": 3,
-   "lines": 97
-  },
-  "ui_next/views/placement.py": {
-   "aside": 0,
-   "choosing": 17,
-   "functions": 25,
-   "lines": 433
-  },
-  "ui_next/views/row_geometry.py": {
-   "aside": 0,
-   "choosing": 1,
-   "functions": 1,
-   "lines": 64
-  },
-  "ui_next/views/scene_orchestrator.py": {
-   "aside": 0,
-   "choosing": 15,
-   "functions": 21,
-   "lines": 620
-  },
-  "ui_next/views/scroll.py": {
-   "aside": 0,
-   "choosing": 10,
-   "functions": 14,
-   "lines": 324
-  },
-  "ui_next/views/sentences.py": {
-   "aside": 0,
-   "choosing": 10,
-   "functions": 11,
-   "lines": 316
-  },
-  "ui_next/views/stream_frame.py": {
-   "aside": 0,
-   "choosing": 1,
-   "functions": 2,
-   "lines": 57
-  },
-  "ui_next/views/tone.py": {
-   "aside": 0,
-   "choosing": 13,
-   "functions": 19,
-   "lines": 334
-  },
-  "ui_next/views/transcript_glide.py": {
-   "aside": 0,
-   "choosing": 5,
-   "functions": 10,
-   "lines": 251
-  }
- }
+ "files": [
+  "core/listening/display.py",
+  "ui_next/canvas_host.py",
+  "ui_next/caption/appearance.py",
+  "ui_next/caption/band.py",
+  "ui_next/caption/canvas.py",
+  "ui_next/caption/canvas_layout.py",
+  "ui_next/caption/canvas_paint.py",
+  "ui_next/caption/frames.py",
+  "ui_next/caption/gestures.py",
+  "ui_next/caption/interactions.py",
+  "ui_next/caption/notices.py",
+  "ui_next/caption/panel_paint.py",
+  "ui_next/caption/pointer_state.py",
+  "ui_next/caption/popovers.py",
+  "ui_next/caption/presentation.py",
+  "ui_next/caption/scrolling.py",
+  "ui_next/caption/selection.py",
+  "ui_next/caption/widgets.py",
+  "ui_next/caption/window_init.py",
+  "ui_next/caption/window_keys.py",
+  "ui_next/caption/window_layout.py",
+  "ui_next/caption/window_pointer.py",
+  "ui_next/caption/window_settings.py",
+  "ui_next/caption/wording.py",
+  "ui_next/caption_window.py",
+  "ui_next/joined_window.py",
+  "ui_next/kit/above_all.py",
+  "ui_next/kit/line_action_pill.py",
+  "ui_next/line_bookmarks.py",
+  "ui_next/render/caption_compose.py",
+  "ui_next/render/caption_layout.py",
+  "ui_next/render/caption_links.py",
+  "ui_next/render/caption_marks.py",
+  "ui_next/render/caption_notices.py",
+  "ui_next/render/caption_paint.py",
+  "ui_next/render/caption_selection.py",
+  "ui_next/render/caption_surface.py",
+  "ui_next/render/caption_types.py",
+  "ui_next/render/live_pill.py",
+  "ui_next/render/reading_lines.py",
+  "ui_next/render/stream_canvas.py",
+  "ui_next/surface_playback.py",
+  "ui_next/surfaces/canvas_paint.py",
+  "ui_next/system_move.py",
+  "ui_next/transcript_canvas.py",
+  "ui_next/views/arrivals.py",
+  "ui_next/views/caption_viewport.py",
+  "ui_next/views/caption_window.py",
+  "ui_next/views/captions.py",
+  "ui_next/views/card_window_defaults.py",
+  "ui_next/views/cards.py",
+  "ui_next/views/dwell.py",
+  "ui_next/views/flow.py",
+  "ui_next/views/flow_pieces.py",
+  "ui_next/views/lab.py",
+  "ui_next/views/link_geometry.py",
+  "ui_next/views/links.py",
+  "ui_next/views/placement.py",
+  "ui_next/views/row_geometry.py",
+  "ui_next/views/scene_orchestrator.py",
+  "ui_next/views/scroll.py",
+  "ui_next/views/sentences.py",
+  "ui_next/views/stream_frame.py",
+  "ui_next/views/tone.py",
+  "ui_next/views/transcript_glide.py"
+ ]
 }

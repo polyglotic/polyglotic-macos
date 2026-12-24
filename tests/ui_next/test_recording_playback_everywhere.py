@@ -639,17 +639,7 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
         assert speaker.clips and _rms(speaker.clips[-1]) > 0.05
         assert speaker.said == []
         line_speaker.stop()
-
-        speaker.clips.clear()
-        transcripts.show(KEY)
-        qapp.processEvents()
-        tw = transcripts.shown[KEY]
-        tw_lines = {ln.caption_id: ln for ln in tw.list.lines}
-        assert tw.list.listen_line(tw_lines[CaptionId("panel-cap-1")])
-        assert speaker.clips and _rms(speaker.clips[-1]) > 0.05
-        assert speaker.said == []
-        line_speaker.stop()
-        assert tw.list.listen_line(tw_lines[CaptionId("panel-cap-2")])
+        assert panel.canvas.listen_line(by_cid[CaptionId("panel-cap-2")])
         assert speaker.said == [("No audio here", "en")]
     finally:
         line_speaker.stop()

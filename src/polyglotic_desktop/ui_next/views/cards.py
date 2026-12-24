@@ -123,6 +123,19 @@ class Glide:
     def moving(self, now: float) -> bool:
         return self.to(now) != 0.0
 
+    def clone(self) -> "Glide":
+        """Return a shallow copy without generic ``copy.copy`` overhead."""
+        cloned = object.__new__(type(self))
+        cloned.omega = self.omega
+        cloned.px = self.px
+        cloned.speed = self.speed
+        cloned._w = self._w
+        cloned._at = self._at
+        cloned._limit = self._limit
+        cloned._hurried = self._hurried
+        cloned._finish_by = self._finish_by
+        return cloned
+
     def stop(self) -> None:
         self.px = self.speed = 0.0
         self._hurried = False

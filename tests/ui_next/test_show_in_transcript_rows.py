@@ -21,19 +21,14 @@ from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import caption_archive
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.captions import Clause
-from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
+from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import wire_transcripts
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui_next import transcript_window
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.side_panel import SidePanel
-from polyglotic_desktop.ui_next.transcript_window import (
-    PAD,
-    TranscriptWindow,
-)
+from polyglotic_desktop.ui_next.transcript_canvas import PAD
 from polyglotic_desktop.ui_next.views.captions import Line, original_utterance
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 
 SHOW_LINE_MS = 50
 """Keep the caption and its location visually connected by painting within 50 ms."""
@@ -119,7 +114,7 @@ def panel_of(caption: CaptionWindow) -> SidePanel:
     return panel
 
 
-def focused(shown: TranscriptWindow | SidePanel) -> Line:
+def focused(shown: SidePanel) -> Line:
     QApplication.processEvents()
     canvas = shown.canvas if isinstance(shown, SidePanel) else shown.list
     canvas.repaint()
@@ -167,7 +162,7 @@ def saved_captions(kept: Attached) -> tuple[Line, Line, Line]:
     return first, middle, last
 
 
-def focus_transcript(shown: TranscriptWindow | SidePanel) -> None:
+def focus_transcript(shown: SidePanel) -> None:
     # Mapping the caption's children can queue another focus change to the owner.
     QApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, FOCUS_DRAIN_MS)
     shown.window().activateWindow()
@@ -215,97 +210,6 @@ def test_typing_brackets_in_find_types_them(kept: Attached) -> None:
     shown.canvas.setFocus()
     QTest.keyClick(shown.canvas, Qt.Key.Key_BracketLeft)
     assert focused(shown).caption_id == first.caption_id
-
-
-@pytest.mark.row(11)
-def test_find_works_before_deferred_secondary_controls_timer_fires(
-    kept: Attached, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(transcript_window, "SECONDARY_CONTROLS_DELAY_MS", 60_000)
-    _, middle, _ = saved_captions(kept)
-    kept.transcripts.show(KEY, middle.caption_id)
-    shown = kept.transcripts.shown[KEY]
-    assert not hasattr(shown, "search")
-    assert "settings" not in shown.buttons
-
-    focus_transcript(shown)
-    assert not hasattr(shown, "search")
-
-    QTest.keySequence(shown.list, QKeySequence(QKeySequence.StandardKey.Find))
-    assert hasattr(shown, "search")
-    assert shown.search.isVisible()
-    assert shown.search.hasFocus()
-
-    QTest.keyClicks(shown.search, "hello")
-    assert shown.search.text() == "hello"
-    assert shown.transcript.foot().searching
-
-
-@pytest.mark.row(11)
-def test_brackets_and_escape_work_before_deferred_secondary_controls_timer_fires(
-    kept: Attached, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(transcript_window, "SECONDARY_CONTROLS_DELAY_MS", 60_000)
-    first, middle, _ = saved_captions(kept)
-    kept.transcripts.show(KEY, first.caption_id)
-    shown = kept.transcripts.shown[KEY]
-    assert not hasattr(shown, "search")
-
-    focus_transcript(shown)
-    QTest.keyClick(shown.list, Qt.Key.Key_Escape)
-    assert not hasattr(shown, "search")
-
-    QTest.keyClick(shown.list, Qt.Key.Key_BracketRight)
-    assert focused(shown).caption_id == middle.caption_id
-    QTest.keyClick(shown.list, Qt.Key.Key_BracketLeft)
-    assert focused(shown).caption_id == first.caption_id
-    assert not hasattr(shown, "search")
-
-
-def test_deferred_settings_control_and_popover_work_before_timer_fires(
-    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(transcript_window, "SECONDARY_CONTROLS_DELAY_MS", 60_000)
-    label = SourceLabel("Discord", "#4dd0e1")
-    narrow = TranscriptWindow(
-        "narrow",
-        Transcript(APP, None),
-        label,
-        TranscriptChoices(),
-        defer_secondary_controls=True,
-    )
-    wide = TranscriptWindow(
-        "wide",
-        Transcript(APP, None),
-        label,
-        TranscriptChoices(rail_open=True),
-        defer_secondary_controls=True,
-    )
-    try:
-        narrow.animate = False
-        narrow.resize(620, 520)
-        narrow.show()
-        qapp.processEvents()
-        assert "settings" not in narrow.buttons
-        narrow.toggle_rail()
-        assert narrow.popover_open
-        QTest.mouseClick(narrow.list, Qt.MouseButton.LeftButton)
-        assert not narrow.popover_open
-
-        wide.animate = False
-        wide.resize(900, 600)
-        wide.show()
-        wide.activateWindow()
-        qapp.processEvents()
-        assert wide.rail.isVisible()
-        assert "settings" not in wide.buttons
-        wide.list.setFocus()
-        QTest.keySequence(wide.list, QKeySequence(QKeySequence.StandardKey.Find))
-        assert "settings" in wide.buttons
-        assert wide.buttons["settings"].isChecked()
-    finally:
-        narrow.close()
-        wide.close()
 
 
 @pytest.mark.row(11)

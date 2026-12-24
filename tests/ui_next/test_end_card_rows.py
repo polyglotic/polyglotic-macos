@@ -375,7 +375,6 @@ def _reviewed(end: Reviewable) -> SidePanel:
     assert line is not None and panel.canvas.focused_line == line.key
     assert [each.caption_id for each in panel.canvas.lines] == [end.caption]
     assert _caption_pixels(_host(end.windows)) == before  # no caption moves
-    assert not end.transcripts.shown  # no separate Transcript window
     return panel
 
 

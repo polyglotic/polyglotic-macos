@@ -118,11 +118,12 @@ def showing(qapp: QApplication, look: CaptionLook, last: str = "") -> Shown:
     for each in windows.windows.values():
         each.show()
     transcripts.show("app")
-    transcripts.shown["app"].resize(900, 500)
+    panel = transcripts.side_panels.shown[windows.windows["app"]]
+    panel.select_tab("transcript")
     qapp.processEvents()
     for each in windows.windows.values():
         each.canvas.repaint()
-    transcripts.shown["app"].list.repaint()
+    panel.canvas.repaint()
     return Shown(tools, windows, transcripts)
 
 
@@ -210,11 +211,11 @@ def drawn_at_once(
                         assert (at, at + len(WORD), "#6fc3ff") in found_colours
                     else:
                         assert not found_colours
-    transcript = shown.transcripts.shown["app"].list
-    for line in transcript.lines:
+    panel = shown.transcripts.side_panels.shown[shown.window.host or shown.window]
+    for line in panel.canvas.lines:
         for row, text in enumerate(line.rows):
             if WORD in text.text:
-                assert transcript.marks(line, row) == []
+                assert panel.canvas.marks(line, row) == []
     assert [w.canvas.engine.laid_out for w in shown.windows.windows.values()] == laid
 
 
@@ -285,17 +286,13 @@ def test_joined_columns_take_the_colour_at_once(
         joined.setGeometry(100, 150, 760, 420)
         joined.show()
         qapp.processEvents()
-        transcript = shown.transcripts.shown["app"]
-        # Joining initially takes both columns' full widths. Request Attach
-        # once the joined window leaves room for the companion.
-        if transcript.parentWidget() is None:
-            transcript.attach.click()
-            qapp.processEvents()
-        assert transcript.parentWidget() is joined
+        shown.transcripts.show("app")
+        panel = shown.transcripts.side_panels.shown[joined]
+        panel.select_tab("transcript")
         for each in shown.windows.windows.values():
             each.canvas.repaint()
         pin(shown, qapp)
-        assert transcript.isVisible() and transcript.list.isVisible()
+        assert panel.isVisible() and panel.canvas.isVisible()
         card = shown.windows.card
         assert card is not None
         drawn_at_once(

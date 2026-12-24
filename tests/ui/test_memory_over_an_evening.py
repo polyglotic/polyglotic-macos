@@ -172,8 +172,8 @@ def test_an_hour_of_captions_once_full_keeps_little(evening: Evening) -> None:
     gc.collect()
     grown = private_mb() - before
     lines = {
-        key: len(shown.transcript.lines)
-        for key, shown in evening.interface.transcripts.shown.items()
+        key: len(found.lines)
+        for key, found in evening.interface.transcripts.transcripts.items()
     }
     assert grown <= MEMORY_HOUR.mb, (
         f"{grown:.1f} MB more after an hour of captions (budget {MEMORY_HOUR.mb} MB;"

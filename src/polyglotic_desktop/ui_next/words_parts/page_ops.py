@@ -316,6 +316,8 @@ class WordsLifecycle:
         names = {code: _tr(str(name)) for code, name in LANGUAGE_NAMES.items()}
         shown = next((code for code in running if code in names), None)
         switching = chosen in names and shown is not None and chosen not in running
+        if switching:
+            self._page._parts.reveal(self._page.in_use)
         self._page.in_use.setVisible(switching)
         if switching and shown is not None:
             self._page.in_use.setText(

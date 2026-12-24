@@ -3,7 +3,6 @@
 import re
 import zlib
 from collections import Counter
-from copy import copy
 from dataclasses import dataclass, replace
 from math import inf, nextafter
 
@@ -252,12 +251,22 @@ class SceneOrchestrator:
 
     def motion(self, now: float) -> Glide:
         """Evaluate the spring from its last input, including a possible deadline."""
-        camera = copy(self._camera)
-        held = sum(px for _, px in self._pushes)
-        camera.px -= held
+        camera = self._camera.clone()
+        pushes = self._pushes
         hurry = self._hurry_at
         deadline = self._deadline
-        for at, px in (*self._pushes, (inf, 0.0)):
+        if not pushes:
+            if hurry < inf and hurry <= now:
+                camera.to(hurry)
+                late = hurry + camera.px / GLIDE_FASTEST.value > deadline
+                if late or self._clear:
+                    camera.hurry(hurry, finish_by=deadline if late else None)
+            camera.to(now)
+            return camera
+        held = sum(px for _, px in pushes)
+        camera.px -= held
+        at = inf
+        for at, px in (*pushes, (inf, 0.0)):
             if hurry < at and hurry <= now:
                 camera.to(hurry)
                 late = hurry + camera.px / GLIDE_FASTEST.value > deadline
@@ -572,31 +581,85 @@ class SceneOrchestrator:
         placed = []
         bottom = inf
         wake = now + _FRAME if left else None
+        tops = self.tops
+        arrivals = self.arrivals
+        reveals = self.reveals
+        inserts = self._inserts
+        trailing = self._trailing
+        move_rows = bool(left and (inserts or gap))
         for b in reversed(self.blocks):
-            top = self.tops[b.key]
+            b_key = b.key
+            top = tops[b_key]
             y = top + offset
             rows = b.rows
-            if left and (self._inserts or gap):
-                moved = []
-                for row in rows:
-                    key = b.key, row.id
-                    shift = min(offset, self._inserts.get(key, inf))
-                    if key in self._trailing:
-                        shift = left
-                    moved.append(replace(row, top=top + row.top + shift))
-                if moved:
-                    y = moved[0].top - rows[0].top
-                    rows = tuple(replace(r, top=r.top - y) for r in moved)
-            reveal = self.arrivals[b.key]
+            reveal = arrivals[b_key]
             opacity = reveal.opacity(now)
-            if self.reveals:
+            if move_rows:
+                if rows:
+                    row0 = rows[0]
+                    key0 = (b_key, row0.id)
+                    shift0 = (
+                        left
+                        if key0 in trailing
+                        else min(offset, inserts.get(key0, inf))
+                    )
+                    y = (top + row0.top + shift0) - row0.top
+                    moved_rows: list[Row] = []
+                    for r in rows:
+                        key = (b_key, r.id)
+                        shift = (
+                            left
+                            if key in trailing
+                            else min(offset, inserts.get(key, inf))
+                        )
+                        new_top = (top + r.top + shift) - y
+                        if reveals and (fade := reveals.get(key)) is not None:
+                            new_opacity = fade.row_opacity(now, opacity)
+                        else:
+                            new_opacity = r.opacity
+                        if new_top != r.top or new_opacity != r.opacity:
+                            moved_rows.append(
+                                Row(
+                                    r.id,
+                                    new_top,
+                                    r.baseline,
+                                    r.length,
+                                    r.start,
+                                    new_opacity,
+                                    r.tokens,
+                                )
+                            )
+                        else:
+                            moved_rows.append(r)
+                    rows = tuple(moved_rows)
+            elif reveals:
                 # The painter also applies block opacity. Take the weaker fade once.
-                rows = tuple(
-                    replace(r, opacity=fade.row_opacity(now, opacity))
-                    if (fade := self.reveals.get((b.key, r.id)))
-                    else r
-                    for r in rows
-                )
+                changed = False
+                next_rows: list[Row] = []
+                for r in rows:
+                    fade = reveals.get((b_key, r.id))
+                    new_opacity = (
+                        fade.row_opacity(now, opacity)
+                        if fade is not None
+                        else r.opacity
+                    )
+                    if new_opacity != r.opacity:
+                        changed = True
+                        next_rows.append(
+                            Row(
+                                r.id,
+                                r.top,
+                                r.baseline,
+                                r.length,
+                                r.start,
+                                new_opacity,
+                                r.tokens,
+                            )
+                        )
+                    else:
+                        next_rows.append(r)
+                if changed:
+                    rows = tuple(next_rows)
             # Newly reserved rows occupy their slot as the camera clears it.
             y = min(y, bottom)
             height = min(b.height, bottom - y)
@@ -606,15 +669,16 @@ class SceneOrchestrator:
             if now < reveal.start:
                 phase = "waiting"
             placed.append(
-                PlacedBlock(b.key, y, height, b.audio_spans, opacity, phase, rows)
+                PlacedBlock(b_key, y, height, b.audio_spans, opacity, phase, rows)
             )
             bottom = y
             if playhead_ms is not None and any(
                 s.start_ms <= playhead_ms < s.end_ms for s in b.audio_spans
             ):
-                active = b.key
-        for r in (*self.arrivals.values(), *self.reveals.values()):
-            if now < r.end:
-                due = r.start if now < r.start else min(now + _FRAME, r.end)
-                wake = min(wake, due) if wake is not None else due
+                active = b_key
+        for mapping in (arrivals, reveals):
+            for rev in mapping.values():
+                if now < rev.end:
+                    due = rev.start if now < rev.start else min(now + _FRAME, rev.end)
+                    wake = min(wake, due) if wake is not None else due
         return RenderScene(tuple(reversed(placed)), left, wake, active)

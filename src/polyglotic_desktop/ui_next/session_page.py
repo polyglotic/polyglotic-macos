@@ -52,6 +52,7 @@ from polyglotic_desktop.ui_next.session_chrome import (
     SessionLineEditor,
     SessionMetaChips,
     SessionToolbar,
+    TranscriptShell,
     saved_mark_entries,
 )
 from polyglotic_desktop.ui_next.session_parts.editing import SessionEditing
@@ -67,10 +68,7 @@ from polyglotic_desktop.ui_next.session_review_panel import (
     SessionReviewDrawer,
     SessionReviewPanel,
 )
-from polyglotic_desktop.ui_next.transcript_window import (
-    TranscriptColors,
-    TranscriptShell,
-)
+from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.lookup import Learner
 
@@ -353,6 +351,12 @@ class SessionPage(TranscriptShell):
 
     def set_theme(self, theme: style.Theme) -> None:
         """Apply a Light or Dark window theme to the session header, chrome, and canvas."""
+        if (
+            self.styleSheet()
+            and getattr(self, "_applied_theme_scale", None) == style.text_scale()
+            and self.theme == theme
+        ):
+            return
         self.apply_theme(theme)
         self.transcript.colors = TranscriptColors.of(theme)
         self._header_bar.refresh_theme()

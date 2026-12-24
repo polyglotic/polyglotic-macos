@@ -76,7 +76,7 @@ def test_lookup_card_saves_and_unsaves_sentence_in_one_step_without_activating(
 ) -> None:
     cap_windows, transcripts = both
     shown = cap_windows.windows["app"]
-    transcript = transcripts.shown["app"]
+    panel = transcripts.side_panels.shown[shown]
     shared = card(cap_windows)
     tools = cap_windows.learner
     assert tools is not None
@@ -121,7 +121,7 @@ def test_lookup_card_saves_and_unsaves_sentence_in_one_step_without_activating(
     assert not shared.hasFocus()
     assert len(tools.vocabulary.sentences) == before_sentences + 1
     assert shown._saved_line(word.key)
-    assert transcript.saved_tab.text() == "Saved (1)"
+    assert panel.tabs["saved"].text() == "Saved (1)"
     assert any(
         run.text == "✓ Sentence saved" for run in shared.card_layout.painted.runs
     )
@@ -148,7 +148,7 @@ def test_lookup_card_saves_and_unsaves_sentence_in_one_step_without_activating(
     )
     qapp.processEvents()
     assert not shown._saved_line(word.key)
-    assert transcript.saved_tab.text() == "Saved (0)"
+    assert panel.tabs["saved"].text() == "Saved"
     assert any(run.text == "Save sentence" for run in shared.card_layout.painted.runs)
 
 
@@ -255,7 +255,7 @@ def test_lookup_card_saves_sentence_from_transcript_canvas(
 ) -> None:
     cap_windows, transcripts = both
     shared = card(cap_windows)
-    transcript = transcripts.shown["app"]
+    panel = transcripts.side_panels.shown[cap_windows.windows["app"]]
     canvas = listed(transcripts)
     canvas.repaint()
     qapp.processEvents()
@@ -274,7 +274,7 @@ def test_lookup_card_saves_sentence_from_transcript_canvas(
     )
     qapp.processEvents()
 
-    assert transcript.saved_tab.text() == "Saved (1)"
+    assert panel.tabs["saved"].text() == "Saved (1)"
     assert any(
         run.text == "✓ Sentence saved" for run in shared.card_layout.painted.runs
     )

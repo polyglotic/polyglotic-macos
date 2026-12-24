@@ -21,10 +21,7 @@ from PySide6.QtWidgets import (
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
 from tests.ui_next.history_seed import chinese_video, history_archive
-from tests.ui_next.made_up import EN, finished_updates
 from tests.ui_next.test_side_panel import Session
-from tests.ui_next.test_transcript_window import DISCORD
-from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.listening.hotkeys import Platform
@@ -39,10 +36,8 @@ from polyglotic_desktop.ui_next.kit.line_actions import (
 )
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 from polyglotic_desktop.ui_next.words_page import (
     OUTER_DETAIL,
     OUTER_OVERVIEW,
@@ -365,23 +360,3 @@ def test_mouse_back_on_session_word_detail_settings_side_panel_and_transcript(
         assert returned == [True]
     finally:
         side_session.close()
-
-    # 7. TranscriptWindow
-    tx_model = Transcript(APP, EN, mic=MIC)
-    for update in finished_updates(2):
-        tx_model.apply(update)
-    win = TranscriptWindow(
-        "Discord.exe", tx_model, DISCORD, TranscriptChoices(), local_keys=keys
-    )
-    win.resize(700, 520)
-    win.show()
-    qapp.processEvents()
-    try:
-        key = win.transcript.lines[0].key
-        assert win.show_saved_line(key, [key], row_id="words", offset=0)
-        qapp.processEvents()
-        back_spy = QSignalSpy(win.back_wanted)
-        assert _send_mouse_back(win.list)
-        assert back_spy.count() == 1
-    finally:
-        win.close()

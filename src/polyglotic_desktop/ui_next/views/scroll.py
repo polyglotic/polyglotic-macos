@@ -216,7 +216,7 @@ def _up[L: Keyed](
     for line in reversed(lines):
         y -= height(line)
         shown.append(Placed(line, y))
-        if y <= 0:
+        if y <= gap:
             break
         y -= gap
     shown.reverse()

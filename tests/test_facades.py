@@ -17,11 +17,7 @@ ROOT = Path(__file__).parents[1]
 
 
 def test_renderer_moves_keep_the_old_canvas_and_window_imports() -> None:
-    from polyglotic_desktop.ui_next import (
-        caption_window,
-        transcript_canvas,
-        transcript_window,
-    )
+    from polyglotic_desktop.ui_next import caption_window
     from polyglotic_desktop.ui_next.caption import canvas
     from polyglotic_desktop.ui_next.render import (
         caption_selection,
@@ -33,7 +29,6 @@ def test_renderer_moves_keep_the_old_canvas_and_window_imports() -> None:
         is caption_window.linked_with
         is caption_selection.linked_with
     )
-    assert transcript_window._style_for is transcript_canvas._style_for
 
 
 def test_caption_window_reexports_its_controls_and_pointer_records() -> None:

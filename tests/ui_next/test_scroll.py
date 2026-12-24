@@ -158,3 +158,12 @@ def test_align_top_places_short_lists_at_top_and_keeps_long_lists_filled() -> No
     filled = scroll.placed(long, Measured(), VIEW, GAP, align_top=True)
     assert [item.line.key for item in filled] == [8, 9, 10]
     assert filled[-1].top + 30 == VIEW
+
+
+def test_following_omits_a_line_wholly_above_the_viewport_in_the_gap() -> None:
+    lines = rows(5)
+    # With 42 px rows and a 10 px gap in a 100 px view, row 5 sits at [58, 100]
+    # and row 4 at [6, 48] (0 < 6 <= GAP). Row 3 would sit at [-46, -4].
+    placed = Scroll().placed(lines, lambda _r: 42.0, VIEW, GAP)
+    assert [item.line.key for item in placed] == [4, 5]
+    assert placed[0].top == 6.0

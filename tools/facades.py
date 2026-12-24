@@ -18,7 +18,6 @@ SPLITS = {
     "polyglotic_desktop.ui_next.render.caption_layout": "polyglotic_desktop.ui_next.layout",
     "polyglotic_desktop.ui_next.caption_windows": "polyglotic_desktop.ui_next.caption_windows",
     "polyglotic_desktop.ui_next.home": "polyglotic_desktop.ui_next.home",
-    "polyglotic_desktop.ui_next.transcript_window": "polyglotic_desktop.ui_next.transcript_canvas",
     "polyglotic_desktop.ui_next.lookup_card": "polyglotic_desktop.ui_next.lookup",
     "polyglotic_desktop.ui_next.panels": "polyglotic_desktop.ui_next.panels",
     "polyglotic_desktop.ui_next.settings_page": "polyglotic_desktop.ui_next.settings",

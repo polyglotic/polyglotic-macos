@@ -291,6 +291,12 @@ class Centred(QWidget):
     def _fit(self, page: QWidget) -> None:
         page.setMaximumWidth(style.px(self._width) + 72)  # its own 36 px margins
 
+    def use_sheet(self, sheet: str) -> None:
+        if isinstance(self.page, InParts):
+            self.page.use_sheet(sheet)
+        elif self.styleSheet() != sheet:
+            self.setStyleSheet(sheet)
+
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.StyleChange:  # perhaps another text size
@@ -413,7 +419,7 @@ class MainWindow(QMainWindow):
         side.setSpacing(2)
         self._side_layout = side
         self._brand_layout = brand = QHBoxLayout()
-        brand.setSpacing(10)
+        brand.setSpacing(6)
         self.logo = QLabel()
         self.logo.setObjectName("logo")
         brand.addWidget(self.logo)
@@ -424,7 +430,6 @@ class MainWindow(QMainWindow):
         self.sidebar_toggle.setObjectName("sidebar.toggle")
         self.sidebar_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self.sidebar_toggle.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.sidebar_toggle.setMinimumSize(style.px(24), style.px(24))
         self.sidebar_toggle.clicked.connect(
             lambda: self.set_sidebar_collapsed(not self._sidebar_collapsed)
         )
@@ -810,6 +815,7 @@ class MainWindow(QMainWindow):
     def restyle(self) -> None:
         """Reapply stylesheet, screen-clamped minimum size, and sidebar width."""
         self._restyle_shown()
+        self._sync_sidebar_toggle()
         if (screen := self.screen()) is not None:
             self._keep_minimum_to(screen.availableGeometry())
         self._fit_sidebar(self.width())
@@ -853,6 +859,11 @@ class MainWindow(QMainWindow):
     def _sync_sidebar_toggle(self) -> None:
         collapsed = self._sidebar_collapsed
         label_text = _tr("Expand sidebar") if collapsed else _tr("Collapse sidebar")
+        # Cap the toggle button width so it does not push the sidebar past
+        # the narrow floor budget at 200 % text size (GlyphButton's default
+        # sizeHint scales to ~68 px there).
+        side = min(36, max(24, style.px(24)))
+        self.sidebar_toggle.setFixedSize(side, side)
         self.sidebar_toggle.glyph = (
             Glyph.CHEVRON_RIGHT if collapsed else Glyph.CHEVRON_LEFT
         )
@@ -881,7 +892,7 @@ class MainWindow(QMainWindow):
         self._side_layout.setContentsMargins(
             6 if collapsed else 14, 18, 6 if collapsed else 14, 14
         )
-        self._brand_layout.setSpacing(0 if collapsed else 10)
+        self._brand_layout.setSpacing(0 if collapsed else 6)
         self._brand_layout.setStretch(2, 0 if collapsed else 1)
         self.brand_label.setVisible(not collapsed)
         self.machine_made_label.setVisible(not collapsed)

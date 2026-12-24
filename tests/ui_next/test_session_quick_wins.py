@@ -9,12 +9,9 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.history_seed import chinese_video, history_archive
 from tests.ui_next.test_side_panel import Session
-from tests.ui_next.test_transcript_window import DISCORD, made_up
 
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 from polyglotic_desktop.ui_next.session_chrome import SessionHeaderBar
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
-from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 
 
 def test_session_title_enter_focus_out_and_escape(qapp: QApplication) -> None:
@@ -109,22 +106,3 @@ def test_ctrl_f_focuses_and_selects_find_in_side_panel_and_transcript(
         assert panel.search.selectedText() == "hello"
     finally:
         session.close()
-
-    window = TranscriptWindow("Discord.exe", made_up(2), DISCORD, TranscriptChoices())
-    window.resize(700, 500)
-    window.show()
-    window.activateWindow()
-    qapp.processEvents()
-    try:
-        QTest.keyClick(window, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
-        qapp.processEvents()
-        assert window.search.isVisible()
-        assert window.search.hasFocus()
-        window.search.setText("world")
-        window.list.setFocus()
-        QTest.keyClick(window, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
-        qapp.processEvents()
-        assert window.search.hasFocus()
-        assert window.search.selectedText() == "world"
-    finally:
-        window.close()

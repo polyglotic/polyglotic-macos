@@ -6,31 +6,22 @@ from contextlib import closing
 
 from PySide6.QtCore import QEvent, QPointF, Qt, QTimeZone
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_save_strip import (
-    APP,
     _live_history,
-    _make_caption_update,
     _MemoryLearning,
     _session_header,
-    _show_transcript,
 )
 from tests.ui_next.test_save_strip_budgets import (
     _make_200_caption_window,
     _session_lines_200,
 )
 
-from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.clause_id import parent_caption_id
 from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
-from polyglotic_desktop.ui_next.save_strip_hosts import (
-    open_session_page_strip,
-    open_transcript_window_strip,
-)
+from polyglotic_desktop.ui_next.save_strip_hosts import open_session_page_strip
 from polyglotic_desktop.ui_next.session_page import SessionPage
-from polyglotic_desktop.ui_next.views.transcript import Transcript
 
 
 def _mouse(
@@ -163,52 +154,6 @@ def test_lazy_expansion_reaches_real_session_edges_and_disables_buttons(
         assert strip.state.touched_lines()[-1].line_number == 8
         assert not strip.next_line_button.isEnabled()
         assert strip.state.caption_count == 8
-
-
-def test_transcript_window_open_windows_archive_reads(qapp: QApplication) -> None:
-    sid = "win-lazy-tw"
-    rows = _session_lines_200(sid)
-    transcript = Transcript(APP, Language("en"))
-    for row in rows:
-        transcript.apply(
-            _make_caption_update(f"c-{row.number}", row.original, row.translation)
-        )
-    archive_calls: list[int] = []
-    with (
-        closing(_MemoryLearning()) as learner,
-        closing(_live_history(sid, rows)) as history,
-        closing(_show_transcript(transcript, learner)) as tw,
-    ):
-        tw.list.line_for = lambda cid: (
-            LineRef(sid, int(parent[2:]))
-            if (parent := parent_caption_id(str(cid))).startswith("c-")
-            else None
-        )
-
-        def tracked_archive(ref: LineRef) -> SessionLine | None:
-            archive_calls.append(ref.line_number)
-            found = history.open_at(ref.session_id, ref.line_number, limit=1)
-            return found[0] if found and found[0].number == ref.line_number else None
-
-        tw.list.archive_row_for = tracked_archive
-        qapp.processEvents()
-        all_lines = [ln for ln in transcript.all_lines if not ln.live]
-        strip = open_transcript_window_strip(tw, line_key=all_lines[99].key)
-        qapp.processEvents()
-        assert strip is not None
-        assert len(archive_calls) <= 6
-        assert len(strip.state.lines) <= 6
-
-        # Keyboard Shift+Left / Alt+Shift+Left steps lazily past the loaded edge.
-        for _ in range(15):
-            QTest.keyClick(
-                strip,
-                Qt.Key.Key_Left,
-                Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.ShiftModifier,
-            )
-        qapp.processEvents()
-        first_line_num = strip.state.touched_lines()[0].line_number
-        assert first_line_num is not None and first_line_num < 99
 
 
 def test_handle_drag_reuses_cached_layout_and_loads_next_context_on_release(

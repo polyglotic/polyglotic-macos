@@ -235,6 +235,8 @@ def open_session_page(
     *,
     open_saved: bool = False,
     return_to: Callable[[], None] | None = None,
+    allow_live_study: bool = True,
+    pop_out: bool = False,
 ) -> bool:
     header = page.archive.get_session(session_id)
     if header is None:
@@ -251,7 +253,8 @@ def open_session_page(
         header = replace(header, source_id=names[header.id])
     is_live = any(is_live_session(m, page._is_live) for m in members)
     if (
-        is_live
+        allow_live_study
+        and is_live
         and line is None
         and not open_saved
         and page._open_live_session
@@ -336,7 +339,9 @@ def open_session_page(
     session.line_edited.connect(page.line_edited)
     session.pop_out_wanted.connect(lambda s=session: _pop_out(page, s))
     session.closed.connect(restore_origin)
-    if embed:
+    if pop_out:
+        _pop_out(page, session)
+    elif embed:
         if page._session_host_open is not None:
             page._session_host_open(session)
         else:

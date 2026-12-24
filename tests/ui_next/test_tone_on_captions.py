@@ -324,7 +324,9 @@ def test_a_transcript_follows_contrast_and_vibrance(
         for update in finished_updates(4):
             transcripts.apply(update)
         transcripts.show("app")
-        shown = transcripts.shown["app"].list
+        side_panel = transcripts.side_panels.shown[windows.windows["app"]]
+        side_panel.select_tab("transcript")
+        shown = side_panel.canvas
         qapp.processEvents()
         today = shown.grab().toImage()
         windows.set_look(replace(windows.look, contrast=-100))

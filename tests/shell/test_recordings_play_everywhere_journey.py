@@ -189,26 +189,27 @@ def probe(work: Path) -> None:
                 )
                 capture.drain()
 
-                # (d) Live Transcript playback during capture.
+                # (d) Live SidePanel transcript playback during capture.
                 interface.transcripts.show(SOURCE)
-                live_win = interface.transcripts.shown[SOURCE]
+                panel = interface.transcripts.side_panels.shown[window]
+                panel.select_tab("transcript")
                 _wait_for(
-                    lambda: live_win.live_player is not None,
+                    lambda: panel.recording.player is not None,
                     "live transcript player did not appear",
                 )
-                assert live_win.live_player is not None
+                assert panel.recording.player is not None
                 played.clear()
-                live_win.live_player.play.click()
+                panel.recording.player.play.click()
                 assert played and _rms_dbfs(played[-1]) > -45.0
                 # Karaoke highlights word on seek while paused/stopped.
-                live_win.live_player.timeline.setValue(
+                panel.recording.player.timeline.setValue(
                     max(
                         1,
                         round((start - history.clock_origin.monotonic_s + 0.2) * 1000),
                     )
                 )
                 app.processEvents()
-                assert live_win.list.said_now
+                assert panel.canvas.said_now
 
                 # End session cleanly so files seal on disk.
                 capture.end_session()

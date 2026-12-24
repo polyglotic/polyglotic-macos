@@ -76,10 +76,11 @@ def test_scrolled_back_transcript_is_the_standalone_state() -> None:
     )
 
 
-def test_the_thousand_line_transcript_times_loading_its_rail(tmp_path: Path) -> None:
+def test_the_thousand_line_transcript_times_core_actions(tmp_path: Path) -> None:
     assert cli.main(["--out", str(tmp_path), "--only", "ui_next.w2_1000"]) == 0
     result = json.loads((tmp_path / "ui_next.w2_1000.json").read_text("utf-8"))
-    assert result["actions"]["rail_prepare_step"]["n"] == 3
+    assert result["actions"]["new_caption"]["n"] > 0
+    assert result["actions"]["search"]["n"] > 0
 
 
 @pytest.mark.parametrize(

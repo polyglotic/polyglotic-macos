@@ -25,14 +25,11 @@ from polyglotic_desktop.ui_next.caption_window import (
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.render.caption_surface import PAD
-from polyglotic_desktop.ui_next.transcript_window import (
-    CaptionLineCanvas,
-    TranscriptWindow,
-)
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.lookup import WordAt
 from polyglotic_desktop.ui_next.views.placement import Edge, Rect
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 
 CAPTIONS = 1_000
 CAPTION_WINDOW = (800, 260)
@@ -50,15 +47,14 @@ def transcript(qapp: QApplication) -> Iterator[CaptionLineCanvas]:
     lines = Transcript(APP, EN)
     for update in finished_updates(CAPTIONS):
         lines.apply(update)
-    window = TranscriptWindow(
-        "Discord.exe", lines, SourceLabel("Discord", "#4dd0e1"), TranscriptChoices()
-    )
-    window.resize(*TRANSCRIPT)
-    window.show()
+    canvas = CaptionLineCanvas(lines)
+    canvas.motion_reduced = lambda: True
+    canvas.resize(*TRANSCRIPT)
+    canvas.show()
     qapp.processEvents()
-    window.list.repaint()
-    yield window.list
-    window.close()
+    canvas.repaint()
+    yield canvas
+    canvas.close()
 
 
 def resize_steps(surface: Canvas | CaptionLineCanvas, qapp: QApplication) -> Sampled:

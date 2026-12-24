@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import QLocale, QPoint, QSize, Qt
+from PySide6.QtCore import QLocale, QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.sandbox.test_caption_selection_journeys import SAID, point
@@ -34,7 +34,6 @@ from tools.ui_lab import (
     panels,
     sidebar,
     study,
-    transcript,
 )
 
 from polyglotic_desktop.ui import interface_language
@@ -46,7 +45,6 @@ from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.panels import WordLinksPanel
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.side_panel import SidePanel
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 
 
 @pytest.fixture
@@ -191,56 +189,6 @@ def test_hover_shows_bound_keys(
         assert button.isVisible() and button.isEnabled()
         assert button.accessibleName() == name
         assert button.toolTip() == f"{name}（{key}）"
-
-
-def test_saved_navigation_fits(scene: lab.Lab) -> None:
-    shown = show(scene, transcript.saved_nav_bar, "ru")
-    assert isinstance(shown, TranscriptWindow)
-
-    def check_bar(*, field_visible: bool) -> None:
-        assert shown.size() == QSize(900, 600)
-        assert shown.minimumSizeHint().width() <= 900
-        assert shown.line_previous.text() == "Предыдущая сохранённая строка"
-        assert shown.line_next.text() == "Следующая сохранённая строка"
-        assert shown.line_find.text() == "Найти"
-        assert shown.line_back.text() == "Назад"
-        assert shown.line_count.text() == "2 из 12 сохранённых"
-        controls = [
-            shown.line_back,
-            shown.line_previous,
-            shown.line_next,
-            shown.line_count,
-        ]
-        if field_visible:
-            assert shown.line_find.isHidden()
-            field = shown.search
-            assert field.placeholderText() == field.accessibleName() == "Поиск"
-            top_left = field.mapTo(shown, QPoint())
-            assert shown.rect().contains(field.rect().translated(top_left))
-            assert_fits(field)
-        else:
-            assert shown.search.isHidden()
-            controls.append(shown.line_find)
-        for control in controls:
-            assert shown.line_navigation.rect().contains(control.geometry())
-            assert_fits(control)
-
-    check_bar(field_visible=True)
-    shown.search.hide()
-    scene.pump()
-    check_bar(field_visible=False)
-    QTest.mouseClick(shown.line_find, Qt.MouseButton.LeftButton)
-    scene.pump()
-    assert shown.search.hasFocus()
-    check_bar(field_visible=True)
-    QTest.mouseClick(shown.line_previous, Qt.MouseButton.LeftButton)
-    scene.pump()
-    assert shown.list.focused_line == shown.transcript.lines[7].key
-    assert shown.line_count.text() == "1 из 12 сохранённых"
-    QTest.mouseClick(shown.line_next, Qt.MouseButton.LeftButton)
-    scene.pump()
-    assert shown.list.focused_line == shown.transcript.lines[10].key
-    assert shown.line_count.text() == "2 из 12 сохранённых"
 
 
 def test_word_link_notes_fit(scene: lab.Lab) -> None:

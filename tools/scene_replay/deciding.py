@@ -40,7 +40,6 @@ FILES = (
     "ui_next/render/caption_layout.py",
     "ui_next/surfaces/canvas_paint.py",
     "ui_next/transcript_canvas.py",
-    "ui_next/transcript_window.py",
     "ui_next/render/reading_lines.py",
     "ui_next/render/caption_marks.py",
     # the caption rows before any window sees them
@@ -416,18 +415,6 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
         "caption/window_settings.py",
         r"^set_host$",
         "where the window itself sits on the screen",
-    ),
-    (
-        "transcript_window.py",
-        (
-            r"^(SettingsRail|_AppTag)\.|^TranscriptWindow\.(_tool|_build_strip|"
-            r"_sync_strip|_fold|show_label|\w*rail\w*|\w*popover\w*|_export|"
-            r"_copy_line|save_as|save_to|_keep_minimum|set_notice|set_theme|_slid)$|"
-            r"^TranscriptList\.(copy_selection|selectedText|select_all|"
-            r"_add_\w+|use_say_it|_said_now|contextMenuEvent|"
-            r"menu_at|line_menu|_speaker|_sync_bar|_bar_moved)$"
-        ),
-        "the transcript window's strip, rail, menus and exports",
     ),
     (
         "joined_window.py",

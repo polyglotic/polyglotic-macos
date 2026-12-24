@@ -106,6 +106,8 @@ class Measured(QLabel):
     its wrapping, its side or its parent last changed."""
     _widest: int | None = None
     """The width its words need in its font (`_needs`), until either changes."""
+    _needs_total: int | None = None
+    """`_widest` plus horizontal contents margins and frame margin."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self._heights: dict[int, int] = {}
@@ -167,6 +169,8 @@ class Measured(QLabel):
         """The width it'd take: the measure - less for words that fit on
         one shorter line, more for a word longer than the measure (a path,
         a link), which can't be broken."""
+        if self._needs_total is not None:
+            return self._needs_total
         if self._widest is None:
             metrics = QFontMetricsF(self.font())
             measure = self.measure()
@@ -185,7 +189,10 @@ class Measured(QLabel):
             )
             self._widest = width
         margins = self.contentsMargins()
-        return self._widest + margins.left() + margins.right() + 2 * self.margin()
+        self._needs_total = (
+            self._widest + margins.left() + margins.right() + 2 * self.margin()
+        )
+        return self._needs_total
 
     def sizeHint(self) -> QSize:
         hint = super().sizeHint()
@@ -206,6 +213,7 @@ class Measured(QLabel):
     def _changed(self) -> None:
         """Its words, its font or its margins changed: measured again."""
         self._widest = None
+        self._needs_total = None
         self._heights.clear()
 
     def setTextFormat(self, format: Qt.TextFormat) -> None:

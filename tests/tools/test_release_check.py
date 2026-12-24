@@ -12,6 +12,7 @@ from tools.release_check import (
     main_is_green,
     migration_count,
     notes_written,
+    read_migration_count,
     schemas_since_last_release,
 )
 
@@ -229,6 +230,24 @@ def test_the_count_is_read_from_source() -> None:
     assert migration_count("_MIGRATIONS = ((),)") == 1
     with pytest.raises(ValueError, match="no _MIGRATIONS"):
         migration_count("")
+
+
+def test_the_count_follows_a_reexported_migrations_module() -> None:
+    files = {
+        f"{SHA}:src/polyglotic_desktop/adapters/sqlite_learning.py": (
+            "from polyglotic_desktop.adapters.sqlite_learning_schema import _MIGRATIONS\n"
+        ),
+        f"{SHA}:src/polyglotic_desktop/adapters/sqlite_learning_schema.py": (
+            "_MIGRATIONS = ((), (), ())\n"
+        ),
+        f"{SHA}:src/polyglotic_desktop/adapters/sqlite_outbox.py": "_MIGRATIONS = ((),)\n",
+    }
+    assert (
+        read_migration_count(
+            fake_git(files), SHA, "src/polyglotic_desktop/adapters/sqlite_learning.py"
+        )
+        == 3
+    )
 
 
 SERVER_FLAGS = """

@@ -117,7 +117,7 @@ from PySide6.QtWidgets import (
 from polyglotic_desktop.core.lexicon.chinese import has_han, is_han
 from polyglotic_desktop.ui_next.caption_window import Canvas
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
-from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 
 CONTENT = (Canvas, CaptionLineCanvas, LookupCard)
 """What shows the learner's captions, or words from them: never written down."""

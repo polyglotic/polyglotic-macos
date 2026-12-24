@@ -12,19 +12,6 @@ from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.kit.controls import StatusDot
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.session_page import SessionPage
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
-
-
-def test_rail_open_photographs_an_inline_rail(tmp_path: Path) -> None:
-    def inspect(_name: str, widget: QWidget) -> None:
-        assert isinstance(widget, TranscriptWindow)
-        assert widget.rail.isVisible() and widget.rail.width() > 0
-        assert not widget.popover_open
-
-    states = cli.chosen(cli.visual_states(), ["ui_next.w2_rail_open"])
-    lab.run(
-        cli.at_app_text_size(states, "normal"), tmp_path, shown=inspect, timed=False
-    )
 
 
 @pytest.mark.parametrize("text_size", [100, 200])

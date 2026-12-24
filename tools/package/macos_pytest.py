@@ -115,7 +115,7 @@ WORKERS = {
         show_in_transcript_rows side_panel_narrow_playback speech_view spoken_language_list
         strip_never_overlaps strip_tips studying_rows tab_bars theme_switch
         tone tone_on_captions traditional_recorded transcript_lookup transcript_view
-        transcript_window_resizes transcript_word_links watching_rows word_links_kept
+        transcript_word_links watching_rows word_links_kept
         """,
     )
     | _files(

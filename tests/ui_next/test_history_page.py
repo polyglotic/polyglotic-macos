@@ -74,7 +74,7 @@ from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.surfaces.transcript_controls import (
     TranscriptLineActions,
 )
-from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 
 empty_clip_store = shell_fixtures.empty_clip_store

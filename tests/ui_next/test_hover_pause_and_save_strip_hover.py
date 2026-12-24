@@ -5,7 +5,6 @@ from __future__ import annotations
 from contextlib import closing
 from typing import Any
 
-import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimeZone
 from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication, QWidget
@@ -34,7 +33,6 @@ from polyglotic_desktop.ui_next.render.caption_surface import PAD
 from polyglotic_desktop.ui_next.save_strip_hosts import (
     open_session_page_strip,
     open_side_panel_strip,
-    open_transcript_window_strip,
 )
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
@@ -141,12 +139,14 @@ def test_transcript_window_hover_pauses_live_updates_and_catches_up(
 ) -> None:
     windows, transcripts, shared = _setup_live_hosts(qapp)
     try:
-        transcripts.show("app")
-        window = transcripts.shown["app"]
-        window.resize(900, 420)
+        cap = windows.windows["app"]
+        cap.resize(820, 480)
+        cap.show()
+        panel = _open_side_panel(qapp, cap)
+        panel.select_tab("transcript")
         qapp.processEvents()
-        window.list.repaint()
-        canvas = window.list
+        panel.canvas.repaint()
+        canvas = panel.canvas
 
         word, point = find(canvas, "电脑")
         mouse(canvas, QEvent.Type.MouseMove, point)
@@ -161,22 +161,22 @@ def test_transcript_window_hover_pauses_live_updates_and_catches_up(
         qapp.processEvents()
         canvas.repaint()
 
-        assert window.transcript.all_lines[-1].caption_id == arrivals[-1].caption_id
+        assert panel.model.all_lines[-1].caption_id == arrivals[-1].caption_id
         assert _snapshot(canvas) == before
-        assert not window.transcript.scroll.following
-        assert window.pill.isVisible() and "3 new" in window.pill.text()
+        assert not panel.model.scroll.following
+        assert panel.live.isVisible() and "3 new" in panel.live.text()
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
         assert canvas._state.hover_hold.pending
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
         canvas._state.flush_hover_hold()
         assert not canvas._state.hover_hold.pending
         qapp.processEvents()
         canvas.repaint()
 
-        assert window.transcript.scroll.following
-        assert window.pill.isHidden()
+        assert panel.model.scroll.following
+        assert panel.live.isHidden()
         assert canvas.drawn[-1][0].caption_id == arrivals[-1].caption_id
         assert not shared.isVisible()
     finally:
@@ -189,12 +189,14 @@ def test_transcript_pinned_lookup_card_holds_live_until_closed(
 ) -> None:
     windows, transcripts, shared = _setup_live_hosts(qapp)
     try:
-        transcripts.show("app")
-        window = transcripts.shown["app"]
-        window.resize(900, 420)
+        cap = windows.windows["app"]
+        cap.resize(820, 480)
+        cap.show()
+        panel = _open_side_panel(qapp, cap)
+        panel.select_tab("transcript")
         qapp.processEvents()
-        window.list.repaint()
-        canvas = window.list
+        panel.canvas.repaint()
+        canvas = panel.canvas
 
         _, point = find(canvas, "游戏")
         mouse(canvas, QEvent.Type.MouseMove, point)
@@ -214,7 +216,7 @@ def test_transcript_pinned_lookup_card_holds_live_until_closed(
         canvas.repaint()
 
         assert _snapshot(canvas) == before
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
         shared.close_card()
         assert canvas._state.hover_hold.pending
@@ -223,8 +225,8 @@ def test_transcript_pinned_lookup_card_holds_live_until_closed(
         qapp.processEvents()
         canvas.repaint()
 
-        assert window.transcript.scroll.following
-        assert window.pill.isHidden()
+        assert panel.model.scroll.following
+        assert panel.live.isHidden()
         assert canvas.drawn[-1][0].caption_id == arrivals[-1].caption_id
     finally:
         transcripts.close()
@@ -300,19 +302,21 @@ def test_transcript_save_strip_takes_over_hover_pause_and_resumes_live(
 ) -> None:
     windows, transcripts, _shared = _setup_live_hosts(qapp)
     try:
-        transcripts.show("app")
-        window = transcripts.shown["app"]
-        window.resize(900, 460)
+        cap = windows.windows["app"]
+        cap.resize(840, 760)
+        cap.show()
+        panel = _open_side_panel(qapp, cap)
+        panel.select_tab("transcript")
         qapp.processEvents()
-        window.list.repaint()
-        canvas = window.list
+        panel.canvas.repaint()
+        canvas = panel.canvas
 
         _, point = find(canvas, "电脑")
         mouse(canvas, QEvent.Type.MouseMove, point)
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
-        last_key = window.transcript.all_lines[-1].key
-        strip = open_transcript_window_strip(window, line_key=last_key)
+        last_key = panel.model.all_lines[-1].key
+        strip = open_side_panel_strip(panel, line_key=last_key)
         assert strip is not None and strip.isVisible()
         assert not canvas._state.hover_hold.pending
 
@@ -320,14 +324,14 @@ def test_transcript_save_strip_takes_over_hover_pause_and_resumes_live(
         windows.apply(newer)
         transcripts.apply(newer)
         qapp.processEvents()
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
         strip.cancel_button.click()
         qapp.processEvents()
         canvas.repaint()
 
-        assert window.save_strip is None
-        assert window.transcript.scroll.following
+        assert panel.save_strip is None
+        assert panel.model.scroll.following
         assert canvas.drawn[-1][0].caption_id == newer.caption_id
     finally:
         transcripts.close()
@@ -382,28 +386,19 @@ def test_caption_window_save_strip_suppresses_and_clears_background_hover(
         windows.close()
 
 
-@pytest.mark.parametrize("surface", ["transcript_window", "side_panel"])
 def test_transcript_save_strip_suppresses_background_hover(
-    qapp: QApplication, surface: str
+    qapp: QApplication,
 ) -> None:
     windows, transcripts, shared = _setup_live_hosts(qapp, count=10)
     try:
-        if surface == "transcript_window":
-            transcripts.show("app")
-            host: Any = transcripts.shown["app"]
-            host.resize(900, 680)
-            qapp.processEvents()
-            canvas: CaptionLineCanvas[Any] = host.list
-            open_strip = lambda key: open_transcript_window_strip(host, line_key=key)
-        else:
-            cap = windows.windows["app"]
-            cap.resize(840, 760)
-            cap.show()
-            host = _open_side_panel(qapp, cap)
-            host.select_tab("transcript")
-            qapp.processEvents()
-            canvas = host.canvas
-            open_strip = lambda key: open_side_panel_strip(host, line_key=key)
+        cap = windows.windows["app"]
+        cap.resize(840, 760)
+        cap.show()
+        host = _open_side_panel(qapp, cap)
+        host.select_tab("transcript")
+        qapp.processEvents()
+        canvas: CaptionLineCanvas[Any] = host.canvas
+        open_strip = lambda key: open_side_panel_strip(host, line_key=key)
 
         canvas.repaint()
         word, point = _any_visible_word(canvas)
@@ -534,11 +529,13 @@ def test_session_page_save_strip_suppresses_background_hover(
 def test_action_pill_hover_holds_live_transcript(qapp: QApplication) -> None:
     windows, transcripts, _shared = _setup_live_hosts(qapp)
     try:
-        transcripts.show("app")
-        window = transcripts.shown["app"]
-        window.resize(900, 420)
+        cap = windows.windows["app"]
+        cap.resize(820, 480)
+        cap.show()
+        panel = _open_side_panel(qapp, cap)
+        panel.select_tab("transcript")
         qapp.processEvents()
-        canvas = window.list
+        canvas = panel.canvas
         canvas.repaint()
 
         line, rect = canvas.placed[-1]
@@ -547,10 +544,10 @@ def test_action_pill_hover_holds_live_transcript(qapp: QApplication) -> None:
         _send_mouse(canvas, QEvent.Type.MouseMove, blank_on_line)
         assert canvas.hovered_line == line.key
         assert canvas._actions.pill is not None and canvas._actions.pill.isVisible()
-        assert window.transcript.scroll.following
+        assert panel.model.scroll.following
 
         QApplication.sendEvent(canvas._actions.pill, QEvent(QEvent.Type.Enter))
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
         before = _snapshot(canvas)
 
         arrivals = finished_updates(2, start=120)
@@ -561,7 +558,7 @@ def test_action_pill_hover_holds_live_transcript(qapp: QApplication) -> None:
         canvas.repaint()
 
         assert _snapshot(canvas) == before
-        assert window.pill.isVisible() and "2 new" in window.pill.text()
+        assert panel.live.isVisible() and "2 new" in panel.live.text()
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
         assert canvas._state.hover_hold.pending
@@ -569,7 +566,7 @@ def test_action_pill_hover_holds_live_transcript(qapp: QApplication) -> None:
         qapp.processEvents()
         canvas.repaint()
 
-        assert window.transcript.scroll.following
+        assert panel.model.scroll.following
         assert canvas.drawn[-1][0].caption_id == arrivals[-1].caption_id
     finally:
         transcripts.close()
@@ -579,19 +576,21 @@ def test_action_pill_hover_holds_live_transcript(qapp: QApplication) -> None:
 def test_press_on_word_holds_live_transcript(qapp: QApplication) -> None:
     windows, transcripts, shared = _setup_live_hosts(qapp)
     try:
-        transcripts.show("app")
-        window = transcripts.shown["app"]
-        window.resize(900, 420)
+        cap = windows.windows["app"]
+        cap.resize(820, 480)
+        cap.show()
+        panel = _open_side_panel(qapp, cap)
+        panel.select_tab("transcript")
         qapp.processEvents()
-        canvas = window.list
+        canvas = panel.canvas
         canvas.repaint()
 
-        assert window.transcript.scroll.following
+        assert panel.model.scroll.following
         _, point = _any_visible_word(canvas)
         before = _snapshot(canvas)
 
         _send_mouse(canvas, QEvent.Type.MouseButtonPress, point)
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
         arrivals = finished_updates(2, start=140)
         for update in arrivals:
@@ -601,7 +600,7 @@ def test_press_on_word_holds_live_transcript(qapp: QApplication) -> None:
         canvas.repaint()
 
         assert _snapshot(canvas) == before
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
         _send_mouse(canvas, QEvent.Type.MouseButtonRelease, point)
         shared.close_card()
@@ -611,7 +610,7 @@ def test_press_on_word_holds_live_transcript(qapp: QApplication) -> None:
         qapp.processEvents()
         canvas.repaint()
 
-        assert window.transcript.scroll.following
+        assert panel.model.scroll.following
         assert canvas.drawn[-1][0].caption_id == arrivals[-1].caption_id
     finally:
         transcripts.close()
@@ -621,16 +620,18 @@ def test_press_on_word_holds_live_transcript(qapp: QApplication) -> None:
 def test_scrollbar_drag_cancels_hover_hold(qapp: QApplication) -> None:
     windows, transcripts, _shared = _setup_live_hosts(qapp, count=30)
     try:
-        transcripts.show("app")
-        window = transcripts.shown["app"]
-        window.resize(900, 420)
+        cap = windows.windows["app"]
+        cap.resize(820, 480)
+        cap.show()
+        panel = _open_side_panel(qapp, cap)
+        panel.select_tab("transcript")
         qapp.processEvents()
-        canvas = window.list
+        canvas = panel.canvas
         canvas.repaint()
 
         _, point = _any_visible_word(canvas)
         _send_mouse(canvas, QEvent.Type.MouseMove, point)
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
         assert canvas.bar.isVisible() and canvas.bar.maximum() > 0
         canvas.bar.setSliderDown(True)
@@ -639,18 +640,18 @@ def test_scrollbar_drag_cancels_hover_hold(qapp: QApplication) -> None:
         qapp.processEvents()
         canvas.repaint()
 
-        anchor_after_drag = window.transcript.scroll.anchor
+        anchor_after_drag = panel.model.scroll.anchor
         assert anchor_after_drag is not None
         assert anchor_after_drag.key == canvas.lines[0].key
 
         QApplication.sendEvent(canvas, QEvent(QEvent.Type.Leave))
         assert not canvas._state.hover_hold.pending
-        assert window.transcript.scroll.anchor == anchor_after_drag
-        assert not window.transcript.scroll.following
+        assert panel.model.scroll.anchor == anchor_after_drag
+        assert not panel.model.scroll.following
 
-        window.go_live()
+        panel.controls.go_live()
         qapp.processEvents()
-        assert window.transcript.scroll.following
+        assert panel.model.scroll.following
     finally:
         transcripts.close()
         windows.close()
@@ -661,25 +662,27 @@ def test_transcript_save_strip_keeps_saved_line_visible_from_hover_hold(
 ) -> None:
     windows, transcripts, _shared = _setup_live_hosts(qapp, count=20)
     try:
-        transcripts.show("app")
-        window = transcripts.shown["app"]
-        window.resize(900, 460)
+        cap = windows.windows["app"]
+        cap.resize(840, 760)
+        cap.show()
+        panel = _open_side_panel(qapp, cap)
+        panel.select_tab("transcript")
         qapp.processEvents()
-        canvas = window.list
+        canvas = panel.canvas
         canvas.repaint()
 
         assert len(canvas.drawn) >= 3
         top_key = next(line.key for line, rect in canvas.placed if rect.bottom() > PAD)
-        last_key = window.transcript.all_lines[-1].key
+        last_key = panel.model.all_lines[-1].key
         assert top_key != last_key
 
         _, top_word_point = _any_visible_word(canvas, from_top=True)
         _send_mouse(canvas, QEvent.Type.MouseMove, top_word_point)
-        assert not window.transcript.scroll.following
-        assert window.transcript.scroll.anchor is not None
-        assert window.transcript.scroll.anchor.key == top_key
+        assert not panel.model.scroll.following
+        assert panel.model.scroll.anchor is not None
+        assert panel.model.scroll.anchor.key == top_key
 
-        strip = open_transcript_window_strip(window, line_key=last_key)
+        strip = open_side_panel_strip(panel, line_key=last_key)
         qapp.processEvents()
         canvas.repaint()
 
@@ -691,14 +694,14 @@ def test_transcript_save_strip_keeps_saved_line_visible_from_hover_hold(
         windows.apply(newer)
         transcripts.apply(newer)
         qapp.processEvents()
-        assert not window.transcript.scroll.following
+        assert not panel.model.scroll.following
 
         strip.cancel_button.click()
         qapp.processEvents()
         canvas.repaint()
 
-        assert window.save_strip is None
-        assert window.transcript.scroll.following
+        assert panel.save_strip is None
+        assert panel.model.scroll.following
         assert canvas.drawn[-1][0].caption_id == newer.caption_id
     finally:
         transcripts.close()

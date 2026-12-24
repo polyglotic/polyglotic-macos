@@ -798,9 +798,17 @@ class HistoryPage(QWidget):
         *,
         open_saved: bool = False,
         return_to: Callable[[], None] | None = None,
+        allow_live_study: bool = True,
+        pop_out: bool = False,
     ) -> bool:
         return open_session_page(
-            self, session_id, line, open_saved=open_saved, return_to=return_to
+            self,
+            session_id,
+            line,
+            open_saved=open_saved,
+            return_to=return_to,
+            allow_live_study=allow_live_study,
+            pop_out=pop_out,
         )
 
     def reload_line(self, ref: LineRef) -> bool:

@@ -65,14 +65,10 @@ def viewers(
         panel = transcripts.side_panels.shown[cap]
         panel.select_tab("transcript")
         panel.resize(420, 440)
-        transcripts.show("app")
-        shown = transcripts.shown["app"]
-        shown.resize(900, 600)
         actions = WordActions(tools, prepared=lambda _: True)
-        panel.canvas.word_actions = shown.list.word_actions = actions
+        panel.canvas.word_actions = actions
         app.processEvents()
         panel.canvas.repaint()
-        shown.list.repaint()
         yield transcripts, panel.canvas
     finally:
         transcripts.close()
@@ -154,24 +150,12 @@ def test_mark_from_panel_and_undo_from_transcript(qapp: QApplication) -> None:
             assert cap.marks._revision > cap_rev
             assert panel._state.saved_word_marks._revision > panel_rev
 
-            window = transcripts.shown["app"]
-            QApplication.setActiveWindow(window)
-            QTest.keyClick(window, Qt.Key.Key_F, CTRL)
-            qapp.processEvents()
-            editor = window.search
-            assert editor.hasFocus()
-            QTest.keyClicks(editor, "r")
-            QTest.keyClick(editor, Qt.Key.Key_Z, CTRL)
-            assert editor.text() == ""
-            assert changes.count() == 1 and len(store.status_changes()) == 1
-            assert posts.empty()
-
             mark_at = clock.now
             clock.now = mark_at + timedelta(seconds=5)
             cap_rev = cap.marks._revision
             panel_rev = panel._state.saved_word_marks._revision
-            window.list.setFocus()
-            QTest.keyClick(window.list, Qt.Key.Key_Z, CTRL)
+            panel.setFocus()
+            QTest.keyClick(panel, Qt.Key.Key_Z, CTRL)
             assert changes.count() == 1
             posts.get(timeout=5)()
             restored = words.status_of_entry(RUN)
@@ -189,15 +173,14 @@ def test_mark_from_panel_and_undo_from_transcript(qapp: QApplication) -> None:
                 and getattr(e, "at", None) == clock.now
                 for e in events
             )
-            QTest.keyClick(window.list, Qt.Key.Key_Z, CTRL)
+            QTest.keyClick(panel, Qt.Key.Key_Z, CTRL)
             assert len(store.status_changes()) == 2 and posts.empty()
 
 
 def test_menu_cannot_mark_a_replaced_line(qapp: QApplication) -> None:
     dictionary = EnglishDictionary(english_sample())
     words = RecordingVocabulary(dictionary)
-    with viewers(qapp, LearningTools(words, dictionary)) as (transcripts, _):
-        canvas = transcripts.shown["app"].list
+    with viewers(qapp, LearningTools(words, dictionary)) as (transcripts, canvas):
         key = canvas.lines[0].key
         QTest.keyClick(canvas, Qt.Key.Key_A, CTRL)
         pos = find(canvas, "ran")[1].toPoint()
@@ -221,8 +204,10 @@ def test_menu_cannot_mark_a_replaced_line(qapp: QApplication) -> None:
 def test_line_and_selection_menus_stay_available(qapp: QApplication) -> None:
     dictionary = EnglishDictionary(english_sample())
     words = RecordingVocabulary(dictionary)
-    with viewers(qapp, LearningTools(words, dictionary), "ran xyz") as (transcripts, _):
-        canvas = transcripts.shown["app"].list
+    with viewers(qapp, LearningTools(words, dictionary), "ran xyz") as (
+        _transcripts,
+        canvas,
+    ):
         pos = find(canvas, "ran")[1].toPoint()
         actions, canvas.word_actions = canvas.word_actions, None
         normal = context(canvas, pos)
@@ -239,13 +224,15 @@ def test_line_and_selection_menus_stay_available(qapp: QApplication) -> None:
 def test_clipped_and_live_ink_keep_their_existing_actions(qapp: QApplication) -> None:
     dictionary = EnglishDictionary(english_sample())
     words = RecordingVocabulary(dictionary)
-    with viewers(qapp, LearningTools(words, dictionary)) as (transcripts, _):
-        canvas = transcripts.shown["app"].list
+    with viewers(qapp, LearningTools(words, dictionary)) as (transcripts, canvas):
         for n in range(30):
             transcripts.apply(replace(update("left"), caption_id=CaptionId(str(n))))
+        qapp.processEvents()
+        canvas.transcript.refresh()
         canvas.go_to_oldest()
         canvas.repaint()
-        canvas.scroll_by(PAD - 2 - find(canvas, "ran")[1].y())
+        ran_y = find(canvas, "ran")[1].y()
+        canvas.scroll_by(PAD - 2 - ran_y)
         canvas.repaint()
         clipped = find(canvas, "ran")[1].toPoint()
         assert 0 <= clipped.y() < PAD
@@ -280,7 +267,7 @@ def test_right_click_unmarked_word_toggles_and_undoes_in_panel(
         )
         assert words.status_of_entry(RUN).at is None
         tools = LearningTools(words, dictionary)
-        with viewers(qapp, tools) as (transcripts, panel):
+        with viewers(qapp, tools) as (_transcripts, panel):
             pos = find(panel, "ran")[1].toPoint()
             # "ran" is estimated KNOWN with zero stored rows; first right-click
             # toggles KNOWN -> NEW with no popup menu.
@@ -289,10 +276,9 @@ def test_right_click_unmarked_word_toggles_and_undoes_in_panel(
             assert words.status_of_entry(RUN).status is NEW
 
             # Ctrl+Z from transcript viewer reverts to KNOWN.
-            window = transcripts.shown["app"]
-            window.list.setFocus()
+            panel.setFocus()
             qapp.processEvents()
-            QTest.keyClick(window.list, Qt.Key.Key_Z, CTRL)
+            QTest.keyClick(panel, Qt.Key.Key_Z, CTRL)
             posts.get(timeout=5)()
             assert words.status_of_entry(RUN).status is KNOWN
 

@@ -216,18 +216,51 @@ def migration_count(source: str) -> int:
     raise ValueError("no _MIGRATIONS found")
 
 
+def _migrations_import_path(source: str, path: str) -> str | None:
+    """If `source` re-exports `_MIGRATIONS` from another repo module, return its path."""
+    for node in ast.parse(source).body:
+        if (
+            isinstance(node, ast.ImportFrom)
+            and node.module
+            and any(alias.name == "_MIGRATIONS" for alias in node.names)
+        ):
+            if node.level:
+                parts = path.split("/")[: -node.level]
+                return "/".join([*parts, *node.module.split(".")]) + ".py"
+            prefix = path.split("/src/")[0] + "/src/" if "/src/" in path else "src/"
+            return prefix + node.module.replace(".", "/") + ".py"
+    return None
+
+
+def read_migration_count(git: Git, ref: str, path: str) -> int | None:
+    """Count `_MIGRATIONS` in `path` at `ref`, following a re-export when split."""
+    seen: set[str] = set()
+    current: str | None = path
+    while current is not None and current not in seen:
+        seen.add(current)
+        source = git("show", f"{ref}:{current}")
+        if source is None:
+            return None
+        try:
+            return migration_count(source)
+        except ValueError:
+            current = _migrations_import_path(source, current)
+    raise ValueError("no _MIGRATIONS found")
+
+
 def schemas_since_last_release(sha: str, git: Git) -> Item:
     item = Item(4, "local schema migrations have run on alpha first")
     previous = git("describe", "--tags", "--abbrev=0", "--match", "v*", f"{sha}^")
     for name, path in SCHEMAS.items():
-        now = migration_count(git("show", f"{sha}:{path}") or "")
-        before_source = git("show", f"{previous}:{path}") if previous else None
-        if before_source is None:
+        now = read_migration_count(git, sha, path)
+        if now is None:
+            raise ValueError(f"missing {path} at {sha}")
+        before = read_migration_count(git, previous, path) if previous else None
+        if before is None:
             item.evidence.append(
                 f"{name}: version {now}, the first release - nothing to migrate from"
             )
             continue
-        before = migration_count(before_source)
         if now < before:
             item.fail(f"{name}: version {now}, lower than {before} at {previous}")
         elif now > before:

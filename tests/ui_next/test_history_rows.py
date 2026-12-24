@@ -1817,7 +1817,7 @@ def test_row100_session_clicking_edited_copy_reveals_and_lights_saved_card(
 
     from PySide6.QtCore import QPoint
 
-    from polyglotic_desktop.ui_next.transcript_window import PAD
+    from polyglotic_desktop.ui_next.transcript_canvas import PAD
 
     archive = history_archive()
     _heard_session(archive, saved=True)

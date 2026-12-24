@@ -274,7 +274,6 @@ def test_every_display_file_is_scanned() -> None:
         "ui_next/caption_window.py",
         "ui_next/joined_window.py",
         "ui_next/transcript_canvas.py",
-        "ui_next/transcript_window.py",
     } <= scanned
 
 

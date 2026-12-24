@@ -28,13 +28,11 @@ from polyglotic_desktop.ui_next.joined_window import JoinedWindow
 from polyglotic_desktop.ui_next.kit.toast import Toast
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 
 APP_WINDOWS: tuple[type[QWidget], ...] = (
     MainWindow,  # the app's window, with the sidebar and its pages
     CaptionWindow,  # one per captioned app, over whatever the learner watches
     JoinedWindow,  # the captioned apps' captions together, when joined
-    TranscriptWindow,  # a caption window's transcript, popped out on its own
     Toast,  # a short note; a ToolTip window that never takes the focus
 )
 """The app's own deliberate top-level windows. Dialogs, menus, tool tips

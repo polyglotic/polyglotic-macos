@@ -440,11 +440,12 @@ def test_history_bindings_follow_one_interface(
         assert page.open_session(sid, 3)
         built.transcripts.show(APP_NAME)
         qapp.processEvents()
-        shown = built.transcripts.shown[APP_NAME]
-        menu = shown.list.line_menu(shown.transcript.all_lines[-1])
+        shown = built.transcripts.side_panels.shown[built.windows.windows[APP_NAME]]
+        shown.select_tab("transcript")
+        menu = shown.canvas.line_menu(shown.model.all_lines[-1])
         try:
             edit = next(action for action in menu.actions() if action.text() == "Edit")
-            menu.popup(shown.list.mapToGlobal(shown.list.rect().center()))
+            menu.popup(shown.canvas.mapToGlobal(shown.canvas.rect().center()))
             qapp.processEvents()
             QTest.mouseClick(
                 menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(edit).center()

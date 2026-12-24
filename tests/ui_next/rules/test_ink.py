@@ -27,6 +27,7 @@ from tools.scene_replay.rulebook import breaks, pins
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.kit.word_classes import APART_FROM_TEXT
+from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.card_window_defaults import LINK_FADE_SEC
 from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, contrast
@@ -155,7 +156,8 @@ def _set_transcript_theme(themed: style.Theme) -> Callable[[drive.Stage, int], N
     def apply(stage: drive.Stage, n: int) -> None:
         if n == 0:
             assert stage.transcript is not None
-            stage.transcript.set_theme(themed)
+            stage.transcript.colors = TranscriptColors.caption(CaptionLook())
+            stage.transcript._state.refresh_palette()
 
     return apply
 
@@ -411,7 +413,13 @@ def test_the_transcript_draws_no_word_links(capture: Capture) -> None:
     """Where the rule does not hold: the transcript draws no links at all."""
     frames = capture(LINKED, "transcript+links")
     assert _rows(frames, "finished")
-    assert not any(row.bars for frame in frames for row in frame.rows)
+    bars = [
+        (frame.n, row.key, row.kind, hex(row.paper), row.bars)
+        for frame in frames
+        for row in frame.rows
+        if row.bars
+    ]
+    assert not bars, f"unexpected transcript bars: {bars[:5]}"
 
 
 @breaks("ink.a-link-is-one-colour")

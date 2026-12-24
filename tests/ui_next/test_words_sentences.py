@@ -1782,13 +1782,16 @@ def test_copy_and_save_audio_clip_actions_follow_recording_and_export_wav(
 
 
 def test_wire_sentence_playback_exports_wav_bytes_for_standalone_clip() -> None:
-    """wire_sentence_playback wires LineSpeaker.clip_bytes returning valid 16-bit WAV."""
+    """wire_sentence_playback wires LineSpeaker.clip_bytes defaulting to MP3 with WAV option."""
     import io
     import wave
     from types import SimpleNamespace
+    from typing import cast
+
+    import soundfile as sf
 
     from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
-    from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+    from polyglotic_desktop.ui_next.line_karaoke import ClipBytesFn, LineSpeaker
     from polyglotic_desktop.ui_next.views.sentence_playback import PlaybackTarget
 
     pcm = b"\x00\x01" * 320
@@ -1809,7 +1812,18 @@ def test_wire_sentence_playback_exports_wav_bytes_for_standalone_clip() -> None:
         every_learner=lambda: (),
     )
     assert speaker.clip_bytes is not None
-    result = speaker.clip_bytes(PlaybackTarget("hi", "en", sentence_id="s1"))
+    clip_bytes = cast("ClipBytesFn", speaker.clip_bytes)
+    default = clip_bytes(PlaybackTarget("hi", "en", sentence_id="s1"))
+    assert default is not None
+    default_data, default_ext = default
+    if "MP3" in sf.available_formats():
+        assert default_ext == "mp3"
+        decoded, rate = sf.read(io.BytesIO(default_data))
+        assert rate == 16000 and len(decoded) > 0
+    else:
+        assert default_ext == "wav"
+
+    result = clip_bytes(PlaybackTarget("hi", "en", sentence_id="s1"), fmt="wav")
     assert result is not None
     data, ext = result
     assert ext == "wav"
@@ -1897,7 +1911,7 @@ def test_resolve_clip_bytes_returns_none_on_decode_and_io_errors(
         held_clip=lambda _s, _c: None,
     )
     with patch.object(wave, "open", side_effect=wave.Error("bad header")):
-        assert make_clip_bytes(ok_clips)(target) is None
+        assert make_clip_bytes(ok_clips)(target, fmt="wav") is None  # type: ignore[call-arg]
 
 
 def test_clip_temp_dir_and_cleanup_guards(

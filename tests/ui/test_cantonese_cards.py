@@ -22,7 +22,6 @@ from tests.ui.fakes import (
 from tests.ui.test_pack_delivery import until
 from tests.ui_next.made_up import at_one_moment, finished_updates
 from tests.ui_next.test_lookup_card import AREA, mouse, window
-from tests.ui_next.test_transcript_lookup import listed
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop import main
@@ -359,8 +358,10 @@ def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
                 for update in updates:
                     transcripts.apply(update)
                 transcripts.show("app")
-                transcripts.shown["app"].resize(900, 600)
-                canvas = listed(transcripts)
+                panel = transcripts.side_panels.shown[shown]
+                panel.select_tab("transcript")
+                panel.resize(480, 600)
+                canvas = panel.canvas
                 qapp.processEvents()
                 canvas.repaint()
                 bounds = next(
@@ -375,9 +376,21 @@ def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
                 )
                 assert save is not None and save.isVisible()
                 QTest.mouseClick(save, Qt.MouseButton.LeftButton)
-                tw = transcripts.shown["app"]
-                if tw.save_strip is not None and tw.save_strip.isVisible():
-                    tw.save_strip.save_button.click()
+                qapp.processEvents()
+                if panel.save_strip is None:
+                    panel.canvas.save_line(
+                        next(
+                            line
+                            for line in panel.canvas.lines
+                            if line.caption_id == selected.caption_id
+                        )
+                    )
+                    qapp.processEvents()
+                if panel.save_strip is not None:
+                    panel.save_strip.save_button.click()
+                    qapp.processEvents()
+                if not retry:
+                    until(lambda: "yue" in tools.also, seconds=5)
             else:
                 qapp.processEvents()
                 shown.canvas.repaint()

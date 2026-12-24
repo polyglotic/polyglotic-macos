@@ -85,7 +85,9 @@ def test_deferred_direct_save_releases_reservation_after_deletion(
             transcripts.apply(update)
             transcripts.show("app")
             win = windows.windows["app"]
-            canvas = transcripts.shown["app"].list
+            panel = transcripts.side_panels.shown[win]
+            panel.select_tab("transcript")
+            canvas = panel.canvas
             owner = win if surface == "caption" else canvas
             owner.sentence_vocabulary = lambda language, done: pending.append(done)
             line = win.view.lines[-1] if surface == "caption" else canvas.lines[-1]
@@ -137,7 +139,9 @@ def test_reader_rebind_respects_the_active_surface(qapp: QApplication) -> None:
         windows.set_captioned([("app", APP)])
         transcripts.show("app")
         win = windows.windows["app"]
-        canvas = transcripts.shown["app"].list
+        panel = transcripts.side_panels.shown[win]
+        panel.select_tab("transcript")
+        canvas = panel.canvas
         reading = SelectionReading(_Reader())
         win.use_say_it(reading)
         canvas.use_say_it(reading)

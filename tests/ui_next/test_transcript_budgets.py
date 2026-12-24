@@ -15,13 +15,13 @@ from polyglotic_desktop.core.listening.captions import CaptionKind, Clause
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
-from polyglotic_desktop.ui_next.transcript_window import (
+from polyglotic_desktop.ui_next.transcript_canvas import (
     LINES_LAID_OUT,
-    TranscriptWindow,
+    CaptionLineCanvas,
 )
-from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
+from polyglotic_desktop.ui_next.views.caption_window import WindowChoices, stepped
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 from tools import busy_pc
 
 LINES = 1_000
@@ -33,8 +33,6 @@ DISCORD = SourceLabel("Discord", "#4dd0e1")
 def kept(count: int) -> Transcript:
     """A transcript retaining `count` lines with its bounded live viewport."""
     lines = Transcript(APP, EN, mic=MIC)
-    # Fill this fresh model first, then evict the older rows in one pass before
-    # timing. Subsequent arrivals still use the real 1,000-line limit.
     lines.captions.set_limits(count)
     for update in finished_updates(count):
         lines.apply(update)
@@ -45,35 +43,39 @@ def kept(count: int) -> Transcript:
 
 
 @pytest.fixture(params=[LINES, THREE_HOURS], ids=["1000-lines", "three-hours"])
-def window(
+def canvas(
     qapp: QApplication, request: pytest.FixtureRequest
-) -> Iterator[TranscriptWindow]:
+) -> Iterator[CaptionLineCanvas[Transcript]]:
     lines = kept(request.param)
-    shown = TranscriptWindow("Discord.exe", lines, DISCORD, TranscriptChoices())
-    shown.animate = False
+    shown = CaptionLineCanvas(lines)
+    shown.motion_reduced = lambda: True
     shown.resize(900, 600)
     shown.show()
     qapp.processEvents()
-    shown.list.repaint()
+    shown.repaint()
     yield shown
     shown.close()
 
 
 @pytest.mark.timing
-def test_w2_a_resize_step(window: TranscriptWindow, qapp: QApplication) -> None:
+def test_w2_a_resize_step(
+    canvas: CaptionLineCanvas[Transcript], qapp: QApplication
+) -> None:
     def step(n: int) -> None:
-        window.resize(750 + n * 9, 600 + n)
-        window.repaint()
+        canvas.resize(750 + n * 9, 600 + n)
+        canvas.repaint()
 
     steps = [partial(step, n) for n in range(30)]
     within(budgets.FRAME, lambda: sampled(qapp, steps))
 
 
 @pytest.mark.timing
-def test_w2_a_scroll_step(window: TranscriptWindow, qapp: QApplication) -> None:
+def test_w2_a_scroll_step(
+    canvas: CaptionLineCanvas[Transcript], qapp: QApplication
+) -> None:
     def step(dy: float) -> None:
-        window.list.scroll_by(dy)
-        window.list.repaint()
+        canvas.scroll_by(dy)
+        canvas.repaint()
 
     steps = [partial(step, 60 if n < 15 else -60) for n in range(20)]
     within(budgets.FRAME, lambda: sampled(qapp, steps))
@@ -81,25 +83,25 @@ def test_w2_a_scroll_step(window: TranscriptWindow, qapp: QApplication) -> None:
 
 @pytest.mark.timing
 def test_w2_a_scroll_step_past_the_lines_kept_laid_out(
-    window: TranscriptWindow, qapp: QApplication
+    canvas: CaptionLineCanvas[Transcript], qapp: QApplication
 ) -> None:
     """Back at the oldest of the 1,000 lines, far past the layouts it keeps: each step
     towards the newest lays out the lines it brings into view for the first time -
     judged as first times, never warmed up."""
-    window.list.go_to_oldest()
-    window.list.repaint()
-    assert window.list.engine.held <= LINES_LAID_OUT
+    canvas.go_to_oldest()
+    canvas.repaint()
+    assert canvas.engine.held <= LINES_LAID_OUT
 
     def step() -> None:
-        window.list.scroll_by(-60)
-        window.list.repaint()
+        canvas.scroll_by(-60)
+        canvas.repaint()
 
     within(budgets.FRAME, lambda: sampled(qapp, [step] * 20, warm=False))
 
 
 @pytest.mark.timing
 def test_w2_a_new_caption_with_its_caption_window_showing(
-    window: TranscriptWindow, qapp: QApplication
+    canvas: CaptionLineCanvas[Transcript], qapp: QApplication
 ) -> None:
     caption = CaptionWindow(
         "Discord.exe",
@@ -113,16 +115,16 @@ def test_w2_a_new_caption_with_its_caption_window_showing(
     caption.apply_changed(new_caption=True)
     caption.show()
     qapp.processEvents()
-    updates = arriving(10, start=window.transcript.kept)
+    updates = arriving(10, start=canvas.transcript.kept)
 
     def arrive() -> None:
         update = next(updates)
         if caption.view.apply(update):
             caption.apply_changed(new_caption=True)
         caption.canvas.repaint()
-        if window.transcript.apply(update):
-            window.refresh()
-        window.list.repaint()
+        if canvas.transcript.apply(update):
+            canvas.changed()
+        canvas.repaint()
 
     try:
         within(
@@ -134,18 +136,18 @@ def test_w2_a_new_caption_with_its_caption_window_showing(
 
 @pytest.mark.timing
 def test_live_revisions_with_both_transcript_views(
-    window: TranscriptWindow, qapp: QApplication
+    canvas: CaptionLineCanvas[Transcript], qapp: QApplication
 ) -> None:
     from tests.ui_next.test_side_panel import LEFT, Session
 
     session = Session(qapp)
     try:
         session.windows.separate()
-        session.transcripts.transcripts[LEFT] = window.transcript
+        session.transcripts.transcripts[LEFT] = canvas.transcript
         panel = session.open()
         panel.tabs["transcript"].click()
         draft = replace(
-            finished_updates(1, start=window.transcript.kept)[0], kind=CaptionKind.LIVE
+            finished_updates(1, start=canvas.transcript.kept)[0], kind=CaptionKind.LIVE
         )
         session.feed(draft)
         qapp.processEvents()
@@ -158,22 +160,24 @@ def test_live_revisions_with_both_transcript_views(
 
         def revise() -> None:
             session.feed(next(updates))
-            window.refresh()
+            canvas.changed()
             qapp.processEvents()
             session.left.canvas.repaint()
-            window.list.repaint()
+            canvas.repaint()
             panel.canvas.repaint()
 
         within(
             budgets.NEW_CAPTION_WITH_TRANSCRIPT, lambda: sampled(qapp, [revise] * 10)
         )
-        assert panel.canvas.drawn[-1][0].live and window.list.drawn[-1][0].live
+        assert panel.canvas.drawn[-1][0].live and canvas.drawn[-1][0].live
     finally:
         session.close()
 
 
 def test_w2_a_new_caption_has_new_captions_for_every_try(
-    window: TranscriptWindow, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    canvas: CaptionLineCanvas[Transcript],
+    qapp: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Supply enough captions for every retry on a busy runner."""
     monkeypatch.setattr(budget_judge, "fits", lambda budget, sample: False)
@@ -181,14 +185,15 @@ def test_w2_a_new_caption_has_new_captions_for_every_try(
     monkeypatch.setattr(budget_judge, "beside_main", lambda *_: "")
     monkeypatch.setattr(budget_judge, "JUDGED", [])  # not in the run's summary
     with pytest.raises(AssertionError, match=f"in all {busy_pc.MOST_TRIES} tries"):
-        test_w2_a_new_caption_with_its_caption_window_showing(window, qapp)
+        test_w2_a_new_caption_with_its_caption_window_showing(canvas, qapp)
 
 
 @pytest.mark.timing
-def test_w2_a_search(window: TranscriptWindow, qapp: QApplication) -> None:
+def test_w2_a_search(canvas: CaptionLineCanvas[Transcript], qapp: QApplication) -> None:
     def search(query: str) -> None:
-        window.search.setText(query)
-        window.list.repaint()
+        canvas.transcript.search(query)
+        canvas.changed()
+        canvas.repaint()
 
     queries = ("f", "fr", "fru", "fruit", "", "水果", "x", "")
     searches = [partial(search, q) for q in queries]
@@ -196,10 +201,13 @@ def test_w2_a_search(window: TranscriptWindow, qapp: QApplication) -> None:
 
 
 @pytest.mark.timing
-def test_w2_a_text_size_step(window: TranscriptWindow, qapp: QApplication) -> None:
+def test_w2_a_text_size_step(
+    canvas: CaptionLineCanvas[Transcript], qapp: QApplication
+) -> None:
     def step(steps: int) -> None:
-        window.step_text(steps)
-        window.list.repaint()
+        canvas.transcript.set_text_size(stepped(canvas.transcript.text_size, steps))
+        canvas._paint.drawn_revision = -1
+        canvas.repaint()
 
     steps = [partial(step, s) for s in (3, -2, 4, -5, 2, -2)]
     within(budgets.DISPLAY_CHANGE, lambda: sampled(qapp, steps))
@@ -207,18 +215,17 @@ def test_w2_a_text_size_step(window: TranscriptWindow, qapp: QApplication) -> No
 
 @pytest.mark.timing
 def test_w2_opened_on_three_hours_of_lines(qapp: QApplication) -> None:
-    """Opened from a caption window (a click), on a three-hour lecture's
-    4,000 lines: made, shown and painted within a click's budget - only
-    the lines in view are laid out."""
+    """Opened on a three-hour lecture's 4,000 lines: made, shown and painted
+    within a click's budget - only the lines in view are laid out."""
     lines = kept(THREE_HOURS)
-    opened: list[TranscriptWindow] = []
+    opened: list[CaptionLineCanvas[Transcript]] = []
 
     def open_it() -> None:
-        shown = TranscriptWindow("Discord.exe", lines, DISCORD, TranscriptChoices())
-        shown.animate = False
+        shown = CaptionLineCanvas(lines)
+        shown.motion_reduced = lambda: True
         shown.resize(900, 600)
         shown.show()
-        shown.list.repaint()
+        shown.repaint()
         opened.append(shown)
 
     try:
@@ -228,14 +235,3 @@ def test_w2_opened_on_three_hours_of_lines(qapp: QApplication) -> None:
             shown.close()
             shown.deleteLater()
         qapp.processEvents()
-
-
-@pytest.mark.timing
-def test_w2_the_rail_opened_or_closed(
-    window: TranscriptWindow, qapp: QApplication
-) -> None:
-    def toggle() -> None:
-        window.toggle_rail()
-        window.repaint()
-
-    within(budgets.CLICK, lambda: sampled(qapp, [toggle] * 6))

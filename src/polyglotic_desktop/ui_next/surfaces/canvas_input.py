@@ -170,6 +170,12 @@ class CanvasInput[S: CaptionSurface]:
             act.place_line_actions()
             c.update()
             c.setToolTip("")
+        elif (
+            line is not None
+            and not line.live
+            and (act.pill is None or not act.pill.isVisible())
+        ):
+            act.place_line_actions()
         if line is not None and c.editing is not None:
             tip = c.editing.tooltip(line)
             if tip != c.toolTip():

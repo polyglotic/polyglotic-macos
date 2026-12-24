@@ -8,7 +8,7 @@ from dataclasses import replace
 from PySide6.QtGui import QFont
 from tools.scene_replay.rulebook import breaks, pins
 
-from polyglotic_desktop.ui_next.transcript_window import STYLE
+from polyglotic_desktop.ui_next.transcript_canvas import STYLE
 from polyglotic_desktop.ui_next.views import placement
 from polyglotic_desktop.ui_next.views.caption_window import JoinedChoices
 from polyglotic_desktop.ui_next.views.placement import MIN_COLUMN

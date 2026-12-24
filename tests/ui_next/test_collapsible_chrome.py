@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import closing
 from dataclasses import asdict
 
+import pytest
 from PySide6.QtCore import QEvent
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QWidget
@@ -305,4 +306,73 @@ def test_history_page_forwards_and_persists_session_header_collapsed(
             history._close_session()
             history.close()
             history.deleteLater()
+            QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_sidebar_toggle_is_capped_at_large_text_scale(qapp: QApplication) -> None:
+    from PySide6.QtCore import QRect
+
+    from polyglotic_desktop.ui_next.main_window import FLOOR, FRAME
+
+    prev_scale = style.windows_text_scale()
+    prev_app = next(
+        k for k, v in style.APP_TEXT_SIZES.items() if v == style.app_text_size()
+    )
+    style.use_text_scale(2.0)
+    style.use_app_text_size("normal")
+    window = _make_window()
+    try:
+        window.fit_to(QRect(0, 0, FLOOR[0] + FRAME, FLOOR[1] + FRAME))
+        window.show()
+        window.restyle()
+        QApplication.processEvents()
+        assert window.sidebar_toggle.width() <= 36
+        assert window.sidebar_toggle.height() <= 36
+        assert window.stack.width() >= 420
+    finally:
+        window.close()
+        window.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        style.use_text_scale(prev_scale)
+        style.use_app_text_size(prev_app)
+
+
+def test_session_theme_and_meta_chips_skip_redundant_rebuilds(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from PySide6.QtWidgets import QFrame
+
+    header = demo_session("s1")
+    with closing(history_archive()) as archive:
+        archive.add_session(header)
+        archive.add_lines(header, [demo_line(header, 1, "Hello world", 0, 1000)])
+        page = SessionPage(archive, header)
+        try:
+            sheet_calls: list[str] = []
+            orig_sheet = page.setStyleSheet
+
+            def _record_sheet(text: str) -> None:
+                sheet_calls.append(text)
+                orig_sheet(text)
+
+            monkeypatch.setattr(page, "setStyleSheet", _record_sheet)
+            page.set_theme(page.theme)
+            assert sheet_calls == []
+
+            chips_widget = page._header_bar.status
+            before = [
+                c
+                for c in chips_widget.findChildren(QFrame)
+                if c.property("metaChip") and not c.isHidden()
+            ]
+            QApplication.sendEvent(chips_widget, QEvent(QEvent.Type.StyleChange))
+            after = [
+                c
+                for c in chips_widget.findChildren(QFrame)
+                if c.property("metaChip") and not c.isHidden()
+            ]
+            assert before and after == before
+        finally:
+            page.close()
+            page.deleteLater()
             QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

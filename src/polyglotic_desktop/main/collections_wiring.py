@@ -119,10 +119,8 @@ def wire_collections(data: Path, interface: Interface) -> CollectionsRuntime:
 
     # LookupCard + CaptionWindows Save Strip
     windows.set_collections(store)
-    # TranscriptWindow Save Strip + SidePanel saved sentence rows
+    # SidePanel saved sentence rows
     transcripts.collections = store
-    for window in transcripts.shown.values():
-        window.collections = store  # type: ignore[attr-defined]
     for panel in transcripts.side_panels.shown.values():
         panel.collections = store
 

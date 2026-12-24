@@ -112,9 +112,18 @@ def _clip_filename(text: str, stem_id: str, ext: str) -> str:
     return f"{stem}.{ext}"
 
 
-_SAVE_CLIP_FILTER = "Ogg Opus (*.ogg);;WAV (*.wav);;FLAC (*.flac);;*"
-_SHARE_CLIP_FILTER = "Ogg Opus (*.ogg);;WAV (*.wav);;FLAC (*.flac)"
-_EXT_TO_FMT = {".ogg": "ogg", ".wav": "wav", ".flac": "flac"}
+_SAVE_CLIP_FILTER = "MP3 (*.mp3);;WAV (*.wav);;Ogg Opus (*.ogg);;FLAC (*.flac);;*"
+_SHARE_CLIP_FILTER = "MP3 (*.mp3);;WAV (*.wav);;Ogg Opus (*.ogg);;FLAC (*.flac);;*"
+_EXT_TO_FMT = {".mp3": "mp3", ".wav": "wav", ".ogg": "ogg", ".flac": "flac"}
+
+
+def _with_actual_ext(dest: Path, ext: str, fallback_fmt: str) -> Path:
+    actual_ext = ext.lower().lstrip(".") or fallback_fmt
+    if not dest.suffix or (
+        dest.suffix.lower() in _EXT_TO_FMT and dest.suffix.lower() != f".{actual_ext}"
+    ):
+        return dest.with_suffix(f".{actual_ext}")
+    return dest
 
 
 def _infer_export_format(path: Path, selected_filter: str, default_fmt: str) -> str:
@@ -131,7 +140,7 @@ def _call_clip_bytes(
     speaker: LineSpeaker,
     target: PlaybackTarget,
     *,
-    fmt: str = "wav",
+    fmt: str = "mp3",
     context_pad_ms: int = 0,
 ) -> tuple[bytes, str] | None:
     fn = speaker.clip_bytes
@@ -216,14 +225,14 @@ def export_clip(
         if cb is None:
             _fail()
             return None
-        loaded = _call_clip_bytes(speaker, target, fmt="wav")
+        loaded = _call_clip_bytes(speaker, target, fmt="mp3")
         if loaded is None:
             _fail()
             return None
         data, ext = loaded
         dest = _clip_temp_dir() / _clip_filename(text, stem_id, ext)
     else:
-        default_name = _clip_filename(text, stem_id, "wav")
+        default_name = _clip_filename(text, stem_id, "mp3")
         chosen, selected_filter = QFileDialog.getSaveFileName(
             parent,
             _tr("Save audio clip"),
@@ -233,14 +242,13 @@ def export_clip(
         if not chosen:
             return None
         dest = Path(chosen)
-        chosen_fmt = _infer_export_format(dest, selected_filter, "wav")
-        if not dest.suffix:
-            dest = dest.with_suffix(f".{chosen_fmt}")
+        chosen_fmt = _infer_export_format(dest, selected_filter, "mp3")
         loaded = _call_clip_bytes(speaker, target, fmt=chosen_fmt)
         if loaded is None:
             _fail()
             return None
-        data, _ext = loaded
+        data, ext = loaded
+        dest = _with_actual_ext(dest, ext, chosen_fmt)
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
@@ -285,7 +293,7 @@ def export_share_for_help(
     if speaker is None or speaker.clip_bytes is None:
         _fail()
         return None
-    default_name = _clip_filename(text, stem_id, "ogg")
+    default_name = _clip_filename(text, stem_id, "mp3")
     chosen, selected_filter = QFileDialog.getSaveFileName(
         parent,
         _tr("Share for help"),
@@ -295,16 +303,15 @@ def export_share_for_help(
     if not chosen:
         return None
     dest = Path(chosen)
-    chosen_fmt = _infer_export_format(dest, selected_filter, "ogg")
-    if not dest.suffix:
-        dest = dest.with_suffix(f".{chosen_fmt}")
+    chosen_fmt = _infer_export_format(dest, selected_filter, "mp3")
     loaded = _call_clip_bytes(
         speaker, target, fmt=chosen_fmt, context_pad_ms=context_pad_ms
     )
     if loaded is None:
         _fail()
         return None
-    data, _ext = loaded
+    data, ext = loaded
+    dest = _with_actual_ext(dest, ext, chosen_fmt)
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)

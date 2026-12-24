@@ -56,10 +56,7 @@ from polyglotic_desktop.ui_next.saved_sentence_row import SentenceRow
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.settings_popover import SettingsPopover
-from polyglotic_desktop.ui_next.transcript_window import (
-    CaptionLineCanvas,
-    TranscriptWindow,
-)
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import (
     LIGHT_PANEL,
@@ -68,7 +65,7 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 )
 from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, _mix, contrast
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 
 
 def _theme(dark: bool) -> style.Theme:
@@ -283,19 +280,16 @@ def test_canonical_line_action_order_across_all_surfaces(qapp: QApplication) -> 
 
         transcript = transcripts.transcripts["app"]
         for learner in (tools, None):
-            window = TranscriptWindow(
-                "video",
-                transcript,
-                SourceLabel("Video", "#4dd0e1"),
-                TranscriptChoices(),
-                learner=learner,
-            )
+            canvas = CaptionLineCanvas(transcript, learner=learner)
+            if learner is not None:
+                canvas.line_editor = lambda _key: None
             try:
-                window.resize(760, 260)
-                window.show()
+                canvas.motion_reduced = lambda: True
+                canvas.resize(760, 260)
+                canvas.show()
                 qapp.processEvents()
-                _hover_row_margin(window.list)
-                pill = window.list._actions.pill
+                _hover_row_margin(canvas)
+                pill = canvas._actions.pill
                 assert pill is not None and pill.isVisible()
                 buttons = pill.buttons
                 listen = buttons[LineActionKey.LISTEN].x()
@@ -307,8 +301,8 @@ def test_canonical_line_action_order_across_all_surfaces(qapp: QApplication) -> 
                 else:
                     assert listen < copy < buttons[LineActionKey.EDIT].x() < save
             finally:
-                window.close()
-                window.deleteLater()
+                canvas.close()
+                canvas.deleteLater()
 
         card = SavedCard(
             line=transcript.lines[0],
@@ -387,7 +381,7 @@ def test_canonical_line_action_order_across_all_surfaces(qapp: QApplication) -> 
 def test_transcript_canvas_word_hover_highlights_partner_and_arc_in_light_and_dark(
     qapp: QApplication,
 ) -> None:
-    for mode_name, look, theme in (
+    for mode_name, look, _theme_unused in (
         (
             "dark",
             CaptionLook(
@@ -412,20 +406,11 @@ def test_transcript_canvas_word_hover_highlights_partner_and_arc_in_light_and_da
     ):
         transcript = Transcript(APP, EN, mic=MIC)
         transcript.apply(_linked_update(f"hover-{mode_name}"))
-        window = TranscriptWindow(
-            "video",
-            transcript,
-            SourceLabel("Video", "#4dd0e1"),
-            TranscriptChoices(),
-            theme=theme,
-            look=look,
-        )
+        canvas = CaptionLineCanvas(transcript)
         try:
-            window.resize(760, 260)
-            window.show()
-            qapp.processEvents()
-            canvas = window.list
-            window.set_theme(theme)
+            canvas.motion_reduced = lambda: True
+            canvas.resize(760, 260)
+            canvas.show()
             canvas.set_look(look)
             qapp.processEvents()
 
@@ -499,8 +484,8 @@ def test_transcript_canvas_word_hover_highlights_partner_and_arc_in_light_and_da
             karaoke_img = _render_image(canvas)
             assert karaoke_img != hover_img
         finally:
-            window.close()
-            window.deleteLater()
+            canvas.close()
+            canvas.deleteLater()
 
 
 def test_hover_link_fill_preserves_wcag_aa_in_light_and_dark() -> None:
@@ -596,7 +581,7 @@ def test_hovered_linked_text_pixel_contrast_meets_aa_in_light_and_dark(
         ((5, 8), (20, 27), True),  # overlapping second link on same span
         ((8, 10), (40, 44), True),
     )
-    for mode_name, look, theme, light in (
+    for mode_name, look, _theme_unused, light in (
         (
             "dark",
             CaptionLook(
@@ -623,20 +608,11 @@ def test_hovered_linked_text_pixel_contrast_meets_aa_in_light_and_dark(
     ):
         transcript = Transcript(APP, EN, mic=MIC)
         transcript.apply(_linked_update(f"contrast-{mode_name}", links=overlap_links))
-        window = TranscriptWindow(
-            "video",
-            transcript,
-            SourceLabel("Video", "#4dd0e1"),
-            TranscriptChoices(),
-            theme=theme,
-            look=look,
-        )
+        canvas = CaptionLineCanvas(transcript)
         try:
-            window.resize(780, 260)
-            window.show()
-            qapp.processEvents()
-            canvas = window.list
-            window.set_theme(theme)
+            canvas.motion_reduced = lambda: True
+            canvas.resize(780, 260)
+            canvas.show()
             canvas.set_look(look)
             qapp.processEvents()
             canvas.repaint()
@@ -672,8 +648,8 @@ def test_hovered_linked_text_pixel_contrast_meets_aa_in_light_and_dark(
                             f"{fg_hex} on {bg_hex} = {ratio:.2f}:1 (< {AA_TEXT}:1)"
                         )
         finally:
-            window.close()
-            window.deleteLater()
+            canvas.close()
+            canvas.deleteLater()
 
 
 # -- 3. Clear stale side-panel transcript lines on new session start -------------------
@@ -746,16 +722,13 @@ def test_stale_side_panel_lines_clear_on_reopen_and_begin_listening_session(
         assert panel2.model.lines == ()
         assert transcripts.transcripts["system"].all_lines == ()
 
-        # Feed Session 2 lines (primary + MIC) and open standalone TranscriptWindow too.
+        # Feed Session 2 lines (primary + MIC).
         transcripts.apply(
             _simple_update("s2-1", "新的一句", "New line 1", WHOLE_SYSTEM)
         )
         transcripts.apply(_simple_update("s2-mic", "新的麦克风", "New mic", MIC))
-        transcripts.show("system")
-        standalone = transcripts.shown["system"]
         panel2.refresh()
         assert len(panel2.model.lines) == 2
-        assert len(standalone.transcript.all_lines) == 2
 
         # Path B: Window stays open, new listening session starts -> clears stale lines!
         clock_now[0] += timedelta(minutes=5)
@@ -764,7 +737,6 @@ def test_stale_side_panel_lines_clear_on_reopen_and_begin_listening_session(
         panel2.refresh()
         assert panel2.model.lines == ()
         assert transcripts.transcripts["system"].all_lines == ()
-        assert standalone.transcript.all_lines == ()
 
         # Session 3 caption arrives cleanly without any stale lines from Session 1 or 2.
         transcripts.apply(
@@ -772,9 +744,6 @@ def test_stale_side_panel_lines_clear_on_reopen_and_begin_listening_session(
         )
         panel2.refresh()
         assert [ln.caption_id for ln in panel2.model.lines] == [CaptionId("s3-1")]
-        assert [ln.caption_id for ln in standalone.transcript.all_lines] == [
-            CaptionId("s3-1")
-        ]
     finally:
         transcripts.close()
         windows.close()
@@ -928,36 +897,39 @@ def test_save_strip_and_adjust_strip_close_and_reject_stale_callbacks_on_reset(
         cap.controls["transcript"].trigger()
         panel = transcripts.side_panels.shown[cap]
         panel.select_tab("transcript")
-        transcripts.show("app")
-        tw = transcripts.shown["app"]
-        tw.resize(760, 480)
         qapp.processEvents()
 
-        # 1. Standalone pill-opened Save Strip left open across reset.
+        # SidePanel pill-opened Save Strip left open across reset.
         feed(_linked_update("h1-pill"))
-        tw.list.repaint()
+        panel.refresh()
+        panel.canvas.repaint()
         qapp.processEvents()
-        _, laid, at = tw.list.drawn[0]
+        _, laid, at = panel.canvas.drawn[0]
         orig_row = laid.rows[0]
         _send_hover(
-            tw.list,
+            panel.canvas,
             orig_row.rectangles(5, 8)[0]
             .translated(at.x(), at.y() + orig_row.top)
             .center(),
         )
         qapp.processEvents()
-        assert tw.list._actions.pill is not None and tw.list._actions.pill.isVisible()
-        tw.list._actions.pill.buttons[LineActionKey.SAVE].click()
+        assert (
+            panel.canvas._actions.pill is not None
+            and panel.canvas._actions.pill.isVisible()
+        )
+        panel.canvas._actions.pill.buttons[LineActionKey.SAVE].click()
         qapp.processEvents()
-        pill_strip = tw.save_strip
+        pill_strip = panel.save_strip
         assert pill_strip is not None and pill_strip.isVisible()
 
         coordinator.begin_listening_session()
         qapp.processEvents()
-        assert tw.save_strip is None
+        panel.refresh()
+        assert panel.save_strip is None
         assert pill_strip._is_closed and not pill_strip.isVisible()
 
         feed(_simple_update("h1-fresh-1", "第三轮", "Fresh 1"))
+        panel.refresh()
         qapp.processEvents()
         # Drive late edit/save/close attempts against the old strip reference.
         pill_strip.open_inline_edit()
@@ -966,37 +938,10 @@ def test_save_strip_and_adjust_strip_close_and_reject_stale_callbacks_on_reset(
         pill_strip.saved.emit(pill_strip.state.build_save_payload())
         pill_strip.closed.emit()
         qapp.processEvents()
-        assert tw.transcript.edits == {}
-        assert tw.transcript.scroll.following
-        feed(_simple_update("h1-fresh-2", "第四轮", "Fresh 2"))
-        qapp.processEvents()
-        assert tw.transcript.scroll.following
+        assert not panel.model.has_edits()
+        assert panel.model.scroll.following
 
-        # 2. Standalone drag-opened Save Strip left open across reset.
-        first_line = tw.transcript.all_lines[0]
-        second_line = tw.transcript.all_lines[-1]
-        drag_strip = tw.open_save_strip_for_selection(
-            first_line.key, 0, second_line.key, len(second_line.rows[0].text)
-        )
-        qapp.processEvents()
-        assert drag_strip is not None and tw.save_strip is drag_strip
-
-        coordinator.begin_listening_session()
-        qapp.processEvents()
-        assert tw.save_strip is None
-        assert drag_strip._is_closed and not drag_strip.isVisible()
-
-        feed(_simple_update("h1-fresh-3", "第五轮", "Fresh 3"))
-        qapp.processEvents()
-        drag_strip.open_inline_edit()
-        drag_strip.edit_original.setText("stale drag edit")
-        drag_strip._apply_inline_edit()
-        drag_strip.saved.emit(drag_strip.state.build_save_payload())
-        qapp.processEvents()
-        assert tw.transcript.edits == {}
-        assert tw.transcript.scroll.following
-
-        # 3. SidePanel Adjust Save Strip left open across reset.
+        # SidePanel Adjust Save Strip left open across reset.
         panel.refresh()
         qapp.processEvents()
         panel_line = panel.model.all_lines[0]
@@ -1022,7 +967,6 @@ def test_save_strip_and_adjust_strip_close_and_reject_stale_callbacks_on_reset(
         adjust_strip.saved.emit(adjust_strip.state.build_save_payload())
         qapp.processEvents()
         assert not panel.model.has_edits()
-        assert tw.transcript.edits == {}
         assert panel.model.scroll.following
     finally:
         transcripts.close()
@@ -1209,25 +1153,18 @@ def test_whitespace_in_linked_phrase_highlights_link_without_lookup_or_word_clic
     )
     transcript = Transcript(APP, EN, mic=MIC)
     transcript.apply(_linked_update("m2-line", links=phrase_links))
-    tw = TranscriptWindow(
-        "video",
-        transcript,
-        SourceLabel("Video", "#4dd0e1"),
-        TranscriptChoices(),
-        learner=learner,
-        card=card,
-        theme=_theme(True),
-        look=look,
-    )
+    canvas = CaptionLineCanvas(transcript, learner=learner)
+    canvas.card = card
+    canvas.motion_reduced = lambda: True
     word_click_flags: list[bool] = []
-    tw.list.line_clicked.connect(
-        lambda _k: word_click_flags.append(tw.list._input.last_click_was_word)
+    canvas.line_clicked.connect(
+        lambda _k: word_click_flags.append(canvas._input.last_click_was_word)
     )
     try:
-        tw.resize(780, 260)
-        tw.show()
+        canvas.resize(780, 260)
+        canvas.show()
+        canvas.set_look(look)
         qapp.processEvents()
-        canvas = tw.list
         canvas.repaint()
         _, laid, at = canvas.drawn[0]
         orig_row, trans_row = laid.rows[0], laid.rows[1]
@@ -1280,8 +1217,8 @@ def test_whitespace_in_linked_phrase_highlights_link_without_lookup_or_word_clic
         assert word_click_flags == [True]
         card.close_card()
     finally:
-        tw.close()
-        tw.deleteLater()
+        canvas.close()
+        canvas.deleteLater()
         windows.close()
 
 
@@ -1289,8 +1226,8 @@ def test_find_fields_and_filters_clear_on_new_session_but_persist_mid_session(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """Resetting a session must clear Find text, cached status, and model filters in
-    both TranscriptWindow (including lazily built search) and SidePanel, while
-    preserving an active Find across mid-session source additions/switches."""
+    SidePanel, while preserving an active Find across mid-session source
+    additions/switches."""
     learner = chinese_tools()
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=learner)
     transcripts = Transcripts(
@@ -1314,30 +1251,10 @@ def test_find_fields_and_filters_clear_on_new_session_but_persist_mid_session(
         cap.controls["transcript"].trigger()
         panel = transcripts.side_panels.shown[cap]
         panel.select_tab("transcript")
-        transcripts.show("app")
-        tw = transcripts.shown["app"]
-        tw._strip.build_secondary_controls()
         qapp.processEvents()
 
-        # Also check a standalone TranscriptWindow with deferred (not-yet-built) search.
-        deferred_tw = TranscriptWindow(
-            "deferred",
-            Transcript(APP, EN, mic=MIC),
-            SourceLabel("Deferred", "#4dd0e1"),
-            TranscriptChoices(),
-            defer_secondary_controls=True,
-        )
-        try:
-            assert not hasattr(deferred_tw, "search")
-            deferred_tw.reset_transcript(Transcript(APP, EN, mic=MIC))
-        finally:
-            deferred_tw.close()
-            deferred_tw.deleteLater()
-
-        tw.search.setText("图书馆")
         panel.search.setText("图书馆")
         qapp.processEvents()
-        assert len(tw.transcript.lines) == 1
         assert len(panel.model.lines) == 1
         assert panel.search_status.isVisible()
 
@@ -1347,7 +1264,6 @@ def test_find_fields_and_filters_clear_on_new_session_but_persist_mid_session(
         qapp.processEvents()
         panel.select_source(APP)
         qapp.processEvents()
-        assert tw.search.text() == "图书馆"
         assert panel.search.text() == "图书馆"
         assert panel.model.search_pattern is not None
         assert len(panel.model.lines) == 1
@@ -1356,23 +1272,20 @@ def test_find_fields_and_filters_clear_on_new_session_but_persist_mid_session(
         assert panel.search.text() == "图书馆"
         assert len(panel.model.lines) == 1
 
-        # New session start clears both Find inputs, cached status, and model filters.
+        # New session start clears Find input, cached status, and model filters.
         coordinator.begin_listening_session()
         qapp.processEvents()
         panel.refresh()
-        assert tw.search.text() == ""
-        assert tw.transcript.search_pattern is None
         assert panel.search.text() == ""
         assert panel.model.search_pattern is None
         assert panel.model._matching is None
         assert not panel.search_status.isVisible()
         assert panel.search_status.text() == ""
 
-        # Unrelated fresh caption is immediately visible in both views.
+        # Unrelated fresh caption is immediately visible.
         transcripts.apply(_simple_update("m3-fresh", "第三轮", "Fresh caption"))
         panel.refresh()
         qapp.processEvents()
-        assert [ln.caption_id for ln in tw.transcript.lines] == [CaptionId("m3-fresh")]
         assert [ln.caption_id for ln in panel.model.lines] == [CaptionId("m3-fresh")]
     finally:
         transcripts.close()
@@ -1492,9 +1405,8 @@ def test_ended_study_cannot_adjust_a_new_session(
         coordinator.begin_listening_session()
         windows.set_captioned([("app", APP)])
         feed(_simple_update("newStudy", "第三轮", "New study"))
-        transcripts.show("app")
-        fresh = transcripts.shown["app"]
-        assert not fresh.transcript.edits
+        fresh_tx = transcripts.transcripts["app"]
+        assert not fresh_tx.edits
         if reopen and isValid(button):
             button.click()  # deliver even before Qt processes the deferred deletes
         stale = panel.save_strip or strip
@@ -1505,16 +1417,15 @@ def test_ended_study_cannot_adjust_a_new_session(
             stale.edit_apply_button.click()
             stale.save_button.click()
         qapp.processEvents()
-        fresh.list.repaint()
-        assert fresh.transcript.edits == {}
-        assert fresh.transcript.edits is not old_edits
+        assert fresh_tx.edits == {}
+        assert fresh_tx.edits is not old_edits
         assert closed and not windows.saved_occurrences.entries
         assert vocabulary.sentence(sentence_id) == saved
         assert not isValid(strip) or strip._is_closed
         assert not isValid(panel) or panel.save_strip is None
-        assert [
-            (line.caption_id, line.rows[0].text) for line, _, _ in fresh.list.drawn
-        ] == [("newStudy", "第三轮")]
+        assert [(line.caption_id, line.rows[0].text) for line in fresh_tx.lines] == [
+            ("newStudy", "第三轮")
+        ]
     finally:
         hub.close()
         hub.deleteLater()
@@ -1542,23 +1453,27 @@ def test_delayed_vocabulary_save_after_source_closes(
     bookmarks = windows.saved_occurrences
 
     def confirm() -> Callable[[Vocabulary | None], None]:
-        shown = transcripts.shown["app"]
-        shown.resize(760, 480)
-        _click_save(shown.list)
+        cap = windows.windows["app"]
+        transcripts.show("app")
+        shown = transcripts.side_panels.shown[cap.host or cap]
+        shown.select_tab("transcript")
+        shown.resize(420, 480)
+        _click_save(shown.canvas)
         assert shown.save_strip is not None and shown.save_strip.isVisible()
         shown.save_strip.save_button.click()
         assert len(queue) == len(bookmarks.pending) == 1
         return queue.pop()
 
+    cap = windows.windows["app"]
     transcripts.show("app")
-    old = transcripts.shown["app"]
+    old = transcripts.side_panels.shown[cap.host or cap]
     complete = confirm()
     if route == "remove-source":
         windows.set_captioned([("app", APP), ("mic", MIC)])
         windows.set_captioned([("mic", MIC)])
     else:
         windows.set_captioned([])
-    assert "app" not in transcripts.shown
+    assert cap not in transcripts.side_panels.shown
     if route != "before-delete":
         qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         assert not isValid(old)
@@ -1566,12 +1481,10 @@ def test_delayed_vocabulary_save_after_source_closes(
         complete(vocabulary)
         assert not vocabulary.sentences and not bookmarks.entries
         windows.set_captioned([("app", APP), ("mic", MIC)])
-        transcripts.show("app")
         retry = confirm()
     else:
         coordinator.begin_listening_session()
         windows.set_captioned([("app", APP)])
-        transcripts.show("app")
         feed(line if route == "reuse-key" else _simple_update("fresh", "第三轮"))
         if route == "reuse-key":
             retry = confirm()
@@ -1734,22 +1647,14 @@ def test_multi_link_contrast_with_overlays(
     )
     transcript = Transcript(APP, EN, mic=MIC)
     transcript.apply(_linked_update("multi", links=links))
-    theme, look = _theme(not light), _link_look(light)
+    _theme_unused, look = _theme(not light), _link_look(light)
     if state == "soft":
         look = replace(look, contrast=-100)
-    window = TranscriptWindow(
-        "video",
-        transcript,
-        SourceLabel("Video", "#4dd0e1"),
-        TranscriptChoices(),
-        theme=theme,
-        look=look,
-    )
+    canvas = CaptionLineCanvas(transcript)
     try:
-        window.resize(780, 300)
-        window.show()
-        window.set_theme(theme)
-        canvas = window.list
+        canvas.motion_reduced = lambda: True
+        canvas.resize(780, 300)
+        canvas.show()
         canvas.set_look(look)
         qapp.processEvents()
         key = transcript.lines[0].key
@@ -1767,8 +1672,8 @@ def test_multi_link_contrast_with_overlays(
             }
         _check_link_pixels(canvas, light=light, multi=True)
     finally:
-        window.close()
-        window.deleteLater()
+        canvas.close()
+        canvas.deleteLater()
 
 
 @pytest.mark.parametrize("light", [False, True], ids=["dark", "light"])

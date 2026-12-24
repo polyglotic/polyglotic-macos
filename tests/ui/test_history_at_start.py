@@ -94,10 +94,9 @@ def test_off_by_default_the_start_builds_no_file_thread_or_subscription(
     built.windows.set_captioned([("Made-up player", SourceId("app-1"))])
     built.transcripts.apply(finished(SourceId("app-1"), "made-up finished line"))
     built.transcripts.show("Made-up player")
-    shown = built.transcripts.shown["Made-up player"]
     assert built.history is None
     assert built.transcripts._finished_caption is None
-    assert shown.foot.text().endswith("· not kept after you quit")
+    assert built.transcripts.kept is False
     assert built.hub.home.state._transcripts_kept is False
     assert built.hub.help._transcripts_kept() is False
     assert history_threads() == threads
@@ -105,7 +104,7 @@ def test_off_by_default_the_start_builds_no_file_thread_or_subscription(
     # The hidden gate is sampled only at startup: changing it cannot promise
     # storage which this run did not build.
     desktop.settings.update(history_enabled=True)
-    assert shown.foot.text().endswith("· not kept after you quit")
+    assert built.transcripts.kept is False
     assert built.hub.home.state._transcripts_kept is False
     assert built.hub.help._transcripts_kept() is False
     assert built.history is None
@@ -156,12 +155,10 @@ def test_on_at_start_live_retention_changes_storage_and_all_retention_words(
     assert history is not None
     built.windows.set_captioned([("Made-up player", SourceId("app-1"))])
     built.transcripts.show("Made-up player")
-    shown = built.transcripts.shown["Made-up player"]
     desktop.set_connection(ConnectionState.PLUS_ENDED)
 
     def assert_words(kept: bool) -> None:
         assert built.transcripts.kept is kept
-        assert shown.kept is kept
         assert built.hub.home.state._transcripts_kept is kept
         assert built.hub.help._transcripts_kept() is kept
         built.hub.help.refresh()

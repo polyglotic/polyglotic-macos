@@ -52,7 +52,6 @@ from polyglotic_desktop.ui_next.caption_window import (
     reading_hint,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.kit import style
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
 from polyglotic_desktop.ui_next.render import reading_lines
 from polyglotic_desktop.ui_next.render.caption_layout import (
@@ -63,12 +62,12 @@ from polyglotic_desktop.ui_next.render.caption_layout import (
     cursor_x,
 )
 from polyglotic_desktop.ui_next.render.caption_marks import CaptionMarks
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.flow import FlowOptions
 from polyglotic_desktop.ui_next.views.panels import LookView
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
+from polyglotic_desktop.ui_next.views.transcript import Transcript
 
 PINYIN = CaptionLook(reading_lines=("zh",), japanese_reading=JapaneseReading.OFF)
 
@@ -638,12 +637,8 @@ def test_a_transcript_shows_pinyin_with_the_caption_windows(
     transcript = Transcript(APP, EN, mic=MIC)
     for update in finished_updates(6):
         transcript.apply(update)
-    window = TranscriptWindow(
-        "Discord.exe", transcript, SourceLabel("Discord", "#4dd0e1"),
-        TranscriptChoices(), style.current(), chinese_tools(),
-    )  # fmt: skip
-    kept_widgets.append(window)
-    shown = window.list
+    shown = CaptionLineCanvas(transcript, chinese_tools())
+    kept_widgets.append(shown)
     shown._state.set_reading(PINYIN)
     assert shown.engine.style.reading_lines == frozenset({"zh"})
     laid = shown._laid(transcript.lines[-1])

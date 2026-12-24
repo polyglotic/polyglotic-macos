@@ -24,6 +24,8 @@ from polyglotic_desktop.ui_next.views.sentence_playback import (
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from polyglotic_desktop.app.transcript_player import RecordedSession
     from polyglotic_desktop.platform.clip_recorder import ClipRecorder
     from polyglotic_desktop.platform.session_audio import SessionAudio
@@ -43,8 +45,31 @@ class _Deps(NamedTuple):
     every_learner: Callable[[], tuple[Learner, ...]]
 
 
-_SUPPORTED_EXPORT_FORMATS = frozenset({"wav", "flac", "ogg"})
+_SUPPORTED_EXPORT_FORMATS = frozenset({"mp3", "wav", "flac", "ogg"})
+_MP3_SAMPLE_RATES = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
 _OPUS_SAMPLE_RATES = (8000, 12000, 16000, 24000, 48000)
+
+
+def _resample_pcm(
+    audio_arr: np.ndarray[tuple[int, ...], np.dtype[np.int16]],
+    rate: int,
+    target_rate: int,
+    channels: int,
+) -> np.ndarray[tuple[int, ...], np.dtype[np.int16]]:
+    import numpy as np
+
+    float_audio = audio_arr.astype(np.float32) / 32768.0
+    n_in = len(float_audio)
+    n_out = max(1, round(n_in * target_rate / rate))
+    x_in = np.arange(n_in, dtype=np.float32)
+    x_out = np.linspace(0, max(0, n_in - 1), n_out, dtype=np.float32)
+    if float_audio.ndim == 2:
+        resampled = np.column_stack(
+            [np.interp(x_out, x_in, float_audio[:, ch]) for ch in range(channels)]
+        )
+    else:
+        resampled = np.interp(x_out, x_in, float_audio)
+    return np.clip(np.rint(resampled * 32768.0), -32768, 32767).astype(np.int16)
 
 
 def _wav_bytes(blocks: list[tuple[bytes, int]], channels: int = 1) -> bytes:
@@ -64,7 +89,7 @@ def _wav_bytes(blocks: list[tuple[bytes, int]], channels: int = 1) -> bytes:
 
 
 def _encode_clip_bytes(
-    blocks: list[tuple[bytes, int]], channels: int = 1, fmt: str = "wav"
+    blocks: list[tuple[bytes, int]], channels: int = 1, fmt: str = "mp3"
 ) -> tuple[bytes, str] | None:
     if not blocks:
         return None
@@ -84,6 +109,10 @@ def _encode_clip_bytes(
     import numpy as np
     import soundfile as sf
 
+    def _fallback_wav() -> tuple[bytes, str] | None:
+        data = _wav_bytes(blocks, channels)
+        return (data, "wav") if data else None
+
     samples = np.frombuffer(pcm, dtype=np.int16)
     audio_data: object
     audio_arr: np.ndarray[tuple[int, ...], np.dtype[np.int16]]
@@ -97,6 +126,23 @@ def _encode_clip_bytes(
         audio_arr = samples
         audio_data = audio_arr
     buf = io.BytesIO()
+    if normalized == "mp3":
+        if "MP3" not in sf.available_formats():
+            _log.warning("libsndfile lacks MP3 support; falling back to WAV")
+            return _fallback_wav()
+        if "MPEG_LAYER_III" not in sf.available_subtypes("MP3"):
+            _log.warning("libsndfile lacks MPEG_LAYER_III subtype; falling back to WAV")
+            return _fallback_wav()
+        if rate not in _MP3_SAMPLE_RATES:
+            target_rate = 44100 if rate <= 44100 else 48000
+            audio_data = _resample_pcm(audio_arr, rate, target_rate, channels)
+            rate = target_rate
+        try:
+            sf.write(buf, audio_data, rate, format="MP3", subtype="MPEG_LAYER_III")
+        except sf.LibsndfileError:
+            _log.warning("MP3 encoding failed; falling back to WAV")
+            return _fallback_wav()
+        return (buf.getvalue(), "mp3") if buf.tell() else _fallback_wav()
     if normalized == "flac":
         sf.write(buf, audio_data, rate, format="FLAC", subtype="PCM_16")
         return (buf.getvalue(), "flac") if buf.tell() else None
@@ -104,23 +150,7 @@ def _encode_clip_bytes(
     if "OPUS" in subtypes:
         if rate not in _OPUS_SAMPLE_RATES:
             target_rate = 48000
-            float_audio = audio_arr.astype(np.float32) / 32768.0
-            n_in = len(float_audio)
-            n_out = max(1, round(n_in * target_rate / rate))
-            x_in = np.arange(n_in, dtype=np.float32)
-            x_out = np.linspace(0, max(0, n_in - 1), n_out, dtype=np.float32)
-            if float_audio.ndim == 2:
-                resampled = np.column_stack(
-                    [
-                        np.interp(x_out, x_in, float_audio[:, ch])
-                        for ch in range(channels)
-                    ]
-                )
-            else:
-                resampled = np.interp(x_out, x_in, float_audio)
-            audio_data = np.clip(np.rint(resampled * 32768.0), -32768, 32767).astype(
-                np.int16
-            )
+            audio_data = _resample_pcm(audio_arr, rate, target_rate, channels)
             rate = target_rate
         sf.write(buf, audio_data, rate, format="OGG", subtype="OPUS")
         return (buf.getvalue(), "ogg") if buf.tell() else None
@@ -362,7 +392,7 @@ def _resolve_clip_bytes(
     d: _Deps,
     target: PlaybackTarget,
     *,
-    fmt: str = "wav",
+    fmt: str = "mp3",
     context_pad_ms: int = 0,
 ) -> tuple[bytes, str] | None:
     slice_info = (

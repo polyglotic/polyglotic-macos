@@ -317,6 +317,14 @@ class ReadingSentenceLabel(SelectableRubyMixin):
 
     def _measure_for(self, width: int) -> tuple[float, float]:
         width = max(1, width)
+        if (
+            self._layout is not None
+            and self._text_scale == style.text_scale()
+            and self._ruby_text == self.text()
+        ):
+            cached = self._metrics_cache.get(width)
+            if cached is not None:
+                return cached
         self._ensure_ruby()
         cached = self._metrics_cache.get(width)
         if cached is not None:

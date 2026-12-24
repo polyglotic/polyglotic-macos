@@ -92,14 +92,32 @@ def test_format_share_context_with_and_without_neighbors() -> None:
     )
 
 
-def test_clip_bytes_supports_wav_flac_ogg_and_resamples_44100_for_opus() -> None:
+def test_clip_bytes_supports_mp3_default_wav_flac_ogg_and_fallbacks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     speaker = _make_wired_speaker(
         pcm_by_id={
             "s16": (_sine_pcm(200, 16000), 16000),
+            "s37": (_sine_pcm(200, 37800), 37800),
             "s44": (_sine_pcm(200, 44100), 44100),
         }
     )
     clip_bytes = cast("ClipBytesFn", speaker.clip_bytes)
+
+    # Default format is mp3 (or wav fallback if libsndfile lacks MP3).
+    default = clip_bytes(PlaybackTarget("hi", "en", sentence_id="s16"))
+    assert default is not None
+    if "MP3" in sf.available_formats():
+        assert default[1] == "mp3"
+        decoded_mp3, sr_mp3 = sf.read(io.BytesIO(default[0]))
+        assert sr_mp3 == 16000 and len(decoded_mp3) > 0
+
+        mp3_37 = clip_bytes(PlaybackTarget("hi", "en", sentence_id="s37"), fmt="mp3")
+        assert mp3_37 is not None and mp3_37[1] == "mp3"
+        decoded_37, sr_37 = sf.read(io.BytesIO(mp3_37[0]))
+        assert sr_37 == 44100 and len(decoded_37) > 0
+    else:
+        assert default[1] == "wav"
 
     wav = clip_bytes(PlaybackTarget("hi", "en", sentence_id="s16"), fmt="wav")
     assert wav is not None and wav[1] == "wav"
@@ -121,7 +139,37 @@ def test_clip_bytes_supports_wav_flac_ogg_and_resamples_44100_for_opus() -> None
     decoded_44, sr_44 = sf.read(io.BytesIO(ogg44[0]))
     assert sr_44 == 48000 and len(decoded_44) > 0
 
-    assert clip_bytes(PlaybackTarget("hi", "en", sentence_id="s16"), fmt="mp3") is None
+    # Unsupported format returns None.
+    assert clip_bytes(PlaybackTarget("hi", "en", sentence_id="s16"), fmt="m4a") is None
+
+    # Clean WAV fallback when MP3 is absent from libsndfile.
+    orig_available = sf.available_formats
+    monkeypatch.setattr(
+        sf,
+        "available_formats",
+        lambda: {k: v for k, v in orig_available().items() if k != "MP3"},
+    )
+    fallback_missing = clip_bytes(
+        PlaybackTarget("hi", "en", sentence_id="s16"), fmt="mp3"
+    )
+    assert fallback_missing is not None and fallback_missing[1] == "wav"
+    with wave.open(io.BytesIO(fallback_missing[0]), "rb") as wf:
+        assert wf.getframerate() == 16000
+
+    # Clean WAV fallback when libsndfile raises LibsndfileError encoding MP3.
+    monkeypatch.setattr(sf, "available_formats", orig_available)
+    orig_write = sf.write
+
+    def _fail_mp3(*args: object, **kwargs: object) -> None:
+        if kwargs.get("format") == "MP3":
+            raise sf.LibsndfileError(1)
+        orig_write(*args, **kwargs)
+
+    monkeypatch.setattr(sf, "write", _fail_mp3)
+    fallback_err = clip_bytes(PlaybackTarget("hi", "en", sentence_id="s16"), fmt="mp3")
+    assert fallback_err is not None and fallback_err[1] == "wav"
+    with wave.open(io.BytesIO(fallback_err[0]), "rb") as wf:
+        assert wf.getframerate() == 16000
 
 
 def test_context_pad_ms_expands_session_slice_and_falls_back_to_clip() -> None:
@@ -207,9 +255,10 @@ def test_export_clip_respects_filter_and_legacy_one_arg_callback(
     parent = QWidget()
     try:
         seen_fmt: list[str] = []
+        seen_dialogs: list[tuple[str, str]] = []
 
         def fake_clip_bytes(
-            _target: PlaybackTarget, *, fmt: str = "wav", context_pad_ms: int = 0
+            _target: PlaybackTarget, *, fmt: str = "mp3", context_pad_ms: int = 0
         ) -> tuple[bytes, str]:
             _ = context_pad_ms
             seen_fmt.append(fmt)
@@ -217,6 +266,36 @@ def test_export_clip_respects_filter_and_legacy_one_arg_callback(
 
         speaker = LineSpeaker(SimpleNamespace(stop=lambda: None), lambda _lang: None)
         speaker.clip_bytes = fake_clip_bytes
+
+        # Default save dialog uses MP3 first with WAV/Ogg/FLAC options.
+        dest_mp3 = tmp_path / "default_clip"
+
+        def _pick_mp3(_p: object, _title: str, path: str, flt: str) -> tuple[str, str]:
+            seen_dialogs.append((path, flt))
+            return (str(dest_mp3), "MP3 (*.mp3)")
+
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", _pick_mp3)
+        saved_mp3 = export_clip(
+            parent, speaker, PlaybackTarget("hi", "en"), "hi", "s1", copy=False
+        )
+        assert saved_mp3 == dest_mp3.with_suffix(".mp3")
+        assert saved_mp3.read_bytes() == b"AUDIO-mp3"
+        assert seen_dialogs[0][0].endswith(".mp3")
+        assert (
+            seen_dialogs[0][1]
+            == "MP3 (*.mp3);;WAV (*.wav);;Ogg Opus (*.ogg);;FLAC (*.flac);;*"
+        )
+        assert seen_fmt == ["mp3"]
+
+        # Copy defaults to mp3 and honors returned ext.
+        copied = export_clip(
+            parent, speaker, PlaybackTarget("hi", "en"), "hi", "s1", copy=True
+        )
+        assert copied is not None and copied.suffix == ".mp3"
+        assert copied.read_bytes() == b"AUDIO-mp3"
+        assert seen_fmt == ["mp3", "mp3"]
+
+        # Explicit Ogg filter still exports .ogg.
         dest = tmp_path / "picked_clip"
         monkeypatch.setattr(
             QFileDialog,
@@ -228,22 +307,23 @@ def test_export_clip_respects_filter_and_legacy_one_arg_callback(
         )
         assert saved == dest.with_suffix(".ogg")
         assert saved.read_bytes() == b"AUDIO-ogg"
-        assert seen_fmt == ["ogg"]
+        assert seen_fmt == ["mp3", "mp3", "ogg"]
 
-        # Legacy 1-arg mock callback stays compatible.
+        # Legacy 1-arg mock returning wav overrides .mp3 suffix to match bytes.
         speaker.clip_bytes = lambda _t: (b"RIFF", "wav")
-        dest_wav = tmp_path / "legacy.wav"
+        dest_wav = tmp_path / "legacy.mp3"
         monkeypatch.setattr(
             QFileDialog,
             "getSaveFileName",
-            lambda *_a, **_k: (str(dest_wav), "WAV (*.wav)"),
+            lambda *_a, **_k: (str(dest_wav), "MP3 (*.mp3)"),
         )
         saved_legacy = export_clip(
             parent, speaker, PlaybackTarget("hi", "en"), "hi", "s1", copy=False
         )
-        assert saved_legacy == dest_wav
-        assert dest_wav.read_bytes() == b"RIFF"
+        assert saved_legacy == dest_wav.with_suffix(".wav")
+        assert saved_legacy.read_bytes() == b"RIFF"
     finally:
+        sentence_actions._cleanup_clipboard_and_temp()
         parent.deleteLater()
 
 
@@ -254,6 +334,7 @@ def test_export_share_for_help_writes_copies_reveals_and_toasts(
     parent = QWidget()
     revealed: list[Path] = []
     called_with: list[tuple[str, int]] = []
+    seen_dialogs: list[tuple[str, str]] = []
 
     def _record_reveal(path: Path) -> bool:
         revealed.append(path)
@@ -262,10 +343,10 @@ def test_export_share_for_help_writes_copies_reveals_and_toasts(
     try:
 
         def fake_clip_bytes(
-            _target: PlaybackTarget, *, fmt: str = "wav", context_pad_ms: int = 0
+            _target: PlaybackTarget, *, fmt: str = "mp3", context_pad_ms: int = 0
         ) -> tuple[bytes, str]:
             called_with.append((fmt, context_pad_ms))
-            return (b"OPUSDATA", fmt)
+            return (b"MP3DATA", fmt)
 
         speaker = LineSpeaker(SimpleNamespace(stop=lambda: None), lambda _lang: None)
         speaker.clip_bytes = fake_clip_bytes
@@ -273,7 +354,7 @@ def test_export_share_for_help_writes_copies_reveals_and_toasts(
 
         # Cancel path does nothing.
         monkeypatch.setattr(
-            QFileDialog, "getSaveFileName", lambda *_a, **_k: ("", "Ogg Opus (*.ogg)")
+            QFileDialog, "getSaveFileName", lambda *_a, **_k: ("", "MP3 (*.mp3)")
         )
         assert (
             export_share_for_help(
@@ -283,13 +364,16 @@ def test_export_share_for_help_writes_copies_reveals_and_toasts(
         )
         assert not revealed and not called_with
 
-        # Happy path saves .ogg, copies context, reveals file, shows toast.
+        # Happy path defaults to .mp3, copies context, reveals file, shows toast.
         out = tmp_path / "help_clip"
-        monkeypatch.setattr(
-            QFileDialog,
-            "getSaveFileName",
-            lambda *_a, **_k: (str(out), "Ogg Opus (*.ogg)"),
-        )
+
+        def _pick_share(
+            _p: object, _title: str, path: str, flt: str
+        ) -> tuple[str, str]:
+            seen_dialogs.append((path, flt))
+            return (str(out), "MP3 (*.mp3)")
+
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", _pick_share)
         saved = export_share_for_help(
             parent,
             speaker,
@@ -301,9 +385,14 @@ def test_export_share_for_help_writes_copies_reveals_and_toasts(
             after=[("再见", "Bye")],
             reveal=_record_reveal,
         )
-        assert saved == out.with_suffix(".ogg")
-        assert saved.read_bytes() == b"OPUSDATA"
-        assert called_with == [("ogg", SHARE_CONTEXT_PAD_MS)]
+        assert seen_dialogs[0][0].endswith(".mp3")
+        assert (
+            seen_dialogs[0][1]
+            == "MP3 (*.mp3);;WAV (*.wav);;Ogg Opus (*.ogg);;FLAC (*.flac);;*"
+        )
+        assert saved == out.with_suffix(".mp3")
+        assert saved.read_bytes() == b"MP3DATA"
+        assert called_with == [("mp3", SHARE_CONTEXT_PAD_MS)]
         assert revealed == [saved]
         assert (
             QApplication.clipboard().text()
@@ -312,6 +401,24 @@ def test_export_share_for_help_writes_copies_reveals_and_toasts(
         toast = current_toast()
         assert toast is not None and "Clip saved & context copied" in toast.text()
         toast.dismiss()
+
+        # Platform fallback to WAV rewrites chosen .mp3 filename to .wav.
+        speaker.clip_bytes = lambda _t, *, fmt="mp3", context_pad_ms=0: (
+            b"RIFF",
+            "wav",
+        )
+        out_fb = tmp_path / "fallback.mp3"
+        monkeypatch.setattr(
+            QFileDialog,
+            "getSaveFileName",
+            lambda *_a, **_k: (str(out_fb), "MP3 (*.mp3)"),
+        )
+        saved_fb = export_share_for_help(
+            parent, speaker, target, "你好", "s1", reveal=_record_reveal
+        )
+        assert saved_fb == out_fb.with_suffix(".wav")
+        assert saved_fb.read_bytes() == b"RIFF"
+        assert revealed[-1] == saved_fb
 
         # Missing clip_bytes shows failure toast without opening dialog.
         dialog_opened = False

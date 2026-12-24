@@ -66,8 +66,6 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
         assert spot.button is not None and spot.shown
         spot.button.click()
         assert not spot.shown
-        transcripts.show(APP)
-        transcript = transcripts.shown[APP]
         transcripts.side_panels.toggle(APP)
         panel = transcripts.side_panels.shown[caption]
         caption.buttons["settings"].click()
@@ -86,7 +84,6 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
         assert light_sheet == hub.window.sheet
         card = app.windows.card
         assert card is not None
-        transcript._strip.build_secondary_controls()
         qapp.processEvents()
 
         def check_combo_selection() -> None:
@@ -132,7 +129,6 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
             assert dialog.styleSheet() == light_sheet
             assert hub.window.theme.dark is dark
             assert caption.canvas.ink.panel == (DARK if dark else LIGHT)
-            assert transcript.isVisible() and transcript.colors.light is not dark
             assert panel.isVisible() and panel.canvas.colors.light is not dark
             assert panel.docked_glass
             background = DARK if dark else LIGHT
@@ -160,16 +156,11 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
         try:
             with watch.during(qapp):
                 page.window_theme.buttons[0].click()
-            assert transcript.colors.light
-            transcript.hide()
-            before = transcript.styleSheet()
+            assert panel.canvas.colors.light
             mode = "dark"
             with watch.during(qapp):
                 qapp.styleHints().colorSchemeChanged.emit(Qt.ColorScheme.Dark)
-            assert not transcript.isVisible() and transcript.styleSheet() == before
-            transcripts.show(APP)
-            assert transcript.isVisible() and not transcript.colors.light
-            assert "#11151d" in transcript.styleSheet()
+            assert not panel.canvas.colors.light
         finally:
             theme.os_mode = previous
         dialog.show()
@@ -184,27 +175,26 @@ def test_theme_switch_keeps_auxiliary_windows_quiet(qapp: QApplication) -> None:
         hub.window.deleteLater()
 
 
-def test_hidden_transcript_waits_for_show_to_apply_text_size_and_theme(
-    qapp: QApplication,
-) -> None:
-    with _app() as app:
-        hub, transcripts = app.hub, app.transcripts
-        wire_transcripts(transcripts, hub.desktop)
-        transcripts.show(APP)
-        window = transcripts.shown[APP]
-        window._strip.build_secondary_controls()
-        qapp.processEvents()
-        window.hide()
-        sheet, width = window.styleSheet(), window.tag.minimumWidth()
-        try:
-            with _Windows(window).during(qapp):
-                hub.settings.window_theme.buttons[2].click()
-                hub.settings.text_size.choose("largest")
-            assert window.isHidden() and window.styleSheet() == sheet
-            assert window.tag.minimumWidth() == width
-            transcripts.show(APP)
-            assert window.isVisible() and "#11151d" in window.styleSheet()
-            assert window.tag.minimumWidth() > width
-        finally:
-            hub.settings.text_size.choose("normal")
-            hub.window.deleteLater()
+def test_centred_forwards_use_sheet_to_in_parts_page(qapp: QApplication) -> None:
+    from PySide6.QtWidgets import QWidget
+
+    from polyglotic_desktop.ui_next.main_window import Centred
+
+    class _PartPage(QWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.sheets: list[str] = []
+
+        def use_sheet(self, sheet: str) -> None:
+            self.sheets.append(sheet)
+
+    part_page = _PartPage()
+    centred = Centred(part_page, 720)
+    centred.use_sheet("QWidget { color: red; }")
+    assert part_page.sheets == ["QWidget { color: red; }"]
+    assert centred.styleSheet() == ""
+
+    plain = QWidget()
+    plain_centred = Centred(plain, 720)
+    plain_centred.use_sheet("QWidget { color: blue; }")
+    assert plain_centred.styleSheet() == "QWidget { color: blue; }"

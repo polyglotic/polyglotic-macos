@@ -78,7 +78,7 @@ SITES = {
     "polyglotic_desktop.ui_next.home.datetime",
     "polyglotic_desktop.ui_next.home.on_linux",
     "polyglotic_desktop.ui_next.panels.RESPELLED_WORD_LIMIT",
-    "polyglotic_desktop.ui_next.transcript_window.SECONDARY_CONTROLS_DELAY_MS",
+    # retired TranscriptWindow entry removed
 }
 
 
