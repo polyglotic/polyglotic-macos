@@ -27,10 +27,12 @@ from PySide6.QtGui import (
     QCloseEvent,
     QColor,
     QKeyEvent,
+    QKeySequence,
     QPainter,
     QPaintEvent,
     QPixmap,
     QResizeEvent,
+    QShortcut,
 )
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -51,9 +53,10 @@ from PySide6.QtWidgets import (
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ui_next.home import COLUMN
 from polyglotic_desktop.ui_next.kit import style
-from polyglotic_desktop.ui_next.kit.controls import label
+from polyglotic_desktop.ui_next.kit.controls import GlyphButton, label
 from polyglotic_desktop.ui_next.kit.glyphs import Glyph
 from polyglotic_desktop.ui_next.kit.glyphs import paint as paint_glyph
+from polyglotic_desktop.ui_next.kit.line_actions import key_tooltip
 from polyglotic_desktop.ui_next.kit.resize_handle import CURSORS, ResizeHandle
 from polyglotic_desktop.ui_next.live_strip import (
     LiveSessionBar,
@@ -82,6 +85,7 @@ FRAME = 40
 """Room for Windows' title bar and borders around it (about 31 px at 100 %)."""
 SIDEBAR = 200
 SIDEBAR_AT_MINIMUM = 184
+SIDEBAR_COLLAPSED = 56
 NARROW = 820
 """Below this window width the sidebar is at its narrower width."""
 WORDS_COLUMN = 960
@@ -127,11 +131,18 @@ def _sidebar_pixmap(
 
 
 def _paint_sidebar_glyph(
-    widget: QWidget, painter: QPainter, glyph: Glyph, side: int, colour: QColor
+    widget: QWidget,
+    painter: QPainter,
+    glyph: Glyph,
+    side: int,
+    colour: QColor,
+    *,
+    centered: bool = False,
 ) -> None:
     top = round((widget.height() - side) / 2)
+    left = round((widget.width() - side) / 2) if centered else style.px(12)
     pixmap = _sidebar_pixmap(glyph, side, colour, widget.devicePixelRatioF())
-    painter.drawPixmap(style.px(12), top, pixmap)
+    painter.drawPixmap(left, top, pixmap)
 
 
 def sidebar_icon_colour(
@@ -168,6 +179,7 @@ def _paint_button_glyph(
     section: str | None = None,
     foot: bool = False,
     checked: bool = False,
+    centered: bool = False,
 ) -> None:
     colour = sidebar_icon_colour(
         style.current(),
@@ -178,7 +190,9 @@ def _paint_button_glyph(
         hovered=button.underMouse(),
     )
     painter = QPainter(button)
-    _paint_sidebar_glyph(button, painter, glyph, style.px(13 if foot else 15), colour)
+    _paint_sidebar_glyph(
+        button, painter, glyph, style.px(13 if foot else 15), colour, centered=centered
+    )
     painter.end()
 
 
@@ -197,6 +211,7 @@ class SidebarButton(QPushButton):
         self.glyph = glyph
         self.foot = foot
         self.section = section
+        self.compact = False
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
@@ -206,15 +221,20 @@ class SidebarButton(QPushButton):
             section=self.section,
             foot=self.foot,
             checked=self.isChecked(),
+            centered=self.compact,
         )
 
 
 class SidebarQuitButton(QToolButton):
     """Quit keeps QAction behaviour while sharing the footer's glyph treatment."""
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.compact = False
+
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        _paint_button_glyph(self, Glyph.START, foot=True)
+        _paint_button_glyph(self, Glyph.START, foot=True, centered=self.compact)
 
 
 @runtime_checkable
@@ -303,6 +323,7 @@ class MainWindow(QMainWindow):
     live_source_wanted = Signal(str)
     stop_live_wanted = Signal(str)
     start_captions_wanted = Signal()
+    sidebar_collapsed_changed = Signal(bool)
 
     def __init__(self, quit_action: QAction) -> None:
         super().__init__()
@@ -320,7 +341,14 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
 
         self._enter_clicks = EnterClicks(self)
+        self._sidebar_collapsed = False
+        self._nav_titles: dict[str, str] = {}
         self._build_sidebar(quit_action)
+        self._sidebar_shortcut = QShortcut(
+            QKeySequence("Ctrl+B"),
+            self,
+            lambda: self.set_sidebar_collapsed(not self._sidebar_collapsed),
+        )
 
         content_col = QVBoxLayout()
         content_col.setContentsMargins(0, 0, 0, 0)
@@ -383,13 +411,25 @@ class MainWindow(QMainWindow):
         side = QVBoxLayout(self.side_column)
         side.setContentsMargins(14, 18, 14, 14)
         side.setSpacing(2)
-        brand = QHBoxLayout()
+        self._side_layout = side
+        self._brand_layout = brand = QHBoxLayout()
         brand.setSpacing(10)
         self.logo = QLabel()
         self.logo.setObjectName("logo")
         brand.addWidget(self.logo)
-        brand.addWidget(label("Polyglotic", "Brand"))
+        self.brand_label = label("Polyglotic", "Brand")
+        brand.addWidget(self.brand_label)
         brand.addStretch(1)
+        self.sidebar_toggle = GlyphButton(Glyph.CHEVRON_LEFT, self.side_column)
+        self.sidebar_toggle.setObjectName("sidebar.toggle")
+        self.sidebar_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.sidebar_toggle.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.sidebar_toggle.setMinimumSize(style.px(24), style.px(24))
+        self.sidebar_toggle.clicked.connect(
+            lambda: self.set_sidebar_collapsed(not self._sidebar_collapsed)
+        )
+        self._sync_sidebar_toggle()
+        brand.addWidget(self.sidebar_toggle)
         side.addLayout(brand)
         side.addSpacing(18)
         self._live_box = QVBoxLayout()
@@ -410,19 +450,19 @@ class MainWindow(QMainWindow):
         self.foot.setSpacing(2)
         side.addLayout(self.foot)
         side.addSpacing(12)
-        side.addWidget(
-            label(
-                _tr("Captions and translations are made by machine and can be wrong."),
-                "machine_made",
-                wrap=True,
-            )
+        self.machine_made_label = label(
+            _tr("Captions and translations are made by machine and can be wrong."),
+            "machine_made",
+            wrap=True,
         )
+        side.addWidget(self.machine_made_label)
         side.addSpacing(12)
         self.quit_button = SidebarQuitButton()
         self.quit_button.setObjectName("SidebarQuitButton")
         self.quit_button.setDefaultAction(quit_action)
         self.quit_button.setProperty("kind", "ghost")
         self.quit_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._quit_action = quit_action
         side.addWidget(self.quit_button)
         self._install_enter(self.quit_button)
 
@@ -481,6 +521,8 @@ class MainWindow(QMainWindow):
         button.clicked.connect(lambda _=False, k=key: self.go_to(k))
         button.installEventFilter(self._enter_clicks)  # Enter, as Space
         self.nav_buttons[key] = button
+        self._nav_titles[key] = title
+        self._apply_nav_button_collapsed(button, title, self._sidebar_collapsed)
         if place == "foot":
             self.foot.addWidget(button)
             self.foot_buttons.append(button)
@@ -501,6 +543,7 @@ class MainWindow(QMainWindow):
         order widgets were made, walked from the window's first child:
         it put Quit first and the buttons after."""
         buttons: list[QAbstractButton] = [
+            self.sidebar_toggle,
             self.start_captions_button,
             *(w for s in self.live_strips for w in (s, s.stop_button)),
             *self.top_buttons,
@@ -522,6 +565,7 @@ class MainWindow(QMainWindow):
 
     def _add_live_strip(self, name: str) -> SidebarLiveStrip:
         strip = SidebarLiveStrip(name)
+        strip.set_compact(self._sidebar_collapsed)
         strip.clicked.connect(lambda: self._choose_live_source(strip.source_key))
         strip.stop_wanted.connect(self.stop_live_wanted.emit)
         self._install_enter(strip, strip.stop_button)
@@ -802,8 +846,88 @@ class MainWindow(QMainWindow):
         for handle in self.resize_handles:
             handle.fit()
 
+    @property
+    def sidebar_collapsed(self) -> bool:
+        return self._sidebar_collapsed
+
+    def _sync_sidebar_toggle(self) -> None:
+        collapsed = self._sidebar_collapsed
+        label_text = _tr("Expand sidebar") if collapsed else _tr("Collapse sidebar")
+        self.sidebar_toggle.glyph = (
+            Glyph.CHEVRON_RIGHT if collapsed else Glyph.CHEVRON_LEFT
+        )
+        self.sidebar_toggle.setAccessibleName(label_text)
+        self.sidebar_toggle.setToolTip(key_tooltip(label_text, "Ctrl+B"))
+        self.sidebar_toggle.update()
+
+    @staticmethod
+    def _apply_nav_button_collapsed(
+        button: QPushButton, title: str, collapsed: bool
+    ) -> None:
+        if isinstance(button, SidebarButton):
+            button.compact = collapsed
+        button.setText("" if collapsed else title)
+        button.setAccessibleName(title)
+        button.setToolTip(title if collapsed else "")
+        button.update()
+
+    def set_sidebar_collapsed(self, collapsed: bool) -> None:
+        """Collapse the sidebar to an icon-only rail or restore its full width."""
+        collapsed = bool(collapsed)
+        if collapsed == self._sidebar_collapsed:
+            return
+        self._sidebar_collapsed = collapsed
+        self.sidebar.setProperty("collapsed", collapsed)
+        self._side_layout.setContentsMargins(
+            6 if collapsed else 14, 18, 6 if collapsed else 14, 14
+        )
+        self._brand_layout.setSpacing(0 if collapsed else 10)
+        self._brand_layout.setStretch(2, 0 if collapsed else 1)
+        self.brand_label.setVisible(not collapsed)
+        self.machine_made_label.setVisible(not collapsed)
+        self.logo.setVisible(not collapsed)
+        self._brand_layout.setAlignment(
+            self.sidebar_toggle,
+            Qt.AlignmentFlag.AlignCenter
+            if collapsed
+            else Qt.AlignmentFlag.AlignVCenter,
+        )
+        self.start_captions_button.set_compact(collapsed)
+        for strip in self.live_strips:
+            strip.set_compact(collapsed)
+        for key, button in self.nav_buttons.items():
+            self._apply_nav_button_collapsed(button, self._nav_titles[key], collapsed)
+        quit_text = self._quit_action.text().replace("&&", "&")
+        self.quit_button.compact = collapsed
+        self.quit_button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonIconOnly
+            if collapsed
+            else Qt.ToolButtonStyle.ToolButtonTextOnly
+        )
+        self.quit_button.setAccessibleName(quit_text)
+        self.quit_button.setToolTip(quit_text if collapsed else "")
+        self.quit_button.update()
+        self._sync_sidebar_toggle()
+        self.sidebar.style().unpolish(self.sidebar)
+        self.sidebar.style().polish(self.sidebar)
+        for widget in (
+            *self.nav_buttons.values(),
+            self.quit_button,
+            self.start_captions_button,
+            *self.live_strips,
+        ):
+            widget.style().unpolish(widget)
+            widget.style().polish(widget)
+            widget.update()
+        self._fit_sidebar(self.width())
+        self.sidebar_collapsed_changed.emit(collapsed)
+
     def _fit_sidebar(self, width: int) -> None:
         """Size the sidebar for `width`, keeping narrow windows scrollable."""
+        if self._sidebar_collapsed:
+            self.logo.setVisible(False)
+            self.sidebar.setFixedWidth(style.px(SIDEBAR_COLLAPSED))
+            return
         compact = QApplication.platformName() == "cocoa" and width < FLOOR[0]
         self.logo.setVisible(not compact)
         if compact:

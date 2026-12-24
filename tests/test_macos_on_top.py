@@ -218,3 +218,82 @@ def test_macos_never_resizes_a_caption_window_itself() -> None:
     assert on_top.style_mask(qt_made, panel=False) == 2 | 4
     once = on_top.style_mask(qt_made | on_top.NONACTIVATING_PANEL, panel=True)
     assert on_top.style_mask(once, panel=True) == once  # set once, left alone after
+
+
+def test_normal_collection_behaviour_restores_regular_window_participation() -> None:
+    floating = on_top.collection_behaviour(on_top.MOVE_TO_ACTIVE_SPACE)
+    normal = on_top.normal_collection_behaviour(floating)
+    for flag in (
+        on_top.CAN_JOIN_ALL_SPACES,
+        on_top.CAN_JOIN_ALL_APPLICATIONS,
+        on_top.FULL_SCREEN_AUXILIARY,
+        on_top.STATIONARY,
+        on_top.IGNORES_CYCLE,
+    ):
+        assert not (normal & flag)
+    assert normal & on_top.PARTICIPATES_IN_CYCLE
+
+
+def test_normal_window_resets_level_and_keeps_hides_on_deactivate_false(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state: dict[str, int | bool] = {
+        "collectionBehavior": on_top.collection_behaviour(0),
+        "level": on_top.LEVEL,
+        "hidesOnDeactivate": True,
+    }
+    calls: list[tuple[str, object]] = []
+
+    def fake_send(
+        receiver: int, selector: str, *args: object, **kwargs: object
+    ) -> object:
+        if selector == "collectionBehavior":
+            return state["collectionBehavior"]
+        if selector == "setCollectionBehavior:":
+            state["collectionBehavior"] = args[0]  # type: ignore[assignment]
+            calls.append((selector, args[0]))
+        elif selector == "level":
+            return state["level"]
+        elif selector == "setLevel:":
+            state["level"] = args[0]  # type: ignore[assignment]
+            calls.append((selector, args[0]))
+        elif selector == "hidesOnDeactivate":
+            return state["hidesOnDeactivate"]
+        elif selector == "setHidesOnDeactivate:":
+            state["hidesOnDeactivate"] = bool(args[0])
+            calls.append((selector, args[0]))
+        return None
+
+    monkeypatch.setattr(on_top.objc, "send", fake_send)
+    assert on_top.normal_window(42) is True
+    assert state["level"] == on_top.NORMAL_LEVEL
+    assert state["hidesOnDeactivate"] is False
+    assert ("setLevel:", on_top.NORMAL_LEVEL) in calls
+    assert ("setHidesOnDeactivate:", False) in calls
+    assert on_top.normal_window(42) is False
+
+
+def test_mac_set_normal_level_discards_handed_window_number(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from contextlib import nullcontext
+
+    reset: list[int] = []
+    monkeypatch.setattr(on_top.objc, "pool", nullcontext)
+    monkeypatch.setattr(on_top, "window_of", lambda view: view * 10)
+    monkeypatch.setattr(
+        on_top,
+        "_number",
+        lambda window, sel: window + 1 if sel == "windowNumber" else 0,
+    )
+
+    def fake_normal(window: int) -> bool:
+        reset.append(window)
+        return True
+
+    monkeypatch.setattr(on_top, "normal_window", fake_normal)
+    mac = on_top.MacOnTop(accessory=lambda: True)
+    mac._handed.add(101)
+    mac.set_normal_level([10, 0])
+    assert reset == [100]
+    assert 101 not in mac._handed

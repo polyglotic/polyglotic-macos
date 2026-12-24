@@ -174,6 +174,10 @@ class Hub:
         )
         windows.joined_changed.connect(lambda _: self.follow())
         self.window = NextMainWindow(desktop.quit)
+        self.window.set_sidebar_collapsed(desktop.settings.value.sidebar_collapsed)
+        self.window.sidebar_collapsed_changed.connect(
+            lambda on: desktop.settings.update(sidebar_collapsed=on)
+        )
         self.open_study: Callable[[str], bool] = lambda _key: False
         self._open_study_docked: Callable[[str], bool] | None = None
         self._release_study: Callable[[], None] | None = None

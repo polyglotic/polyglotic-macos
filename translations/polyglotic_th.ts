@@ -429,6 +429,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">แสดงอยู่เหนือหน้าต่างอื่นเสมอ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">เมื่อปิด หน้าต่างคำบรรยายจะอยู่ด้านหลังแอปอื่นเหมือนหน้าต่างปกติ</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>การตั้งค่าคำบรรยายทั้งหมด…</translation>
     </message>
@@ -4811,6 +4821,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>เปิดตัวควบคุมหน้าต่างคำบรรยาย</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">เริ่มหรือหยุดบันทึกเสียง</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>พิมพ์ด้วยเสียง</translation>
@@ -5102,6 +5117,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>หน้าต่างคำบรรยายของแต่ละแอปกลับที่เดิม</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">แสดงอยู่เหนือหน้าต่างอื่นเสมอ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">เมื่อปิด หน้าต่างคำบรรยายจะอยู่ด้านหลังแอปอื่นเหมือนหน้าต่างปกติ</translation>
     </message>
 </context>
 <context>
@@ -6517,6 +6542,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Live · {name}</source>
         <translation type="unfinished">สด · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">ขยายแถบด้านข้าง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">ยุบแถบด้านข้าง</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7539,6 +7574,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Audio clip copied</source>
         <translation type="unfinished">คัดลอกคลิปเสียงแล้ว</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">แชร์เพื่อขอความช่วยเหลือ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">บันทึกคลิปและคัดลอกบริบทแล้ว</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7597,6 +7642,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">บันทึกคลิปเสียง…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">แชร์เพื่อขอความช่วยเหลือ…</translation>
     </message>
     <message>
         <location/>
@@ -7816,6 +7866,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">ยุบส่วนหัว</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">ชื่อเซสชัน</translation>
     </message>
@@ -7828,6 +7883,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">เปลี่ยนชื่อ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">ขยายส่วนหัว</translation>
     </message>
     <message>
         <location/>
@@ -9140,6 +9200,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">แผงของหน้าต่างคำบรรยายทั้งหมด ปรับได้ในการตั้งค่าของแต่ละหน้าต่างด้วย</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">แสดงอยู่เหนือหน้าต่างอื่นเสมอ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">เมื่อปิด หน้าต่างคำบรรยายจะอยู่ด้านหลังแอปอื่นเหมือนหน้าต่างปกติ</translation>
     </message>
     <message>
         <location/>

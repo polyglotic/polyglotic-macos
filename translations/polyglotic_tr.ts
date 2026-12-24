@@ -429,6 +429,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Diğer pencerelerin üstünde tut</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Kapatıldığında altyazı pencereleri normal pencereler gibi diğer uygulamaların arkasında kalır.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Tüm altyazı ayarları…</translation>
     </message>
@@ -4811,6 +4821,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <translation>Altyazı penceresinin denetimlerini aç</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Kaydı başlat veya durdur</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Dikte et</translation>
@@ -5102,6 +5117,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Her uygulamanın altyazı penceresi kendi yerine döner</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Diğer pencerelerin üstünde tut</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Kapatıldığında altyazı pencereleri normal pencereler gibi diğer uygulamaların arkasında kalır.</translation>
     </message>
 </context>
 <context>
@@ -6517,6 +6542,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <source>Live · {name}</source>
         <translation type="unfinished">Canlı · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Kenar çubuğunu genişlet</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Kenar çubuğunu daralt</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7539,6 +7574,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <source>Audio clip copied</source>
         <translation type="unfinished">Ses klibi kopyalandı</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Yardım için paylaş</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Klip kaydedildi ve bağlam kopyalandı</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7597,6 +7642,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Ses klibini kaydet…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Yardım için paylaş…</translation>
     </message>
     <message>
         <location/>
@@ -7816,6 +7866,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Başlığı daralt</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Oturum adı</translation>
     </message>
@@ -7828,6 +7883,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Yeniden adlandır</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Başlığı genişlet</translation>
     </message>
     <message>
         <location/>
@@ -9140,6 +9200,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Tüm altyazı pencerelerinin arka planı. Her pencerenin ayarlarından da değiştirilebilir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Diğer pencerelerin üstünde tut</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Kapatıldığında altyazı pencereleri normal pencereler gibi diğer uygulamaların arkasında kalır.</translation>
     </message>
     <message>
         <location/>

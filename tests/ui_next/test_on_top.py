@@ -28,12 +28,16 @@ class Band:
     def __init__(self) -> None:
         self.game = True
         self.put: list[tuple[list[int], list[int]]] = []
+        self.normal: list[list[int]] = []
 
     def game_in_front(self) -> bool:
         return self.game
 
     def put_on_top(self, windows: Sequence[int], lifted: Sequence[int] = ()) -> None:
         self.put.append((list(windows), list(lifted)))
+
+    def set_normal_level(self, windows: Sequence[int]) -> None:
+        self.normal.append(list(windows))
 
 
 class Clock:
@@ -209,3 +213,83 @@ def test_opening_and_pinning_lookup_card_relifts_it_without_activating(
     assert band.put[-1] == ([], [int(card.winId())])
     assert len(band.put) == 3
     qapp.processEvents()
+
+
+def test_regular_window_mode_drops_topmost_flags_and_skips_relifting(
+    windows: CaptionWindows, band: Band, qapp: QApplication
+) -> None:
+    """Turning caption_on_top off drops topmost flags, calls set_normal_level,
+    preserves geometry/opacity/visibility, and stops keep_on_top/card_on_top."""
+    from dataclasses import replace
+
+    from PySide6.QtCore import Qt
+
+    from polyglotic_desktop.ui.settings import AppSettings
+    from polyglotic_desktop.ui_next.kit.above_all import CAPTION_WINDOW_FLAGS
+
+    # Roundtrip persistence check with backward-compatible default True.
+    assert AppSettings().caption_on_top is True
+    assert AppSettings.from_stored({}).caption_on_top is True
+    assert AppSettings.from_stored({"caption_on_top": False}).caption_on_top is False
+    assert AppSettings.from_stored({"caption_on_top": "bad"}).caption_on_top is True
+
+    app_win = windows.windows["app"]
+    app_rect = app_win.geometry()
+    app_opacity = app_win.windowOpacity()
+    assert app_win.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+    assert windows.card is not None
+    windows.card.show()
+    qapp.processEvents()
+
+    windows.set_look(replace(windows.look, on_top=False))
+    qapp.processEvents()
+    assert not (app_win.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+    assert not (windows.card.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+    assert app_win.geometry() == app_rect
+    assert app_win.windowOpacity() == pytest.approx(app_opacity)
+    assert app_win.isVisible()
+    assert band.normal and int(app_win.winId()) in band.normal[-1]
+
+    band.put.clear()
+    windows.keep_on_top()
+    windows._state.card_on_top()
+    assert band.put == []
+
+    # Switching back on restores always-on-top flags and lifts windows.
+    windows.set_look(replace(windows.look, on_top=True))
+    qapp.processEvents()
+    assert app_win.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+    assert app_win.windowFlags() == CAPTION_WINDOW_FLAGS
+    assert windows.card.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+    assert band.put
+
+
+def test_regular_window_mode_toggles_joined_window_and_popovers(
+    windows: CaptionWindows, band: Band, qapp: QApplication
+) -> None:
+    from dataclasses import replace
+
+    from PySide6.QtCore import Qt
+
+    windows.join()
+    joined = windows.joined_window
+    assert joined is not None
+    joined.show_bands(True)
+    joined.toggle_settings()
+    assert joined.popover is not None and joined.popover.isVisible()
+    assert joined.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+    assert joined.popover.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+
+    windows.set_look(replace(windows.look, on_top=False))
+    qapp.processEvents()
+    assert not (joined.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+    assert not (joined.popover.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+    assert joined.popover.isVisible()
+    assert band.normal and int(joined.winId()) in band.normal[-1]
+    assert int(joined.popover.winId()) in band.normal[-1]
+
+    # Toggling the popover switch emits on_top_wanted with the new value.
+    emitted: list[bool] = []
+    windows.on_top_wanted.connect(emitted.append)
+    joined.controls["on_top"].trigger()
+    assert emitted == [True]

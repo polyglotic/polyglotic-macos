@@ -276,6 +276,7 @@ class SidebarStartCaptionsButton(WrapButton):
     def __init__(self) -> None:
         super().__init__()
         self._tab_focused = False
+        self._compact = False
         self.setObjectName("sidebar.start_captions")
         self.setProperty("startCaptions", True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -283,9 +284,17 @@ class SidebarStartCaptionsButton(WrapButton):
         source = pc_or_mac(
             _tr("Everything the PC plays"), _tr("Everything the Mac plays")
         )
-        self.setText(style.button_text(label))
+        self._full_text = style.button_text(label)
+        self.setText(self._full_text)
         self.setAccessibleName(f"{label} — {source}")
         self.setToolTip(_tr("Start captions: {source}").format(source=source))
+
+    def set_compact(self, compact: bool) -> None:
+        """Switch between the full sidebar tile and a centered icon-only button."""
+        self._compact = compact
+        self.setText("" if compact else self._full_text)
+        self.updateGeometry()
+        self.update()
 
     def focusInEvent(self, event: QFocusEvent) -> None:
         super().focusInEvent(event)
@@ -311,10 +320,11 @@ class SidebarStartCaptionsButton(WrapButton):
         ink = QColor(readable_on(theme["SUCCESS"], surface))
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            left = (self.width() - size) / 2.0 if self._compact else size
             paint_glyph(
                 painter,
                 Glyph.PLAY,
-                QRectF(size, (body_h - size) / 2.0, size, size),
+                QRectF(left, (body_h - size) / 2.0, size, size),
                 ink,
             )
             if self._tab_focused and self.hasFocus():
@@ -338,6 +348,8 @@ class SidebarLiveStrip(WrapButton):
         super().__init__()
         self.source_key = ""
         self.stop_key: str | None = None
+        self._compact = False
+        self._full_text = ""
         self.setObjectName(name)
         self.setProperty("liveStrip", True)
         self.setCheckable(True)
@@ -351,6 +363,18 @@ class SidebarLiveStrip(WrapButton):
         )
         self._position_stop()
         self.hide()
+
+    def set_compact(self, compact: bool) -> None:
+        """Switch between the full status strip and a centered pulsing live dot."""
+        self._compact = compact
+        super().setText("" if compact else self._full_text)
+        self.stop_button.setVisible(not compact)
+        self.updateGeometry()
+        self.update()
+
+    def setText(self, text: str) -> None:
+        self._full_text = text
+        super().setText("" if self._compact else text)
 
     def _position_stop(self) -> None:
         size = style.px(22)
@@ -394,9 +418,10 @@ class SidebarLiveStrip(WrapButton):
         dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        cx = self.width() / 2.0 if self._compact else style.px(12) + dot / 2.0
         _paint_live_dot(
             painter,
-            style.px(12) + dot / 2.0,
+            cx,
             (self.height() - 8) / 2.0,
             float(dot),
             style.current(),

@@ -110,6 +110,7 @@ class SettingsPage(Page):
         version: QLabel
         window_theme: Segmented
         caption_panel: Segmented
+        caption_on_top: SwitchRow
         text_size: Segmented
         open_caption_settings: QPushButton
         caption_contrast: QSlider
@@ -150,6 +151,7 @@ class SettingsPage(Page):
         _history_deleting: bool
 
     window_theme_chosen = Signal(str)
+    caption_on_top_chosen = Signal(bool)
     text_size_chosen = Signal(str)
     open_caption_settings_wanted = Signal()
     start_at_sign_in_chosen = Signal(bool)

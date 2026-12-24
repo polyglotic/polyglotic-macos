@@ -159,6 +159,7 @@ class HistoryPage(QWidget):
     collection_requested = Signal(str)
     line_edited = Signal(object, object)
     links_wanted = Signal(bool)
+    session_header_collapsed_changed = Signal(bool)
     recent_sessions_changed = Signal()
     _keep_finished = Signal(object)
     _delete_finished = Signal(object)
@@ -209,9 +210,11 @@ class HistoryPage(QWidget):
         open_keep_settings: Callable[[], None] | None = None,
         local_keys: LocalKeys | None = None,
         on_collection: Callable[[str], None] | None = None,
+        session_header_collapsed: bool = False,
     ) -> None:
         super().__init__()
         self.archive = archive
+        self._session_header_collapsed = bool(session_header_collapsed)
         self._local_keys, self._on_collection = local_keys or LocalKeys(), on_collection
         self._session_collections: dict[str, tuple[str, ...]] = {}
         self.collections: CollectionStore | None = None
@@ -287,6 +290,18 @@ class HistoryPage(QWidget):
 
     def _vocabularies(self) -> tuple[Vocabulary, ...]:
         return unique_vocabularies(self._learner)
+
+    @property
+    def session_header_collapsed(self) -> bool:
+        return self._session_header_collapsed
+
+    def set_session_header_collapsed(self, collapsed: bool) -> None:
+        """Remember the session header collapse state and emit when it changes."""
+        collapsed = bool(collapsed)
+        if collapsed == self._session_header_collapsed:
+            return
+        self._session_header_collapsed = collapsed
+        self.session_header_collapsed_changed.emit(collapsed)
 
     def _saved_sentences(self, session_id: str) -> tuple[SavedSentence, ...]:
         return saved_sentences_for(self._learner, session_id)

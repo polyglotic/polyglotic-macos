@@ -937,3 +937,59 @@ def test_collection_detail_tabs_never_jump_and_open_has_no_top_level_flash(
             qapp.processEvents()
     finally:
         store.close()
+
+
+def test_overview_reuses_unchanged_tiles_and_builds_menu_lazily(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMenu
+
+    store = _make_store(tmp_path)
+    try:
+        col = store.create_collection("Travel")
+        page = CollectionsPage(store, language_labels={"zh": "Mandarin"})
+        try:
+            first_card = page.overview.cards[col.id]
+            page.refresh()
+            assert page.overview.cards[col.id] is first_card
+            assert page.overview._grid.findChildren(QMenu) == []
+
+            btn = first_card.menu_button
+            assert btn is not None
+            assert btn.menu() is None
+
+            action_names: list[str] = []
+
+            def _capture_and_close() -> None:
+                menu = btn.menu()
+                assert menu is not None
+                action_names.extend(
+                    act.objectName() for act in menu.actions() if act.objectName()
+                )
+                menu.close()
+
+            QTimer.singleShot(0, _capture_and_close)
+            btn.click()
+            menu = btn.menu()
+            assert menu is not None
+            assert action_names == [
+                f"collections.action.default.{col.id}",
+                f"collections.action.rename.{col.id}",
+                f"collections.action.delete.{col.id}",
+            ]
+
+            renamed: list[str] = []
+            page.overview.rename_wanted.disconnect()
+            page.overview.rename_wanted.connect(renamed.append)
+            rename_action = next(
+                act
+                for act in menu.actions()
+                if act.objectName() == f"collections.action.rename.{col.id}"
+            )
+            rename_action.trigger()
+            assert renamed == [col.id]
+        finally:
+            page.close()
+    finally:
+        store.close()

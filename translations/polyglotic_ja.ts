@@ -429,6 +429,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">他のウィンドウより前面に表示</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">オフにすると、字幕ウィンドウは通常のウィンドウと同様に他のアプリの背後に回ります。</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>すべての字幕設定…</translation>
     </message>
@@ -4811,6 +4821,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>字幕ウィンドウの操作メニューを開く</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">録音を開始または停止</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>音声入力</translation>
@@ -5102,6 +5117,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>各アプリの字幕ウィンドウを元の場所に戻します</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">他のウィンドウより前面に表示</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">オフにすると、字幕ウィンドウは通常のウィンドウと同様に他のアプリの背後に回ります。</translation>
     </message>
 </context>
 <context>
@@ -6517,6 +6542,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Live · {name}</source>
         <translation type="unfinished">ライブ · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">サイドバーを展開</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">サイドバーを折りたたむ</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7539,6 +7574,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Audio clip copied</source>
         <translation type="unfinished">音声クリップをコピーしました</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">質問用に共有</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">クリップを保存し、前後の文をコピーしました</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7597,6 +7642,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">音声クリップを保存…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">質問用に共有…</translation>
     </message>
     <message>
         <location/>
@@ -7816,6 +7866,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">ヘッダーを折りたたむ</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">セッション名</translation>
     </message>
@@ -7828,6 +7883,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">名前を変更</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">ヘッダーを展開</translation>
     </message>
     <message>
         <location/>
@@ -9140,6 +9200,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">すべての字幕ウィンドウのパネル。各ウィンドウの設定からも変更できます。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">他のウィンドウより前面に表示</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">オフにすると、字幕ウィンドウは通常のウィンドウと同様に他のアプリの背後に回ります。</translation>
     </message>
     <message>
         <location/>

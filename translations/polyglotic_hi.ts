@@ -430,6 +430,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">अन्य विंडो के ऊपर रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">बंद होने पर कैप्शन विंडो सामान्य विंडो की तरह अन्य ऐप के पीछे रहती हैं।</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>सभी कैप्शन सेटिंग…</translation>
     </message>
@@ -4835,6 +4845,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>कैप्शन विंडो के कंट्रोल खोलें</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">रिकॉर्डिंग शुरू करें या रोकें</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>बोलकर टाइप करें</translation>
@@ -5126,6 +5141,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>हर ऐप की कैप्शन विंडो अपनी जगह वापस</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">अन्य विंडो के ऊपर रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">बंद होने पर कैप्शन विंडो सामान्य विंडो की तरह अन्य ऐप के पीछे रहती हैं।</translation>
     </message>
 </context>
 <context>
@@ -6549,6 +6574,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Live · {name}</source>
         <translation type="unfinished">लाइव · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">साइडबार बड़ा करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">साइडबार छोटा करें</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7582,6 +7617,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Audio clip copied</source>
         <translation type="unfinished">ऑडियो क्लिप कॉपी हो गई</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">मदद के लिए साझा करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">क्लिप सहेजी गई और संदर्भ कॉपी किया गया</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7642,6 +7687,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">ऑडियो क्लिप सहेजें…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">मदद के लिए साझा करें…</translation>
     </message>
     <message>
         <location/>
@@ -7861,6 +7911,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">हेडर छोटा करें</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">सत्र का नाम</translation>
     </message>
@@ -7873,6 +7928,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">नाम बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">हेडर बड़ा करें</translation>
     </message>
     <message>
         <location/>
@@ -9191,6 +9251,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">सभी कैप्शन विंडो की पृष्ठभूमि। हर विंडो की सेटिंग में भी उपलब्ध है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">अन्य विंडो के ऊपर रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">बंद होने पर कैप्शन विंडो सामान्य विंडो की तरह अन्य ऐप के पीछे रहती हैं।</translation>
     </message>
     <message>
         <location/>

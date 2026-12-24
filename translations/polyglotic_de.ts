@@ -430,6 +430,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Über anderen Fenstern halten</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Ausgeschaltet liegen Untertitelfenster wie normale Fenster hinter anderen Apps.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Alle Untertitel-Einstellungen…</translation>
     </message>
@@ -4835,6 +4845,11 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <translation>Steuerung des Untertitelfensters öffnen</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Aufnahme starten oder beenden</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Diktieren</translation>
@@ -5126,6 +5141,16 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Das Untertitelfenster jeder App wieder an seinem Platz</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Über anderen Fenstern halten</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Ausgeschaltet liegen Untertitelfenster wie normale Fenster hinter anderen Apps.</translation>
     </message>
 </context>
 <context>
@@ -6549,6 +6574,16 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <source>Live · {name}</source>
         <translation type="unfinished">Live · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Seitenleiste ausklappen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Seitenleiste einklappen</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7582,6 +7617,16 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <source>Audio clip copied</source>
         <translation type="unfinished">Audioclip kopiert</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Um Hilfe teilen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Clip gespeichert und Kontext kopiert</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7642,6 +7687,11 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Audioclip speichern…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Um Hilfe teilen…</translation>
     </message>
     <message>
         <location/>
@@ -7861,6 +7911,11 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Kopfzeile einklappen</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Name der Sitzung</translation>
     </message>
@@ -7873,6 +7928,11 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Umbenennen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Kopfzeile ausklappen</translation>
     </message>
     <message>
         <location/>
@@ -9191,6 +9251,16 @@ Rechtsklick auf ein Wort zum Markieren als bekannt · Ctrl+Z</translation>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Hintergrund für alle Untertitelfenster. Auch in den Einstellungen jedes Fensters.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Über anderen Fenstern halten</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Ausgeschaltet liegen Untertitelfenster wie normale Fenster hinter anderen Apps.</translation>
     </message>
     <message>
         <location/>

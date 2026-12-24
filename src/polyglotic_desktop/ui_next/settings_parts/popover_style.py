@@ -120,6 +120,7 @@ ROWS = (
     "translation_size",
     "panel",
     "opacity",
+    "on_top",
     "transcript",
     "join",
     "stop",
@@ -141,7 +142,7 @@ COLUMN_ROWS = (
     "stop",
 )
 """A joined window's column's popover: what is that app's own."""
-WINDOW_ROWS = ("panel", "opacity", "separate", "all_settings")
+WINDOW_ROWS = ("panel", "opacity", "on_top", "separate", "all_settings")
 """The joined window's own popover: what is the whole window's."""
 ACTION_ROWS = frozenset({"transcript", "join", "stop", "separate", "all_settings"})
 """Action rows separated from the settings rows above by a horizontal rule."""
@@ -372,6 +373,12 @@ FLAGS = (
     | ABOVE_ALL
 )
 """A popover that never takes the keyboard (Windows, a Mac)."""
+REGULAR_FLAGS = (
+    Qt.WindowType.Tool
+    | Qt.WindowType.FramelessWindowHint
+    | Qt.WindowType.WindowDoesNotAcceptFocus
+)
+"""A passive popover when captions are regular (non-topmost) windows."""
 KEYBOARD_FLAGS = (
     Qt.WindowType.Dialog
     | Qt.WindowType.FramelessWindowHint
@@ -379,3 +386,5 @@ KEYBOARD_FLAGS = (
 )
 """A popover that takes the keyboard while it's open (Linux): a window
 the window manager manages, so it can be given the keyboard."""
+REGULAR_KEYBOARD_FLAGS = Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint
+"""A focusable popover when captions are regular (non-topmost) windows."""

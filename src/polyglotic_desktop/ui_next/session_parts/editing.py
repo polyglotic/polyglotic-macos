@@ -14,7 +14,10 @@ from PySide6.QtWidgets import QApplication, QListWidget
 
 from polyglotic_desktop.ui_next.archive_presentation import EDITED_COPY_ROLE
 from polyglotic_desktop.ui_next.kit.line_actions import edited_mark
-from polyglotic_desktop.ui_next.saved_parts.sentence_actions import export_clip
+from polyglotic_desktop.ui_next.saved_parts.sentence_actions import (
+    export_clip,
+    export_share_for_help,
+)
 from polyglotic_desktop.ui_next.session_chrome import (
     build_more_menu,
     confirm_delete_session,
@@ -215,24 +218,69 @@ class SessionEditing:
             return True
         return self._page._playback.has_recorded_row(row)
 
+    def _row_text_pair(self, row: SessionLine) -> tuple[str, str]:
+        heard = row.number in self.showing_heard
+        original = (
+            row.original if heard else row.edited_original or row.edited or row.original
+        )
+        translation = row.translation if heard else row.corrected_translation
+        return original, translation
+
+    def _row_target(
+        self, row: SessionLine, saved: SavedSentence | None
+    ) -> tuple[PlaybackTarget, str, str]:
+        text = row.edited_original or row.edited or row.original
+        target = PlaybackTarget(
+            text=text,
+            language=row.spoken_language,
+            sentence_id=saved.id if saved is not None else None,
+            line_ref=self._page._nav.ref_for_number(row.number),
+            clip_start_ms=row.start_ms,
+            clip_end_ms=row.end_ms,
+        )
+        stem_id = saved.id if saved is not None else f"{row.session_id}_{row.number}"
+        return target, text, stem_id
+
     def export_current_clip(self, *, copy: bool) -> None:
         """Copy or save the selected transcript line's recorded audio clip."""
         page = self._page
         if (row := self._current_row()) is None:
             return
         saved = self.sentence_for_row(row)
-        text = row.edited_original or row.edited or row.original
-        target = PlaybackTarget(
-            text=text,
-            language=row.spoken_language,
-            sentence_id=saved.id if saved is not None else None,
-            line_ref=page._nav.ref_for_number(row.number),
-            clip_start_ms=row.start_ms,
-            clip_end_ms=row.end_ms,
-        )
-        stem_id = saved.id if saved is not None else f"{row.session_id}_{row.number}"
+        target, text, stem_id = self._row_target(row, saved)
         export_clip(
             page, page.transcript.line_speaker, target, text, stem_id, copy=copy
+        )
+
+    def share_current_clip(self) -> None:
+        """Save the selected line's padded audio clip and copy ±1 line context."""
+        page = self._page
+        if (row := self._current_row()) is None:
+            return
+        saved = self.sentence_for_row(row)
+        target, text, stem_id = self._row_target(row, saved)
+        idx = page._nav.indexes_by_number.get(row.number)
+        lines = page._nav.lines
+        before = (
+            (self._row_text_pair(lines[idx - 1]),)
+            if idx is not None and idx > 0
+            else ()
+        )
+        after = (
+            (self._row_text_pair(lines[idx + 1]),)
+            if idx is not None and idx + 1 < len(lines)
+            else ()
+        )
+        target_orig, target_trans = self._row_text_pair(row)
+        export_share_for_help(
+            page,
+            page.transcript.line_speaker,
+            target,
+            target_orig or text,
+            stem_id,
+            target_translation=target_trans,
+            before=before,
+            after=after,
         )
 
     def selected_line(self, index: int) -> None:
@@ -255,6 +303,7 @@ class SessionEditing:
             (page.adjust_line, has_saved),
             (page.copy_clip, has_clip),
             (page.save_clip, has_clip),
+            (page.share_clip, has_clip),
         ):
             button.setEnabled(shown)
             button.setVisible(shown)

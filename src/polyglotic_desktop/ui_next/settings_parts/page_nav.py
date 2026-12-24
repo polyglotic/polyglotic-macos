@@ -259,6 +259,12 @@ def index_settings(page: SettingsPage) -> None:
         "look",
         page.start_at_sign_in,
     )
+    entry(
+        "caption_on_top",
+        page.caption_on_top.switch.text(),
+        "look",
+        page.caption_on_top,
+    )
     entry("notices", page.notices.text(), "look", page.notices)
     entry(
         "delete_history", page.delete_history.text(), "sessions", page.history_storage

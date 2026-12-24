@@ -202,6 +202,8 @@ class CaptionLayout:
         window.view.word_breaks = manager.word_breaks
         window.word_actions = manager.word_actions
         window.collections = manager.collections  # type: ignore[attr-defined]
+        if not manager.look.on_top:
+            window.set_always_on_top(False)
         self._attach_resize_hint(window)
         if manager.save_preset_language is not None:
             window.save_preset_language = partial(manager.save_preset_language, key)
@@ -228,6 +230,7 @@ class CaptionLayout:
         window.set_connection(*manager.connection)
         window.set_unlock_keys(manager.unlock_keys)
         window.set_live_keys(manager.live_keys)
+        window.set_record_keys(manager.record_keys)
         window.unlock_spot.catch(manager.unlock_spot)
         window.set_locked(manager.locked)
         window.record_button.clicked.connect(
@@ -273,6 +276,7 @@ class CaptionLayout:
         window.line_saved.connect(manager._hints.saved_line)
         window.panel_wanted.connect(manager.panel_wanted)
         window.opacity_wanted.connect(lambda opacity: self.set_opacity(window, opacity))
+        window.on_top_wanted.connect(manager.on_top_wanted)
         window.links_wanted.connect(manager.links_wanted)
         window.set_line_choices(manager.line_choices)
         window.long_lines_wanted.connect(manager.long_lines_wanted)
@@ -397,6 +401,12 @@ class CaptionLayout:
                 joined = manager.joined_window = self.make_joined(ordered)
             joined.set_columns(ordered)
             joined.setVisible(not manager.out_of_sight)
+            if (
+                not manager.look.on_top
+                and manager.on_top is not None
+                and joined.isVisible()
+            ):
+                manager.on_top.set_normal_level([int(joined.winId())])
             log.info(
                 "caption windows joined, %d columns: %s",
                 len(ordered),
@@ -413,6 +423,12 @@ class CaptionLayout:
                 self.spare_joined = joined
             for window in ordered:
                 window.setVisible(not manager.out_of_sight)
+            if not manager.look.on_top and manager.on_top is not None:
+                shown = [
+                    int(w.winId()) for w in ordered if w.isWindow() and w.isVisible()
+                ]
+                if shown:
+                    manager.on_top.set_normal_level(shown)
             log.info(
                 "caption windows on their own, %d: %s",
                 len(ordered),
@@ -445,6 +461,9 @@ class CaptionLayout:
         joined.all_settings_wanted.connect(manager.all_settings_wanted)
         joined.panel_wanted.connect(manager.panel_wanted)
         joined.opacity_wanted.connect(self.set_joined_opacity)
+        joined.on_top_wanted.connect(manager.on_top_wanted)
+        if not manager.look.on_top:
+            joined.set_always_on_top(False)
         joined.installEventFilter(manager)  # a dialog blocking it
         return joined
 

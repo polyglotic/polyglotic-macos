@@ -196,6 +196,19 @@ def light_dark_row(page: "SettingsPage") -> Card:
     hint.setContentsMargins(INSET, 0, INSET, 0)
     row.add(panel_line)
     row.add(hint)
+    page.caption_on_top = SwitchRow(
+        _tr("Keep above other windows"),
+        _tr("Off lets caption windows sit behind other apps like regular windows."),
+        "settings.caption_on_top",
+    )
+    page.caption_on_top.switch.set_quietly(look.value.on_top)
+    page.caption_on_top.switch.toggled.connect(page.caption_on_top_chosen)
+    follow(
+        page,
+        look.subscribe,
+        lambda: page.caption_on_top.switch.set_quietly(look.value.on_top),
+    )
+    row.add(page.caption_on_top)
     return row
 
 

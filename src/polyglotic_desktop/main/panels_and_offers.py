@@ -271,6 +271,7 @@ def look_settings(look: CaptionLook) -> dict[str, object]:
         "language_label": look.language_label.value,
         "caption_panel": look.panel,
         "caption_contrast": look.contrast,
+        "caption_on_top": look.on_top,
     }
 
 

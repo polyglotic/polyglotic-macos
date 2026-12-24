@@ -429,6 +429,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Kekalkan di atas tetingkap lain</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Apabila dimatikan, tetingkap sari kata berada di belakang apl lain seperti tetingkap biasa.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Semua tetapan kapsyen…</translation>
     </message>
@@ -4811,6 +4821,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <translation>Buka kawalan tetingkap kapsyen</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Mula atau henti merakam</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Imlak</translation>
@@ -5102,6 +5117,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Tetingkap kapsyen setiap apl kembali ke tempatnya sendiri</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Kekalkan di atas tetingkap lain</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Apabila dimatikan, tetingkap sari kata berada di belakang apl lain seperti tetingkap biasa.</translation>
     </message>
 </context>
 <context>
@@ -6517,6 +6542,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <source>Live · {name}</source>
         <translation type="unfinished">Langsung · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Kembangkan bar sisi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Runtuhkan bar sisi</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7539,6 +7574,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <source>Audio clip copied</source>
         <translation type="unfinished">Klip audio disalin</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Kongsi untuk minta bantuan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Klip disimpan dan konteks disalin</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7597,6 +7642,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Simpan klip audio…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Kongsi untuk minta bantuan…</translation>
     </message>
     <message>
         <location/>
@@ -7816,6 +7866,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Runtuhkan pengepala</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Nama sesi</translation>
     </message>
@@ -7828,6 +7883,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Namakan semula</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Kembangkan pengepala</translation>
     </message>
     <message>
         <location/>
@@ -9140,6 +9200,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Latar semua tetingkap kapsyen. Juga tersedia dalam tetapan setiap tetingkap.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Kekalkan di atas tetingkap lain</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Apabila dimatikan, tetingkap sari kata berada di belakang apl lain seperti tetingkap biasa.</translation>
     </message>
     <message>
         <location/>

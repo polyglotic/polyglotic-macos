@@ -74,3 +74,7 @@ class LinuxOnTop:
         above = {number: _above(window) for number, window in shown.items()}
         for number in raising_order([int(w) for w in (*windows, *lifted)], above):
             shown[number].raise_()
+
+    def set_normal_level(self, windows: Sequence[int]) -> None:
+        """No-op: dropping X11BypassWindowManagerHint/WindowStaysOnTopHint/Tool
+        in Qt flags hands the window back to the window manager."""

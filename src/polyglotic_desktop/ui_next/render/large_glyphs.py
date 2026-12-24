@@ -279,6 +279,7 @@ class LargeGlyphCache:
         colour: QColor,
         *,
         offsets: Sequence[tuple[float, float]] = (),
+        _copies_exact: bool | None = None,
     ) -> bool:
         """Draw `run` from cached glyph pixmaps when above the raster threshold.
 
@@ -287,11 +288,13 @@ class LargeGlyphCache:
         """
         if run.overline() or run.underline() or run.strikeOut():
             return False
-        if not _copies_exactly(painter):
-            return False
         raw = run.rawFont()
         dpr = painter.device().devicePixelRatioF()
         if raw.pixelSize() * dpr <= LARGE_GLYPH_MIN_PX.value:
+            return False
+        if not (
+            _copies_exact if _copies_exact is not None else _copies_exactly(painter)
+        ):
             return False
         alpha = colour.alphaF()
         if alpha <= 0.0:
@@ -416,9 +419,24 @@ def draw_glyph_runs(
     offsets: Sequence[tuple[float, float]] = (),
 ) -> None:
     """Draw `runs` in `colour`, caching glyphs above `LARGE_GLYPH_MIN_PX`."""
+    if not runs:
+        return
+    if not _copies_exactly(painter):
+        painter.setPen(colour)
+        if offsets:
+            ax, ay = at.x(), at.y()
+            for run in runs:
+                for dx, dy in offsets:
+                    painter.drawGlyphRun(QPointF(ax + dx, ay + dy), run)
+        else:
+            for run in runs:
+                painter.drawGlyphRun(at, run)
+        return
     pen_set = False
     for run in runs:
-        if not _GLYPHS.draw_run(painter, at, run, colour, offsets=offsets):
+        if not _GLYPHS.draw_run(
+            painter, at, run, colour, offsets=offsets, _copies_exact=True
+        ):
             if not pen_set:
                 painter.setPen(colour)
                 pen_set = True

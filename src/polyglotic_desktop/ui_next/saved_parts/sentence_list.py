@@ -314,6 +314,7 @@ class SentenceListController:
         )
         row.on_copy_audio = lambda r=row: actions.export_row(r, copy=True)
         row.on_save_audio = lambda r=row: actions.export_row(r, copy=False)
+        row.on_share_audio = lambda r=row: actions.share_row(r)
         row.open_transcript = lambda r=row: open_transcript(r, card.transcript_opener)
         return row
 

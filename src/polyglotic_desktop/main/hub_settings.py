@@ -48,6 +48,9 @@ class SettingsController:
         self.settings.window_theme_chosen.connect(
             lambda mode: desktop.settings.update(window_theme=mode)
         )
+        self.settings.caption_on_top_chosen.connect(
+            lambda on: desktop.settings.update(caption_on_top=bool(on))
+        )
         self.settings.text_size_chosen.connect(
             lambda size: desktop.settings.update(interface_text_size=size)
         )

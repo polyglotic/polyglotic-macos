@@ -43,6 +43,10 @@ class _Deps(NamedTuple):
     every_learner: Callable[[], tuple[Learner, ...]]
 
 
+_SUPPORTED_EXPORT_FORMATS = frozenset({"wav", "flac", "ogg"})
+_OPUS_SAMPLE_RATES = (8000, 12000, 16000, 24000, 48000)
+
+
 def _wav_bytes(blocks: list[tuple[bytes, int]], channels: int = 1) -> bytes:
     rate = blocks[0][1]
     if rate <= 0 or channels < 1:
@@ -57,6 +61,74 @@ def _wav_bytes(blocks: list[tuple[bytes, int]], channels: int = 1) -> bytes:
         wf.setframerate(rate)
         wf.writeframes(pcm)
     return buf.getvalue()
+
+
+def _encode_clip_bytes(
+    blocks: list[tuple[bytes, int]], channels: int = 1, fmt: str = "wav"
+) -> tuple[bytes, str] | None:
+    if not blocks:
+        return None
+    normalized = fmt.lower().lstrip(".")
+    if normalized == "wav":
+        data = _wav_bytes(blocks, channels)
+        return (data, "wav") if data else None
+    if normalized not in _SUPPORTED_EXPORT_FORMATS:
+        _log.warning("unsupported clip export format: %s", fmt)
+        return None
+    rate = blocks[0][1]
+    if rate <= 0 or channels < 1:
+        return None
+    pcm = b"".join(data for data, r in blocks if data and r == rate)
+    if not pcm:
+        return None
+    import numpy as np
+    import soundfile as sf
+
+    samples = np.frombuffer(pcm, dtype=np.int16)
+    audio_data: object
+    audio_arr: np.ndarray[tuple[int, ...], np.dtype[np.int16]]
+    if channels > 1:
+        usable = (len(samples) // channels) * channels
+        if usable <= 0:
+            return None
+        audio_arr = samples[:usable].reshape(-1, channels)
+        audio_data = audio_arr
+    else:
+        audio_arr = samples
+        audio_data = audio_arr
+    buf = io.BytesIO()
+    if normalized == "flac":
+        sf.write(buf, audio_data, rate, format="FLAC", subtype="PCM_16")
+        return (buf.getvalue(), "flac") if buf.tell() else None
+    subtypes = sf.available_subtypes("OGG")
+    if "OPUS" in subtypes:
+        if rate not in _OPUS_SAMPLE_RATES:
+            target_rate = 48000
+            float_audio = audio_arr.astype(np.float32) / 32768.0
+            n_in = len(float_audio)
+            n_out = max(1, round(n_in * target_rate / rate))
+            x_in = np.arange(n_in, dtype=np.float32)
+            x_out = np.linspace(0, max(0, n_in - 1), n_out, dtype=np.float32)
+            if float_audio.ndim == 2:
+                resampled = np.column_stack(
+                    [
+                        np.interp(x_out, x_in, float_audio[:, ch])
+                        for ch in range(channels)
+                    ]
+                )
+            else:
+                resampled = np.interp(x_out, x_in, float_audio)
+            audio_data = np.clip(np.rint(resampled * 32768.0), -32768, 32767).astype(
+                np.int16
+            )
+            rate = target_rate
+        sf.write(buf, audio_data, rate, format="OGG", subtype="OPUS")
+        return (buf.getvalue(), "ogg") if buf.tell() else None
+    if "VORBIS" in subtypes:
+        sf.write(buf, audio_data, rate, format="OGG", subtype="VORBIS")
+        return (buf.getvalue(), "ogg") if buf.tell() else None
+    _log.warning("libsndfile has no usable OGG subtype")
+    return None
 
 
 def _stretch_blocks(
@@ -239,16 +311,81 @@ def _slice_blocks(
     return blocks, False, 1
 
 
-def _resolve_clip_bytes(d: _Deps, target: PlaybackTarget) -> tuple[bytes, str] | None:
-    if (slice_info := _resolve_recording(d, target)) is None:
+def _resolve_padded_recording(
+    d: _Deps, target: PlaybackTarget, context_pad_ms: int
+) -> RecordingSlice | None:
+    if context_pad_ms <= 0:
+        return None
+    sentence, ref, deleted, row, _held = _resolve_context(d, target)
+    if deleted or ref is None:
+        return None
+    if target.clip_start_ms is not None and target.clip_end_ms is not None:
+        lo, hi = target.clip_start_ms, target.clip_end_ms
+    elif (
+        sentence is not None
+        and sentence.clip_start_ms is not None
+        and sentence.clip_end_ms is not None
+    ):
+        lo, hi = sentence.clip_start_ms, sentence.clip_end_ms
+    elif row is not None and row.start_ms is not None and row.end_ms is not None:
+        lo, hi = row.start_ms, row.end_ms
+    else:
+        return None
+    if hi <= lo:
+        return None
+    src = (row.source_id if row is not None else "") or target.source_id
+    rec, open_live = _open_recorded(d, ref.session_id, src)
+    if rec is None:
+        return None
+    span = session_line_slice(
+        rec,
+        max(0, lo - context_pad_ms),
+        hi + context_pad_ms,
+        margin_ms=0,
+        open_live=open_live,
+    )
+    if span is None:
+        return None
+    return RecordingSlice(
+        recorded=rec,
+        start_ms=span[0],
+        end_ms=span[1],
+        line_start_ms=lo,
+        line_end_ms=hi,
+        words_json=row.words_json if row is not None else "",
+        heard_original=row.original if row is not None else target.text,
+        session_id=ref.session_id,
+    )
+
+
+def _resolve_clip_bytes(
+    d: _Deps,
+    target: PlaybackTarget,
+    *,
+    fmt: str = "wav",
+    context_pad_ms: int = 0,
+) -> tuple[bytes, str] | None:
+    slice_info = (
+        _resolve_padded_recording(d, target, context_pad_ms)
+        if context_pad_ms > 0
+        else None
+    )
+    if slice_info is None:
+        slice_info = _resolve_recording(d, target)
+    if slice_info is None:
         return None
     try:
         blocks, _stretched, channels = _slice_blocks(d, slice_info)
-        data = _wav_bytes(blocks, channels) if blocks else b""
-    except (OSError, RuntimeError, ValueError, wave.Error) as exc:
+        return _encode_clip_bytes(blocks, channels, fmt)
+    except Exception as exc:
+        # Allow LibsndfileError without eagerly importing soundfile on WAV paths.
+        if (
+            not isinstance(exc, (OSError, RuntimeError, ValueError, wave.Error))
+            and type(exc).__name__ != "LibsndfileError"
+        ):
+            raise
         _log.warning("clip export failed (%s)", type(exc).__name__)
         return None
-    return (data, "wav") if data else None
 
 
 def _play_recording(

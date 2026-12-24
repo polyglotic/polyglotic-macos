@@ -258,6 +258,31 @@ class SessionRecordingCoordinator:
         if self.history_page is not None:
             self.history_page.refresh_audio()
 
+    def toggle_record_hotkey(self) -> None:
+        """Toggle recording from the global/local Record hotkey.
+
+        Stops every active recording on visible caption windows; otherwise
+        starts recording on the hovered/active visible window, or on every
+        visible window when none is hovered or active.
+        """
+        if not self.windows.recording_available:
+            return
+        visible = [w for w in self.windows.windows.values() if w.isVisible()]
+        if not visible:
+            return
+        recording = [
+            w for w in visible if self.clips.mode(w.source) is ClipMode.SESSION
+        ]
+        if recording:
+            for window in recording:
+                self.toggle_record(window, False)
+            return
+        hovered = [w for w in visible if w.hovered]
+        active = hovered or [w for w in visible if w.isActiveWindow()]
+        targets = active or visible
+        for window in targets:
+            self.toggle_record(window, True)
+
     def recording_failed(self, source: str, *, low_space: bool = False) -> None:
         if self.history_page is not None:
             self.history_page.refresh_audio()

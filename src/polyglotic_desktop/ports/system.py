@@ -51,6 +51,11 @@ class OnTop(Protocol):
         ``lifted`` above them - none activated."""
         ...
 
+    def set_normal_level(self, windows: Sequence[int]) -> None:
+        """Return these native windows to normal stacking order without
+        activating, moving, or resizing them."""
+        ...
+
 
 class ForegroundWatch(Protocol):
     """Tells (on a thread of its own) whenever another app's window comes to

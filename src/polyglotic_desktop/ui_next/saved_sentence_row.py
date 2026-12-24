@@ -295,6 +295,7 @@ class SentenceRow(QWidget):
 
         self.on_copy_audio: Callable[[], object] | None = None
         self.on_save_audio: Callable[[], object] | None = None
+        self.on_share_audio: Callable[[], object] | None = None
         self.copy_audio = _menu_act(
             _tr("Copy audio clip"),
             "words.sentence_copy_audio",
@@ -304,6 +305,11 @@ class SentenceRow(QWidget):
             _tr("Save audio clip…"),
             "words.sentence_save_audio",
             lambda: self.on_save_audio() if self.on_save_audio else None,
+        )
+        self.share_audio = _menu_act(
+            _tr("Share for help…"),
+            "words.sentence_share_audio",
+            lambda: self.on_share_audio() if self.on_share_audio else None,
         )
         self._sync_audio_actions(self.has_clip)
         self._on_collection = on_collection
@@ -484,7 +490,7 @@ class SentenceRow(QWidget):
         set_widget_selected(self, on)
 
     def _sync_audio_actions(self, has_clip: bool) -> None:
-        for act in (self.copy_audio, self.save_audio):
+        for act in (self.copy_audio, self.save_audio, self.share_audio):
             act.setVisible(has_clip)
             act.setEnabled(has_clip)
             (self.menu.addAction if has_clip else self.menu.removeAction)(act)

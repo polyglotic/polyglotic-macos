@@ -351,7 +351,105 @@ class CanvasActions[S: CaptionSurface]:
             )
         ) is not None:
             menu.addAction(*action)
+        if (
+            has_recording
+            and c.line_speaker is not None
+            and c.line_speaker.clip_bytes is not None
+            and (target := target_for_line(line, c._saved_occurrences, c.line_for))
+            is not None
+        ):
+            stem_id = target.sentence_id or (
+                f"{target.line_ref.session_id}_{target.line_ref.line_number}"
+                if target.line_ref is not None
+                else f"{target.source_id or 'line'}_{target.caption_id or line.key}"
+            )
+            menu.addSeparator()
+            for text, obj_name, handler in (
+                (
+                    QApplication.translate("SavedSentences", "Copy audio clip"),
+                    "transcript.copy_audio_clip",
+                    lambda t=target, s=stem_id: self._export_line_clip(
+                        line, t, s, copy=True
+                    ),
+                ),
+                (
+                    QApplication.translate("SavedSentences", "Save audio clip…"),
+                    "transcript.save_audio_clip",
+                    lambda t=target, s=stem_id: self._export_line_clip(
+                        line, t, s, copy=False
+                    ),
+                ),
+                (
+                    QApplication.translate("SavedSentences", "Share for help…"),
+                    "transcript.share_for_help",
+                    lambda t=target, s=stem_id: self._share_line_clip(line, t, s),
+                ),
+            ):
+                act = menu.addAction(text)
+                act.setObjectName(obj_name)
+                act.triggered.connect(handler)
         return menu
+
+    @staticmethod
+    def _line_text_pair(line: Line) -> tuple[str, str]:
+        from polyglotic_desktop.core.listening.display import RowKind
+        from polyglotic_desktop.core.listening.history import join_text
+
+        original = join_text([r.text for r in line.rows if r.kind is RowKind.ORIGINAL])
+        translation = join_text(
+            [r.text for r in line.rows if r.kind is RowKind.TRANSLATION]
+        )
+        return original, translation
+
+    def _export_line_clip(
+        self, line: Line, target: object, stem_id: str, *, copy: bool
+    ) -> None:
+        from polyglotic_desktop.ui_next.saved_parts.sentence_actions import export_clip
+        from polyglotic_desktop.ui_next.views.sentence_playback import PlaybackTarget
+
+        if not isinstance(target, PlaybackTarget):
+            return
+        original, _ = self._line_text_pair(line)
+        export_clip(
+            self._canvas,
+            self._canvas.line_speaker,
+            target,
+            original or target.text,
+            stem_id,
+            copy=copy,
+        )
+
+    def _share_line_clip(self, line: Line, target: object, stem_id: str) -> None:
+        from polyglotic_desktop.ui_next.saved_parts.sentence_actions import (
+            export_share_for_help,
+        )
+        from polyglotic_desktop.ui_next.views.sentence_playback import PlaybackTarget
+
+        if not isinstance(target, PlaybackTarget):
+            return
+        lines = [item for item in self._canvas.lines if not item.live]
+        idx = next((i for i, item in enumerate(lines) if item.key == line.key), None)
+        before = (
+            (self._line_text_pair(lines[idx - 1]),)
+            if idx is not None and idx > 0
+            else ()
+        )
+        after = (
+            (self._line_text_pair(lines[idx + 1]),)
+            if idx is not None and idx + 1 < len(lines)
+            else ()
+        )
+        original, translation = self._line_text_pair(line)
+        export_share_for_help(
+            self._canvas,
+            self._canvas.line_speaker,
+            target,
+            original or target.text,
+            stem_id,
+            target_translation=translation,
+            before=before,
+            after=after,
+        )
 
     def has_recording(self, line: Line) -> bool:
         c = self._canvas

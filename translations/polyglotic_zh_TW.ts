@@ -429,6 +429,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">保持在其他視窗上方</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">關閉後，字幕視窗會像一般視窗一樣位於其他應用程式後面。</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>所有字幕設定…</translation>
     </message>
@@ -4811,6 +4821,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation type="unfinished">開啟字幕視窗工具列</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">開始或停止錄製</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>語音輸入</translation>
@@ -5102,6 +5117,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>各應用程式的字幕視窗回到原本的位置</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">保持在其他視窗上方</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">關閉後，字幕視窗會像一般視窗一樣位於其他應用程式後面。</translation>
     </message>
 </context>
 <context>
@@ -6517,6 +6542,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Live · {name}</source>
         <translation type="unfinished">即時 · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">展開側邊欄</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">收合側邊欄</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7539,6 +7574,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Audio clip copied</source>
         <translation type="unfinished">已複製音訊片段</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">分享求助</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">已儲存片段並複製上下文</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7597,6 +7642,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">儲存音訊片段…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">分享求助…</translation>
     </message>
     <message>
         <location/>
@@ -7816,6 +7866,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">收合標題列</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">工作階段名稱</translation>
     </message>
@@ -7828,6 +7883,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">重新命名</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">展開標題列</translation>
     </message>
     <message>
         <location/>
@@ -9140,6 +9200,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">所有字幕視窗的面板。也可在各視窗的設定中更改。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">保持在其他視窗上方</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">關閉後，字幕視窗會像一般視窗一樣位於其他應用程式後面。</translation>
     </message>
     <message>
         <location/>

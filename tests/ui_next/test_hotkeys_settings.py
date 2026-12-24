@@ -409,6 +409,7 @@ def test_the_app_takes_its_hotkeys_again_when_one_changes() -> None:
         "ctrl+alt+l",
         "ctrl+alt+p",
         "ctrl+alt+h",
+        "ctrl+alt+r",
     }
     assert held.taken == {"pause"}
     assert held.shared == set()
@@ -1221,3 +1222,36 @@ def test_an_old_settings_file_keeps_its_local_keys(
         assert path.read_text(encoding="utf-8") == original
     finally:
         built.close()
+
+
+def test_record_hotkey_displays_and_rebinds_to_bare_r_in_app_scope(
+    card: HotkeysCard,
+) -> None:
+    """Record row shows the platform default, rebinds to bare R, and defaults to APP scope."""
+    line = card.lines["record"]
+    assert line.title.text() == "Start or stop recording"
+    assert line.box.text() == SHOWN + ("E" if LINUX else "R")
+    assert card.scopes["record"] is HotkeyScope.EVERYWHERE
+    wanted: list[tuple[str, str]] = []
+    card.hotkey_wanted.connect(lambda n, k: wanted.append((n, k)))
+    line.box.click()
+    press(line.box, Qt.Key.Key_R, 0x52, Qt.KeyboardModifier.NoModifier)
+    assert wanted == [("record", "r")]
+    card.show_keys({"record": "r"}, ())
+    assert card.scopes["record"] is HotkeyScope.APP
+    assert line.box.text() == "R"
+    # RecordButton tooltip reflects active shortcut cleanly.
+    from polyglotic_desktop.ui_next.audio_clips import RecordButton
+
+    host = QWidget()
+    try:
+        button = RecordButton(host)
+        button.set_source("Discord")
+        button.set_shortcut(TIP + "R")
+        assert button.toolTip() == f"Record Discord to History ({TIP}R)"
+        button.setChecked(True)
+        assert button.toolTip() == f"Stop recording Discord ({TIP}R)"
+        button.set_shortcut("")
+        assert button.toolTip() == "Stop recording Discord"
+    finally:
+        shiboken6.delete(host)

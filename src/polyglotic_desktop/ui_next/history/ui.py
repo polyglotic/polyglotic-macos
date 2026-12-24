@@ -294,7 +294,9 @@ def open_session_page(
         open_saved=open_saved,
         review_seen=header.id in page._seen_reviews,
         local_keys=page._local_keys,
+        header_collapsed=page._session_header_collapsed,
     )
+    session.header_collapsed_changed.connect(page.set_session_header_collapsed)
     page._seen_reviews.add(header.id)
     if line is not None and session.transcript.currentRow() < 0:
         session.close()

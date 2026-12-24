@@ -431,6 +431,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Поверх інших вікон</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Якщо вимкнено, вікна субтитрів ховаються за іншими програмами, як звичайні вікна.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Усі налаштування субтитрів…</translation>
     </message>
@@ -4859,6 +4869,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>Відкрити елементи керування у вікні субтитрів</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Почати або зупинити запис</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Диктувати</translation>
@@ -5150,6 +5165,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Вікно субтитрів кожної програми на своєму місці</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Поверх інших вікон</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Якщо вимкнено, вікна субтитрів ховаються за іншими програмами, як звичайні вікна.</translation>
     </message>
 </context>
 <context>
@@ -6581,6 +6606,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Live · {name}</source>
         <translation type="unfinished">Наживо · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Розгорнути бічну панель</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Згорнути бічну панель</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7625,6 +7660,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <source>Audio clip copied</source>
         <translation type="unfinished">Аудіокліп скопійовано</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Поділитися по допомогу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Кліп збережено, контекст скопійовано</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7687,6 +7732,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Зберегти аудіокліп…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Поділитися по допомогу…</translation>
     </message>
     <message>
         <location/>
@@ -7906,6 +7956,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Згорнути заголовок</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Назва сеансу</translation>
     </message>
@@ -7918,6 +7973,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Перейменувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Розгорнути заголовок</translation>
     </message>
     <message>
         <location/>
@@ -9242,6 +9302,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Панель усіх вікон субтитрів. Також доступна в налаштуваннях кожного вікна.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Поверх інших вікон</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Якщо вимкнено, вікна субтитрів ховаються за іншими програмами, як звичайні вікна.</translation>
     </message>
     <message>
         <location/>

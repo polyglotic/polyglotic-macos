@@ -46,6 +46,8 @@ from polyglotic_desktop.ui_next.settings_parts.popover_style import (
     LINE,
     LIST_HEIGHT,
     POLL_MS,
+    REGULAR_FLAGS,
+    REGULAR_KEYBOARD_FLAGS,
     ROWS,
     SURFACE,
     TEXT,
@@ -155,12 +157,14 @@ class SettingsPopover(QWidget):
         keys: KeyState | None = None,
         rows: tuple[str, ...] = ROWS,
     ) -> None:
+        self._always_on_top = window.look.on_top
         super().__init__(
             window,  # its own window, owned by the caption window: goes with it
-            KEYBOARD_FLAGS if POPOVERS_TAKE_THE_KEYBOARD else FLAGS,
+            self._flags_for(POPOVERS_TAKE_THE_KEYBOARD, self._always_on_top),
         )
         self.takes_the_keyboard = POPOVERS_TAKE_THE_KEYBOARD
         self._had_the_keyboard = False
+        self._remapping = False
         if not self.takes_the_keyboard:
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         # Keep tool window visible on macOS while the captioned app is active.
@@ -453,12 +457,47 @@ class SettingsPopover(QWidget):
 
     # -- opening, placing, closing ---------------------------------------------------------
 
+    @staticmethod
+    def _flags_for(takes_focus: bool, on_top: bool) -> Qt.WindowType:
+        if takes_focus:
+            return KEYBOARD_FLAGS if on_top else REGULAR_KEYBOARD_FLAGS
+        return FLAGS if on_top else REGULAR_FLAGS
+
+    def set_always_on_top(self, on_top: bool) -> None:
+        """Match the caption window's regular vs always-on-top stacking mode."""
+        self._always_on_top = on_top
+        takes_focus = self.keyboard or self.takes_the_keyboard
+        target = self._flags_for(takes_focus, on_top)
+        if self.windowFlags() == target:
+            return
+        was_visible = self.isVisible()
+        pos = self.pos()
+        if takes_focus:
+            self._remapping = True
+            self._had_the_keyboard = False
+            QTimer.singleShot(50, self, self._clear_remapping)
+        if was_visible:
+            self.hide()
+        self.setWindowFlags(target)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, not takes_focus)
+        if was_visible:
+            self.move(pos)
+            self.show()
+            if takes_focus:
+                self.raise_()
+                self.activateWindow()
+
+    def _clear_remapping(self) -> None:
+        self._remapping = False
+
     def open_beside(self, anchor: QRect, *, keyboard: bool = False) -> None:
         """Show beside `anchor`. A shortcut can explicitly request focus."""
-        if keyboard != self.keyboard:
+        on_top = self.owner.look.on_top
+        if keyboard != self.keyboard or on_top != self._always_on_top:
             self.keyboard = keyboard
+            self._always_on_top = on_top
             takes_focus = keyboard or self.takes_the_keyboard
-            self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus, not takes_focus)
+            self.setWindowFlags(self._flags_for(takes_focus, on_top))
             self.setAttribute(
                 Qt.WidgetAttribute.WA_ShowWithoutActivating, not takes_focus
             )
@@ -554,7 +593,10 @@ class SettingsPopover(QWidget):
             and self.isVisible()
         ):
             self._had_the_keyboard = False
-            self.close()
+            if self._remapping:
+                self._remapping = False
+            else:
+                self.close()
         return super().event(event)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:

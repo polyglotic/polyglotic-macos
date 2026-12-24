@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from time import perf_counter
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Protocol
 from weakref import WeakValueDictionary, ref
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
@@ -398,6 +398,18 @@ def heard_listen_button(
     return listen
 
 
+class ClipBytesFn(Protocol):
+    """Export callback returning `(audio_bytes, ext)` for a `PlaybackTarget`."""
+
+    def __call__(
+        self,
+        target: PlaybackTarget,
+        *,
+        fmt: str = "wav",
+        context_pad_ms: int = 0,
+    ) -> tuple[bytes, str] | None: ...
+
+
 class LineSpeaker(QObject):
     """Immediate line listening through the product's Speaker port."""
 
@@ -435,9 +447,9 @@ class LineSpeaker(QObject):
         ) = None
         """Plays a resolved `RecordingSlice` through the clip path (`main`)."""
         self.has_clip: Callable[[str], bool] | None = None
-        self.clip_bytes: Callable[[PlaybackTarget], tuple[bytes, str] | None] | None = (
-            None
-        )
+        self.clip_bytes: (
+            ClipBytesFn | Callable[[PlaybackTarget], tuple[bytes, str] | None] | None
+        ) = None
         self.clip_first: (
             Callable[[str, str, str, Callable[[bool], None]], bool] | None
         ) = None

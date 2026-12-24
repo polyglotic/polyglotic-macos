@@ -275,6 +275,7 @@ class CaptionWindow(CaptionHost):
     links_wanted = Signal(bool, tuple)
     panel_wanted = Signal(str)
     opacity_wanted = Signal(float)
+    on_top_wanted = Signal(bool)
     join_wanted = Signal()
     app_wanted = Signal(str)
     second_wanted = Signal(str, str)
@@ -550,6 +551,9 @@ class CaptionWindow(CaptionHost):
 
     def set_live_keys(self, keys: str) -> None:
         self._scroll.set_live_keys(keys)
+
+    def set_record_keys(self, keys: str) -> None:
+        self.record_button.set_shortcut(keys)
 
     def set_host(self, host: "JoinedWindow | None", *, notify: bool = True) -> None:
         self._settings.set_host(host, notify=notify)

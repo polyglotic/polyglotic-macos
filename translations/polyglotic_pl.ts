@@ -431,6 +431,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Zawsze na wierzchu innych okien</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Po wyłączeniu okna napisów zachowują się jak zwykłe okna i przechodzą za inne aplikacje.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Wszystkie ustawienia napisów…</translation>
     </message>
@@ -4859,6 +4869,11 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
         <translation>Otwórz ustawienia okna napisów</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Rozpocznij lub zatrzymaj nagrywanie</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Dyktuj</translation>
@@ -5150,6 +5165,16 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Okno napisów każdej aplikacji z powrotem na swoim miejscu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Zawsze na wierzchu innych okien</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Po wyłączeniu okna napisów zachowują się jak zwykłe okna i przechodzą za inne aplikacje.</translation>
     </message>
 </context>
 <context>
@@ -6581,6 +6606,16 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
         <source>Live · {name}</source>
         <translation type="unfinished">Na żywo · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Rozwiń pasek boczny</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Zwiń pasek boczny</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7625,6 +7660,16 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
         <source>Audio clip copied</source>
         <translation type="unfinished">Skopiowano klip audio</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Udostępnij z prośbą o pomoc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Klip zapisany i kontekst skopiowany</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7687,6 +7732,11 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Zapisz klip audio…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Udostępnij z prośbą o pomoc…</translation>
     </message>
     <message>
         <location/>
@@ -7906,6 +7956,11 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Zwiń nagłówek</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Nazwa sesji</translation>
     </message>
@@ -7918,6 +7973,11 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Zmień nazwę</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Rozwiń nagłówek</translation>
     </message>
     <message>
         <location/>
@@ -9242,6 +9302,16 @@ Kliknij słowo prawym przyciskiem, aby oznaczyć jako znane · Ctrl+Z</translati
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Tło wszystkich okien napisów. Dostępne też w ustawieniach każdego okna.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Zawsze na wierzchu innych okien</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Po wyłączeniu okna napisów zachowują się jak zwykłe okna i przechodzą za inne aplikacje.</translation>
     </message>
     <message>
         <location/>

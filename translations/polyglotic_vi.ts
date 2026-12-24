@@ -429,6 +429,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Giữ trên các cửa sổ khác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Khi tắt, cửa sổ phụ đề sẽ nằm sau các ứng dụng khác như cửa sổ thông thường.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Tất cả cài đặt phụ đề…</translation>
     </message>
@@ -4811,6 +4821,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <translation>Mở tùy chọn của cửa sổ phụ đề</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Bắt đầu hoặc dừng ghi âm</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Nhập bằng giọng nói</translation>
@@ -5102,6 +5117,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Cửa sổ phụ đề của mỗi ứng dụng về chỗ riêng của nó</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Giữ trên các cửa sổ khác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Khi tắt, cửa sổ phụ đề sẽ nằm sau các ứng dụng khác như cửa sổ thông thường.</translation>
     </message>
 </context>
 <context>
@@ -6517,6 +6542,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <source>Live · {name}</source>
         <translation type="unfinished">Trực tiếp · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Mở rộng thanh bên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Thu gọn thanh bên</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7539,6 +7574,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <source>Audio clip copied</source>
         <translation type="unfinished">Đã sao chép đoạn âm thanh</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Chia sẻ để nhờ giúp đỡ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Đã lưu đoạn âm thanh và sao chép ngữ cảnh</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7597,6 +7642,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Lưu đoạn âm thanh…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Chia sẻ để nhờ giúp đỡ…</translation>
     </message>
     <message>
         <location/>
@@ -7816,6 +7866,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Thu gọn tiêu đề</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Tên phiên</translation>
     </message>
@@ -7828,6 +7883,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Đổi tên</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Mở rộng tiêu đề</translation>
     </message>
     <message>
         <location/>
@@ -9140,6 +9200,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Nền của tất cả cửa sổ phụ đề. Cũng có trong phần cài đặt của từng cửa sổ.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Giữ trên các cửa sổ khác</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Khi tắt, cửa sổ phụ đề sẽ nằm sau các ứng dụng khác như cửa sổ thông thường.</translation>
     </message>
     <message>
         <location/>

@@ -431,6 +431,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Držet nad ostatními okny</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Po vypnutí se okna titulků chovají jako běžná okna a mohou být za jinými aplikacemi.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Všechna nastavení titulků…</translation>
     </message>
@@ -4859,6 +4869,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <translation>Otevřít ovládání okna titulků</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Spustit nebo zastavit nahrávání</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Diktovat</translation>
@@ -5150,6 +5165,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Okno titulků každé aplikace zpět na své místo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Držet nad ostatními okny</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Po vypnutí se okna titulků chovají jako běžná okna a mohou být za jinými aplikacemi.</translation>
     </message>
 </context>
 <context>
@@ -6581,6 +6606,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <source>Live · {name}</source>
         <translation type="unfinished">Živě · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Rozbalit postranní panel</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Sbalit postranní panel</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7625,6 +7660,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <source>Audio clip copied</source>
         <translation type="unfinished">Zvukový klip zkopírován</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Sdílet pro pomoc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Klip uložen a kontext zkopírován</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7687,6 +7732,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Uložit zvukový klip…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Sdílet pro pomoc…</translation>
     </message>
     <message>
         <location/>
@@ -7906,6 +7956,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Sbalit záhlaví</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Název relace</translation>
     </message>
@@ -7918,6 +7973,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Přejmenovat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Rozbalit záhlaví</translation>
     </message>
     <message>
         <location/>
@@ -9242,6 +9302,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Pozadí všech oken titulků. Také v nastavení každého okna.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Držet nad ostatními okny</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Po vypnutí se okna titulků chovají jako běžná okna a mohou být za jinými aplikacemi.</translation>
     </message>
     <message>
         <location/>

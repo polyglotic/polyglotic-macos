@@ -151,30 +151,7 @@ class CollectionTile(Card):
             menu_btn.setText("…")
             menu_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-            menu = QMenu(menu_btn)
-
-            def add_action(text: str, key: str, fn: partial[None]) -> None:
-                act = QAction(text, menu)
-                act.setObjectName(f"collections.action.{key}.{summary.id}")
-                act.triggered.connect(fn)
-                menu.addAction(act)
-
-            is_def = summary.is_quick_save_default
-            add_action(
-                _tr("Clear quick-save default")
-                if is_def
-                else _tr("Set as quick-save default"),
-                "default",
-                partial(self.quick_save_default_wanted.emit, summary.id, not is_def),
-            )
-            menu.addSeparator()
-            add_action(
-                _tr("Rename"), "rename", partial(self.rename_wanted.emit, summary.id)
-            )
-            add_action(
-                _tr("Delete"), "delete", partial(self.delete_wanted.emit, summary.id)
-            )
-            menu_btn.setMenu(menu)
+            menu_btn.clicked.connect(self._open_menu)
             self.menu_button = menu_btn
             head.addWidget(menu_btn)
         self.add(head)
@@ -209,6 +186,38 @@ class CollectionTile(Card):
             f"collections.counts.{summary.id}",
         )
         self.add(self.counts)
+
+    def _open_menu(self) -> None:
+        menu_btn = self.menu_button
+        if menu_btn is None:
+            return
+        if menu_btn.menu() is None:
+            summary = self.summary
+            menu = QMenu(menu_btn)
+
+            def add_action(text: str, key: str, fn: partial[None]) -> None:
+                act = QAction(text, menu)
+                act.setObjectName(f"collections.action.{key}.{summary.id}")
+                act.triggered.connect(fn)
+                menu.addAction(act)
+
+            is_def = summary.is_quick_save_default
+            add_action(
+                _tr("Clear quick-save default")
+                if is_def
+                else _tr("Set as quick-save default"),
+                "default",
+                partial(self.quick_save_default_wanted.emit, summary.id, not is_def),
+            )
+            menu.addSeparator()
+            add_action(
+                _tr("Rename"), "rename", partial(self.rename_wanted.emit, summary.id)
+            )
+            add_action(
+                _tr("Delete"), "delete", partial(self.delete_wanted.emit, summary.id)
+            )
+            menu_btn.setMenu(menu)
+        menu_btn.showMenu()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if _is_card_click(self, event):

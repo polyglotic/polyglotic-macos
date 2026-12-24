@@ -57,7 +57,9 @@ from polyglotic_desktop.ui.settings_codecs import (
     EVERYDAY,
     FIRST_RUN_STEPS,
     FOLLOW_DEFAULT,
+    HOTKEY_SCOPES_V2,
     HOTKEYS_V2,
+    HOTKEYS_V3,
     LIVE_INTERVALS,
     MANDARIN_SCRIPTS,
     MAX_SOURCE_NAME,
@@ -83,9 +85,11 @@ from polyglotic_desktop.ui.settings_codecs import (
     _at_old_default,
     _before_built_ins_7,
     _hold_key,
+    _hotkey_scopes,
     _hotkeys,
     _is_legacy_hold_key,
     _is_legacy_hotkey,
+    _is_legacy_hotkey_name,
     _kept_keys,
     _migrated,
     _number_in,
@@ -248,6 +252,10 @@ class AppSettings:
     # at again - kept to the screen and its minimum;
     # None: the usual first size
     main_window_size: tuple[int, int] | None = None
+    # Collapse the main window sidebar to an icon-only rail.
+    sidebar_collapsed: bool = False
+    # Collapse the session page title and metadata block to its action row.
+    session_header_collapsed: bool = False
     # "Start Polyglotic with Windows?" was asked, after a good session -
     # once only, whatever the answer
     start_with_windows_asked: bool = False
@@ -291,6 +299,8 @@ class AppSettings:
     show_source: bool = True  # each caption's source above it, in its colour
     # Show the delay from speech to display and the server’s share.
     show_delay: bool = False
+    # Keep caption windows above other apps (False: regular windows).
+    caption_on_top: bool = True
     # Enabling dictation arms the hold key. It does not start recording.
     dictation: bool = True
     dictation_key: str = str(DEFAULT_KEY)
@@ -373,15 +383,31 @@ class AppSettings:
         values = asdict(self)
         for name in _LIST_FIELDS:
             values[name] = list(getattr(self, name))
-        # Keep legacy key fields strictly 0.1.12-valid so a rollback never makes
-        # 0.1.12 reject the whole `hotkeys` map or reset hold keys.
+        # Keep legacy key fields strictly 0.1.12-valid, `hotkeys_v2` valid for
+        # 0.1.15-0.2.1, and newer hotkeys (like `record`) in `hotkeys_v3` so a
+        # rollback never wipes the map or drops the newer binding on save.
         legacy: dict[str, str] = {}
-        add_only: dict[str, str] = {}
+        v2: dict[str, str] = {}
+        v3: dict[str, str] = {}
         for name, key in self.hotkeys.items():
-            selected = legacy if _is_legacy_hotkey(name, key) else add_only
-            selected[name] = key
+            if not _is_legacy_hotkey_name(name):
+                v3[name] = key
+            elif _is_legacy_hotkey(name, key):
+                legacy[name] = key
+            else:
+                v2[name] = key
         values["hotkeys"] = legacy
-        values[HOTKEYS_V2] = add_only
+        values[HOTKEYS_V2] = v2
+        values[HOTKEYS_V3] = v3
+        # Older releases reject the entire hotkey_scopes map if it holds an
+        # unknown hotkey name, so keep new scopes in HOTKEY_SCOPES_V2.
+        legacy_scopes: dict[str, str] = {}
+        add_only_scopes: dict[str, str] = {}
+        for name, scope in self.hotkey_scopes.items():
+            target = legacy_scopes if _is_legacy_hotkey_name(name) else add_only_scopes
+            target[name] = scope
+        values["hotkey_scopes"] = legacy_scopes
+        values[HOTKEY_SCOPES_V2] = add_only_scopes
         if _is_legacy_hold_key(self.dictation_key):
             values[DICTATION_V2] = None
         else:
@@ -426,11 +452,20 @@ class AppSettings:
             found["history_enabled"] = ask_enabled
             if found["history_keep_for"] == KeepFor.NEVER.value:
                 found["history_keep_for"] = KeepFor.ASK.value
-        hotkeys_v2 = stored.get(HOTKEYS_V2)
-        if _hotkeys(hotkeys_v2):
-            assert isinstance(hotkeys_v2, dict)
-            if hotkeys_v2:
-                found["hotkeys"] = {**found.get("hotkeys", {}), **hotkeys_v2}
+        for v_key in (HOTKEYS_V2, HOTKEYS_V3):
+            extra_hotkeys = stored.get(v_key)
+            if _hotkeys(extra_hotkeys):
+                assert isinstance(extra_hotkeys, dict)
+                if extra_hotkeys:
+                    found["hotkeys"] = {**found.get("hotkeys", {}), **extra_hotkeys}
+        hotkey_scopes_v2 = stored.get(HOTKEY_SCOPES_V2)
+        if _hotkey_scopes(hotkey_scopes_v2):
+            assert isinstance(hotkey_scopes_v2, dict)
+            if hotkey_scopes_v2:
+                found["hotkey_scopes"] = {
+                    **found.get("hotkey_scopes", {}),
+                    **hotkey_scopes_v2,
+                }
         dictation_v2 = stored.get(DICTATION_V2)
         if _hold_key(dictation_v2, typing_in_app=True):
             found["dictation_key"] = dictation_v2

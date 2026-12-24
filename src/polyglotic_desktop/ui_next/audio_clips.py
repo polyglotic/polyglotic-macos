@@ -17,6 +17,7 @@ from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS
 from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ui_next.kit.controls import Card, SwitchRow
+from polyglotic_desktop.ui_next.kit.line_actions import key_tooltip
 
 
 def _tr(text: str) -> str:
@@ -53,6 +54,7 @@ class RecordButton(QToolButton):
         self.setProperty("record", True)
         self.setCheckable(True)
         self.source = ""
+        self._shortcut = ""
         self._unavailable_reason = ""
         self.toggled.connect(lambda _on: self._label())
         self._label()
@@ -61,6 +63,12 @@ class RecordButton(QToolButton):
         """Name the source Record captures, for its tooltip and reader."""
         self.source = name
         self._label()
+
+    def set_shortcut(self, keys: str) -> None:
+        """Show the active Record hotkey in the button's tooltip."""
+        if keys != self._shortcut:
+            self._shortcut = keys
+            self._label()
 
     def _label(self) -> None:
         recording = self.isChecked()
@@ -77,8 +85,9 @@ class RecordButton(QToolButton):
         if self.text() != mark + text:
             self.setText(mark + text)
             self.label_changed.emit()
+        shown_tip = self._unavailable_reason or key_tooltip(tip, self._shortcut)
         self.setAccessibleName(self._unavailable_reason or tip)
-        self.setToolTip(self._unavailable_reason or tip)
+        self.setToolTip(shown_tip)
 
     def explain_unavailable(self, reason: str) -> None:
         if reason != self._unavailable_reason:

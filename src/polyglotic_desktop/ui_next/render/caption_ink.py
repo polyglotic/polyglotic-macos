@@ -136,6 +136,12 @@ def _link_panel_opacity(ink: Ink) -> float:
     return 1.0 if ink.edge is TextEdge.OUTLINE and dark else ink.panel_opacity
 
 
+_LINK_INK_CACHE: dict[
+    tuple[int, str | None, float, TextEdge, float, float, float], QColor
+] = {}
+_LINK_INK_CACHE_LIMIT = 256
+
+
 def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColor:
     """A link's `colour` as a word or a reading is drawn in it: as faint as
     its `row`'s text (and `faint` again: a reading's), and readable so on
@@ -146,30 +152,46 @@ def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColo
     as its row only while its own colour still reaches the floor there:
     washed towards white, ten link colours ran together (red and pink 4.8
     apart on Classic)."""
+    alpha = row.alphaF()
+    key = (
+        colour.rgb(),
+        ink.panel,
+        ink.panel_opacity,
+        ink.edge,
+        ink.contrast,
+        alpha,
+        faint,
+    )
+    cached = _LINK_INK_CACHE.get(key)
+    if cached is not None:
+        return QColor(cached)
     if ink.panel == LIGHT_PANEL:
         # Keep the separation of the same hues on older rows.
-        return QColor(
+        found = QColor(
             _shade(
                 colour.name(), ink.panel, ink.panel_opacity, 1.0, LIGHT_LINK_CONTRAST
             )
         )
-    alpha = row.alphaF()
-    found = QColor(colour)
-    if ink.panel is not None:
-        panel_opacity = _link_panel_opacity(ink)
-        if ink.contrast < 0:  # the floor reached by its ink, not by washing it out
-            least = floor_alpha(colour.name(), ink.panel, panel_opacity) / faint
-            alpha = min(1.0, max(alpha, least))
-        found = QColor(
-            _shade(
-                colour.name(),
-                ink.panel,
-                panel_opacity,
-                alpha * faint,
-                ratio(LINK_CONTRAST, ink.contrast),
+    else:
+        found = QColor(colour)
+        if ink.panel is not None:
+            panel_opacity = _link_panel_opacity(ink)
+            if ink.contrast < 0:  # the floor reached by its ink, not by washing it out
+                least = floor_alpha(colour.name(), ink.panel, panel_opacity) / faint
+                alpha = min(1.0, max(alpha, least))
+            found = QColor(
+                _shade(
+                    colour.name(),
+                    ink.panel,
+                    panel_opacity,
+                    alpha * faint,
+                    ratio(LINK_CONTRAST, ink.contrast),
+                )
             )
-        )
-    found.setAlphaF(alpha)
+        found.setAlphaF(alpha)
+    if len(_LINK_INK_CACHE) >= _LINK_INK_CACHE_LIMIT:
+        _LINK_INK_CACHE.clear()
+    _LINK_INK_CACHE[key] = QColor(found)
     return found
 
 

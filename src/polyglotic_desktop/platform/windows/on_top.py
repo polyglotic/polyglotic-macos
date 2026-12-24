@@ -36,6 +36,7 @@ Box = tuple[int, int, int, int]
 """A rectangle as Windows gives it: left, top, right, bottom."""
 
 HWND_TOPMOST = wintypes.HWND(-1)
+HWND_NOTOPMOST = wintypes.HWND(-2)
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x0001, 0x0002, 0x0010
 GWL_EXSTYLE, WS_EX_TOPMOST = -20, 0x00000008
 GWL_STYLE, WS_VISIBLE, WS_CHILD = -16, 0x10000000, 0x40000000
@@ -214,18 +215,26 @@ class WindowsOnTop:
             self._system_root,
         )
 
+    def _set_zorder(self, windows: Sequence[int], insert_after: wintypes.HWND) -> None:
+        for hwnd in windows:
+            style = _user32.GetWindowLongW(hwnd, GWL_STYLE)
+            if not style & WS_VISIBLE or style & WS_CHILD:
+                continue
+            _user32.SetWindowPos(
+                hwnd, insert_after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+            )
+
     def put_on_top(self, windows: Sequence[int], lifted: Sequence[int] = ()) -> None:
         """`windows` (native handles, bottom first) at the top of the
         always-on-top band, in that order - none activated, nothing moved
         or resized. A window's own windows (a caption window's settings
         popover) come with it."""
-        for hwnd in (*windows, *lifted):
-            style = _user32.GetWindowLongW(hwnd, GWL_STYLE)
-            if not style & WS_VISIBLE or style & WS_CHILD:
-                continue
-            _user32.SetWindowPos(
-                hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
-            )
+        self._set_zorder((*windows, *lifted), HWND_TOPMOST)
+
+    def set_normal_level(self, windows: Sequence[int]) -> None:
+        """Drop `windows` out of the always-on-top band without activating,
+        moving, or resizing them."""
+        self._set_zorder(windows, HWND_NOTOPMOST)
 
 
 class ForegroundWatch:

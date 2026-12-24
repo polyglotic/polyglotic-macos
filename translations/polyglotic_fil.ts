@@ -430,6 +430,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Panatilihin sa ibabaw ng ibang window</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Kapag naka-off, nasa likod ng ibang app ang mga window ng subtitle tulad ng karaniwang window.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Lahat ng caption settings…</translation>
     </message>
@@ -4835,6 +4845,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <translation>Buksan ang mga kontrol ng window ng caption</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Simulan o ihinto ang pag-record</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Mag-dictate</translation>
@@ -5126,6 +5141,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Ibalik sa kani-kaniyang puwesto ang window ng caption ng bawat app</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Panatilihin sa ibabaw ng ibang window</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Kapag naka-off, nasa likod ng ibang app ang mga window ng subtitle tulad ng karaniwang window.</translation>
     </message>
 </context>
 <context>
@@ -6549,6 +6574,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <source>Live · {name}</source>
         <translation type="unfinished">Live · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Palawakin ang sidebar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Itiklop ang sidebar</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7582,6 +7617,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <source>Audio clip copied</source>
         <translation type="unfinished">Nakopya ang audio clip</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Ibahagi para humingi ng tulong</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Na-save ang clip at nakopya ang konteksto</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7642,6 +7687,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">I-save ang audio clip…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Ibahagi para humingi ng tulong…</translation>
     </message>
     <message>
         <location/>
@@ -7861,6 +7911,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Itiklop ang header</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Pangalan ng session</translation>
     </message>
@@ -7873,6 +7928,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Palitan ang pangalan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Palawakin ang header</translation>
     </message>
     <message>
         <location/>
@@ -9191,6 +9251,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Likuran ng lahat ng window ng caption. Makikita rin sa mga setting ng bawat window.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Panatilihin sa ibabaw ng ibang window</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Kapag naka-off, nasa likod ng ibang app ang mga window ng subtitle tulad ng karaniwang window.</translation>
     </message>
     <message>
         <location/>

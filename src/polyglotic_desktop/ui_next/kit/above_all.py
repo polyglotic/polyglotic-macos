@@ -56,6 +56,11 @@ CAPTION_WINDOW_FLAGS = (
     if CAPTION_TASKBAR
     else PASSIVE_TOOL_FLAGS
 )
+REGULAR_CAPTION_FLAGS = (
+    Qt.WindowType.Window
+    | Qt.WindowType.FramelessWindowHint
+    | Qt.WindowType.WindowMinimizeButtonHint
+)
 THROUGH = Qt.WindowType.WindowTransparentForInput
 POPOVERS_TAKE_THE_KEYBOARD = sys.platform.startswith("linux")
 """Whether a settings popover takes the keyboard while it's open (Linux)."""
@@ -80,6 +85,47 @@ class CaptionTopLevel(QWidget):
         self._panel_margins = QMargins()
         self._panel_width: int | None = None
         self._floating: tuple[QRect, Qt.WindowType] | None = None
+        self._always_on_top = True
+
+    def set_always_on_top(self, on_top: bool) -> None:
+        """Switch between always-on-top and regular-window flags without flicker."""
+        self._always_on_top = on_top
+        base = CAPTION_WINDOW_FLAGS if on_top else REGULAR_CAPTION_FLAGS
+        if self._floating is not None:
+            self._floating = (self._floating[0], base)
+            return
+        if not self.isWindow():
+            return
+        target = base | THROUGH if (self.windowFlags() & THROUGH) else base
+        if self.windowFlags() == target:
+            return
+        was_visible = self.isVisible()
+        minimized = self.isMinimized()
+        rect = self.geometry()
+        opacity = self.windowOpacity()
+        panel = self._side_panel
+        panel_visible = panel is not None and panel.isVisible()
+        was_enabled = self.updatesEnabled()
+        if was_enabled:
+            self.setUpdatesEnabled(False)
+        try:
+            if was_visible:
+                self.hide()
+            if (move := self.__dict__.get("_native_system_move")) is not None:
+                move.reset()
+            self.setWindowFlags(target)
+            self.setWindowOpacity(opacity)
+            self.setGeometry(rect)
+            if minimized:
+                self.setWindowState(self.windowState() | Qt.WindowState.WindowMinimized)
+            if was_visible:
+                self.show()
+                if panel is not None and panel_visible:
+                    panel.show()
+                    panel.raise_()
+        finally:
+            if was_enabled:
+                self.setUpdatesEnabled(True)
 
     @property
     def in_study(self) -> bool:

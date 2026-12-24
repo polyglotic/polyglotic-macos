@@ -8,6 +8,7 @@ both themes without redefining colours or labels.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from functools import lru_cache
 
 from PySide6.QtCore import QEvent, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPaintEvent
@@ -117,15 +118,22 @@ def spoken_tag_text(code: str) -> str:
     return f"{name} · {variety}" if variety else name
 
 
+@lru_cache(maxsize=128)
+def _tag_colours_cached(
+    norm: str, dark: bool, surface_bg: str, fallback_dim: str
+) -> tuple[str, str]:
+    palette = TAG_DARK if dark else TAG_LIGHT
+    base = palette.get(norm) or palette.get(base_language_code(norm)) or fallback_dim
+    pill_bg = blend_hex(base, surface_bg, TAG_ALPHA.value)
+    return pill_bg, readable_on(base, pill_bg)
+
+
 def tag_colours_for(
     code: str, *, dark: bool, surface_bg: str, fallback_dim: str
 ) -> tuple[str, str]:
     """Return `(pill_bg, pill_fg)` for an explicit dark/light surface."""
-    palette = TAG_DARK if dark else TAG_LIGHT
     norm = code.strip().lower().replace("_", "-")
-    base = palette.get(norm) or palette.get(base_language_code(norm)) or fallback_dim
-    pill_bg = blend_hex(base, surface_bg, TAG_ALPHA.value)
-    return pill_bg, readable_on(base, pill_bg)
+    return _tag_colours_cached(norm, dark, surface_bg, fallback_dim)
 
 
 def tag_colours(code: str, theme: style.Theme, surface_bg: str) -> tuple[str, str]:
@@ -211,11 +219,15 @@ def pill_font(base: QFont, size: int = 11) -> QFont:
     return font
 
 
-def note_pill_colours(theme: style.Theme, surface_bg: str) -> tuple[str, str]:
-    """Return `(pill_bg, pill_fg)` for the quiet closed-row `"note"` mark."""
-    base = theme["TEXT_DIM"]
+@lru_cache(maxsize=32)
+def _note_pill_colours_cached(base: str, surface_bg: str) -> tuple[str, str]:
     pill_bg = blend_hex(base, surface_bg, TAG_ALPHA.value)
     return pill_bg, readable_on(base, pill_bg)
+
+
+def note_pill_colours(theme: style.Theme, surface_bg: str) -> tuple[str, str]:
+    """Return `(pill_bg, pill_fg)` for the quiet closed-row `"note"` mark."""
+    return _note_pill_colours_cached(theme["TEXT_DIM"], surface_bg)
 
 
 def details_with_pills_layout(
@@ -266,10 +278,14 @@ def details_row_height(
     tag_font: QFont,
     *,
     note_pill: str = "",
+    details_metrics: QFontMetrics | None = None,
+    tag_metrics: QFontMetrics | None = None,
 ) -> int:
     if not (details or tag or note_pill):
         return 0
-    return max(QFontMetrics(details_font).height(), QFontMetrics(tag_font).height() + 2)
+    dm = details_metrics if details_metrics is not None else QFontMetrics(details_font)
+    tm = tag_metrics if tag_metrics is not None else QFontMetrics(tag_font)
+    return max(dm.height(), tm.height() + 2)
 
 
 def paint_details_with_tag(
@@ -283,33 +299,41 @@ def paint_details_with_tag(
     theme: style.Theme,
     *,
     note_pill: str = "",
+    details_metrics: QFontMetrics | None = None,
+    tag_metrics: QFontMetrics | None = None,
+    pad_x: int | None = None,
+    gap: int | None = None,
+    faint_color: QColor | None = None,
 ) -> None:
     """Paint faint details and optional non-elided language and note pills."""
-    details_metrics = QFontMetrics(details_font)
-    tag_metrics = QFontMetrics(tag_font)
+    dm = details_metrics if details_metrics is not None else QFontMetrics(details_font)
+    tm = tag_metrics if tag_metrics is not None else QFontMetrics(tag_font)
     pills: list[tuple[str, tuple[str, str]]] = []
+    surface = theme["SURFACE"]
     if tag:
-        pills.append((tag, tag_colours(language, theme, theme["SURFACE"])))
+        pills.append((tag, tag_colours(language, theme, surface)))
     if note_pill:
-        pills.append((note_pill, note_pill_colours(theme, theme["SURFACE"])))
+        pills.append((note_pill, note_pill_colours(theme, surface)))
     elided, details_room, placed = details_with_pills_layout(
         details,
         [text for text, _ in pills],
         rect.width(),
-        details_metrics,
-        tag_metrics,
-        pad_x=style.px(TAG_PAD_X),
-        gap=style.px(TAG_GAP),
+        dm,
+        tm,
+        pad_x=pad_x if pad_x is not None else style.px(TAG_PAD_X),
+        gap=gap if gap is not None else style.px(TAG_GAP),
     )
     flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
     if elided:
         painter.setFont(details_font)
-        painter.setPen(QColor(theme["TEXT_FAINT"]))
+        painter.setPen(
+            faint_color if faint_color is not None else QColor(theme["TEXT_FAINT"])
+        )
         painter.drawText(
             QRect(rect.left(), rect.top(), details_room, rect.height()), flags, elided
         )
     if pills:
-        pill_h = min(rect.height(), tag_metrics.height() + 2)
+        pill_h = min(rect.height(), tm.height() + 2)
         pill_y = rect.top() + (rect.height() - pill_h) // 2
         radius = max(6, pill_h // 2)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)

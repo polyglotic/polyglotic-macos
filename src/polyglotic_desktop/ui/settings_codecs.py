@@ -73,11 +73,21 @@ once set-up finishes."""
 WIDTH_SHARES = (0.2, 1.0)
 OLD_LIVE_DEFAULT = 1.5  # the interval before there were caption modes
 # Keep new bindings separate. A single unsupported binding can make
-# 0.1.12 reject the entire hotkey map or reset a hold key.
+# 0.1.12 reject the entire hotkey map or reset a hold key, and 0.1.15-0.2.1
+# validate `hotkeys_v2` against their own hotkey list.
 HOTKEYS_V2 = "hotkeys_v2"
+HOTKEYS_V3 = "hotkeys_v3"
+HOTKEY_SCOPES_V2 = "hotkey_scopes_v2"
 DICTATION_V2 = "dictation_key_v2"
 _STORED_ONLY_KEYS = frozenset(
-    {HOTKEYS_V2, DICTATION_V2, HISTORY_ASK_ENABLED, SETTINGS_VERSION_KEY}
+    {
+        HOTKEYS_V2,
+        HOTKEYS_V3,
+        HOTKEY_SCOPES_V2,
+        DICTATION_V2,
+        HISTORY_ASK_ENABLED,
+        SETTINGS_VERSION_KEY,
+    }
 )
 RETIRED_VIDEO_KEYS = frozenset(
     {
@@ -409,9 +419,14 @@ def _is_legacy_hold_key(value: str) -> bool:
     return refusal(key, typing_in_app=False) is None
 
 
+def _is_legacy_hotkey_name(name: str) -> bool:
+    """Whether older releases recognise `name` inside `hotkeys` / `hotkey_scopes`."""
+    return name in _HOTKEY_NAMES and name != Hotkey.RECORD.value
+
+
 def _is_legacy_hotkey(name: str, text: str) -> bool:
     """Whether 0.1.12's `_hotkeys` accepts `name: text`."""
-    if name not in _HOTKEY_NAMES:
+    if not _is_legacy_hotkey_name(name):
         return False
     if text == "":
         return True

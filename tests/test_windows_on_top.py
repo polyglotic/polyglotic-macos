@@ -235,3 +235,45 @@ def test_a_failing_call_doesnt_end_the_watch() -> None:
 
     watch = ForegroundWatch(fails)
     watch._event(0, 3, 0, 0, 0, 0, 0)  # logged, not raised
+
+
+def test_set_normal_level_drops_topmost_only_for_visible_top_level_windows() -> None:
+    def work() -> None:
+        hwnd = _hidden_window()
+        hidden = _hidden_window()
+        try:
+            _user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+            child = _user32.CreateWindowExW(
+                0,
+                "STATIC",
+                "",
+                WS_CHILD | WS_VISIBLE,
+                0,
+                0,
+                1,
+                1,
+                hwnd,
+                None,
+                None,
+                None,
+            )
+            assert child
+            on_top = WindowsOnTop()
+            on_top.put_on_top([hwnd])
+            assert _user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST
+            active, rect = _user32.GetActiveWindow(), _rect(hwnd)
+            with patch.object(
+                native._user32, "SetWindowPos", wraps=native._user32.SetWindowPos
+            ) as position:
+                on_top.set_normal_level([hwnd, hidden, child])
+                assert position.call_count == 1
+                assert position.call_args.args[0] == hwnd
+                assert position.call_args.args[1].value == native.HWND_NOTOPMOST.value
+            assert not (_user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST)
+            assert _user32.GetActiveWindow() == active
+            assert _rect(hwnd) == rect
+        finally:
+            _user32.DestroyWindow(hwnd)
+            _user32.DestroyWindow(hidden)
+
+    _on_a_desktop_of_its_own(work)

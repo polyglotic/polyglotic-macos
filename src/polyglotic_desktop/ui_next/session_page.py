@@ -115,6 +115,7 @@ class SessionPage(TranscriptShell):
     closed = Signal()
     links_wanted = Signal(bool)
     pop_out_wanted = Signal()
+    header_collapsed_changed = Signal(bool)
     line_edited = Signal(object, object)
     WINDOW_LINES = 4000
     LAYOUT_BATCH = 32
@@ -124,6 +125,7 @@ class SessionPage(TranscriptShell):
     pop_out_button: QPushButton
     save_button: QPushButton
     more_button: GlyphButton
+    collapse_header_button: GlyphButton
     title: QLineEdit
     edit_title_button: GlyphButton
     status: SessionMetaChips
@@ -160,6 +162,7 @@ class SessionPage(TranscriptShell):
     adjust_line: QPushButton
     copy_clip: QPushButton
     save_clip: QPushButton
+    share_clip: QPushButton
     _saved_rail: SessionReviewPanel
     _review_drawer: SessionReviewDrawer
     quick_recall: SessionRecall
@@ -198,6 +201,7 @@ class SessionPage(TranscriptShell):
         say_it: SelectionReading | None = None,
         line_speaker: LineSpeaker | None = None,
         local_keys: LocalKeys | None = None,
+        header_collapsed: bool = False,
     ) -> None:
         title = QApplication.translate("TranscriptWindow", "{app} - Transcript")
         app_title = header.title or display_source_name(
@@ -257,6 +261,7 @@ class SessionPage(TranscriptShell):
             as_window=as_window,
             session_state=session_state,
             has_playback=playback is not None,
+            header_collapsed=header_collapsed,
         )
         self._review = QWidget(self)
         self._review_layout = QBoxLayout(QBoxLayout.Direction.TopToBottom, self._review)
@@ -308,6 +313,18 @@ class SessionPage(TranscriptShell):
 
     def set_session_state(self, state: str | None) -> None:
         self.status.set_session_state(state)
+
+    @property
+    def header_collapsed(self) -> bool:
+        return self._header_bar.header_collapsed
+
+    def set_header_collapsed(self, collapsed: bool) -> None:
+        """Collapse or expand the session title and metadata block."""
+        collapsed = bool(collapsed)
+        if collapsed == self._header_bar.header_collapsed:
+            return
+        self._header_bar.set_header_collapsed(collapsed)
+        self.header_collapsed_changed.emit(collapsed)
 
     def mark_ended(self) -> None:
         self.set_session_state("ended")
@@ -466,6 +483,7 @@ def _build_header_and_tabs(
     as_window: bool,
     session_state: str | None,
     has_playback: bool,
+    header_collapsed: bool = False,
 ) -> None:
     status_text, detail_chips = page._layout.session_details(
         header, has_lines=has_lines
@@ -482,6 +500,8 @@ def _build_header_and_tabs(
         on_more=page._editing.open_more_menu,
         on_rename=page._editing.rename,
         on_pop_out=page.pop_out_wanted.emit if not as_window else None,
+        header_collapsed=header_collapsed,
+        on_toggle_header=page.header_collapsed_changed.emit,
         parent=page,
     )
     root.addWidget(bar)
@@ -497,6 +517,7 @@ def _build_header_and_tabs(
         bar.edit_title_button,
         bar.status,
     )
+    page.collapse_header_button = bar.collapse_header_button
 
     page._player_host = named(QWidget(page), "session_page.player_slot")
     page._player_layout = column(page._player_host, spacing=0)
@@ -674,12 +695,18 @@ def _build_editor_and_actions(
         "session_page.save_audio_clip",
         partial(page._editing.export_current_clip, copy=False),
     )
+    page.share_clip = _action_btn(
+        tr_saved("SavedSentences", "Share for help…"),
+        "session_page.share_for_help",
+        page._editing.share_current_clip,
+    )
     fill(
         line_actions,
         page.show_as_heard,
         page.adjust_line,
         page.copy_clip,
         page.save_clip,
+        page.share_clip,
         1,
     )
     page._line_actions_bar.hide()

@@ -129,6 +129,7 @@ class CaptionWindows(QObject):
     saved_sentence_wanted = Signal(str, str)
     panel_wanted = Signal(str)
     opacity_wanted = Signal(float)
+    on_top_wanted = Signal(bool)
     links_wanted = Signal(bool, tuple)
     lyrics_wanted = Signal(bool)
     app_wanted = Signal(str, str)
@@ -223,7 +224,7 @@ class CaptionWindows(QObject):
         self.labels: dict[SourceId, SourceLabel] = {}
         self.you = "You"
         self.locked = self.tell_how_to_unlock = self.unlock_spot = False
-        self.unlock_keys, self.live_keys = "Ctrl+Alt+L", ""
+        self.unlock_keys, self.live_keys, self.record_keys = "Ctrl+Alt+L", "", ""
         self.app_choices: Callable[[str], list[AppChoice]] = lambda key: []
         self.music_player: Callable[[str], bool] = lambda key: False
         self.lyrics = self.hidden = self.paused = self.minutes_used = False
@@ -532,6 +533,11 @@ class CaptionWindows(QObject):
         self.live_keys = keys
         for window in self.windows.values():
             window.set_live_keys(keys)
+
+    def set_record_keys(self, keys: str) -> None:
+        self.record_keys = keys
+        for window in self.windows.values():
+            window.set_record_keys(keys)
 
     def go_live(self) -> None:
         for window in self.windows.values():

@@ -335,6 +335,9 @@ def new_interface(
     windows.links_wanted.connect(panels.change_bar_look)
     transcripts.links_wanted.connect(lambda on: panels.change_bar_look(on, ()))
     windows.panel_wanted.connect(panels.look.set_panel)
+    windows.on_top_wanted.connect(
+        lambda on: desktop.settings.update(caption_on_top=bool(on))
+    )
     windows.long_lines_wanted.connect(panels.set_long_lines)
     windows.translations_wanted.connect(
         lambda: desktop.settings.update(show_translation=True)

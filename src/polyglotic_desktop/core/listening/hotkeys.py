@@ -14,9 +14,10 @@ See decision 0273.
   arrows, editing keys) alone or with Shift only defaults to `APP`; combinations
   and non-typing keys default to `EVERYWHERE`. Choosing `EVERYWHERE` on a typing
   key passes the key on to other apps (never swallows it).
-- **On by default:** Lock, Pause and Hide (Ctrl+Alt+L, P, H on Windows;
-  Control+Command on Mac; Ctrl+Alt+Shift on Linux) with scope `EVERYWHERE`, and
-  Back to live (Space) with scope `APP`.
+- **On by default:** Lock, Pause, Hide and Record (Ctrl+Alt+L, P, H, R on
+  Windows; Control+Command on Mac; Ctrl+Alt+Shift+L, P, H, E on Linux — E avoids
+  GNOME Shell's screencast shortcut) with scope `EVERYWHERE`, and Back to live
+  (Space) with scope `APP`.
 - **Conflicts:** when the OS refuses a global hotkey because another program
   holds it, `candidate_alternatives` and `find_free_alternatives` probe the OS
   and offer free alternatives the app has just tested.
@@ -69,6 +70,8 @@ class Hotkey(StrEnum):
     """Every caption window's text a step smaller."""
     BAR = "bar"
     """Open the caption bar's three dropdowns for keyboard navigation."""
+    RECORD = "record"
+    """Start or stop recording session audio."""
 
 
 class HotkeyScope(StrEnum):
@@ -94,8 +97,12 @@ _LETTERS = {
     Hotkey.LOCK: "l",
     Hotkey.PAUSE: "p",
     Hotkey.HIDE: "h",
+    Hotkey.RECORD: "r",
 }
 """The hotkeys on by default, and their letter."""
+
+_LINUX_LETTERS = {Hotkey.RECORD: "e"}
+"""Overrides on Linux where GNOME Shell reserves Ctrl+Alt+Shift+R for screencast."""
 
 _MNEMONIC_LETTERS = {
     Hotkey.LOCK: "l",
@@ -106,6 +113,7 @@ _MNEMONIC_LETTERS = {
     Hotkey.BIGGER: "u",
     Hotkey.SMALLER: "d",
     Hotkey.BAR: "b",
+    Hotkey.RECORD: "r",
 }
 """Preferred letter per hotkey when suggesting conflict-free combinations."""
 
@@ -150,7 +158,16 @@ def defaults(
     held = OWN_MODIFIERS[platform]
     found: dict[Hotkey, DictationKey | None] = dict.fromkeys(ORDER)
     found.update(
-        (hotkey, DictationKey(held, letter)) for hotkey, letter in _LETTERS.items()
+        (
+            hotkey,
+            DictationKey(
+                held,
+                _LINUX_LETTERS.get(hotkey, letter)
+                if platform is Platform.LINUX
+                else letter,
+            ),
+        )
+        for hotkey, letter in _LETTERS.items()
     )
     found[Hotkey.LIVE] = LIVE_SPACE
     return found

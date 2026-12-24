@@ -430,6 +430,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Mantener sobre otras ventanas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Si se desactiva, las ventanas de subtítulos quedan detrás de otras apps como ventanas normales.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Toda la configuración de subtítulos…</translation>
     </message>
@@ -4835,6 +4845,11 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
         <translation>Abrir los controles de una ventana de subtítulos</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Iniciar o detener la grabación</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Dictar</translation>
@@ -5126,6 +5141,16 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>La ventana de subtítulos de cada app de vuelta en su sitio</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Mantener sobre otras ventanas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Si se desactiva, las ventanas de subtítulos quedan detrás de otras apps como ventanas normales.</translation>
     </message>
 </context>
 <context>
@@ -6549,6 +6574,16 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
         <source>Live · {name}</source>
         <translation type="unfinished">En vivo · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Expandir barra lateral</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Contraer barra lateral</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7582,6 +7617,16 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
         <source>Audio clip copied</source>
         <translation type="unfinished">Clip de audio copiado</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Compartir para pedir ayuda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Clip guardado y contexto copiado</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7642,6 +7687,11 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Guardar clip de audio…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Compartir para pedir ayuda…</translation>
     </message>
     <message>
         <location/>
@@ -7861,6 +7911,11 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Contraer encabezado</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Nombre de la sesión</translation>
     </message>
@@ -7873,6 +7928,11 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Renombrar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Expandir encabezado</translation>
     </message>
     <message>
         <location/>
@@ -9191,6 +9251,16 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Fondo de todas las ventanas de subtítulos. También en los ajustes de cada ventana.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Mantener sobre otras ventanas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Si se desactiva, las ventanas de subtítulos quedan detrás de otras apps como ventanas normales.</translation>
     </message>
     <message>
         <location/>

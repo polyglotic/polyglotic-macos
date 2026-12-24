@@ -348,7 +348,7 @@ class SessionMetaChips(QWidget):
         while (item := self._flow.takeAt(0)) is not None:
             if (widget := item.widget()) is not None:
                 widget.hide()
-                widget.setParent(None)
+                widget.setObjectName("")
                 widget.deleteLater()
         self.state_badge = None
         if self._state == "live":
@@ -493,11 +493,15 @@ class SessionHeaderBar(QWidget):
         on_pop_out: Callable[[], None] | None = None,
         collections: Sequence[str] = (),
         on_collection: Callable[[], None] | None = None,
+        header_collapsed: bool = False,
+        on_toggle_header: Callable[[bool], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("SessionHeading")
         self._on_collection = on_collection
+        self._on_toggle_header = on_toggle_header
+        self._header_collapsed = False
         layout = column(self, margins=(16, 10, 16, 8), spacing=4)
 
         def quiet_btn(
@@ -550,6 +554,17 @@ class SessionHeaderBar(QWidget):
         self.more_button.setMinimumSize(28, 28)
         self.more_button.clicked.connect(on_more)
         attach_icon_tooltip(self.more_button)
+        self.collapse_header_button = named(
+            GlyphButton(Glyph.CHEVRON_UP, self),
+            "session_page.collapse_header",
+            _tr("Collapse header"),
+        )
+        self.collapse_header_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.collapse_header_button.setMinimumSize(28, 28)
+        self.collapse_header_button.clicked.connect(
+            lambda: self._toggle_header_collapsed()
+        )
+        attach_icon_tooltip(self.collapse_header_button)
         layout.addLayout(
             row(
                 self.back,
@@ -558,11 +573,16 @@ class SessionHeaderBar(QWidget):
                 self.collection_button,
                 self.save_button,
                 self.more_button,
+                self.collapse_header_button,
             )
         )
 
+        self.details_block = named(QWidget(self), "session_page.header_details")
+        details_layout = column(self.details_block, spacing=4)
         self.title = named(
-            _InlineTitleEdit(title_text, self), "PageTitle", _tr("Session name")
+            _InlineTitleEdit(title_text, self.details_block),
+            "PageTitle",
+            _tr("Session name"),
         )
         self.title.setTextMargins(0, 0, 0, 0)
         self.title.setPlaceholderText(_tr("Untitled"))
@@ -571,7 +591,9 @@ class SessionHeaderBar(QWidget):
 
         rename_label = _tr("Rename")
         self.edit_title_button = named(
-            _InlineEditPencil(self), "session_page.edit_title", rename_label
+            _InlineEditPencil(self.details_block),
+            "session_page.edit_title",
+            rename_label,
         )
         self.edit_title_button.setToolTip(key_tooltip(rename_label, key_words("f2")))
         self.edit_title_button.setMinimumSize(26, 26)
@@ -581,9 +603,9 @@ class SessionHeaderBar(QWidget):
             self.edit_title_button, 0, Qt.AlignmentFlag.AlignVCenter
         )
         self.title_row.addStretch(1)
-        layout.addLayout(self.title_row)
+        details_layout.addLayout(self.title_row)
 
-        self.status = SessionMetaChips(self)
+        self.status = SessionMetaChips(self.details_block)
         self.status.set_details(
             chips,
             status_text,
@@ -591,8 +613,38 @@ class SessionHeaderBar(QWidget):
             state=session_state,
             collections=collections,
         )
-        layout.addWidget(self.status)
+        details_layout.addWidget(self.status)
+        layout.addWidget(self.details_block)
+        self._sync_header_toggle()
+        self.set_header_collapsed(header_collapsed)
         self._sync_icons()
+
+    @property
+    def header_collapsed(self) -> bool:
+        return self._header_collapsed
+
+    def _sync_header_toggle(self) -> None:
+        collapsed = self._header_collapsed
+        label_text = _tr("Expand header") if collapsed else _tr("Collapse header")
+        self.collapse_header_button.glyph = (
+            Glyph.CHEVRON_DOWN if collapsed else Glyph.CHEVRON_UP
+        )
+        self.collapse_header_button.setAccessibleName(label_text)
+        self.collapse_header_button.setToolTip(label_text)
+        self.collapse_header_button.update()
+
+    def set_header_collapsed(self, collapsed: bool) -> None:
+        """Hide or show the session title and metadata chips block."""
+        collapsed = bool(collapsed)
+        self._header_collapsed = collapsed
+        self.details_block.setVisible(not collapsed)
+        self._sync_header_toggle()
+
+    def _toggle_header_collapsed(self) -> None:
+        collapsed = not self._header_collapsed
+        self.set_header_collapsed(collapsed)
+        if self._on_toggle_header is not None:
+            self._on_toggle_header(collapsed)
 
     def _commit_title(self, on_rename: Callable[[str], None]) -> None:
         committed = self.title.consume_commit()
@@ -638,6 +690,7 @@ class SessionHeaderBar(QWidget):
     def _refresh_chrome(self) -> None:
         self._sync_icons()
         self.edit_title_button.update()
+        self.collapse_header_button.update()
         self.title.updateGeometry()
 
     def refresh_theme(self) -> None:

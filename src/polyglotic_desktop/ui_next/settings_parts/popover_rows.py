@@ -409,4 +409,5 @@ ROW_BUILDERS: dict[str, Callable[[SettingsPopover], QWidget]] = {
     "translation_size": _translation_size_row,
     "panel": _panel_row,
     "opacity": _opacity_row,
+    "on_top": _switch_row("on_top"),
 }

@@ -93,6 +93,7 @@ def hotkey_names() -> dict[str, str]:
         Hotkey.BIGGER.value: _tr("Caption text bigger"),
         Hotkey.SMALLER.value: _tr("Caption text smaller"),
         Hotkey.BAR.value: _tr("Open a caption window's controls"),
+        Hotkey.RECORD.value: _tr("Start or stop recording"),
         DICTATE: _tr("Dictate"),
     }
 

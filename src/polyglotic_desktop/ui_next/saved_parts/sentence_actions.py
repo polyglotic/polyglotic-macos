@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import inspect
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import weakref
 from collections.abc import Callable, Sequence
@@ -25,9 +28,11 @@ from polyglotic_desktop.ui_next.kit.toast import show_toast
 from polyglotic_desktop.ui_next.line_karaoke import sentence_playback_target
 from polyglotic_desktop.ui_next.saved_parts.common import (
     CLIP_PLAYHEAD_MS,
+    SHARE_CONTEXT_PAD_MS,
     UNDO_TILE_SEC,
     _PendingSentenceUndo,
     active_undo_slots,
+    format_share_context,
 )
 from polyglotic_desktop.ui_next.saved_sentence_history import kept_transcript_line
 from polyglotic_desktop.ui_next.saved_sentence_row import SentenceRow, SentenceUndoTile
@@ -40,7 +45,7 @@ if TYPE_CHECKING:
     from polyglotic_desktop.core.learning.sentences import SavedSentence
     from polyglotic_desktop.core.learning.vocabulary import Vocabulary
     from polyglotic_desktop.core.listening.caption_model import Words
-    from polyglotic_desktop.ports.history import SessionLine
+    from polyglotic_desktop.ports.history import SessionIndex, SessionLine
     from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
     from polyglotic_desktop.ui_next.saved_parts.sentence_state import SentenceState
     from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
@@ -107,6 +112,85 @@ def _clip_filename(text: str, stem_id: str, ext: str) -> str:
     return f"{stem}.{ext}"
 
 
+_SAVE_CLIP_FILTER = "Ogg Opus (*.ogg);;WAV (*.wav);;FLAC (*.flac);;*"
+_SHARE_CLIP_FILTER = "Ogg Opus (*.ogg);;WAV (*.wav);;FLAC (*.flac)"
+_EXT_TO_FMT = {".ogg": "ogg", ".wav": "wav", ".flac": "flac"}
+
+
+def _infer_export_format(path: Path, selected_filter: str, default_fmt: str) -> str:
+    if (ext_fmt := _EXT_TO_FMT.get(path.suffix.lower())) is not None:
+        return ext_fmt
+    lower = selected_filter.lower()
+    for ext, fmt in _EXT_TO_FMT.items():
+        if f"*{ext}" in lower:
+            return fmt
+    return default_fmt
+
+
+def _call_clip_bytes(
+    speaker: LineSpeaker,
+    target: PlaybackTarget,
+    *,
+    fmt: str = "wav",
+    context_pad_ms: int = 0,
+) -> tuple[bytes, str] | None:
+    fn = speaker.clip_bytes
+    if fn is None:
+        return None
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return fn(target)
+    has_var_kw = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+    kwargs: dict[str, object] = {}
+    if has_var_kw or "fmt" in params:
+        kwargs["fmt"] = fmt
+    if has_var_kw or "context_pad_ms" in params:
+        kwargs["context_pad_ms"] = context_pad_ms
+    return fn(target, **kwargs)
+
+
+def reveal_in_file_manager(path: Path) -> bool:
+    """Reveal a saved file in the OS file manager (best effort, never raises)."""
+    try:
+        if sys.platform == "win32":
+            subprocess.Popen(["explorer", f"/select,{path}"])
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", "-R", str(path)])
+        else:
+            subprocess.Popen(["xdg-open", str(path.parent)])
+    except OSError:
+        return False
+    return True
+
+
+def saved_share_neighbors(
+    sentence: SavedSentence,
+    history: SessionIndex | None,
+) -> tuple[tuple[tuple[str, str], ...], tuple[tuple[str, str], ...]]:
+    """Return `±1` surrounding `(original, translation)` lines from History."""
+    if history is None or sentence.session_id is None or sentence.line_number is None:
+        return (), ()
+    try:
+        prev_rows = history.lines_before(
+            sentence.session_id, sentence.line_number, limit=1
+        )
+        at_and_after = history.open_at(
+            sentence.session_id, sentence.line_number, limit=2
+        )
+    except Exception:  # noqa: BLE001 - archive unavailable
+        return (), ()
+    before = tuple(
+        (r.edited_original or r.original, r.corrected_translation) for r in prev_rows
+    )
+    after = tuple(
+        (r.edited_original or r.original, r.corrected_translation)
+        for r in at_and_after
+        if r.number > sentence.line_number
+    )[:1]
+    return before, after
+
+
 def export_clip(
     parent: QWidget,
     speaker: LineSpeaker | None,
@@ -121,31 +205,42 @@ def export_clip(
     def _fail() -> None:
         show_toast(_tr("Could not save audio clip"), parent)
 
-    loaded = speaker.clip_bytes(target) if speaker and speaker.clip_bytes else None
-    if loaded is None:
+    if speaker is None or speaker.clip_bytes is None:
         _fail()
         return None
     cb: QClipboard | None = None
+    dest: Path
     if copy:
         with contextlib.suppress(AttributeError, RuntimeError):
             cb = QApplication.clipboard()
         if cb is None:
             _fail()
             return None
-    data, ext = loaded
-    name = _clip_filename(text, stem_id, ext)
-    if copy:
-        dest: Path | None = _clip_temp_dir() / name
+        loaded = _call_clip_bytes(speaker, target, fmt="wav")
+        if loaded is None:
+            _fail()
+            return None
+        data, ext = loaded
+        dest = _clip_temp_dir() / _clip_filename(text, stem_id, ext)
     else:
-        chosen, _ = QFileDialog.getSaveFileName(
+        default_name = _clip_filename(text, stem_id, "wav")
+        chosen, selected_filter = QFileDialog.getSaveFileName(
             parent,
             _tr("Save audio clip"),
-            str(Path.home() / name),
-            f"{ext.upper()} (*.{ext});;*",
+            str(Path.home() / default_name),
+            _SAVE_CLIP_FILTER,
         )
-        dest = Path(chosen) if chosen else None
-    if dest is None:
-        return None
+        if not chosen:
+            return None
+        dest = Path(chosen)
+        chosen_fmt = _infer_export_format(dest, selected_filter, "wav")
+        if not dest.suffix:
+            dest = dest.with_suffix(f".{chosen_fmt}")
+        loaded = _call_clip_bytes(speaker, target, fmt=chosen_fmt)
+        if loaded is None:
+            _fail()
+            return None
+        data, _ext = loaded
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
@@ -166,6 +261,64 @@ def export_clip(
             return None
         _LAST_MIME = mime
         show_toast(_tr("Audio clip copied"), parent)
+    return dest
+
+
+def export_share_for_help(
+    parent: QWidget,
+    speaker: LineSpeaker | None,
+    target: PlaybackTarget,
+    text: str,
+    stem_id: str,
+    *,
+    target_translation: str = "",
+    before: Sequence[tuple[str, str] | str] = (),
+    after: Sequence[tuple[str, str] | str] = (),
+    context_pad_ms: int = SHARE_CONTEXT_PAD_MS,
+    reveal: Callable[[Path], bool] = reveal_in_file_manager,
+) -> Path | None:
+    """Save padded audio clip, copy surrounding context text, and reveal file."""
+
+    def _fail() -> None:
+        show_toast(_tr("Could not save audio clip"), parent)
+
+    if speaker is None or speaker.clip_bytes is None:
+        _fail()
+        return None
+    default_name = _clip_filename(text, stem_id, "ogg")
+    chosen, selected_filter = QFileDialog.getSaveFileName(
+        parent,
+        _tr("Share for help"),
+        str(Path.home() / default_name),
+        _SHARE_CLIP_FILTER,
+    )
+    if not chosen:
+        return None
+    dest = Path(chosen)
+    chosen_fmt = _infer_export_format(dest, selected_filter, "ogg")
+    if not dest.suffix:
+        dest = dest.with_suffix(f".{chosen_fmt}")
+    loaded = _call_clip_bytes(
+        speaker, target, fmt=chosen_fmt, context_pad_ms=context_pad_ms
+    )
+    if loaded is None:
+        _fail()
+        return None
+    data, _ext = loaded
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    except OSError:
+        _fail()
+        return None
+    context_text = format_share_context(
+        text, target_translation, before=before, after=after
+    )
+    with contextlib.suppress(AttributeError, RuntimeError):
+        if (cb := QApplication.clipboard()) is not None:
+            cb.setText(context_text)
+    reveal(dest)
+    show_toast(_tr("Clip saved & context copied"), parent)
     return dest
 
 
@@ -220,6 +373,19 @@ class SentenceActions(QObject):
             row.sentence.original,
             str(row.sentence.id),
             copy=copy,
+        )
+
+    def share_row(self, row: SentenceRow) -> Path | None:
+        before, after = saved_share_neighbors(row.sentence, self._card.history_lines)
+        return export_share_for_help(
+            self._card,
+            self._card.clip_speaker,
+            self.row_target(row),
+            row.sentence.original,
+            str(row.sentence.id),
+            target_translation=row.sentence.translation,
+            before=before,
+            after=after,
         )
 
     def close_save_strip(self) -> None:

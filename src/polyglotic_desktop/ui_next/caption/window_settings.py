@@ -17,7 +17,11 @@ from polyglotic_desktop.ui_next.caption.wording import first_locked_text, locked
 from polyglotic_desktop.ui_next.kit.above_all import (
     CAPTION_WINDOW_FLAGS as WINDOW_FLAGS,
 )
-from polyglotic_desktop.ui_next.kit.above_all import set_click_through, to_qrect
+from polyglotic_desktop.ui_next.kit.above_all import (
+    REGULAR_CAPTION_FLAGS,
+    set_click_through,
+    to_qrect,
+)
 from polyglotic_desktop.ui_next.views import placement
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.placement import Preset, Size
@@ -316,7 +320,12 @@ class SettingsController:
         w.hovered = False
         w._scroll.hover_hold.let_in()
         w.close_side_panel()
-        w._reparent(host, WINDOW_FLAGS if host is None else Qt.WindowType.Widget)
+        flags = (
+            (WINDOW_FLAGS if w.look.on_top else REGULAR_CAPTION_FLAGS)
+            if host is None
+            else Qt.WindowType.Widget
+        )
+        w._reparent(host, flags)
         w.host = host
         if host is None:
             w.setWindowOpacity(self.alpha)

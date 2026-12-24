@@ -40,6 +40,7 @@ from PySide6.QtGui import (
     QHelpEvent,
     QKeyEvent,
     QPainter,
+    QPixmap,
     QResizeEvent,
     QShowEvent,
 )
@@ -72,6 +73,8 @@ from polyglotic_desktop.ui_next.kit.line_actions import (
     more_actions_text,
 )
 from polyglotic_desktop.ui_next.language_tags import (
+    TAG_GAP,
+    TAG_PAD_X,
     details_row_height,
     paint_details_with_tag,
     pill_font,
@@ -286,6 +289,11 @@ class _PaintCache:
     meaning: QFont
     meaning_m: QFontMetrics
     tag: QFont
+    tag_m: QFontMetrics
+    pad_x: int
+    gap: int
+    btn_height: int
+    glyph_size: int
     colors: dict[str, QColor]
 
 
@@ -296,18 +304,30 @@ class WordDelegate(QStyledItemDelegate):
     def __init__(self, table: "WordTable") -> None:
         super().__init__(table)
         self.table = table
-        self._style_key: tuple[object, float, str] | None = None
+        self._style_key: tuple[style.Theme, float] | None = None
         self._paint_cache: _PaintCache | None = None
+        self._glyph_pixmaps: dict[tuple[Glyph, int, int, float], QPixmap] = {}
+
+    def invalidate_cache(self) -> None:
+        self._style_key = None
+        self._paint_cache = None
+        self._glyph_pixmaps.clear()
 
     def _resources(self) -> _PaintCache:
         theme = style.current()
-        base = self.table.font()
-        key = (theme, style.text_scale(), base.key())
-        if self._paint_cache is None or key != self._style_key:
+        scale = style.text_scale()
+        if (
+            self._paint_cache is None
+            or self._style_key is None
+            or self._style_key[1] != scale
+            or self._style_key[0] != theme
+        ):
+            base = self.table.font()
             headword = _font(base, HEADWORD_PX)
             cjk_headword = _font(base, HEADWORD_PX, CJK_FAMILIES)
             reading = _font(base, 12)
             meaning = _font(base, 13)
+            tag = pill_font(base)
             shade = QColor(theme["ACCENT"])
             shade.setAlphaF(0.18)
             colors = {
@@ -315,6 +335,7 @@ class WordDelegate(QStyledItemDelegate):
                 for k in (
                     "TEXT",
                     "TEXT_DIM",
+                    "TEXT_FAINT",
                     "FOCUS",
                     "BORDER",
                     "SURFACE",
@@ -335,10 +356,16 @@ class WordDelegate(QStyledItemDelegate):
                 QFontMetrics(reading),
                 meaning,
                 QFontMetrics(meaning),
-                pill_font(base),
+                tag,
+                QFontMetrics(tag),
+                style.px(TAG_PAD_X),
+                style.px(TAG_GAP),
+                style.px(28),
+                style.px(ACTION_GLYPH_PX.value),
                 colors,
             )
-            self._style_key = key
+            self._style_key = (theme, scale)
+            self._glyph_pixmaps.clear()
         return self._paint_cache
 
     def sizeHint(
@@ -392,7 +419,7 @@ class WordDelegate(QStyledItemDelegate):
         if self.table.row_shaded(index.row()):
             painter.fillRect(rect, res.colors["SHADE"])
         if column in ACTIONS:
-            self._button(painter, rect, column, hovered, focused, item, res.colors)
+            self._button(painter, rect, column, hovered, focused, item, res)
         elif column is Column.WORD:
             self._word(painter, rect, model.text(index), item, hovered, focused, res)
         else:
@@ -453,9 +480,18 @@ class WordDelegate(QStyledItemDelegate):
         inner = rect.adjusted(PAD, 4, -PAD, -4)
         width = max(0, inner.width())
         note_pill = note_mark() if item.note else ""
-        tag_font = res.tag if (item.language_tag or note_pill) else res.reading
+        if item.language_tag or note_pill:
+            tag_font, tag_metrics = res.tag, res.tag_m
+        else:
+            tag_font, tag_metrics = res.reading, res.reading_m
         details_h = details_row_height(
-            item.details, item.language_tag, res.reading, tag_font, note_pill=note_pill
+            item.details,
+            item.language_tag,
+            res.reading,
+            tag_font,
+            note_pill=note_pill,
+            details_metrics=res.reading_m,
+            tag_metrics=tag_metrics,
         )
         mh = res.meaning_m.height()
         y = inner.top() + max(0, (inner.height() - (mh + details_h)) // 2)
@@ -474,7 +510,31 @@ class WordDelegate(QStyledItemDelegate):
                 tag_font,
                 res.theme,
                 note_pill=note_pill,
+                details_metrics=res.reading_m,
+                tag_metrics=tag_metrics,
+                pad_x=res.pad_x,
+                gap=res.gap,
+                faint_color=res.colors["TEXT_FAINT"],
             )
+
+    def _glyph_pixmap(
+        self, glyph: Glyph, size: int, ink: QColor, dpr: float
+    ) -> QPixmap:
+        key = (glyph, size, ink.rgba(), dpr)
+        cached = self._glyph_pixmaps.get(key)
+        if cached is not None:
+            return cached
+        side = max(1, round(size * dpr))
+        pm = QPixmap(side, side)
+        pm.setDevicePixelRatio(dpr)
+        pm.fill(Qt.GlobalColor.transparent)
+        with QPainter(pm) as pm_painter:
+            pm_painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            paint_glyph(pm_painter, glyph, QRectF(0, 0, size, size), ink)
+        if len(self._glyph_pixmaps) >= 64:
+            self._glyph_pixmaps.clear()
+        self._glyph_pixmaps[key] = pm
+        return pm
 
     def _button(
         self,
@@ -484,30 +544,34 @@ class WordDelegate(QStyledItemDelegate):
         hovered: bool,
         focused: bool,
         item: Item,
-        colors: dict[str, QColor],
+        res: _PaintCache,
     ) -> None:
+        colors = res.colors
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        buttons = {
-            Column.SAVE: (
-                item.saved,
-                Glyph.SAVE_FILLED if item.saved else Glyph.SAVE,
-                "SAVED_WORD_INK",
-            ),
-            Column.KNOWN: (item.known, Glyph.CHECK, "ACCENT"),
-        }
-        active, glyph, active_ink = buttons.get(column, (False, Glyph.MORE, "TEXT_DIM"))
-        ink = colors[active_ink if active else "TEXT_DIM"]
+        if column is Column.SAVE:
+            active = item.saved
+            glyph = Glyph.SAVE_FILLED if active else Glyph.SAVE
+            ink = colors["SAVED_WORD_INK" if active else "TEXT_DIM"]
+        elif column is Column.KNOWN:
+            active = item.known
+            glyph = Glyph.CHECK
+            ink = colors["ACCENT" if active else "TEXT_DIM"]
+        else:
+            active = False
+            glyph = Glyph.MORE
+            ink = colors["TEXT_DIM"]
         surface = rect.adjusted(3, 5, -3, -5)
-        surface.setHeight(min(surface.height(), style.px(28)))
+        surface.setHeight(min(surface.height(), res.btn_height))
         surface.moveCenter(rect.center())
         painter.setPen(colors["FOCUS" if focused else "BORDER"])
         bg = "SURFACE_3" if active else "SURFACE_2" if hovered or focused else "SURFACE"
         painter.setBrush(colors[bg])
         painter.drawRoundedRect(surface, 6, 6)
-        size = style.px(ACTION_GLYPH_PX.value)
+        size = res.glyph_size
         box = QRectF(0, 0, size, size)
         box.moveCenter(QRectF(rect).center())
-        paint_glyph(painter, glyph, box, ink)
+        dpr = painter.device().devicePixelRatioF()
+        painter.drawPixmap(box.topLeft(), self._glyph_pixmap(glyph, size, ink, dpr))
 
 
 class WordTable(QTableView):
@@ -536,11 +600,13 @@ class WordTable(QTableView):
         self._local_keys = local_keys or LocalKeys()
         self._jump_anchor: int | None = None
         self._selected_rows_cache: list[int] | None = []
+        self._selected_rows_set: set[int] = set()
         self._selected_row_count = 0
         self._suppress_picking = False
         self.words = WordModel(rows)
         self.setModel(self.words)
-        self.setItemDelegate(WordDelegate(self))
+        self._delegate = WordDelegate(self)
+        self.setItemDelegate(self._delegate)
         self.horizontalHeader().hide()
         self.verticalHeader().hide()
         self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
@@ -600,6 +666,7 @@ class WordTable(QTableView):
         super().changeEvent(event)
         if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
             # the window restyled - at another text size, perhaps
+            self._delegate.invalidate_cache()
             row_h = style.px(ROW)
             if self.verticalHeader().defaultSectionSize() != row_h:
                 self.verticalHeader().setDefaultSectionSize(row_h)
@@ -674,12 +741,17 @@ class WordTable(QTableView):
     def _sync_selection_cache(self) -> list[int]:
         rows = sorted(i.row() for i in self.selectionModel().selectedRows())
         self._selected_rows_cache = rows
+        self._selected_rows_set = set(rows)
         self._selected_row_count = len(rows)
         return rows
 
     def row_shaded(self, row: int) -> bool:
         """Whether `row` is painted with the theme's selection tint."""
-        return self._selected_row_count > 1 and self.selectionModel().isRowSelected(row)
+        if self._selected_row_count <= 1:
+            return False
+        if self._selected_rows_cache is None:
+            self._sync_selection_cache()
+        return row in self._selected_rows_set
 
     def copy_selected(self) -> bool:
         """Copy selected words (or the current row) to the clipboard."""

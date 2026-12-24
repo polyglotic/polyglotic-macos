@@ -22,6 +22,42 @@ SEARCH_AFTER_MS = 150
 """The search runs this long after the last key (as Your words')."""
 CLIP_PLAYHEAD_MS = 16
 """Saved-clip karaoke refresh interval in ms (matches SessionPlayback)."""
+SHARE_CONTEXT_PAD_MS = 3000
+"""Default surrounding audio padding (ms) for 'Share for help…' clips."""
+
+
+def format_share_context(
+    target_original: str,
+    target_translation: str = "",
+    before: Sequence[tuple[str, str] | str] = (),
+    after: Sequence[tuple[str, str] | str] = (),
+) -> str:
+    """Format a target line with optional surrounding lines for pasting in chat."""
+
+    def _entry(item: tuple[str, str] | str, *, prefix: str = "") -> list[str]:
+        if isinstance(item, str):
+            original, translation = item.strip(), ""
+        else:
+            original, translation = item[0].strip(), item[1].strip()
+        if not original and not translation:
+            return []
+        lines: list[str] = []
+        if original:
+            lines.append(f"{prefix}{original}" if prefix else original)
+        if translation:
+            indent = "  " if prefix or original else ""
+            lines.append(f"{indent}{translation}")
+        return lines
+
+    parts: list[str] = []
+    for item in before:
+        parts.extend(_entry(item))
+    parts.extend(_entry((target_original, target_translation), prefix="▸ "))
+    for item in after:
+        parts.extend(_entry(item))
+    return "\n".join(parts)
+
+
 OPENED_LIT_SEC = tunable(
     "words.opened_sentence_lit",
     2.0,

@@ -59,6 +59,8 @@ log = logging.getLogger(__name__)
 LEVEL = 1000
 """`NSScreenSaverWindowLevel`: above full-screen apps (Apple's DTS; the
 floating (3), status bar (25) and modal panel (8) levels stay below)."""
+NORMAL_LEVEL = 0
+"""`NSNormalWindowLevel`: regular application windows."""
 QT_ON_TOP_LEVEL = 8
 """`NSModalPanelWindowLevel`: where Qt puts an always-on-top window - the
 dictation sign, and a settings popover made while its caption window was
@@ -144,6 +146,18 @@ def collection_behaviour(current: int) -> int:
     )
 
 
+def normal_collection_behaviour(current: int) -> int:
+    """Drop always-on-top Space/full-screen flags so a window behaves normally."""
+    cleared = current & ~(
+        CAN_JOIN_ALL_SPACES
+        | CAN_JOIN_ALL_APPLICATIONS
+        | FULL_SCREEN_AUXILIARY
+        | STATIONARY
+        | IGNORES_CYCLE
+    )
+    return cleared | PARTICIPATES_IN_CYCLE
+
+
 @cache
 def _appkit() -> ctypes.CDLL:
     path = ctypes.util.find_library("AppKit")
@@ -210,6 +224,38 @@ def above_everything(window: int, level: int = LEVEL) -> bool:
         objc.send(window, "setLevel:", level, restype=None, argtypes=[ctypes.c_long])
         changed = True
     if _flag(window, "hidesOnDeactivate"):  # Qt's tool windows hide otherwise
+        objc.send(
+            window,
+            "setHidesOnDeactivate:",
+            False,
+            restype=None,
+            argtypes=[ctypes.c_bool],
+        )
+        changed = True
+    return changed
+
+
+def normal_window(window: int) -> bool:
+    """Reset an `NSWindow` to normal level and Space participation, keeping
+    `hidesOnDeactivate` False so clicking another app leaves it behind."""
+    changed = False
+    behaviour = _number(window, "collectionBehavior")
+    wanted = normal_collection_behaviour(behaviour)
+    if wanted != behaviour:
+        objc.send(
+            window,
+            "setCollectionBehavior:",
+            wanted,
+            restype=None,
+            argtypes=[ctypes.c_ulong],
+        )
+        changed = True
+    if _number(window, "level") != NORMAL_LEVEL:
+        objc.send(
+            window, "setLevel:", NORMAL_LEVEL, restype=None, argtypes=[ctypes.c_long]
+        )
+        changed = True
+    if _flag(window, "hidesOnDeactivate"):
         objc.send(
             window,
             "setHidesOnDeactivate:",
@@ -313,6 +359,17 @@ class MacOnTop:
             for window in lifted(panels_showing(), self._handed):
                 above_everything(window, ABOVE)
                 objc.send(window, "orderFrontRegardless", restype=None)
+
+    def set_normal_level(self, windows: Sequence[int]) -> None:
+        """Reset handed `windows` to `NSNormalWindowLevel` and normal Space
+        participation without hiding them when another app is active."""
+        with objc.pool():
+            for view in windows:
+                window = window_of(view)
+                if not window:
+                    continue
+                self._handed.discard(_number(window, "windowNumber"))
+                normal_window(window)
 
 
 @dataclass(frozen=True)

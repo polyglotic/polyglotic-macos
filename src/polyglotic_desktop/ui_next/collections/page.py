@@ -82,6 +82,10 @@ class CollectionsOverview(QWidget):
         self.ghost_tile: NewCollectionGhostTile | None = None
         self._all_summaries: tuple[CollectionSummary, ...] = ()
         self._language_labels: dict[str, str] = {}
+        self._rendered_key: (
+            tuple[tuple[CollectionSummary, ...], bool, int, tuple[tuple[str, str], ...]]
+            | None
+        ) = None
 
         root = column(self, spacing=18)
 
@@ -168,10 +172,19 @@ class CollectionsOverview(QWidget):
             language_labels=self._language_labels,
         )
         searching = bool(query.strip())
+        total_custom = sum(1 for s in self._all_summaries if s.kind == "custom")
+        rendered_key = (
+            tuple(visible),
+            searching,
+            total_custom,
+            tuple(sorted(self._language_labels.items())),
+        )
+        if rendered_key == self._rendered_key:
+            return
+        self._rendered_key = rendered_key
 
         self.cards.clear()
         tiles: list[QWidget] = []
-        total_custom = sum(1 for s in self._all_summaries if s.kind == "custom")
 
         for summary in visible:
             tile = CollectionTile(

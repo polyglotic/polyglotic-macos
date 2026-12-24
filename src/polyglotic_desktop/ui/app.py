@@ -265,11 +265,16 @@ class DesktopApp(QObject):
             "captions.bar",
             QApplication.translate("Hotkeys", "Open a caption window's controls"),
         )
+        self.toggle_record = self._action(
+            "captions.record",
+            QApplication.translate("Hotkeys", "Start or stop recording"),
+        )
         self.hotkeys = {
             Hotkey.LOCK.value: self.lock_windows, Hotkey.PAUSE.value: self.pause,
             Hotkey.HIDE.value: self.hide_windows, Hotkey.LIVE.value: self.go_live,
             Hotkey.COPY.value: self.copy_caption, Hotkey.BIGGER.value: self.text_bigger,
             Hotkey.SMALLER.value: self.text_smaller, Hotkey.BAR.value: self.caption_controls,
+            Hotkey.RECORD.value: self.toggle_record,
         }  # fmt: skip
         """Commands keyed by hotkey name."""
         self._activity: Callable[[], dict[SourceId, SourceActivity]] = dict

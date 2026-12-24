@@ -430,6 +430,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Boven andere vensters houden</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Uitgeschakeld staan ondertitelvensters achter andere apps zoals gewone vensters.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Alle ondertitelinstellingen…</translation>
     </message>
@@ -4835,6 +4845,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <translation>Bediening van een ondertitelvenster openen</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Opname starten of stoppen</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Dicteren</translation>
@@ -5126,6 +5141,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>Het ondertitelvenster van elke app terug op zijn eigen plek</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Boven andere vensters houden</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Uitgeschakeld staan ondertitelvensters achter andere apps zoals gewone vensters.</translation>
     </message>
 </context>
 <context>
@@ -6549,6 +6574,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <source>Live · {name}</source>
         <translation type="unfinished">Live · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Zijbalk uitklappen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Zijbalk inklappen</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7582,6 +7617,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <source>Audio clip copied</source>
         <translation type="unfinished">Audiofragment gekopieerd</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Delen voor hulp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Fragment opgeslagen en context gekopieerd</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7642,6 +7687,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Audiofragment opslaan…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Delen voor hulp…</translation>
     </message>
     <message>
         <location/>
@@ -7861,6 +7911,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Koptekst inklappen</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Naam van de sessie</translation>
     </message>
@@ -7873,6 +7928,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Naam wijzigen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Koptekst uitklappen</translation>
     </message>
     <message>
         <location/>
@@ -9191,6 +9251,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Achtergrond van alle ondertitelvensters. Ook te vinden in de instellingen van elk venster.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Boven andere vensters houden</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Uitgeschakeld staan ondertitelvensters achter andere apps zoals gewone vensters.</translation>
     </message>
     <message>
         <location/>

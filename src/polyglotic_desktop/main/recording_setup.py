@@ -16,6 +16,7 @@ from PySide6.QtCore import Qt, QTimer
 
 from polyglotic_desktop.app.sessions import recover_interrupted_recording
 from polyglotic_desktop.core.listening.sources import SAMPLE, SourceId
+from polyglotic_desktop.main.panels_and_offers import shortcut_text
 from polyglotic_desktop.main.window_wiring import show_history_session_end
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore
@@ -313,6 +314,12 @@ def setup_recording(
     clip_settings.clipping_chosen.connect(choose_clipping)
     desktop.settings.changed.connect(recording.follow_record_exclusions)
     desktop.connection_changed.connect(lambda *_: recording.follow_record_exclusions())
+    record_action = desktop.toggle_record
+    record_action.triggered.connect(recording.toggle_record_hotkey)
+    windows.set_record_keys(shortcut_text(record_action))
+    record_action.changed.connect(
+        lambda: windows.set_record_keys(shortcut_text(record_action))
+    )
     recording.wire_windows()
     sentence_clips = OwnedSentenceClips(
         clips,

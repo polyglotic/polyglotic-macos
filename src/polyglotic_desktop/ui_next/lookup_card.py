@@ -240,6 +240,7 @@ class LookupCard(QWidget):
         self.request: WordAt | None = None
         self.origin: QWidget | None = None
         self.above = True
+        self._always_on_top = True
         self._pending: WordAt | None = None
         self._source: QObject | None = None
         self._pending_source: QObject | None = None
@@ -293,6 +294,23 @@ class LookupCard(QWidget):
     def _speech_changed(self) -> None:
         if self.isVisible():
             self._render()
+
+    def set_always_on_top(self, on_top: bool) -> None:
+        """Toggle topmost/override-redirect flags while keeping click-through state."""
+        self._always_on_top = on_top
+        flags = self.windowFlags()
+        top_mask = Qt.WindowType.WindowStaysOnTopHint | ABOVE_ALL
+        target = (flags | top_mask) if on_top else (flags & ~top_mask)
+        if target == flags:
+            return
+        was_visible = self.isVisible()
+        pos = self.pos()
+        if was_visible:
+            self.hide()
+        self.setWindowFlags(target)
+        if was_visible:
+            self.move(pos)
+            self.show()
 
     @property
     def pinned(self) -> bool:

@@ -963,6 +963,7 @@ def test_tab_walks_the_sidebar_top_to_bottom_then_the_page(qapp: QApplication) -
         window.activateWindow()
         qapp.processEvents()
         sidebar = [
+            window.sidebar_toggle,
             window.start_captions_button,
             *(
                 window.nav_buttons[key]

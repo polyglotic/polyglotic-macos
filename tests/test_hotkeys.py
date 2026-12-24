@@ -57,8 +57,8 @@ def key(text: str) -> DictationKey:
     return found
 
 
-def test_lock_pause_hide_and_back_to_live_have_keys_and_the_rest_none() -> None:
-    """Ctrl+Alt+L, P and H default to Everywhere; Space defaults to In
+def test_lock_pause_hide_record_and_back_to_live_have_keys_and_the_rest_none() -> None:
+    """Ctrl+Alt+L, P, H and R default to Everywhere; Space defaults to In
     Polyglotic's windows for Back to live; the learner can bind any key to any."""
     found = {h.value: str(k) if k else None for h, k in defaults().items()}
     assert found == {
@@ -70,6 +70,7 @@ def test_lock_pause_hide_and_back_to_live_have_keys_and_the_rest_none() -> None:
         "bigger": None,
         "smaller": None,
         "bar": None,
+        "record": "ctrl+alt+r",
     }
     for hotkey, each in defaults().items():
         assert each is None or refusal(each, hotkey=hotkey) is None
@@ -78,6 +79,7 @@ def test_lock_pause_hide_and_back_to_live_have_keys_and_the_rest_none() -> None:
     assert resolved_scopes[Hotkey.LOCK] is HotkeyScope.EVERYWHERE
     assert resolved_scopes[Hotkey.PAUSE] is HotkeyScope.EVERYWHERE
     assert resolved_scopes[Hotkey.HIDE] is HotkeyScope.EVERYWHERE
+    assert resolved_scopes[Hotkey.RECORD] is HotkeyScope.EVERYWHERE
     assert resolved_scopes[Hotkey.LIVE] is HotkeyScope.APP
 
 
@@ -85,6 +87,7 @@ def test_on_a_mac_they_re_control_command() -> None:
     """⌃⌘ and the letter, kept in Qt's names."""
     assert str(defaults(Platform.MAC)[Hotkey.LIVE]) == "space"
     assert str(keys({}, Platform.MAC)[Hotkey.LOCK]) == "ctrl+win+l"
+    assert str(defaults(Platform.MAC)[Hotkey.RECORD]) == "ctrl+win+r"
 
 
 def test_on_linux_they_re_ctrl_alt_shift() -> None:
@@ -96,6 +99,7 @@ def test_on_linux_they_re_ctrl_alt_shift() -> None:
         "lock": "ctrl+alt+shift+l",
         "pause": "ctrl+alt+shift+p",
         "hide": "ctrl+alt+shift+h",
+        "record": "ctrl+alt+shift+e",
         "live": "space",
     }
     for hotkey, each in defaults(Platform.LINUX).items():
@@ -507,3 +511,41 @@ def test_one_bad_window_key_loses_only_itself() -> None:
     assert (
         AppSettings.from_stored({"hotkeys": {"live": "f9", "jump": "f8"}}).hotkeys == {}
     )
+
+
+def test_record_hotkey_serializes_to_v3_and_scopes_v2_for_rollback() -> None:
+    """Saving record keeps its key in hotkeys_v3 and scope in hotkey_scopes_v2 so older releases preserve both."""
+    stored = AppSettings(
+        hotkeys={"lock": "ctrl+alt+l", "copy": "space", "record": "r"},
+        hotkey_scopes={"lock": "app", "record": "app"},
+    ).to_stored()
+    assert stored["hotkeys"] == {"lock": "ctrl+alt+l"}
+    assert stored["hotkeys_v2"] == {"copy": "space"}
+    assert stored["hotkeys_v3"] == {"record": "r"}
+    assert stored["hotkey_scopes"] == {"lock": "app"}
+    assert "record" not in stored["hotkey_scopes"]
+    assert stored["hotkey_scopes_v2"] == {"record": "app"}
+    restored = AppSettings.from_stored(stored)
+    assert restored.hotkeys == {"lock": "ctrl+alt+l", "copy": "space", "record": "r"}
+    assert restored.hotkey_scopes == {"lock": "app", "record": "app"}
+    resolved_keys = keys(restored.hotkeys)
+    assert str(resolved_keys[Hotkey.RECORD]) == "r"
+    assert scopes(resolved_keys)[Hotkey.RECORD] is HotkeyScope.APP
+    # Clearing record also stays out of legacy hotkeys and hotkeys_v2.
+    cleared = AppSettings(hotkeys={"record": ""}).to_stored()
+    assert "record" not in cleared["hotkeys"]  # type: ignore[operator]
+    assert "record" not in cleared["hotkeys_v2"]  # type: ignore[operator]
+    assert cleared["hotkeys_v3"] == {"record": ""}
+    assert keys(AppSettings.from_stored(cleared).hotkeys)[Hotkey.RECORD] is None
+    # Malformed hotkeys_v3 / hotkey_scopes_v2 leave valid legacy and v2 maps intact.
+    bad_v3 = AppSettings.from_stored(
+        {
+            "hotkeys": {"lock": "ctrl+alt+l"},
+            "hotkeys_v2": {"copy": "space"},
+            "hotkeys_v3": {"record": "right_ctrl"},
+            "hotkey_scopes": {"lock": "app"},
+            "hotkey_scopes_v2": {"record": "bogus"},
+        }
+    )
+    assert bad_v3.hotkeys == {"lock": "ctrl+alt+l", "copy": "space"}
+    assert bad_v3.hotkey_scopes == {"lock": "app"}

@@ -629,6 +629,8 @@ class CaptionLook:
     """Caption font weight (default Medium, 500)."""
     edge: TextEdge = TextEdge.NONE
     """Letter edge treatment for readability (none, shadow, or outline)."""
+    on_top: bool = True
+    """Keep caption windows above other apps (False: regular windows)."""
 
     panel: str = "dark"
 

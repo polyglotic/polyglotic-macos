@@ -506,6 +506,9 @@ class _FakeOnTop:
     def put_on_top(self, _windows: Sequence[int], _lifted: Sequence[int] = ()) -> None:
         pass
 
+    def set_normal_level(self, _windows: Sequence[int]) -> None:
+        pass
+
 
 class _FakeForegroundWatch:
     def __init__(self, log: EventLog) -> None:

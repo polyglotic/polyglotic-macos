@@ -201,7 +201,14 @@ def test_hotkeys_lock_pause_and_hide_from_any_thread(qapp: QApplication) -> None
     keys = "Meta+Ctrl+" if sys.platform == "darwin" else "Ctrl+Alt+"
     if sys.platform.startswith("linux"):
         keys = "Ctrl+Alt+Shift+"  # Some desktops reserve Ctrl+Alt+L for locking.
-    on = {"lock": keys + "L", "pause": keys + "P", "hide": keys + "H", "live": "Space"}
+    record_letter = "E" if sys.platform.startswith("linux") else "R"
+    on = {
+        "lock": keys + "L",
+        "pause": keys + "P",
+        "hide": keys + "H",
+        "record": keys + record_letter,
+        "live": "Space",
+    }
     assert shown == {k: on.get(k, "") for k in app.hotkeys}
     for key in ("lock", "pause", "hide"):
         worker = threading.Thread(target=app.hotkey_pressed.emit, args=(key,))

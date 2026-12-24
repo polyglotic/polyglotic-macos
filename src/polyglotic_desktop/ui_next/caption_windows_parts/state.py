@@ -85,7 +85,11 @@ class CaptionState:
     def keep_on_top(self) -> None:
         """Lift shown windows and lookup card above an always-on-top game without activation."""
         manager = self._manager
-        if manager.on_top is None or not manager.on_top.game_in_front():
+        if (
+            not manager.look.on_top
+            or manager.on_top is None
+            or not manager.on_top.game_in_front()
+        ):
             return
         with spans.span("caption_windows.keep_on_top"):
             shown: list[QWidget] = [
@@ -105,9 +109,62 @@ class CaptionState:
     def card_on_top(self) -> None:
         """Re-lift an open lookup card above caption windows without activating it."""
         manager = self._manager
+        if not manager.look.on_top:
+            return
         card = manager.card
         if manager.on_top is not None and card is not None and card.isVisible():
             manager.on_top.put_on_top([], [int(card.winId())])
+
+    def apply_on_top(self, on_top: bool) -> None:
+        """Apply always-on-top vs regular-window mode to every caption surface."""
+        manager = self._manager
+        open_popovers: list[QWidget] = []
+        for window in manager.windows.values():
+            open_popovers.extend(
+                p
+                for p in (window.popover, window.languages)
+                if p is not None and p.isVisible()
+            )
+            window.set_always_on_top(on_top)
+        if manager.joined_window is not None:
+            if (
+                manager.joined_window.popover is not None
+                and manager.joined_window.popover.isVisible()
+            ):
+                open_popovers.append(manager.joined_window.popover)
+            manager.joined_window.set_always_on_top(on_top)
+        for window in manager.windows.values():
+            for popover in (window.popover, window.languages):
+                if popover is not None:
+                    popover.set_always_on_top(on_top)
+        if (
+            manager.joined_window is not None
+            and manager.joined_window.popover is not None
+        ):
+            manager.joined_window.popover.set_always_on_top(on_top)
+        if manager.card is not None:
+            manager.card.set_always_on_top(on_top)
+        for open_popover in open_popovers:
+            if not open_popover.isVisible():
+                open_popover.show()
+            if getattr(open_popover, "takes_the_keyboard", False):
+                open_popover.raise_()
+                open_popover.activateWindow()
+        if not on_top:
+            if manager.on_top is not None:
+                surfaces: list[QWidget] = [
+                    w
+                    for w in (manager.joined_window, *manager.windows.values())
+                    if w is not None and w.isWindow() and w.isVisible()
+                ]
+                if manager.card is not None and manager.card.isVisible():
+                    surfaces.append(manager.card)
+                surfaces.extend(p for p in open_popovers if p.isVisible())
+                if surfaces:
+                    manager.on_top.set_normal_level([int(w.winId()) for w in surfaces])
+        else:
+            self.keep_on_top()
+            self.card_on_top()
 
     def set_look(self, look: CaptionLook) -> None:
         manager = self._manager
@@ -137,6 +194,7 @@ class CaptionState:
                 or look.translation != manager.look.translation
             )
         )
+        on_top_changed = look.on_top != manager.look.on_top
         manager.look = look
         if manager.card is not None:
             manager.card.model.japanese_reading = look.japanese_reading
@@ -151,6 +209,8 @@ class CaptionState:
                 manager._layout.changed(window)
             else:
                 window.set_look(replace(look, opacity=window.choices.opacity))
+        if on_top_changed:
+            self.apply_on_top(look.on_top)
         manager.look_changed.emit()
         if manager.joined_window is not None:
             manager.joined_window.refresh_settings()

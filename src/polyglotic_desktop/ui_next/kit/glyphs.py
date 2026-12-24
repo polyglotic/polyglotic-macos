@@ -65,7 +65,9 @@ class Glyph(StrEnum):
     """Return / Back navigation arrow: a left-pointing arrow."""
     EXPORT = "export"
     """Export / save transcript: an arrow up out of a tray."""
+    CHEVRON_LEFT = "chevron_left"
     CHEVRON_RIGHT = "chevron_right"
+    CHEVRON_UP = "chevron_up"
     CHEVRON_DOWN = "chevron_down"
     LOCK = "lock"
     SETTINGS = "settings"
@@ -198,7 +200,9 @@ _POLYLINES: dict[Glyph, tuple[tuple[float, ...], ...]] = {
         (4.75, 5.25, 8.0, 2.0, 11.25, 5.25),
         (2.25, 10.75, 2.25, 14.0, 13.75, 14.0, 13.75, 10.75),
     ),
+    Glyph.CHEVRON_LEFT: ((10, 3.5, 5.5, 8, 10, 12.5),),
     Glyph.CHEVRON_RIGHT: ((6, 3.5, 10.5, 8, 6, 12.5),),
+    Glyph.CHEVRON_UP: ((3.5, 10, 8, 5.5, 12.5, 10),),
     Glyph.CHEVRON_DOWN: ((3.5, 6, 8, 10.5, 12.5, 6),),
     Glyph.CLOSE: ((3.25, 3.25, 12.75, 12.75), (12.75, 3.25, 3.25, 12.75)),
     Glyph.MINIMISE: ((3.25, 8, 12.75, 8),),

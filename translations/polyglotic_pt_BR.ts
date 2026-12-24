@@ -430,6 +430,16 @@
     </message>
     <message>
         <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Manter acima de outras janelas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Desativado, as janelas de legendas ficam atrás de outros apps como janelas comuns.</translation>
+    </message>
+    <message>
+        <location/>
         <source>All caption settings…</source>
         <translation>Todas as configurações de legendas…</translation>
     </message>
@@ -4835,6 +4845,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <translation>Abrir os controles da janela de legendas</translation>
     </message>
     <message>
+        <location/>
+        <source>Start or stop recording</source>
+        <translation type="unfinished">Iniciar ou parar a gravação</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate</source>
         <translation>Ditar</translation>
@@ -5126,6 +5141,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Each app&apos;s caption window back at its own place</source>
         <translation>A janela de legendas de cada app de volta ao seu lugar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Manter acima de outras janelas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Desativado, as janelas de legendas ficam atrás de outros apps como janelas comuns.</translation>
     </message>
 </context>
 <context>
@@ -6549,6 +6574,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <source>Live · {name}</source>
         <translation type="unfinished">Ao vivo · {name}</translation>
     </message>
+    <message>
+        <location/>
+        <source>Expand sidebar</source>
+        <translation type="unfinished">Expandir barra lateral</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Collapse sidebar</source>
+        <translation type="unfinished">Recolher barra lateral</translation>
+    </message>
 </context>
 <context>
     <name>Maintenance</name>
@@ -7582,6 +7617,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <source>Audio clip copied</source>
         <translation type="unfinished">Clipe de áudio copiado</translation>
     </message>
+    <message>
+        <location/>
+        <source>Share for help</source>
+        <translation type="unfinished">Compartilhar para pedir ajuda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Clip saved &amp; context copied</source>
+        <translation type="unfinished">Clipe salvo e contexto copiado</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_parts/sentence_list.py"/>
         <source>{found} of %Ln saved sentence(s)</source>
@@ -7642,6 +7687,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Save audio clip…</source>
         <translation type="unfinished">Salvar clipe de áudio…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Share for help…</source>
+        <translation type="unfinished">Compartilhar para pedir ajuda…</translation>
     </message>
     <message>
         <location/>
@@ -7861,6 +7911,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Collapse header</source>
+        <translation type="unfinished">Recolher cabeçalho</translation>
+    </message>
+    <message>
+        <location/>
         <source>Session name</source>
         <translation type="unfinished">Nome da sessão</translation>
     </message>
@@ -7873,6 +7928,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Rename</source>
         <translation type="unfinished">Renomear</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Expand header</source>
+        <translation type="unfinished">Expandir cabeçalho</translation>
     </message>
     <message>
         <location/>
@@ -9191,6 +9251,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
         <translation type="unfinished">Fundo de todas as janelas de legendas. Também disponível nas configurações de cada janela.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Keep above other windows</source>
+        <translation type="unfinished">Manter acima de outras janelas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Off lets caption windows sit behind other apps like regular windows.</source>
+        <translation type="unfinished">Desativado, as janelas de legendas ficam atrás de outros apps como janelas comuns.</translation>
     </message>
     <message>
         <location/>

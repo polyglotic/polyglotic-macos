@@ -234,6 +234,7 @@ def caption_look(value: AppSettings, own: Iterable[str] = ()) -> CaptionLook:
         reading_system=ReadingSystem(value.reading_system),
         japanese_reading=JapaneseReading(value.japanese_reading),
         contrast=value.caption_contrast,
+        on_top=value.caption_on_top,
     ).with_panel(value.caption_panel, theme.current == "dark")
 
 

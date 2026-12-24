@@ -271,6 +271,12 @@ class Band:
             _tr("Your mic is sent for your captions only while this is on"),
             self.window.set_show_mic,
         )
+        self._flag(
+            "on_top",
+            _tr("Keep above other windows"),
+            _tr("Off lets caption windows sit behind other apps like regular windows."),
+            self.window.on_top_wanted.emit,
+        )
         self._action(
             "all_settings",
             _tr("All caption settings…"),
@@ -425,6 +431,7 @@ class Band:
         """The controls show the window's choices."""
         on = self.window.choices.show_mic
         self.controls["show_mic"].setChecked(on)
+        self.controls["on_top"].setChecked(self.window.look.on_top)
         self.mic_button.setChecked(on)
         tip = mic_button_tip(on)
         self.mic_button.setToolTip(tip)

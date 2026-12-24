@@ -461,6 +461,10 @@ class HistoryBindings:
             local_keys=windows.local_keys,
             card=windows.card,
             open_live_session=open_live_history_session,
+            session_header_collapsed=hub.desktop.settings.value.session_header_collapsed,
+        )
+        page.session_header_collapsed_changed.connect(
+            lambda on: hub.desktop.settings.update(session_header_collapsed=on)
         )
         page.detach_deleted_session = history.detach_session
 

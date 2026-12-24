@@ -667,6 +667,21 @@ def _drawn(readings: Sequence[Placed], font: QFont) -> QTextLayout:
     return layout
 
 
+_LARGE_GLYPHS: tuple[Callable[..., None], Callable[..., bool]] | None = None
+
+
+def _large_glyph_helpers() -> tuple[Callable[..., None], Callable[..., bool]]:
+    global _LARGE_GLYPHS
+    if _LARGE_GLYPHS is None:
+        from polyglotic_desktop.ui_next.render.large_glyphs import (
+            draw_glyph_runs,
+            is_large_layout,
+        )
+
+        _LARGE_GLYPHS = (draw_glyph_runs, is_large_layout)
+    return _LARGE_GLYPHS
+
+
 def draw(
     painter: QPainter,
     readings: Sequence[Placed],
@@ -683,20 +698,17 @@ def draw(
     one, or Custom - is drawn in one call."""
     painter.save()
     # Light panels already set the minimum ink for readable text.
-    faint = colour if full_ink else _faint(colour)
+    faint = colour if full_ink else _faint_ro(colour)
     if any(reading.font is not None for reading in readings):
         _marks(painter, readings, at, faint, colours, full_ink)
         painter.restore()
         return
-    from polyglotic_desktop.ui_next.render.large_glyphs import (
-        draw_glyph_runs,
-        is_large_layout,
-    )
 
+    draw_glyph_runs, is_large_layout = _large_glyph_helpers()
     layout = _drawn(readings, font)
     shared = _shared(colour, colours, layout.lineCount())
     if shared is not None:
-        pen = shared if full_ink else faint if shared is colour else _faint(shared)
+        pen = shared if full_ink else faint if shared is colour else _faint_ro(shared)
         if is_large_layout(painter, layout):
             draw_glyph_runs(painter, at, layout.glyphRuns(), pen)
         else:
@@ -705,13 +717,16 @@ def draw(
     else:  # a line a reading, each drawn once in its own colour: not
         # Qt's format range a reading, which draws each one's line again
         large = is_large_layout(painter, layout)
+        prev_pen: QColor | None = None
         for i in range(layout.lineCount()):
             own = colours[i] if i < len(colours) else None
-            pen = faint if own is None else own if full_ink else _faint(own)
+            pen = faint if own is None else own if full_ink else _faint_ro(own)
             if large:
                 draw_glyph_runs(painter, at, layout.lineAt(i).glyphRuns(), pen)
             else:
-                painter.setPen(pen)
+                if prev_pen != pen:
+                    painter.setPen(pen)
+                    prev_pen = pen
                 layout.lineAt(i).draw(painter, at)
     painter.restore()
 
@@ -743,9 +758,13 @@ def _marks(
 ) -> None:
     """Marks on their letters (`Placed.font`), each in its colour - a
     language's readings are all marks or none (`MARKED`)."""
+    prev_pen: QColor | None = None
     for i, reading in enumerate(readings):
         own = colours[i] if i < len(colours) else None
-        painter.setPen(faint if own is None else own if full_ink else _faint(own))
+        pen = faint if own is None else own if full_ink else _faint_ro(own)
+        if prev_pen != pen:
+            painter.setPen(pen)
+            prev_pen = pen
         if reading.font is not None:
             painter.setFont(reading.font)
         painter.drawText(QPointF(at.x() + reading.x, at.y() + reading.y), reading.text)
@@ -760,13 +779,24 @@ def glyphs(readings: Sequence[Placed], font: QFont) -> list[QGlyphRun]:
     return _drawn(readings, font).glyphRuns()
 
 
+_FAINT_CACHE: dict[int, QColor] = {}
+_FAINT_CACHE_LIMIT = 256
+
+
+def _faint_ro(colour: QColor) -> QColor:
+    """Cached read-only fainter `colour` for internal drawing."""
+    key = colour.rgba()
+    cached = _FAINT_CACHE.get(key)
+    if cached is not None:
+        return cached
+    found = QColor(colour)
+    found.setAlphaF(colour.alphaF() * ALPHA)
+    if len(_FAINT_CACHE) >= _FAINT_CACHE_LIMIT:
+        _FAINT_CACHE.clear()
+    _FAINT_CACHE[key] = found
+    return found
+
+
 def faint(colour: QColor) -> QColor:
     """`colour` as a reading is drawn: a little fainter than its text."""
-    return _faint(colour)
-
-
-def _faint(colour: QColor) -> QColor:
-    """`colour` as a reading is drawn: a little fainter than its text."""
-    faint = QColor(colour)
-    faint.setAlphaF(colour.alphaF() * ALPHA)
-    return faint
+    return QColor(_faint_ro(colour))

@@ -108,6 +108,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
     all_settings_wanted = Signal()
     panel_wanted = Signal(str)
     opacity_wanted = Signal(float)
+    on_top_wanted = Signal(bool)
 
     def __init__(
         self,
@@ -318,6 +319,16 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             self.separate_wanted.emit,
             _tr("Each app's caption window back at its own place"),
         )
+        on_top = self._action(
+            "on_top",
+            _tr("Keep above other windows"),
+            tip=_tr(
+                "Off lets caption windows sit behind other apps like regular windows."
+            ),
+        )
+        on_top.setCheckable(True)
+        on_top.setChecked(self.look.on_top)
+        on_top.triggered.connect(lambda checked: self.on_top_wanted.emit(bool(checked)))
         self._sync_controls()
 
     def _build_bar(self) -> None:
@@ -346,6 +357,8 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         bar.hide()
 
     def _sync_controls(self) -> None:
+        if "on_top" in self.controls:
+            self.controls["on_top"].setChecked(self.look.on_top)
         if self.popover is not None and self.popover.isVisible():
             self.popover.refresh()
 

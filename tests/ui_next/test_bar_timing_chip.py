@@ -239,6 +239,7 @@ def test_the_gear_menu_rows(qapp: QApplication, window: CaptionWindow) -> None:
         "translation_size",
         "panel",
         "opacity",
+        "on_top",
         "transcript",
         "join",
         "stop",
