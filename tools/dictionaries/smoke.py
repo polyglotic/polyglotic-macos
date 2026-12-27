@@ -126,6 +126,7 @@ SHIPPED_SPECS: tuple[DictSpec, ...] = (
             ("entries", 45_000),
             ("forms", 45_000),
             ("lemmas", 30_000),
+            ("form_readings", 10_000),
             ("sense_classes", 70_000),
         ),
         lookups=(
@@ -194,7 +195,7 @@ def _check_manifest(
             failures.append(f"{manifest_path}: unexpected file entry {name!r}")
             continue
         try:
-            expected[name] = release._validate_sha256(digest, name)
+            expected[name] = release.validate_sha256(digest, name)
         except ValueError as error:
             failures.append(f"{manifest_path}: {error}")
 
@@ -402,7 +403,9 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
-        summaries = verify_packed_dictionaries(args.dir, manifest=args.manifest)
+        summaries = verify_packed_dictionaries(
+            args.dir, manifest=args.manifest, specs=SHIPPED_SPECS
+        )
     except SmokeError as error:
         print(error, file=sys.stderr)
         return 1

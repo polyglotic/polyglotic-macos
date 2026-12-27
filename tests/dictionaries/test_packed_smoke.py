@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -347,6 +349,59 @@ def test_failed_lookup_fails_clearly(tmp_path: Path) -> None:
         match="cedict.sqlite: lookup '不存在的词' returned no entries",
     ):
         smoke.verify_packed_dictionaries(tmp_path, specs=(bad_spec,))
+
+
+def test_smoke_main_cli_exit_codes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    manifest = _write_synthetic_bundle(tmp_path)
+    monkeypatch.setattr(smoke, "SHIPPED_SPECS", _synthetic_specs())
+    assert smoke.main(["--dir", str(tmp_path), "--manifest", str(manifest)]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert "cedict.sqlite: ok" in captured.out
+    assert "ecdict.sqlite: ok" in captured.out
+    assert "ecdict-en.sqlite: ok" in captured.out
+    assert "CREDITS.md: ok" in captured.out
+    assert "published.json: ok" in captured.out
+
+    monkeypatch.undo()
+    missing_dir = tmp_path / "missing"
+    assert smoke.main(["--dir", str(missing_dir)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Dictionary smoke check failed:" in captured.err
+    assert "cedict.sqlite: missing" in captured.err
+    assert "ecdict.sqlite: missing" in captured.err
+    assert "ecdict-en.sqlite: missing" in captured.err
+
+
+def test_smoke_and_release_import_isolation() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    script = """
+import sys
+import tools.dictionaries.release
+import tools.dictionaries.smoke
+
+forbidden = (
+    "tools.dictionaries.build",
+    "tools.dictionaries.treebanks",
+    "sudachipy",
+    "pytest",
+)
+loaded = [name for name in forbidden if name in sys.modules]
+assert not loaded, f"Unexpectedly imported modules: {loaded}"
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_packed_dictionaries_pass_smoke_check() -> None:

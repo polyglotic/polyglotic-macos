@@ -64,6 +64,10 @@ jobs:
           POLYGLOTIC_DICT_SOURCE_MIRROR: ${{ github.repository }}@dict-sources-v1
         run: uv run --no-sync python -m tools.dictionaries.build
 
+      - name: Offscreen Qt runtime libraries
+        if: ${{ inputs.action == 'mirror-and-publish' || inputs.action == 'publish' }}
+        run: bash tools/linux_qt_libs.sh "$RUNNER_TEMP/qt-libs" >> "$GITHUB_ENV"
+
       - name: Smoke-test built dictionaries and real-dictionary accuracy
         if: ${{ inputs.action == 'mirror-and-publish' || inputs.action == 'publish' }}
         run: |

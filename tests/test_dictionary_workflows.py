@@ -154,14 +154,20 @@ def test_dictionary_release_smoke_tests_before_publishing() -> None:
     build_step = next(
         s for s in steps if "tools.dictionaries.build" in s.get("run", "")
     )
+    qt_step = next(s for s in steps if "tools/linux_qt_libs.sh" in s.get("run", ""))
     smoke_step = next(
         s for s in steps if "tools.dictionaries.smoke" in s.get("run", "")
     )
     publish_step = next(
         s for s in steps if "tools.dictionaries.release publish" in s.get("run", "")
     )
-    assert steps.index(build_step) < steps.index(smoke_step) < steps.index(publish_step)
-    assert build_step["if"] == smoke_step["if"] == publish_step["if"]
+    assert (
+        steps.index(build_step)
+        < steps.index(qt_step)
+        < steps.index(smoke_step)
+        < steps.index(publish_step)
+    )
+    assert build_step["if"] == qt_step["if"] == smoke_step["if"] == publish_step["if"]
     assert "POLYGLOTIC_REAL_DICTIONARIES=build/dictionaries" in smoke_step["run"]
     args = shlex.split(smoke_step["run"])
     for expected in (

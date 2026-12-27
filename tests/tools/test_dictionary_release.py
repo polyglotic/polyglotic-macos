@@ -720,17 +720,19 @@ def test_dictionaries_release_workflow_contract() -> None:
     assert job["steps"][1]["uses"] == next(
         s["uses"] for s in ci_steps if str(s.get("uses", "")).startswith("astral-sh/")
     )
-    mirror, build_step, smoke_step, pub = job["steps"][-4:]
+    mirror, build_step, qt_step, smoke_step, pub = job["steps"][-5:]
     assert mirror["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
     assert build_step["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
     assert (
         build_step["env"]["POLYGLOTIC_DICT_SOURCE_MIRROR"]
         == "${{ github.repository }}@dict-sources-v1"
     )
+    assert "tools/linux_qt_libs.sh" in qt_step["run"]
+    assert qt_step["if"] == build_step["if"] == smoke_step["if"] == pub["if"]
     assert pub["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
     assert "--skip-build" in pub["run"]
     # Keep workflow inputs out of shell interpolation.
-    for step in (mirror, build_step, smoke_step, pub):
+    for step in (mirror, build_step, qt_step, smoke_step, pub):
         assert "${{" not in step["run"]
 
 

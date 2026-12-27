@@ -132,7 +132,7 @@ class Nothing:
     def game_in_front(self) -> bool:
         return False
 
-    def put_on_top(self, _windows: object) -> None:
+    def put_on_top(self, _windows: object, _lifted: object = ()) -> None:
         pass
 
     def enabled(self) -> bool:
@@ -979,9 +979,22 @@ def tour() -> Step:
         )
 
     STATE["interface"].transcripts.show(window_key())
-    transcript = lambda: next(
-        (w for w in QApplication.topLevelWidgets()
-         if w.isVisible() and "Transcript" in type(w).__name__), None)  # fmt: skip
+
+    def transcript() -> QWidget | None:
+        top = next(
+            (
+                w
+                for w in QApplication.topLevelWidgets()
+                if w.isVisible() and "Transcript" in type(w).__name__
+            ),
+            None,
+        )
+        if top is not None:
+            return top
+        panels = getattr(STATE["interface"].transcripts, "side_panels", None)
+        shown_panels = getattr(panels, "shown", {}) if panels is not None else {}
+        return next((p for p in shown_panels.values() if p.isVisible()), None)
+
     yield wait(lambda: transcript() is not None, 10, "the transcript")
     yield pause(1.0)
     picture(transcript(), "transcript", "The transcript")

@@ -100,11 +100,11 @@ RELEASE_WRITERS: dict[str, ReleaseWriter] = {
             "82525afc95c9f2e156d9968eabe3d399fca98abe",
             "d8423cc5b47536d15df8b528e978387db42e193b",
         ),
-        ReleaseWriter(  # 0.2.2: candidate commit; public alias pending snapshot
+        ReleaseWriter(  # 0.2.2: candidate commit and its public macOS snapshot alias
             "0.2.2",
             "2cf6da839cac253f8e59d17993d0376974a4016e",
             "82396c035aef28a3c1567446143ef1f9b70b9dc3",
-            None,
+            "b5908aedd423aceefca18eb56901a83a1a90e3c1",
         ),
     )
 }

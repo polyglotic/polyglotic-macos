@@ -4,9 +4,11 @@
     uv run python -m tools.dictionaries.release mirror-sources --tag dict-sources-v1
     uv run python -m tools.dictionaries.release publish --tag dicts-2026-12-26
 
-Uses only the standard library plus `tools.dictionaries.sources` and
-`tools.dictionaries.build`. Prerelease tags must never start with `v` so they
-stay disjoint from app release tags consumed by `tools/package/feed_check.py`.
+Uses only the standard library plus `tools.dictionaries.sources`;
+`tools.dictionaries.build` and `tools.dictionaries.treebanks` are imported
+lazily only when mirroring sources or building. Prerelease tags must never
+start with `v` so they stay disjoint from app release tags consumed by
+`tools/package/feed_check.py`.
 """
 
 from __future__ import annotations
@@ -22,14 +24,16 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from urllib.error import HTTPError
 
-from tools.dictionaries import build, sources, treebanks
+from tools.dictionaries import sources
 
+REPO = Path(__file__).resolve().parents[2]
+ENGLISH_MEANINGS = "ecdict-en.sqlite"
 DEFAULT_REPO = "polyglotic/polyglotic-desktop"
 DEFAULT_MIRROR_TAG = "dict-sources-v1"
-DEFAULT_MANIFEST = build.REPO / "tools" / "dictionaries" / "published.json"
-DEFAULT_SOURCES = build.REPO / "build" / "dictionary-sources"
-DEFAULT_OUT = build.REPO / "build" / "dictionaries"
-PUBLISHED_FILES = ("cedict.sqlite", "ecdict.sqlite", "ecdict-en.sqlite", "CREDITS.md")
+DEFAULT_MANIFEST = REPO / "tools" / "dictionaries" / "published.json"
+DEFAULT_SOURCES = REPO / "build" / "dictionary-sources"
+DEFAULT_OUT = REPO / "build" / "dictionaries"
+PUBLISHED_FILES = ("cedict.sqlite", "ecdict.sqlite", ENGLISH_MEANINGS, "CREDITS.md")
 SUMS_NAME = "SHA256SUMS"
 MANIFEST_NAME = "published.json"
 
@@ -69,7 +73,7 @@ def _validate_asset_name(name: str) -> None:
         raise ValueError(f"Unsafe release asset filename: {name!r}")
 
 
-def _validate_sha256(digest: str, label: str) -> str:
+def validate_sha256(digest: str, label: str) -> str:
     normalized = digest.lower()
     if not _HEX64.fullmatch(normalized):
         raise ValueError(f"Invalid SHA-256 for {label}: {digest!r}")
@@ -130,7 +134,7 @@ def download_release_asset(
     url: str, dest: Path, token: str, expected_sha256: str
 ) -> Path:
     """Download a release asset via redirect without forwarding `Authorization`."""
-    expected = _validate_sha256(expected_sha256, dest.name)
+    expected = validate_sha256(expected_sha256, dest.name)
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
     location = sources._resolve_asset_redirect(url, token, timeout=_TIMEOUT_SECONDS)
@@ -258,6 +262,8 @@ def upload_asset(
 
 def collect_sources(scope: str = "all") -> tuple[list[sources.Source], set[str]]:
     """Return deduplicated pinned sources and the set of shipped filenames."""
+    from tools.dictionaries import build, treebanks
+
     shipped_names = set(build.NEEDS["cedict"]) | set(build.NEEDS["ecdict"])
     shipped = [
         source
@@ -304,7 +310,7 @@ def _selected_manifest_files(
         if not isinstance(name, str) or not isinstance(digest, str):
             raise TypeError(f"Manifest entry must map filename to sha256: {name!r}")
         _validate_asset_name(name)
-        parsed[name] = _validate_sha256(digest, name)
+        parsed[name] = validate_sha256(digest, name)
 
     if only is None:
         return parsed
@@ -315,7 +321,7 @@ def _selected_manifest_files(
         wanted = ("cedict.sqlite", "CREDITS.md")
     elif only == "ecdict":
         required = ("ecdict.sqlite",)
-        wanted = ("ecdict.sqlite", build.ENGLISH_MEANINGS, "CREDITS.md")
+        wanted = ("ecdict.sqlite", ENGLISH_MEANINGS, "CREDITS.md")
     else:
         raise ValueError(f"Unknown --only target: {only!r}")
     for req in required:
@@ -488,6 +494,8 @@ def publish(
     token = _require_token()
 
     if not skip_build:
+        from tools.dictionaries import build
+
         code = build.main(["--sources", str(sources_dir), "--out", str(out)])
         if code != 0:
             raise RuntimeError(f"tools.dictionaries.build failed with exit code {code}")
