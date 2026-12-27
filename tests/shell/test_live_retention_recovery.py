@@ -1489,7 +1489,7 @@ def probe(
         result = recorder.run_scenario(
             "normal_tray_quit",
             work,
-            persistent_stores=save_learning,
+            persist=("outbox", "learning") if save_learning else (),
             record_quit=False,
         )
 

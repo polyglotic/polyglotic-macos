@@ -76,6 +76,24 @@ def _subrow(
 
 SIDE_PANEL_TABS = ("saved", "words", "transcript")
 """Which tab the caption side panel opens on (default: "saved"; 3 tabs)."""
+CAPTION_TIMESTAMP_MODES = ("local", "elapsed", "both")
+"""Caption and transcript timestamp display modes."""
+
+
+def caption_timestamp_mode_words(mode: str) -> str:
+    return {
+        "local": _tr("Local time"),
+        "elapsed": _tr("Elapsed timer"),
+        "both": _tr("Both"),
+    }.get(mode, _tr("Local time"))
+
+
+def caption_timestamp_mode_note(mode: str) -> str:
+    return {
+        "local": _tr("Shows clock time on caption and transcript lines."),
+        "elapsed": _tr("Shows time since the session started (MM:SS)."),
+        "both": _tr("Shows both local time and elapsed session time."),
+    }.get(mode, "")
 
 
 def interface_language_note(code: str) -> str:
@@ -294,6 +312,7 @@ class SessionsExtras(QWidget):
     Settings › Sessions."""
 
     side_panel_tab_chosen = Signal(str)
+    caption_timestamp_mode_chosen = Signal(str)
     open_transcript_on_close_chosen = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -389,10 +408,61 @@ class SessionsExtras(QWidget):
                 "Dim",
             )
         )
-        fill(col, self.side_panel_row, self.open_on_close_row, self.own_speech_row)
+        self.timestamp_mode_row = QFrame()
+        _mark_row(
+            self.timestamp_mode_row,
+            "settings.sessions.timestamp_mode",
+            _tr("Caption timestamps"),
+        )
+        ts_col = column(
+            self.timestamp_mode_row, margins=(INSET, 8, INSET, 8), spacing=6
+        )
+        self.caption_timestamp_mode = named(
+            DescribedCombo(),
+            "settings.caption_timestamp_mode",
+            _tr("Caption timestamps"),
+        )
+        for mode in CAPTION_TIMESTAMP_MODES:
+            self.caption_timestamp_mode.add_choice(
+                caption_timestamp_mode_words(mode),
+                mode,
+                caption_timestamp_mode_note(mode),
+            )
+        self.caption_timestamp_mode.activated.connect(
+            lambda _i: self.caption_timestamp_mode_chosen.emit(
+                str(
+                    self.caption_timestamp_mode.currentData()
+                    or CAPTION_TIMESTAMP_MODES[0]
+                )
+            )
+        )
+        ts_line = line(
+            label(_tr("Caption timestamps"), "RowTitle", wrap=True),
+            inset=False,
+        )
+        ts_line.add_widget(self.caption_timestamp_mode, stretch=1)
+        fill(
+            ts_col,
+            ts_line,
+            note(
+                _tr("Choose local clock time, an elapsed session timer, or both."),
+                "settings.sessions.timestamp_mode_note",
+                "Dim",
+            ),
+        )
+        fill(
+            col,
+            self.side_panel_row,
+            self.timestamp_mode_row,
+            self.open_on_close_row,
+            self.own_speech_row,
+        )
 
     def show_side_panel_tab(self, tab: str) -> None:
         choose_data(self.side_panel_tab, tab)
+
+    def show_caption_timestamp_mode(self, mode: str) -> None:
+        choose_data(self.caption_timestamp_mode, mode)
 
     def show_open_transcript_on_close(self, on: bool) -> None:
         self.open_transcript_on_close.switch.set_quietly(on)

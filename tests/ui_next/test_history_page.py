@@ -577,7 +577,7 @@ def test_history_rename_survives_close(tmp_path, _history_schema, shell_environm
 
 
 @contextmanager
-def _live_history(tmp_path, *, two_apps=False):
+def _live_history(target: Path | str, *, two_apps=False):
     from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
     from tests.ui.test_sample import sources_with_sample
 
@@ -605,7 +605,9 @@ def _live_history(tmp_path, *, two_apps=False):
                 store,
                 None,
                 per_app=True,
-                archive_path=tmp_path / "history.db",
+                archive_path=target
+                if isinstance(target, str)
+                else target / "history.db",
                 history_start=KeepFor.FOREVER,
             )
         ) as built,
@@ -671,7 +673,9 @@ def _numbered_history(tmp_path):
 
 
 @pytest.mark.parametrize("committed", [0, 1, 2], ids=["before", "between", "after"])
-def test_history_group_end_after_first_commit(qapp, history_dir, committed):
+def test_history_group_end_after_first_commit(
+    qapp, memory_database: MemoryDatabase, committed
+):
     from tests.ui_next.test_archive_presentation import _open_history_row
     from tests.ui_next.test_history_live_and_recovery import _finished, _session_rows
     from tests.ui_next.test_words import settle
@@ -690,7 +694,7 @@ def test_history_group_end_after_first_commit(qapp, history_dir, committed):
     # first-line signals reach the real History slot on all three schedules.
     paused, resume = Event(), Event()
     end = SqliteHistory.end_session
-    commits = []
+    commits: list[str] = []
 
     def gated_end(store, session_id, ended_at):
         if len(commits) == committed:
@@ -699,7 +703,7 @@ def test_history_group_end_after_first_commit(qapp, history_dir, committed):
         end(store, session_id, ended_at)
         commits.append(session_id)
 
-    with _live_history(history_dir, two_apps=True) as (built, sources):
+    with _live_history(memory_database.uri, two_apps=True) as (built, sources):
         settle()
         history = built.history
         first_src = sources.app_id("player.exe")
@@ -730,7 +734,7 @@ def test_history_group_end_after_first_commit(qapp, history_dir, committed):
         assert tuple(commits) == ended.session_ids
         settle()
         check_group(built.history_page)
-    with _live_history(history_dir) as restarted:
+    with _live_history(memory_database.uri) as restarted:
         settle()
         check_group(restarted.history_page)
 
@@ -761,11 +765,11 @@ def _back_archives() -> Mapping[int, bytes]:
 
 @pytest.fixture
 def back_history_dir(
-    tmp_path: Path, size: int, _back_archives: Mapping[int, bytes]
-) -> Path:
-    # Each live writer and the subsequent restart share only this case's file.
-    (tmp_path / "history.db").write_bytes(_back_archives[size])
-    return tmp_path
+    memory_database: MemoryDatabase, size: int, _back_archives: Mapping[int, bytes]
+) -> str:
+    # Each live writer and the subsequent restart share only this case's memdb.
+    memory_database.seed(_back_archives[size])
+    return memory_database.uri
 
 
 @pytest.mark.parametrize("size", _BACK_SIZES)
@@ -879,8 +883,8 @@ def history_dir(tmp_path: Path, _history_schema: bytes) -> Path:
     return tmp_path
 
 
-def test_history_source_number_after_delete(qapp, history_dir):
-    with _numbered_history(history_dir) as (page, archive, listen):
+def test_history_source_number_after_delete(qapp, memory_database: MemoryDatabase):
+    with _numbered_history(memory_database.uri) as (page, archive, listen):
         (first,) = listen("first", WHOLE_SYSTEM)
         (other,) = listen("other", MIC)
         (highest,) = listen("last", WHOLE_SYSTEM)
@@ -894,7 +898,7 @@ def test_history_source_number_after_delete(qapp, history_dir):
         _delete_history_row(page, first, undo=True)
         assert archive.get_session(first.id).title == "Practice"
 
-    with _numbered_history(history_dir) as (_, archive, listen):
+    with _numbered_history(memory_database.uri) as (_, archive, listen):
         assert archive.get_session(first.id).title == "Practice"
         group = listen("both", WHOLE_SYSTEM, MIC)
         assert [h.title for h in group] == ["player 2", "player 2"]
@@ -902,8 +906,8 @@ def test_history_source_number_after_delete(qapp, history_dir):
         assert next_other.title == "Discord 2"
 
 
-def test_history_surviving_numbers(qapp, history_dir):
-    with _numbered_history(history_dir) as (page, _, listen):
+def test_history_surviving_numbers(qapp, memory_database: MemoryDatabase):
+    with _numbered_history(memory_database.uri) as (page, _, listen):
         (other,) = listen("other", MIC)
         (first,) = listen("first", WHOLE_SYSTEM)
         (second,) = listen("second", WHOLE_SYSTEM)
@@ -915,27 +919,29 @@ def test_history_surviving_numbers(qapp, history_dir):
         ]
         _delete_history_row(page, second)
 
-    with _numbered_history(history_dir) as (page, _, listen):
+    with _numbered_history(memory_database.uri) as (page, _, listen):
         (fourth,) = listen("fourth", WHOLE_SYSTEM)
         assert fourth.title == "player 4"
         _delete_history_row(page, first)
         _delete_history_row(page, third)
         _delete_history_row(page, fourth, expire=True)
 
-    with closing(sqlite3.connect(history_dir / "history.db")) as db:
+    with closing(memory_database.connect()) as db:
         assert db.execute("SELECT id FROM sessions").fetchall() == [(other.id,)]
         assert db.execute("SELECT * FROM session_title_numbers").fetchall() == [
             (other.id, 1)
         ]
 
-    with _numbered_history(history_dir) as (_, _, listen):
+    with _numbered_history(memory_database.uri) as (_, _, listen):
         (reset,) = listen("reset", WHOLE_SYSTEM)
         (next_other,) = listen("mic", MIC)
         assert [reset.title, next_other.title] == ["player 1", "Discord 2"]
 
 
-def test_history_renamed_highest_group_survives_undo(qapp, history_dir):
-    with _numbered_history(history_dir) as (page, _, listen):
+def test_history_renamed_highest_group_survives_undo(
+    qapp, memory_database: MemoryDatabase
+):
+    with _numbered_history(memory_database.uri) as (page, _, listen):
         (first,) = listen("one", WHOLE_SYSTEM)
         assert first.title == "player 1"
         group = listen("both", WHOLE_SYSTEM, MIC)
@@ -944,7 +950,7 @@ def test_history_renamed_highest_group_survives_undo(qapp, history_dir):
         assert all(page.archive.get_session(h.id).title == "Lesson 94" for h in group)
         _delete_history_row(page, *group, undo=True)
 
-    with _numbered_history(history_dir) as (_, archive, listen):
+    with _numbered_history(memory_database.uri) as (_, archive, listen):
         assert [archive.get_session(h.id).title for h in group] == [
             "Lesson 94",
             "Lesson 94",

@@ -5,11 +5,13 @@ their remaining compatibility callers use one implementation without creating a
 cross-generation dependency.
 """
 
-from collections.abc import Sequence
+import weakref
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import (
     QCoreApplication,
     QEvent,
+    QObject,
     QRect,
     QSize,
     Qt,
@@ -33,6 +35,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 BASE_TEXT_PX = 13
 """The interface's base text at a text-size factor of 1.0, in px.
@@ -76,6 +79,28 @@ def wrapped_height(body: QWidget, width: int) -> int:
     """The body height at this width, using its hint if it can't wrap."""
     height = body.heightForWidth(width)
     return height if height >= 0 else body.sizeHint().height()
+
+
+def single_shot_weak[T: QObject](
+    ms: int,
+    owner: T,
+    callback: Callable[[T], object],
+) -> None:
+    """Schedule a one-shot timer on ``owner`` without pinning ``owner`` alive.
+
+    In PySide6, ``QTimer.singleShot(ms, owner, callable)`` leaks the callable
+    when ``owner`` is deleted before the timer fires. Calling ``callback``
+    through a ``weakref`` only while ``owner`` is alive and C++-valid keeps
+    ``owner``'s thread affinity without retaining deleted widgets.
+    """
+    ref = weakref.ref(owner)
+
+    def _fire() -> None:
+        target = ref()
+        if target is not None and isValid(target):
+            callback(target)
+
+    QTimer.singleShot(ms, owner, _fire)
 
 
 def keep_on_screen(window: QWidget) -> None:
@@ -144,7 +169,7 @@ class TextDialog(QDialog):
         # has reacted to the scaled width.
         self._keep_least_width()
         super().showEvent(event)
-        QTimer.singleShot(0, self, self.keep_on_screen)
+        single_shot_weak(0, self, TextDialog.keep_on_screen)
 
     def event(self, event: QEvent) -> bool:
         handled = super().event(event)
@@ -214,6 +239,9 @@ class Flow(QLayout):
         self._line_spacing = line_spacing
         self._heights: dict[int, int] = {}  # by width, until it's invalidated
         self._least: QSize | None = None
+        self._single_hint: QSize | None = None
+        self._item_mins: dict[int, QSize] = {}
+        self._item_hints: dict[int, QSize] = {}
         self._placed = 0  # the width it was last laid out at
         self._height_placed = 0
         self.setContentsMargins(0, 0, 0, 0)
@@ -283,23 +311,47 @@ class Flow(QLayout):
     def invalidate(self) -> None:
         self._heights.clear()
         self._least = None
+        self._single_hint = None
+        self._item_mins.clear()
+        self._item_hints.clear()
         super().invalidate()
+
+    def _cached_min(self, item: QLayoutItem) -> QSize:
+        key = id(item)
+        found = self._item_mins.get(key)
+        if found is None:
+            found = item.minimumSize()
+            self._item_mins[key] = found
+        return found
+
+    def _cached_hint(self, item: QLayoutItem) -> QSize:
+        key = id(item)
+        found = self._item_hints.get(key)
+        if found is None:
+            found = item.sizeHint()
+            self._item_hints[key] = found
+        return found
+
+    def _base_hint(self) -> QSize:
+        if self._single_hint is None:
+            hints = [self._cached_hint(item) for item in self._shown()]
+            width = sum(hint.width() for hint in hints)
+            width += self._spacing * max(0, len(hints) - 1)
+            height = max((hint.height() for hint in hints), default=0)
+            self._single_hint = QSize(width, height) + self._margins()
+        return QSize(self._single_hint)
 
     def sizeHint(self) -> QSize:
         """All on one line - as tall as its lines are at its width now, so
         a widget of fixed height holding it is as tall as they are."""
-        hints = [item.sizeHint() for item in self._shown()]
-        width = sum(hint.width() for hint in hints)
-        width += self._spacing * max(0, len(hints) - 1)
-        height = max((hint.height() for hint in hints), default=0)
-        hint = QSize(width, height) + self._margins()
+        hint = self._base_hint()
         if 0 < self._placed < hint.width():
             hint.setHeight(self.heightForWidth(self._placed))
         return hint
 
     def minimumSize(self) -> QSize:
         if self._least is None:
-            mins = [item.minimumSize() for item in self._shown()]
+            mins = [self._cached_min(item) for item in self._shown()]
             width = max((size.width() for size in mins), default=0)
             height = max((size.height() for size in mins), default=0)
             self._least = QSize(width, height) + self._margins()
@@ -307,12 +359,18 @@ class Flow(QLayout):
 
     def setGeometry(self, rect: QRect) -> None:
         super().setGeometry(rect)
+        old_hint_h = (
+            self.sizeHint().height() if self._placed else self._base_hint().height()
+        )
         height = self._lay_out(rect, place=True)
+        self._heights[rect.width()] = height
         if rect.width() != self._placed and height != self._height_placed:
             self._placed, self._height_placed = rect.width(), height
-            self.invalidate()  # its size hint's height follows its lines
-        self._heights[rect.width()] = height
-        self._placed = rect.width()
+            if self.sizeHint().height() != old_hint_h:
+                self.invalidate()  # its size hint's height follows its lines
+                self._heights[rect.width()] = height
+        else:
+            self._placed = rect.width()
 
     # -- the lines -----------------------------------------------------------
 
@@ -337,24 +395,8 @@ class Flow(QLayout):
         y = area.y()
         first = True
         spacing = self._spacing
-        min_cache: dict[int, QSize] = {}
-        hint_cache: dict[int, QSize] = {}
-
-        def cached_min(item: QLayoutItem) -> QSize:
-            key = id(item)
-            found = min_cache.get(key)
-            if found is None:
-                found = item.minimumSize()
-                min_cache[key] = found
-            return found
-
-        def cached_hint(item: QLayoutItem) -> QSize:
-            key = id(item)
-            found = hint_cache.get(key)
-            if found is None:
-                found = item.sizeHint()
-                hint_cache[key] = found
-            return found
+        cached_min = self._cached_min
+        cached_hint = self._cached_hint
 
         # Group items into wrapped lines while reusing per-pass item sizes.
         lines: list[tuple[list[QLayoutItem], list[QLayoutItem], dict[int, int]]] = []
@@ -483,6 +525,9 @@ class Segmented(QFrame):
         for index, (_, text) in enumerate(options):
             button = self._make_button(text)
             button.setCheckable(True)
+            # Keep platform styles (e.g. Windows 11 Light) from painting a native
+            # bevel box if a stylesheet rule ever falls through on a child button.
+            button.setFlat(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(lambda _=False, i=index: self._clicked(i))
             self.buttons.append(button)
@@ -508,7 +553,7 @@ class Segmented(QFrame):
         if event.type() is QEvent.Type.StyleChange:
             # A parent's style reaches this frame before it reaches the buttons.
             # Measure on the next event-loop turn, once their new hints are known.
-            QTimer.singleShot(0, self, self._remeasure_after_style)
+            single_shot_weak(0, self, Segmented._remeasure_after_style)
 
     def _remeasure_after_style(self) -> None:
         self._remeasure_buttons()

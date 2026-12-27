@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.capture import SoundDevice
 from polyglotic_desktop.ui_next.kit import style
@@ -179,7 +180,7 @@ class SoundCard(Card):
         # and listing them and filling both lists in its show held the
         # start's first paint back
         if not self._listed():
-            QTimer.singleShot(0, self, self._first_look)
+            single_shot_weak(0, self, SoundCard._first_look)
         self._read_levels()
 
     def _listed(self) -> bool:

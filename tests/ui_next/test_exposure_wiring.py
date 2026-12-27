@@ -262,3 +262,133 @@ def test_exposure_lens_divider_updates_colour_across_theme_switches(
     finally:
         window.close()
         style.use(original)
+
+
+def test_progress_mark_known_removes_row_save_disables_and_lookup_card_lifecycle(
+    qapp: QApplication,
+) -> None:
+    from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
+    from PySide6.QtTest import QTest
+
+    from polyglotic_desktop.ui_next.exposure.exposure_page import _HighlightWordRow
+    from polyglotic_desktop.ui_next.exposure.source import (
+        build_learner_exposure_view,
+        mark_exposure_word_known,
+    )
+
+    zh = _tools()
+    computer = zh.lookup("电脑")[0]
+    football = zh.lookup("足球")[0]
+    now = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)
+    zh.vocabulary._clock = lambda: now
+    zh.vocabulary.caption_finished("c1", zh.words_in("电脑"), False)
+    for i in range(10):
+        zh.vocabulary.caption_finished(f"f{i}", zh.words_in("足球"), False)
+
+    page = ProgressPage(zh)
+    page.resize(900, 900)
+    page.show()
+    qapp.processEvents()
+    try:
+        # Both rows present and cached.
+        assert page.findChild(QPushButton, f"exposure.known.{football.entry_id}")
+        assert page.findChild(QPushButton, f"exposure.save.{computer.entry_id}")
+        assert page._view_cache
+        assert page._snapshot_cache
+
+        # Clicking the word row opens and pins LookupCard cleanly.
+        word_row = page.findChild(
+            _HighlightWordRow, f"exposure.word.{football.entry_id}"
+        )
+        assert word_row is not None
+        QTest.mouseClick(word_row, Qt.MouseButton.LeftButton, pos=QPoint(4, 4))
+        qapp.processEvents()
+        card = page._lazy_cards.get("zh")
+        assert card is not None and card.isVisible() and card.pinned
+
+        # Hiding Progress dismisses the LookupCard (no leaked floating card).
+        page.hide()
+        qapp.processEvents()
+        assert not card.isVisible()
+        page.show()
+        qapp.processEvents()
+
+        # Clicking Save flips the row to disabled "Saved" immediately.
+        save_btn = page.findChild(QPushButton, f"exposure.save.{computer.entry_id}")
+        assert save_btn is not None
+        save_btn.click()
+        qapp.processEvents()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert page.findChild(QPushButton, f"exposure.save.{computer.entry_id}") is None
+        saved_btn = next(
+            b
+            for b in page.findChildren(QPushButton)
+            if b.text() == "Saved" and not b.isEnabled()
+        )
+        assert saved_btn is not None
+
+        # Clicking Mark known immediately removes football from Ready to graduate?.
+        known_btn = page.findChild(QPushButton, f"exposure.known.{football.entry_id}")
+        assert known_btn is not None
+        known_btn.click()
+        qapp.processEvents()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert (
+            zh.vocabulary.status_of_entry(football.entry_id).status is WordStatus.KNOWN
+        )
+        assert (
+            page.findChild(QPushButton, f"exposure.known.{football.entry_id}") is None
+        )
+
+        # Estimated-known word on a cold _looked_up cache is excluded from Ready to graduate?.
+        from dataclasses import replace
+
+        raw_computer = zh.dictionary._file.by_id[computer.entry_id]
+        zh.dictionary._file.by_id[computer.entry_id] = replace(
+            raw_computer, frequency_rank=10, levels=(("hsk-2025", 1),)
+        )
+        zh.vocabulary.set_known_words(500)
+        for i in range(12):
+            zh.vocabulary.caption_finished(f"c{i}", zh.words_in("电脑"), False)
+        zh.vocabulary._looked_up.clear()
+        assert (
+            zh.vocabulary.status_of_entry(computer.entry_id).status is WordStatus.KNOWN
+        )
+        view = build_learner_exposure_view(zh)
+        assert all(
+            item.entry_id != str(computer.entry_id)
+            for item in view.highlights.ready_to_graduate
+        )
+        # Explicit mark_exposure_word_known still records and returns True when not explicit.
+        assert mark_exposure_word_known(zh, str(computer.entry_id)) is True
+        assert mark_exposure_word_known(zh, str(computer.entry_id)) is False
+    finally:
+        page.close()
+        assert not page._lazy_cards
+
+
+def test_progress_all_languages_resolves_owning_learner(qapp: QApplication) -> None:
+    from tests.lexicon.sample import english_sample
+
+    from polyglotic_desktop.core.lexicon.english import EnglishDictionary
+
+    zh = _tools()
+    en = tools_for(EnglishDictionary(english_sample()), "en-frequency")
+    now = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)
+    zh.vocabulary._clock = lambda: now
+    en.vocabulary._clock = lambda: now
+    zh.vocabulary.caption_finished("z1", zh.words_in("电脑"), False)
+    en.vocabulary.caption_finished("e1", en.words_in("run"), False)
+    run = en.lookup("run")[0]
+
+    page = ProgressPage([zh, en])
+    try:
+        assert page.language_filter.currentData() is None
+        assert page._learner_for_entry(str(run.entry_id)) is en
+        page._save_exposure_word(str(run.entry_id))
+        assert en.vocabulary.saved_word(run.entry_id) is not None
+        assert zh.vocabulary.saved_word(run.entry_id) is None
+        page._mark_exposure_word_known(str(run.entry_id))
+        assert en.vocabulary.status_of_entry(run.entry_id).status is WordStatus.KNOWN
+    finally:
+        page.close()

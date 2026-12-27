@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from PySide6.QtCore import QLocale, Qt, QTimer
+from PySide6.QtCore import QLocale, Qt
 from PySide6.QtGui import QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.dialog_widgets import TextDialog
+from polyglotic_desktop.dialog_widgets import TextDialog, single_shot_weak
 from polyglotic_desktop.ui_next.consent import WINDOW_FRAME
 from polyglotic_desktop.ui_next.kit import form
 from polyglotic_desktop.ui_next.kit.languages import in_sentence
@@ -126,7 +126,7 @@ class LevelPicker(TextDialog):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        QTimer.singleShot(0, self, self._fit)
+        single_shot_weak(0, self, LevelPicker._fit)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

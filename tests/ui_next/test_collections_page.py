@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QWidget
 from tests.lexicon.sample import chinese_sample, english_sample
@@ -35,8 +33,8 @@ from polyglotic_desktop.ui_next.words_page import (
 )
 
 
-def _make_store(tmp_path: Path) -> SqliteCollections:
-    return SqliteCollections(tmp_path / "collections.sqlite")
+def _make_store() -> SqliteCollections:
+    return SqliteCollections(":memory:")
 
 
 def _all_saved(
@@ -87,9 +85,9 @@ def _mean_luminance(image: QImage) -> float:
 
 
 def test_overview_hides_language_smart_card_for_single_language_and_blank(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         page = CollectionsPage(
             store,
@@ -121,9 +119,9 @@ def test_overview_hides_language_smart_card_for_single_language_and_blank(
 
 
 def test_overview_shows_per_language_smart_cards_and_quick_save_default(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         col = store.create_collection("Arcane S2")
         store.add_item(col.id, CollectionKind.WORD, "zh", "w1")
@@ -183,10 +181,8 @@ def test_overview_shows_per_language_smart_cards_and_quick_save_default(
         store.close()
 
 
-def test_detail_tabs_language_filter_and_no_anki_export(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    store = _make_store(tmp_path)
+def test_detail_tabs_language_filter_and_no_anki_export(qapp: QApplication) -> None:
+    store = _make_store()
     try:
         col = store.create_collection("Business")
         store.add_item(col.id, CollectionKind.WORD, "zh", "w1")
@@ -258,9 +254,9 @@ def test_detail_tabs_language_filter_and_no_anki_export(
 
 
 def test_library_lands_on_overview_with_top_level_export_and_real_all_saved(
-    qapp: QApplication, tmp_path: Path, monkeypatch
+    qapp: QApplication, monkeypatch
 ) -> None:
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         zh = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
         zh.vocabulary.set_level(Level("hsk-2025", 0))
@@ -349,10 +345,8 @@ def test_library_lands_on_overview_with_top_level_export_and_real_all_saved(
         store.close()
 
 
-def test_dark_theme_overview_and_detail_have_no_white_box(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    store = _make_store(tmp_path)
+def test_dark_theme_overview_and_detail_have_no_white_box(qapp: QApplication) -> None:
+    store = _make_store()
     prev = style.current()
     dark = style.Theme()
     style.use(dark)
@@ -410,14 +404,12 @@ def test_collections_page_works_without_store(qapp: QApplication) -> None:
         page.close()
 
 
-def test_detail_dark_theme_contrast_and_styled_item_rows(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_detail_dark_theme_contrast_and_styled_item_rows(qapp: QApplication) -> None:
     from PySide6.QtWidgets import QFrame
 
     from polyglotic_desktop.ui_next.views.contrast import contrast
 
-    store = _make_store(tmp_path)
+    store = _make_store()
     prev = style.current()
     dark = style.Theme()
     style.use(dark)
@@ -469,9 +461,9 @@ def test_detail_dark_theme_contrast_and_styled_item_rows(
 
 
 def test_detail_no_tall_void_and_lazy_tabs_with_125_transcripts(
-    qapp: QApplication, tmp_path: Path, monkeypatch
+    qapp: QApplication, monkeypatch
 ) -> None:
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         col = store.create_collection("Big Archive")
         for i in range(3):
@@ -545,12 +537,12 @@ def test_detail_no_tall_void_and_lazy_tabs_with_125_transcripts(
 
 
 def test_transcript_list_enter_opens_and_context_menu_offers_remove(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QKeyEvent
 
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         col = store.create_collection("Podcasts")
         store.add_item(col.id, CollectionKind.TRANSCRIPT, "zh", "ep-1")
@@ -646,7 +638,7 @@ def test_set_tiles_hides_replaced_tiles_without_orphan_windows(
 
 
 def test_collections_resolve_full_language_names_and_search_by_name(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from polyglotic_desktop.ui_next.collections.tiles import resolve_language_label
 
@@ -658,7 +650,7 @@ def test_collections_resolve_full_language_names_and_search_by_name(
     assert resolve_language_label("zh", {"zh": "Mandarin"}) == "Mandarin"
     assert resolve_language_label("zz", {"zh": "Chinese"}) == "zz"
 
-    store = SqliteCollections(tmp_path / "collections.sqlite")
+    store = SqliteCollections(":memory:")
     try:
         col = store.create_collection("Travel")
         store.add_item(col.id, CollectionKind.WORD, "es", "hola")
@@ -726,10 +718,8 @@ def test_collections_resolve_full_language_names_and_search_by_name(
         store.close()
 
 
-def test_overview_uses_single_unified_grid_and_history_slot(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    store = SqliteCollections(tmp_path / "collections.sqlite")
+def test_overview_uses_single_unified_grid_and_history_slot(qapp: QApplication) -> None:
+    store = SqliteCollections(":memory:")
     try:
         col = store.create_collection("Podcasts")
         page = CollectionsPage(
@@ -778,7 +768,7 @@ def test_overview_uses_single_unified_grid_and_history_slot(
 
 
 def test_detail_polish_wrapping_chips_tab_hover_and_flush_sentences(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QComboBox, QFrame
@@ -794,7 +784,7 @@ def test_detail_polish_wrapping_chips_tab_hover_and_flush_sentences(
     assert 'QPushButton[collectionChip="true"]' in sheet
     assert r"QLabel#collections\.detail\.title" in sheet
 
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         col = store.create_collection("Polyglot Mix")
         for lang, count in (
@@ -847,12 +837,12 @@ def test_detail_polish_wrapping_chips_tab_hover_and_flush_sentences(
 
 
 def test_collection_detail_tabs_never_jump_and_open_has_no_top_level_flash(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Practise saved lines sits inside _sentences_pane and opening never flashes a popup."""
     from PySide6.QtCore import QPoint
 
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         zh = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
         zh.vocabulary.set_level(Level("hsk-2025", 0))
@@ -940,12 +930,12 @@ def test_collection_detail_tabs_never_jump_and_open_has_no_top_level_flash(
 
 
 def test_overview_reuses_unchanged_tiles_and_builds_menu_lazily(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QMenu
 
-    store = _make_store(tmp_path)
+    store = _make_store()
     try:
         col = store.create_collection("Travel")
         page = CollectionsPage(store, language_labels={"zh": "Mandarin"})

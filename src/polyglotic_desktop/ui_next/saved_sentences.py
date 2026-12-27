@@ -34,6 +34,7 @@ from polyglotic_desktop.core.listening.display import JapaneseReading
 from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.ports.dictionary import Example
 from polyglotic_desktop.ports.history import SessionIndex
 from polyglotic_desktop.ui_next.heard_lines import HeardLines, back_button
@@ -251,7 +252,7 @@ class SavedSentences(Card):
         self, ms: int, fn: Callable[[], None], owner: QWidget | None = None
     ) -> None:
         if ms == 0:
-            QTimer.singleShot(0, owner or self, fn)
+            single_shot_weak(0, owner or self, lambda _o: fn())
             return
         timer = QTimer(owner or self, singleShot=True, interval=ms)
         timer.timeout.connect(fn)

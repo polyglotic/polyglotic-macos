@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import re
 import shutil
@@ -9,6 +10,8 @@ import signal
 import stat
 import subprocess
 import sys
+import time
+from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -19,6 +22,8 @@ MYPY = Path(".mypy_cache")
 # Four simultaneous starts can see the same free space. Allow 1 GiB each
 # for disposable caches in addition to the worker pool's shared reserve.
 HEADROOM = 4 * ci_workers.GIB
+STRAGGLER_WAIT_SECONDS = 5.0
+REMOVE_RETRY_SECONDS = 5.0
 
 
 def _job_root(root: Path) -> bool:
@@ -83,6 +88,122 @@ def ram_directory(expected_bytes: int) -> TemporaryDirectory[str] | None:
         return None
 
 
+def _read_proc_status(pid: int) -> tuple[str, int] | None:
+    try:
+        text = (ci_workers.PROC / str(pid) / "status").read_text(
+            encoding="ascii", errors="replace"
+        )
+    except OSError:
+        return None
+    state = ""
+    ppid = 0
+    for line in text.splitlines():
+        if line.startswith("State:"):
+            parts = line.split()
+            if len(parts) >= 2:
+                state = parts[1]
+        elif line.startswith("PPid:"):
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdecimal():
+                ppid = int(parts[1])
+    return (state, ppid) if state else None
+
+
+def _ancestor_pids(pid: int) -> set[int]:
+    # GITHUB_ENV propagates PYTHONPYCACHEPREFIX to the cleanup step's own
+    # shell, so killing every matching process would kill our parent shell.
+    seen: set[int] = set()
+    current = pid
+    while current > 1 and current not in seen:
+        seen.add(current)
+        status = _read_proc_status(current)
+        if status is None:
+            break
+        current = status[1]
+    return seen
+
+
+def _matches_cache_prefix(environ: bytes, root: Path) -> bool:
+    key = b"PYTHONPYCACHEPREFIX="
+    exact = key + os.fsencode(root)
+    prefix = exact + b"/"
+    return any(
+        entry == exact or entry.startswith(prefix) for entry in environ.split(b"\0")
+    )
+
+
+def _find_stragglers(root: Path, uid: int, excluded: set[int]) -> list[int]:
+    matches: list[int] = []
+    try:
+        with os.scandir(ci_workers.PROC) as entries:
+            for entry in entries:
+                if not entry.name.isdecimal():
+                    continue
+                pid = int(entry.name)
+                if pid in excluded:
+                    continue
+                proc_dir = Path(entry.path)
+                try:
+                    if proc_dir.stat().st_uid != uid:
+                        continue
+                    environ = (proc_dir / "environ").read_bytes()
+                except OSError:
+                    continue
+                if not _matches_cache_prefix(environ, root):
+                    continue
+                status = _read_proc_status(pid)
+                if status is None or status[0] in ("Z", "X"):
+                    continue
+                matches.append(pid)
+    except OSError:
+        return []
+    return matches
+
+
+def _stop_stragglers(root: Path) -> None:
+    if sys.platform != "linux":
+        return
+    uid = os.getuid()
+    excluded = _ancestor_pids(os.getpid())
+    deadline = time.monotonic() + STRAGGLER_WAIT_SECONDS
+    while True:
+        pids = _find_stragglers(root, uid, excluded)
+        if not pids:
+            return
+        for pid in pids:
+            with suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+        if time.monotonic() >= deadline:
+            return
+        time.sleep(0.05)
+
+
+def _remove_tree(root: Path) -> None:
+    deadline = time.monotonic() + REMOVE_RETRY_SECONDS
+    chmod_attempted = False
+    while True:
+        if not root.exists() and not root.is_symlink():
+            return
+        try:
+            shutil.rmtree(root)
+            return
+        except PermissionError:
+            if sys.platform != "linux" or chmod_attempted:
+                raise
+            chmod_attempted = True
+            # SIGKILL can strand read-only release trees. Unlink only needs
+            # writable directories. Use their open descriptors so a symlink
+            # cannot redirect chmod outside this job.
+            for _, _, _, fd in os.fwalk(root, follow_symlinks=False):
+                os.fchmod(fd, 0o700)
+        except FileNotFoundError:
+            return
+        except OSError as error:
+            if error.errno != errno.ENOTEMPTY or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
+
+
 def cleanup(root: Path) -> None:
     # Never derive the deletion target from a workspace symlink or inherited
     # Python settings. Only accept a job directory from the setup step.
@@ -90,18 +211,11 @@ def cleanup(root: Path) -> None:
         raise ValueError(f"Unexpected cache directory: {root}")
     if MYPY.is_symlink() and MYPY.readlink() == root / "mypy":
         MYPY.unlink()
+    # Stop surviving job processes even if root is already gone so a late
+    # import cannot recreate <root>/pycache with mode 0755.
+    _stop_stragglers(root)
     if root.exists():
-        try:
-            shutil.rmtree(root)
-        except PermissionError:
-            if sys.platform != "linux":
-                raise
-            # SIGKILL can strand read-only release trees. Unlink only needs
-            # writable directories. Use their open descriptors so a symlink
-            # cannot redirect chmod outside this job.
-            for _, _, _, fd in os.fwalk(root, follow_symlinks=False):
-                os.fchmod(fd, 0o700)
-            shutil.rmtree(root)
+        _remove_tree(root)
 
 
 def setup(*, types: bool) -> None:

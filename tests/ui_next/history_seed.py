@@ -91,7 +91,7 @@ def demo_line(
 
 
 def history_archive(
-    path: Path = Path(":memory:"), *, rules: Retention | None = None
+    path: Path | str = Path(":memory:"), *, rules: Retention | None = None
 ) -> SqliteHistory:
     return SqliteHistory(path, rules=rules or Retention(KeepFor.FOREVER))
 

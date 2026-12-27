@@ -1,4 +1,4 @@
-# The app built and packed: the dictionaries from their pinned sources,
+# The app built and packed: the dictionaries from their pinned release,
 # PyInstaller one folder, checked and timed (tools/package/build.py,
 # decision 0016), then packed by Velopack into the installer and update
 # packages (tools/package/pack.sh, decision 0017) and as the Microsoft
@@ -32,9 +32,18 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Build the dictionaries from their pinned sources
+    - name: Fetch pinned dictionaries from dictionary release
       shell: bash
-      run: uv run --no-sync python -m tools.dictionaries.build
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: uv run --no-sync python -m tools.dictionaries.release fetch
+
+    - name: Smoke-test packed dictionaries for completeness
+      shell: bash
+      run: >-
+        uv run --no-sync python -m tools.dictionaries.smoke
+        --dir build/dictionaries
+        --manifest tools/dictionaries/published.json
 
     - name: PyInstaller one folder, checked and timed
       shell: bash

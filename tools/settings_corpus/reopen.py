@@ -100,6 +100,12 @@ RELEASE_WRITERS: dict[str, ReleaseWriter] = {
             "82525afc95c9f2e156d9968eabe3d399fca98abe",
             "d8423cc5b47536d15df8b528e978387db42e193b",
         ),
+        ReleaseWriter(  # 0.2.2: candidate commit; public alias pending snapshot
+            "0.2.2",
+            "2cf6da839cac253f8e59d17993d0376974a4016e",
+            "82396c035aef28a3c1567446143ef1f9b70b9dc3",
+            None,
+        ),
     )
 }
 """Distinct release writers and their tree-verified macOS snapshot aliases."""
@@ -583,10 +589,6 @@ _BATCH_REOPEN_SCRIPT = """
 import json
 import sys
 from dataclasses import fields, replace
-from pathlib import Path
-
-in_path = Path(sys.argv[1])
-out_path = Path(sys.argv[2])
 
 try:
     from polyglotic_desktop.ui import use_presets
@@ -594,7 +596,7 @@ except ImportError:  # a writer from 0.2.0 on: no presets
     use_presets = None
 from polyglotic_desktop.ui.settings import _INVALID, _valid, AppSettings, with_changed
 
-cases = json.loads(in_path.read_text(encoding="utf-8"))
+cases = json.loads(sys.stdin.buffer.read().decode("utf-8"))
 defaults = AppSettings()
 app_fields = fields(AppSettings)
 known = {f.name for f in app_fields}
@@ -641,7 +643,7 @@ for entry in cases:
         }
     )
 
-out_path.write_text(json.dumps(results, ensure_ascii=False), encoding="utf-8")
+sys.stdout.buffer.write(json.dumps(results, ensure_ascii=False).encode("utf-8"))
 """
 
 
@@ -653,25 +655,25 @@ def reopen_batch(
     stem: str = "reopen_batch",
 ) -> list[ReopenOutcome]:
     """Run the release's reader/writer in a fresh child process over `cases`."""
+    _ = stem
     work_dir.mkdir(parents=True, exist_ok=True)
-    in_path = work_dir / f"{stem}_in.json"
-    out_path = work_dir / f"{stem}_out.json"
     payload = [{"name": name, "stored": dict(stored)} for name, stored in cases]
-    in_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    raw_in = json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
     done = subprocess.run(
-        release_command(old_src, _BATCH_REOPEN_SCRIPT, str(in_path), str(out_path)),
+        release_command(old_src, _BATCH_REOPEN_SCRIPT),
         cwd=work_dir,
+        input=raw_in,
         capture_output=True,
-        text=True,
         check=False,
     )
     if done.returncode != 0:
         raise RuntimeError(
             f"last-release reopen subprocess failed (exit {done.returncode}):\n"
-            f"STDOUT:\n{done.stdout}\nSTDERR:\n{done.stderr}"
+            f"STDOUT:\n{done.stdout.decode('utf-8', errors='replace')}\n"
+            f"STDERR:\n{done.stderr.decode('utf-8', errors='replace')}"
         )
-    raw_results = json.loads(out_path.read_text(encoding="utf-8"))
+    raw_results = json.loads(done.stdout.decode("utf-8"))
     return [
         ReopenOutcome(
             name=item["name"],

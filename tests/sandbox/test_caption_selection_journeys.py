@@ -99,17 +99,14 @@ def test_caption_drag_copies_the_wrapped_bilingual_partial_range(
     )
     assert any(row.visual_line > 0 for row in first_layout.rows)
 
-    # Partial endpoints span wrapped original text, its translation, and the next
-    # original. The opposite direction complements the transcript journey below.
+    # Partial endpoints span wrapped original text and the next original;
+    # intervening translation rows are excluded.
     start = point(shown, first.key, ORIGINAL, 1)
     end = point(shown, second.key, ORIGINAL, 2)
     drag(shown, start, end)
-    expected = (
-        "的电脑又卡了，我得重新启动。\n"
-        "My computer froze again, I have to restart it.\n"
-        "这个游"
-    )
+    expected = "的电脑又卡了，我得重新启动。\n这个游"
     assert shown.held.text() == expected
+    assert "My computer" not in shown.held.text()
     assert shown.held.watching
     assert not card(windows).pinned  # dragging is selection, not lookup
 
@@ -242,10 +239,8 @@ def test_transcript_reverse_drag_copies_exact_text_without_logging_or_lookup(
     transcript_mouse(shown, QEvent.Type.MouseMove, early)
     transcript_mouse(shown, QEvent.Type.MouseButtonRelease, early)
     selected = shown.selectedText()
-    assert selected == (
-        "电脑又卡了，\nMy computer froze again,\n我得重新启动。\n"
-        "I have to restart it.\n这个"
-    )
+    assert selected == "电脑又卡了，\n我得重新启动。\n这个"
+    assert "My computer" not in selected
     assert "\n" in selected and not card(windows_).pinned
 
     QGuiApplication.clipboard().setText(UNTOUCHED)

@@ -51,7 +51,7 @@ class OffscreenApp:
         )
         self.updates = self.work / "updates"
         self.updates.mkdir(parents=True, exist_ok=updates_exist_ok)
-        recorder.use_memory_stores(self.main)
+        self._cleanup_stores = recorder.use_memory_stores(self.main)
         recorder.seed_data_folder(self.data, settings=settings, with_consent=False)
 
     def run(self, on_exec: Callable[[QApplication], None], *, signed_in: bool) -> None:
@@ -98,4 +98,5 @@ class OffscreenApp:
                     ]
                 )
         finally:
+            self._cleanup_stores()
             self.server.stop()

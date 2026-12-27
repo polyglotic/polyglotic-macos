@@ -709,8 +709,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">保存済み</translation>
+        <source>Learning</source>
+        <translation type="unfinished">学習中</translation>
     </message>
     <message>
         <location/>
@@ -2479,13 +2479,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">今日の新しい出会い</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">{count}回以上聞いたがまだ既知にしていない語。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">最近の新出語</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">最近のセッションで新しく聞いた語。</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">語彙の広がり</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">出会った頻出語のカバー率</translation>
     </message>
     <message>
         <location/>
@@ -2524,8 +2539,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">既知にマークした語、または選択したレベルに含まれる語。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">何度か聞いた学習中の語。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">これまでに1〜2回だけ出会った語。</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">視聴時間</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">選択した期間内に記録された合計リスニング時間。</translation>
     </message>
     <message>
         <location/>
@@ -2534,8 +2569,18 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">セッション全体で聞いた語の延べ回数。</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">出会った単語数</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">リスニング中に出会った辞書語彙の数。</translation>
     </message>
     <message>
         <location/>
@@ -2554,13 +2599,23 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">知っている語 %</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">視聴時間</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">{count}× 視聴</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">知っている？</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">習得済みとしてマーク</translation>
     </message>
     <message>
         <location/>
@@ -2571,6 +2626,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save</source>
         <translation type="unfinished">保存</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">ライブラリに保存</translation>
     </message>
     <message>
         <location/>
@@ -2639,8 +2699,48 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">今日はまだ新しい語がありません。</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">最近の新出語はまだありません。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">習得 {known} · 出会い {met} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">習得 {known} · 希少語 {met} 語に出会い</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">希少語 {count} 語に出会い</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">リスニング概要</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">アクティブ日平均</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">アクティブ日数</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">最長の日</translation>
     </message>
     <message>
         <location/>
@@ -2694,13 +2794,13 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% 既知</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4160,6 +4260,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Reset positions</source>
         <translation>位置をリセット</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">詳細設定（字幕ウィンドウ、音声は設定内）▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">詳細設定（字幕ウィンドウ、音声は設定内）▾</translation>
     </message>
     <message>
         <location/>
@@ -6030,6 +6140,11 @@ Right-click any word to mark known · Ctrl+Z</source>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">習得済みにする</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>機械翻訳です。人による確認はまだ行っていません</translation>
@@ -6224,11 +6339,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">習得済みにする</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">保存した文から削除</translation>
     </message>
@@ -6359,8 +6469,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">保存しました</translation>
+        <source>Learning</source>
+        <translation type="unfinished">学習中</translation>
     </message>
     <message>
         <location/>
@@ -6386,6 +6496,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Full phrase not found</source>
         <translation>語句全体は辞書にありません</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">学習中にする</translation>
     </message>
     <message>
         <location/>
@@ -6457,11 +6572,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>アカウント</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -6469,6 +6579,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Help</source>
         <translation>ヘルプ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>アカウント</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6524,11 +6639,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>字幕と翻訳は機械で作られるため、間違うことがあります。</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">履歴</translation>
     </message>
@@ -7861,6 +7971,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">行の言語</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">原文が変更されました。必要なら下の訳文を更新してください。</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">書き起こしでも修正する</translation>
     </message>
@@ -8635,6 +8755,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">セッションと録音</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">あなたのレベルと辞書</translation>
     </message>
@@ -8650,6 +8775,36 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">現地時刻</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">経過タイマー</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">両方</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">字幕と文字起こし行に時刻を表示します。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">セッション開始からの経過時間 (MM:SS) を表示します。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">現地時刻とセッション経過時間の両方を表示します。</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">メニュー、ボタン、ヘルプにこのPCの言語を使います。次回起動時に反映されます。</translation>
     </message>
@@ -8855,6 +9010,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">字幕タイムスタンプ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">現地時刻、経過タイマー、または両方を選択します。</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">レベル外の単語をリンクする際、開始位置を言語ごとに設定します：自分のレベル（既定）または頻出{low}〜{high}語。</translation>
     </message>
@@ -8928,11 +9093,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">字幕内の単語</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">セッションと録音</translation>
     </message>
     <message>
         <location/>
@@ -9922,6 +10082,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>話す声</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>すべてのウィンドウに自分の声を表示</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>マイクの音声は、オンの間だけ字幕を表示するために送信されます。</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>サウンド</translation>
@@ -9975,16 +10145,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>「Macで再生されるすべて」に使います。個別に追加したアプリは、どのスピーカーから音が出ても字幕を表示します。</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>すべてのウィンドウに自分の声を表示</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>マイクの音声は、オンの間だけ字幕を表示するために送信されます。</translation>
     </message>
     <message>
         <location/>

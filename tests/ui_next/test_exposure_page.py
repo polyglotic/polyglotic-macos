@@ -272,7 +272,9 @@ def test_exposure_dark_mode_cards_range_pills_heatmap_and_elision(
         assert "inconceivable" in long_label.toolTip()
         known_btn = page.findChild(QPushButton, "exposure.known.long-1")
         assert known_btn is not None
-        assert long_label.geometry().right() < known_btn.geometry().left()
+        long_right = long_label.mapTo(page, long_label.rect().topRight()).x()
+        known_left = known_btn.mapTo(page, known_btn.rect().topLeft()).x()
+        assert long_right < known_left
         assert body.minimumSizeHint().width() <= 900
         assert page._rising_card.minimumSizeHint().width() <= 440
 
@@ -446,3 +448,276 @@ def test_trend_chart_expands_padding_and_height_for_large_font(
         assert not chart.grab().isNull()
     finally:
         chart.close()
+
+
+def test_highlight_row_hierarchy_nested_parens_tooltip_and_action_styles(
+    qapp: QApplication,
+) -> None:
+    from polyglotic_desktop.ui_next.exposure.exposure_page import _HighlightWordRow
+
+    nested_meaning = "(third-person singular) he; him (also used generically)"
+    words = [
+        ExposureWordInput(
+            "grad-1",
+            "他",
+            nested_meaning,
+            heard=12,
+            today_count=4,
+            status=WordStatus.NEW,
+            frequency_rank=10,
+        ),
+        ExposureWordInput(
+            "new-1",
+            "轨道",
+            "orbit",
+            heard=1,
+            first_heard=TODAY,
+            today_count=1,
+            frequency_rank=1200,
+        ),
+    ]
+    view = build_exposure_view("zh", TODAY, words=words)
+    page = ExposurePage()
+    hovered: list[str] = []
+    unhovered: list[bool] = []
+    clicked: list[str] = []
+    page.word_hovered.connect(lambda item, _w: hovered.append(item.entry_id))
+    page.word_unhovered.connect(lambda _w: unhovered.append(True))
+    page.word_clicked.connect(lambda item, _w: clicked.append(item.entry_id))
+    try:
+        page.set_view(view)
+        page.resize(900, 700)
+        page.show()
+        qapp.processEvents()
+
+        row = page.findChild(_HighlightWordRow, "exposure.word.grad-1")
+        assert row is not None
+        assert row.headword_label.text() == "他"
+        assert row.headword_label.objectName() == "ExposureHeadword"
+        assert row.gloss_label is not None
+        assert row.gloss_label.objectName() == "ExposureGloss"
+        # No redundant outer parens wrapping nested parens.
+        assert row.gloss_label.full_text() == nested_meaning
+        assert row.toolTip() == f"他 — {nested_meaning}"
+        assert row.headword_label.toolTip() == f"他 — {nested_meaning}"
+        assert row.gloss_label.toolTip() == f"他 — {nested_meaning}"
+        assert row.cursor().shape() == row.headword_label.cursor().shape()
+
+        known_btn = page.findChild(QPushButton, "exposure.known.grad-1")
+        save_btn = page.findChild(QPushButton, "exposure.save.new-1")
+        assert known_btn is not None and save_btn is not None
+        assert known_btn.text() == "Mark known"
+        assert known_btn.property("exposureAction") == "known"
+        assert known_btn.toolTip() == "Mark as known"
+        assert save_btn.property("exposureAction") == "save"
+        assert save_btn.toolTip() == "Save to library"
+
+        # Action stylesheet uses SUCCESS/ACCENT rather than the pink FOCUS border.
+        dark = style.Theme(tokens=dict(style.MARGIN_DARK), dark=True)
+        qss = style.stylesheet(dark)
+        assert 'QPushButton[exposureAction="known"]:focus:enabled' in qss
+        assert f"border: 1px solid {dark['SUCCESS']};" in qss
+        assert 'QPushButton[exposureAction="save"]:focus:enabled' in qss
+        assert f"border: 1px solid {dark['ACCENT']};" in qss
+        assert "#ExposureHeadword" in qss
+        assert "#ExposureGloss" in qss
+
+        # Clicking the word row emits word_clicked for LookupCard pinning.
+        from PySide6.QtCore import QPoint, Qt
+        from PySide6.QtTest import QTest
+
+        QTest.mouseClick(row, Qt.MouseButton.LeftButton, pos=QPoint(4, 4))
+        assert clicked == ["grad-1"]
+    finally:
+        page.close()
+
+
+def test_trend_legend_tooltip_depth_counter_and_diet_summary_swap(
+    qapp: QApplication,
+) -> None:
+    from PySide6.QtWidgets import QLabel
+
+    from polyglotic_desktop.ui_next.exposure.trend_chart import format_trend_tooltip
+    from polyglotic_desktop.ui_next.views.exposure import (
+        CategoryShare,
+        TrendPoint,
+        should_show_listening_summary,
+    )
+
+    # 1. Trend tooltip formatting with and without familiarity share.
+    assert (
+        format_trend_tooltip(TrendPoint(date(2026, 12, 23), 8040.0, 0.93, 200))
+        == "Dec 23 · 2h 14m · 93% familiar"
+    )
+    assert (
+        format_trend_tooltip(TrendPoint(date(2026, 12, 5), 1800.0, None, 0))
+        == "Dec 5 · 30m"
+    )
+
+    # 2. Diet summary threshold helper.
+    assert should_show_listening_summary(()) is False
+    assert should_show_listening_summary(
+        (CategoryShare("other", 850.0, 0.85), CategoryShare("video", 150.0, 0.15))
+    )
+    assert not should_show_listening_summary(
+        (CategoryShare("other", 500.0, 0.5), CategoryShare("video", 500.0, 0.5))
+    )
+
+    # 3. Real sources keep Immersion diet bars; >=85% 'other' switches to Listening summary.
+    real_listening = [
+        StoredListening(TODAY, "video", 3600.0),
+        StoredListening(TODAY - timedelta(days=1), "podcast", 1800.0),
+    ]
+    other_listening = [
+        StoredListening(TODAY, "other", 5400.0),
+        StoredListening(TODAY - timedelta(days=1), "other", 1800.0),
+        StoredListening(TODAY - timedelta(days=2), "video", 300.0),
+    ]
+    coverage = [
+        StoredCoverage(TODAY, known=150, deck=50, new=100),
+        StoredCoverage(TODAY - timedelta(days=1), known=120, deck=40, new=80),
+    ]
+    words = [
+        ExposureWordInput(
+            "w-core", "的", "of", heard=10, status=WordStatus.KNOWN, frequency_rank=1
+        ),
+        ExposureWordInput(
+            "w-rare",
+            "轨道",
+            "orbit",
+            heard=3,
+            status=WordStatus.NEW,
+            frequency_rank=8500,
+        ),
+    ]
+    page = ExposurePage()
+    try:
+        # Legend visible inside the trend card.
+        legend = page.findChild(QWidget, "exposure.trend.legend")
+        assert legend is not None
+        legend_texts = {lbl.text() for lbl in legend.findChildren(QLabel)}
+        assert "Familiar words %" in legend_texts
+        assert "Listening time" in legend_texts
+
+        # Depth card has clear subtitle.
+        assert page._depth_card.subtitle is not None
+        assert (
+            page._depth_card.subtitle.text()
+            == "Coverage of the most common words you've met"
+        )
+
+        # Render with mostly real sources -> Immersion diet bars preserved.
+        real_view = build_exposure_view(
+            "zh",
+            TODAY,
+            span=ExposureRange.WEEK,
+            listening=real_listening,
+            coverage=coverage,
+            words=words,
+        )
+        page.set_view(real_view)
+        assert page._diet_is_summary is False
+        assert page._diet_card.title is not None
+        assert page._diet_card.title.text() == "Immersion diet"
+        assert all(bar is not None for _, bar, _ in page._diet_rows)
+
+        # Check depth tooltips + Beyond 5K counter row (no bar).
+        core_name, core_bar, core_stat = page._depth_rows[0]
+        assert core_bar is not None
+        assert core_name.toolTip() == "1 known · 1 met / 500"
+        assert core_bar.toolTip() == "1 known · 1 met / 500"
+        assert core_stat.toolTip() == "1 known · 1 met / 500"
+        beyond_name, beyond_bar, beyond_stat = page._depth_rows[-1]
+        assert beyond_bar is None
+        assert beyond_stat.text() == "1 rarer words met"
+        assert beyond_name.toolTip() == "0 known · 1 rarer words met"
+
+        # Render with >=85% generic 'other' -> swaps to Listening summary stat rows.
+        other_view = build_exposure_view(
+            "zh",
+            TODAY,
+            span=ExposureRange.WEEK,
+            listening=other_listening,
+            coverage=coverage,
+            words=words,
+        )
+        page.set_view(other_view)
+        assert page._diet_is_summary is True
+        assert page._diet_card.title is not None
+        assert page._diet_card.title.text() == "Listening summary"
+        assert all(bar is None for _, bar, _ in page._diet_rows)
+        summary_map = {name.text(): stat.text() for name, _, stat in page._diet_rows}
+        assert summary_map == {
+            "Words heard": "540",
+            "Avg per active day": "42m",
+            "Active days": "3 of 7",
+            "Best day": "1h 30m",
+        }
+    finally:
+        page.close()
+
+
+def test_recent_fresh_encounters_ordering_styling_and_tooltips(
+    qapp: QApplication,
+) -> None:
+    words = [
+        ExposureWordInput(
+            "f-old",
+            "古老",
+            "ancient",
+            heard=1,
+            first_heard=TODAY - timedelta(days=20),
+            last_heard=TODAY - timedelta(days=20),
+        ),
+        ExposureWordInput(
+            "f-3d",
+            "三天",
+            "three days",
+            heard=2,
+            first_heard=TODAY - timedelta(days=3),
+            last_heard=TODAY - timedelta(days=1),
+        ),
+        ExposureWordInput(
+            "f-1d",
+            "昨天",
+            "yesterday",
+            heard=1,
+            first_heard=TODAY - timedelta(days=1),
+            last_heard=TODAY - timedelta(days=1),
+        ),
+        ExposureWordInput(
+            "f-known",
+            "已知",
+            "known",
+            heard=1,
+            first_heard=TODAY,
+            status=WordStatus.KNOWN,
+        ),
+    ]
+    view = build_exposure_view("zh", TODAY, words=words)
+    # Multi-day recent window picks newest first and excludes known + older words.
+    assert [item.entry_id for item in view.highlights.first_time] == ["f-1d", "f-3d"]
+    assert view.highlights.first_time_count == 1  # today's hero count unchanged
+
+    page = ExposurePage()
+    hovered: list[str] = []
+    page.word_hovered.connect(lambda item, _w: hovered.append(item.entry_id))
+    try:
+        page.set_view(view)
+        page.show()
+        qapp.processEvents()
+        assert page._first_card.title is not None
+        assert page._first_card.title.text() == "Recent fresh encounters"
+        assert page._known_legend.toolTip()
+        assert page._seen_legend.toolTip()
+        assert page._new_legend.toolTip()
+        assert page._input_value.toolTip()
+        assert page._words_value.toolTip()
+        assert page._unique_value.toolTip()
+        css = style.stylesheet(style.current())
+        assert (
+            f"#ExposureHeadword {{ color: {style.current()['NAV_HOME']}; font-weight: 700; }}"
+            in css
+        )
+    finally:
+        page.close()

@@ -6,7 +6,53 @@ import contextlib
 import sqlite3
 from collections.abc import Callable, Collection, Iterable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from types import TracebackType
+from typing import Any
+from urllib.parse import unquote
+
+
+def is_sqlite_uri(target: Path | str) -> bool:
+    """Return True when `target` is a SQLite `file:` URI string."""
+    return isinstance(target, str) and target.startswith("file:")
+
+
+def _uri_params(target: str) -> dict[str, str]:
+    _, sep, tail = target.partition("?")
+    if not sep:
+        return {}
+    # SQLite applies duplicate URI query parameters last-value-wins and
+    # percent-decodes keys/values without treating '+' as a space.
+    params: dict[str, str] = {}
+    for part in tail.split("#", 1)[0].split("&"):
+        if "=" in part:
+            key, value = part.split("=", 1)
+            params[unquote(key)] = unquote(value)
+    return params
+
+
+def is_memory_sqlite(target: Path | str) -> bool:
+    """Return True when `target` addresses an in-memory SQLite database."""
+    if str(target) == ":memory:":
+        return True
+    if not is_sqlite_uri(target):
+        return False
+    assert isinstance(target, str)
+    # SQLite applies duplicate URI query parameters last-value-wins.
+    params = _uri_params(target)
+    return params.get("vfs") == "memdb" or params.get("mode") == "memory"
+
+
+def open_sqlite(
+    target: Path | str,
+    *,
+    connect: Callable[..., sqlite3.Connection] = sqlite3.connect,
+    **kwargs: Any,
+) -> sqlite3.Connection:
+    """Open `target`, enabling URI parsing automatically for `file:` URIs."""
+    if is_sqlite_uri(target):
+        return connect(target, uri=True, **kwargs)
+    return connect(target, **kwargs)
 
 
 class Transaction:

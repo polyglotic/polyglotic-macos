@@ -70,7 +70,22 @@ def test_a_release_recording_no_known_channel_is_left_out() -> None:
         "isDraft": False,
         "assets": ["SHA256SUMS-win-x64-alpha"],
     }
-    assert feed_check.latest_per_channel([hotfix, odd, not_a_release]) == {}
+    dict_mirror = {
+        "tagName": "dict-sources-v1",
+        "isDraft": False,
+        "assets": ["SHA256SUMS-win-x64-alpha"],
+    }
+    dict_release = {
+        "tagName": "dicts-2026-12-26",
+        "isDraft": False,
+        "assets": ["SHA256SUMS-win-x64-alpha"],
+    }
+    assert (
+        feed_check.latest_per_channel(
+            [hotfix, odd, not_a_release, dict_mirror, dict_release]
+        )
+        == {}
+    )
 
 
 def test_a_promotion_onto_an_older_tag_is_its_channels_latest() -> None:

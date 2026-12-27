@@ -32,6 +32,7 @@ MAX_WORD = 20  # characters - CC-CEDICT's longest entries are whole proverbs
 # Reverse lookup ranks at most this many entries per English word form, the
 # commonest: "to" is in about 35,000 meanings, and ranking them all takes 2s.
 REVERSE_CANDIDATES = 2000
+_PHRASES_KEPT = 16_384
 
 
 def _select_han_path(
@@ -549,6 +550,8 @@ class ChineseDictionary(Dictionary):
                 _is_name(r) or r.levels or any("(idiom)" in m for m in r.meanings)
                 for r in self._file.records(form)
             )
+            if len(self._left_to_words) >= _PHRASES_KEPT:
+                self._left_to_words.clear()
             self._left_to_words[form] = found
         return found
 

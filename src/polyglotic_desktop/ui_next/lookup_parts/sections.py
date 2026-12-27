@@ -392,7 +392,7 @@ class CardLayout:
             color = ink[self._status_colors[card.status]]
             pieces.append(self.chip(_status_name(card.status), color))
         if card.saved and not card.actions:
-            pieces.append(self.chip(_tr("Saved"), ink["SUCCESS"]))
+            pieces.append(self.chip(_tr("Learning"), ink["SUCCESS"]))
         if card.chengyu:
             pieces.append(
                 self.chip(_tr("chengyu"), CHENGYU if ink.dark else ink["WARNING"])
@@ -527,9 +527,9 @@ class CardLayout:
         ok, border, fg = ink["SUCCESS"], QColor(ink["BORDER"]), ink["TEXT"]
         accent = QColor(ink["ACCENT"])
         save_fg, save_bg, save_label, save_hit = (
-            (ok, (_alpha(ok, 0.18), _alpha(ok, 0.8)), f"✓ {_tr('Saved')}", "remove")
+            (ok, (_alpha(ok, 0.18), _alpha(ok, 0.8)), f"✓ {_tr('Learning')}", "remove")
             if card.saved
-            else (ink["ACCENT_TEXT"], (accent, accent), _tr("Save"), "save")
+            else (ink["ACCENT_TEXT"], (accent, accent), _tr("Mark learning"), "save")
         )
         pieces = [_Piece(save_label, _ui(12, bold=True), save_fg, save_bg, save_hit)]
         if has_collections:

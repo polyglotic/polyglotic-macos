@@ -10,6 +10,7 @@ from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ports.learning import StoredCoverage, StoredListening
 from polyglotic_desktop.ui_next.views.exposure import (
+    GRADUATE_THRESHOLD,
     ExposureHighlightItem,
     ExposureRange,
     ExposureView,
@@ -78,8 +79,13 @@ def _exposure_words(
         if count.heard <= 0:
             continue
         record = statuses.get(entry_id)
-        status = record.status if record is not None else WordStatus.NEW
         facts = facts_cache.get((entry_id, scheme))
+        if record is not None:
+            status = record.status
+        elif facts is not None:
+            status = vocab.knowledge.status(facts)
+        else:
+            status = WordStatus.NEW
         items.append(
             ExposureWordInput(
                 entry_id=str(entry_id),
@@ -97,6 +103,53 @@ def _exposure_words(
     return items
 
 
+def _resolve_cold_known_ids(
+    learner: WordsLearner,
+    words: Sequence[ExposureWordInput],
+    limit: int,
+) -> set[str]:
+    """Check uncached high-frequency graduate candidates against WordKnowledge.
+
+    When ``_looked_up`` is cold (e.g. before read-ahead finishes), common words
+    already estimated known by level would otherwise appear in 'Ready to
+    graduate?' and ignore clicks on 'Mark known'.
+    """
+    vocab = learner.vocabulary
+    statuses = vocab._statuses
+    facts_cache = vocab._looked_up
+    scheme = vocab.scheme
+    candidates = [
+        w
+        for w in words
+        if w.heard >= GRADUATE_THRESHOLD
+        and w.status not in (WordStatus.KNOWN, WordStatus.IGNORED)
+    ]
+    candidates.sort(
+        key=lambda w: (
+            -w.heard,
+            w.frequency_rank if w.frequency_rank is not None else 1_000_000_000,
+            w.headword,
+            w.entry_id,
+        )
+    )
+    resolved_known: set[str] = set()
+    kept = 0
+    for word in candidates:
+        if kept >= limit:
+            break
+        eid = EntryId(word.entry_id)
+        if (
+            eid not in statuses
+            and (eid, scheme) not in facts_cache
+            and vocab.status_of_entry(eid).status
+            in (WordStatus.KNOWN, WordStatus.IGNORED)
+        ):
+            resolved_known.add(word.entry_id)
+            continue
+        kept += 1
+    return resolved_known
+
+
 def _describe_items(
     learner: WordsLearner,
     items: tuple[ExposureHighlightItem, ...],
@@ -112,7 +165,9 @@ def _describe_items(
                 else (item.headword, item.meaning)
             )
         headword, meaning = cache[item.entry_id]
-        described_items.append(replace(item, headword=headword, meaning=meaning))
+        described_items.append(
+            replace(item, headword=headword, meaning=meaning, language=learner.language)
+        )
     return tuple(described_items)
 
 
@@ -138,13 +193,19 @@ def build_learner_exposure_snapshot(
     today = learner.vocabulary._clock().date()
     listening = tuple(_daily_listening(learner))
     coverage = tuple(_daily_coverage(learner))
+    words = _exposure_words(learner, today, with_today_counts=True)
+    if cold_known := _resolve_cold_known_ids(learner, words, _DESCRIBE_LIMIT):
+        words = [
+            replace(w, status=WordStatus.KNOWN) if w.entry_id in cold_known else w
+            for w in words
+        ]
     view = build_exposure_view(
         learner.language,
         today,
         span=span,
         listening=listening,
         coverage=coverage,
-        words=_exposure_words(learner, today, with_today_counts=True),
+        words=words,
         recent_topics=recent_topics,
         highlight_limit=_DESCRIBE_LIMIT,
     )
@@ -251,7 +312,8 @@ def mark_exposure_word_known(learner: WordsLearner, entry_id: str) -> bool:
     """Mark a highlighted exposure word as known."""
     eid = EntryId(entry_id)
     vocab = learner.vocabulary
-    if vocab.status_of_entry(eid).status is WordStatus.KNOWN:
+    explicit = vocab._statuses.get(eid)
+    if explicit is not None and explicit.status is WordStatus.KNOWN:
         return False
     vocab.set_status(eid, WordStatus.KNOWN)
     return True

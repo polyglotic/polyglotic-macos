@@ -1507,7 +1507,7 @@ def test_row101_side_panel_find_reaches_both_texts_without_false_as_heard(
 
 
 def test_side_panel_public_api_state_dock_editor_and_keys(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Covers SidePanel public state round-trip, dock placement, editor, keys, and collections."""
     from tests.ui_next.made_up import FakeSpeaker
@@ -1575,7 +1575,7 @@ def test_side_panel_public_api_state_dock_editor_and_keys(
         assert len(ctrl_keys) == 5
 
         # sentence_collections resolves names for assigned items.
-        store = SqliteCollections(tmp_path / "collections.db")
+        store = SqliteCollections(":memory:")
         try:
             col = store.create_collection("Travel")
             store.add_item(col.id, CollectionKind.SENTENCE, str(MANDARIN), "s1")

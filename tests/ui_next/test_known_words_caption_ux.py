@@ -87,7 +87,14 @@ def test_viewing_mode_popover_stay_open_checkboxes_legend_and_themes(
             Mode.SUBTLE,
         }
         labels = [w.text() for w in popup.findChildren(QLabel)]
-        for expected in ("BASIC", "LEARNING", "Unknown", "Unlinked", "Known", "Saved"):
+        for expected in (
+            "BASIC",
+            "LEARNING",
+            "Unknown",
+            "Unlinked",
+            "Known",
+            "Learning",
+        ):
             assert expected in labels
         undo_key = hotkeys_here("Ctrl+Z")
         assert any("Right-click" in text and undo_key in text for text in labels)

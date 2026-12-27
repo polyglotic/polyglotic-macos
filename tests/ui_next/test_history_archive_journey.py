@@ -11,11 +11,12 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample
+from tests.sqlite_files import MemoryDatabase
 from tests.ui.fakes import MemorySettingsStore, tools_for
 from tests.ui.test_main_wiring import ChangingAppList
-from tests.ui_next.history_seed import history_archive, save_history
+from tests.ui_next.history_seed import history_archive
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory, history_path
+from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.main import Interface, new_interface
@@ -26,14 +27,17 @@ from polyglotic_desktop.ui_next.history_page import HistoryPage
 NOW = datetime(2026, 12, 5, 12, tzinfo=UTC)
 
 
+def _seed_into(seed: SqliteHistory, database: MemoryDatabase) -> None:
+    assert seed.path == Path(":memory:")
+    assert not seed._db.in_transaction
+    database.seed(seed._db.serialize())
+
+
 @pytest.fixture
 def history_app(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, memory_database: MemoryDatabase
 ) -> Iterator[Callable[[], Interface]]:
-    """Redirect History to ``tmp_path`` so tests can seed before startup."""
-    for name in ("LOCALAPPDATA", "XDG_DATA_HOME", "HOME", "USERPROFILE"):
-        monkeypatch.setenv(name, str(tmp_path))
-    assert tmp_path in history_path().parents
+    """Run the composed interface against a shared named memdb."""
     launched: list[tuple[DesktopApp, Interface]] = []
 
     def launch() -> Interface:
@@ -47,7 +51,12 @@ def history_app(
         learning = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
         desktop = DesktopApp(store, learning, ChangingAppList())
         built = new_interface(
-            desktop, store, learning, per_app=True, history_start=KeepFor.FOREVER
+            desktop,
+            store,
+            learning,
+            per_app=True,
+            archive_path=memory_database.uri,
+            history_start=KeepFor.FOREVER,
         )
         window = built.hub.window
         window.resize(1100, 800)
@@ -135,7 +144,7 @@ def _search(page: HistoryPage, query: str) -> list[str]:
 
 
 def test_history_search_finds_old_unicode_metadata_before_scrolling(
-    history_app: Callable[[], Interface],
+    history_app: Callable[[], Interface], memory_database: MemoryDatabase
 ) -> None:
     def metadata(number: int) -> tuple[str, str, str]:
         if number in (1000, 1001, 1002):
@@ -148,7 +157,7 @@ def test_history_search_finds_old_unicode_metadata_before_scrolling(
 
     with closing(history_archive()) as seed:
         _seed(seed, 1003, metadata)
-        save_history(seed, history_path())
+        _seed_into(seed, memory_database)
     built = history_app()
     window = built.hub.window
     window.go_to("history")
@@ -178,7 +187,9 @@ def test_history_search_finds_old_unicode_metadata_before_scrolling(
 
 
 def test_history_metadata_scroll_reaches_the_next_result_batch(
-    history_app: Callable[[], Interface], monkeypatch: pytest.MonkeyPatch
+    history_app: Callable[[], Interface],
+    memory_database: MemoryDatabase,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     with closing(history_archive()) as seed:
         _seed(
@@ -186,7 +197,7 @@ def test_history_metadata_scroll_reaches_the_next_result_batch(
             1002,
             lambda number: (f"Needle title {number}", "not transcript", "archive"),
         )
-        save_history(seed, history_path())
+        _seed_into(seed, memory_database)
     built = history_app()
     archive = built.history_archive
     assert archive is not None
@@ -239,7 +250,7 @@ def test_history_metadata_scroll_reaches_the_next_result_batch(
 
 
 def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
-    history_app: Callable[[], Interface],
+    history_app: Callable[[], Interface], memory_database: MemoryDatabase
 ) -> None:
     """The composed History list pages transcript hits, not only metadata."""
     total = HistoryPage.BATCH_SIZE + 1
@@ -299,7 +310,7 @@ def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
             older,
             [SessionLine(older.id, 1, older.started_at, "PAGÉ older transcript", "")],
         )
-        save_history(seed, history_path())
+        _seed_into(seed, memory_database)
 
     built = history_app()
     window = built.hub.window
@@ -349,9 +360,8 @@ def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
 
 
 def test_learner_reaches_oldest_of_more_than_one_thousand_sessions(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, memory_database: MemoryDatabase
 ) -> None:
-    path = tmp_path / "history.db"
     now = datetime(2026, 12, 5, 12, tzinfo=UTC)
     rules = Retention(KeepFor.FOREVER)
     total = 1003
@@ -370,9 +380,9 @@ def test_learner_reaches_oldest_of_more_than_one_thousand_sessions(
                         )
                     ],
                 )
-        save_history(seed, path)
+        _seed_into(seed, memory_database)
 
-    archive = SqliteHistory(path, rules=rules)
+    archive = SqliteHistory(memory_database.uri, rules=rules)
     page = HistoryPage(archive, now=now)
     page.resize(800, 500)
     page.show()
@@ -400,7 +410,7 @@ def test_learner_reaches_oldest_of_more_than_one_thousand_sessions(
     page.close()
     archive.set_retention(Retention(KeepFor.DAYS_30))
     archive.close()
-    reopened = SqliteHistory(path, rules=Retention(KeepFor.DAYS_30))
+    reopened = SqliteHistory(memory_database.uri, rules=Retention(KeepFor.DAYS_30))
     try:
         assert reopened.get_session("session-0000") is not None
         assert reopened.get_session("session-1002") is not None

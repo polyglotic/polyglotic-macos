@@ -176,15 +176,21 @@ def test_caption_window_right_click_toggles_and_undoes_unmarked_word(
             assert words.status_of_entry(RUN).status is KNOWN
             assert not window._mark_feedback.undo_visible
 
-            # Subsequent right-clicks toggle KNOWN -> NEW -> KNOWN.
-            _right_click(window, pos)
-            assert QApplication.activePopupWidget() is None
-            posts.get(timeout=5)()
-            assert words.status_of_entry(RUN).status is NEW
-            _right_click(window, pos)
-            assert QApplication.activePopupWidget() is None
-            posts.get(timeout=5)()
-            assert words.status_of_entry(RUN).status is KNOWN
+            # Subsequent right-clicks toggle KNOWN -> NEW -> KNOWN once past bounce window.
+            import time
+            from unittest.mock import patch
+
+            now = [time.monotonic() + 1.0]
+            with patch.object(time, "monotonic", side_effect=lambda: now[0]):
+                _right_click(window, pos)
+                assert QApplication.activePopupWidget() is None
+                posts.get(timeout=5)()
+                assert words.status_of_entry(RUN).status is NEW
+                now[0] += 0.3
+                _right_click(window, pos)
+                assert QApplication.activePopupWidget() is None
+                posts.get(timeout=5)()
+                assert words.status_of_entry(RUN).status is KNOWN
         finally:
             window.close()
 
@@ -305,10 +311,12 @@ def test_caption_window_right_click_and_drag_mark_translation_row(
 def test_caption_window_long_right_press_toggles_once_and_ignores_right_release(
     qapp: QApplication,
 ) -> None:
+    import time
     from unittest.mock import patch
 
     from PySide6.QtGui import QContextMenuEvent
 
+    now = [200.0]
     with owner() as (dictionary, words, posts, _store):
         tools = Learner(words, dictionary)
         actions = WordActions(tools, prepared=lambda learner: learner is tools)
@@ -337,50 +345,75 @@ def test_caption_window_long_right_press_toggles_once_and_ignores_right_release(
             _, point = find(window, "ran")
             pos = window.canvas.mapTo(window, point)
 
-            press_ev = QMouseEvent(
-                QEvent.Type.MouseButtonPress,
-                pos,
-                window.mapToGlobal(pos),
-                Qt.MouseButton.RightButton,
-                Qt.MouseButton.RightButton,
-                Qt.KeyboardModifier.NoModifier,
-            )
-            press_ev.ignore()
-            window.mousePressEvent(press_ev)
-            assert press_ev.isAccepted()
-            posts.get(timeout=5)()
-            assert words.status_of_entry(RUN).status is KNOWN
+            with patch.object(time, "monotonic", side_effect=lambda: now[0]):
+                press_ev = QMouseEvent(
+                    QEvent.Type.MouseButtonPress,
+                    pos,
+                    window.mapToGlobal(pos),
+                    Qt.MouseButton.RightButton,
+                    Qt.MouseButton.RightButton,
+                    Qt.KeyboardModifier.NoModifier,
+                )
+                press_ev.ignore()
+                window.mousePressEvent(press_ev)
+                assert press_ev.isAccepted()
+                posts.get(timeout=5)()
+                assert words.status_of_entry(RUN).status is KNOWN
 
-            ctx_ev = QContextMenuEvent(
-                QContextMenuEvent.Reason.Mouse,
-                pos.toPoint(),
-                window.mapToGlobal(pos.toPoint()),
-            )
-            ctx_ev.ignore()
-            window.contextMenuEvent(ctx_ev)
-            assert ctx_ev.isAccepted()
-            assert posts.empty()
-            assert words.status_of_entry(RUN).status is KNOWN
+                ctx_ev = QContextMenuEvent(
+                    QContextMenuEvent.Reason.Mouse,
+                    pos.toPoint(),
+                    window.mapToGlobal(pos.toPoint()),
+                )
+                ctx_ev.ignore()
+                window.contextMenuEvent(ctx_ev)
+                assert ctx_ev.isAccepted()
+                assert posts.empty()
+                assert words.status_of_entry(RUN).status is KNOWN
 
-            rel_ev = QMouseEvent(
-                QEvent.Type.MouseButtonRelease,
-                pos,
-                window.mapToGlobal(pos),
-                Qt.MouseButton.RightButton,
-                Qt.MouseButton.NoButton,
-                Qt.KeyboardModifier.NoModifier,
-            )
-            rel_ev.ignore()
-            with patch.object(window._gestures, "end_selection") as end_sel:
-                window.mouseReleaseEvent(rel_ev)
-            assert rel_ev.isAccepted()
-            end_sel.assert_not_called()
-            assert posts.empty()
-            assert words.status_of_entry(RUN).status is KNOWN
+                rel_ev = QMouseEvent(
+                    QEvent.Type.MouseButtonRelease,
+                    pos,
+                    window.mapToGlobal(pos),
+                    Qt.MouseButton.RightButton,
+                    Qt.MouseButton.NoButton,
+                    Qt.KeyboardModifier.NoModifier,
+                )
+                rel_ev.ignore()
+                with patch.object(window._gestures, "end_selection") as end_sel:
+                    window.mouseReleaseEvent(rel_ev)
+                assert rel_ev.isAccepted()
+                end_sel.assert_not_called()
+                assert posts.empty()
+                assert words.status_of_entry(RUN).status is KNOWN
 
-            # A second right-click toggles back cleanly.
-            _right_click(window, pos)
-            posts.get(timeout=5)()
-            assert words.status_of_entry(RUN).status is NEW
+                # Hardware switch bounce (double-click + press within 40ms of release)
+                # must NOT toggle again.
+                now[0] += 0.04
+                bounce_dbl = QMouseEvent(
+                    QEvent.Type.MouseButtonDblClick,
+                    pos,
+                    window.mapToGlobal(pos),
+                    Qt.MouseButton.RightButton,
+                    Qt.MouseButton.RightButton,
+                    Qt.KeyboardModifier.NoModifier,
+                )
+                window.mouseDoubleClickEvent(bounce_dbl)
+                _right_click(window, pos)
+                bounce_ctx = QContextMenuEvent(
+                    QContextMenuEvent.Reason.Mouse,
+                    pos.toPoint(),
+                    window.mapToGlobal(pos.toPoint()),
+                )
+                window.contextMenuEvent(bounce_ctx)
+                assert bounce_ctx.isAccepted()
+                assert posts.empty()
+                assert words.status_of_entry(RUN).status is KNOWN
+
+                # A deliberate second right-click (>= 250ms later) toggles back cleanly.
+                now[0] += 0.30
+                _right_click(window, pos)
+                posts.get(timeout=5)()
+                assert words.status_of_entry(RUN).status is NEW
         finally:
             window.close()

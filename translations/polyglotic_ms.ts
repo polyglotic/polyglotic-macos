@@ -709,8 +709,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Disimpan</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Sedang belajar</translation>
     </message>
     <message>
         <location/>
@@ -2479,13 +2479,28 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Perkataan baharu hari ini</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">Perkataan yang didengar {count}+ kali dan belum ditanda diketahui.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Pertemuan baharu terkini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">Perkataan baharu didengar daripada sesi terkini anda.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Kedalaman kosa kata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Liputan perkataan paling biasa yang ditemui</translation>
     </message>
     <message>
         <location/>
@@ -2524,8 +2539,28 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Perkataan yang ditanda diketahui atau diliputi tahap pilihan anda.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Perkataan pembelajaran yang telah anda dengar beberapa kali.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Perkataan yang baru ditemui sekali atau dua kali setakat ini.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Masa mendengar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Jumlah masa mendengar yang direkodkan dalam julat tarikh dipilih.</translation>
     </message>
     <message>
         <location/>
@@ -2534,8 +2569,18 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Jumlah kemunculan perkataan didengar merentas sesi anda.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Perkataan unik ditemui</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Perkataan kamus berbeza yang ditemui semasa mendengar.</translation>
     </message>
     <message>
         <location/>
@@ -2554,13 +2599,23 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% perkataan biasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Masa pendengaran</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">didengar {count}×</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Sudah tahu?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Tandakan sebagai diketahui</translation>
     </message>
     <message>
         <location/>
@@ -2571,6 +2626,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Save</source>
         <translation type="unfinished">Simpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">Simpan ke pustaka</translation>
     </message>
     <message>
         <location/>
@@ -2639,8 +2699,48 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Tiada perkataan baharu hari ini.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Belum ada perkataan baharu terkini.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">{known} diketahui · {met} ditemui / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">{known} diketahui · {met} perkataan jarang ditemui</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">{count} perkataan jarang ditemui</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Ringkasan pendengaran</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} daripada {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">Purata setiap hari aktif</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Hari aktif</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">Hari terbaik</translation>
     </message>
     <message>
         <location/>
@@ -2694,13 +2794,13 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% biasa</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4160,6 +4260,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Reset positions</source>
         <translation>Tetapkan semula kedudukan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Tetapan lanjut (tetingkap sari kata, audio dalam Tetapan) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Tetapan lanjut (tetingkap sari kata, audio dalam Tetapan) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6030,6 +6140,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Tandakan sudah diketahui</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Terjemahan mesin yang belum disemak</translation>
@@ -6224,11 +6339,6 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Tandakan sudah diketahui</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Alih keluar daripada ayat yang anda simpan</translation>
     </message>
@@ -6359,8 +6469,8 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Disimpan</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Sedang belajar</translation>
     </message>
     <message>
         <location/>
@@ -6386,6 +6496,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Full phrase not found</source>
         <translation>Frasa penuh tidak ditemui</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Tanda sedang belajar</translation>
     </message>
     <message>
         <location/>
@@ -6457,11 +6572,6 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Akaun</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>Tetapan</translation>
     </message>
@@ -6469,6 +6579,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Help</source>
         <translation>Bantuan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Akaun</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6524,11 +6639,6 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Kapsyen dan terjemahan dibuat oleh mesin dan boleh salah.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">Sejarah</translation>
     </message>
@@ -7861,6 +7971,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Bahasa baris</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Teks asal berubah — kemas kini terjemahan di bawah jika perlu.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Betulkan juga dalam transkrip</translation>
     </message>
@@ -8635,6 +8755,11 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Sesi &amp; Rakaman</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Tahap anda dan kamus</translation>
     </message>
@@ -8650,6 +8775,36 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Waktu tempatan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Pemasa berlalu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">Kedua-duanya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Menunjukkan waktu jam pada baris sari kata dan transkrip.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Menunjukkan masa sejak sesi bermula (MM:SS).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Menunjukkan waktu tempatan dan masa sesi yang berlalu.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Mengikut bahasa PC ini untuk menu, butang dan bantuan. Berubah pada permulaan seterusnya.</translation>
     </message>
@@ -8855,6 +9010,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Cap masa sari kata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Pilih waktu tempatan, pemasa sesi atau kedua-duanya.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Semasa memautkan perkataan melebihi tahap anda, tetapkan permulaan pautan bagi setiap bahasa: tahap anda (lalai) atau {low} hingga {high} perkataan paling biasa.</translation>
     </message>
@@ -8928,11 +9093,6 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Perkataan dalam sari kata</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Sesi &amp; Rakaman</translation>
     </message>
     <message>
         <location/>
@@ -9922,6 +10082,16 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <translation>Apa yang anda katakan</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Paparkan pertuturan saya dalam semua tetingkap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>Audio mikrofon dihantar untuk menghasilkan kapsyen anda hanya apabila pilihan ini dihidupkan.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Bunyi</translation>
@@ -9975,16 +10145,6 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>Digunakan untuk Semua yang dimainkan oleh Mac. Apl yang ditambah mendapat kapsyen walau apa pun pembesar suara yang digunakan.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Paparkan pertuturan saya dalam semua tetingkap</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>Audio mikrofon dihantar untuk menghasilkan kapsyen anda hanya apabila pilihan ini dihidupkan.</translation>
     </message>
     <message>
         <location/>

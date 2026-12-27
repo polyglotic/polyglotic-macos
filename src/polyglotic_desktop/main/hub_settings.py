@@ -57,6 +57,9 @@ class SettingsController:
         self.settings.side_panel_tab_chosen.connect(
             lambda tab: desktop.settings.update(side_panel_tab=tab)
         )
+        self.settings.caption_timestamp_mode_chosen.connect(
+            lambda mode: desktop.settings.update(caption_timestamp_mode=mode)
+        )
         self.settings.open_transcript_on_close_chosen.connect(
             lambda on: desktop.settings.update(open_transcript_on_close=on)
         )
@@ -127,6 +130,7 @@ class SettingsController:
         self.settings.show_interface_language(value.interface_language or "")
         self.settings.show_keep_for(value.history_keep_for)
         self.settings.show_side_panel_tab(value.side_panel_tab)
+        self.settings.show_caption_timestamp_mode(value.caption_timestamp_mode)
         self.settings.show_open_transcript_on_close(value.open_transcript_on_close)
         self._show_link_limits()
 

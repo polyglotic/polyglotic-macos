@@ -52,6 +52,9 @@ class DelayedPackets(_FakeStream):
         return [(self.origin + first / 64000, self.pcm[first : self.offset])]
 
 
+@pytest.mark.real_fs(
+    reason="writes real FLAC/WAV history recording samples to tmp_path"
+)
 def test_a_capture_timeout_with_audio_waiting_keeps_every_sample(
     tmp_path: Path,
 ) -> None:
@@ -137,6 +140,9 @@ class CaptureWinMM:
         return 0
 
 
+@pytest.mark.real_fs(
+    reason="streams real recorded audio files from tmp_path across lines"
+)
 def test_history_play_streams_sample_continuously_across_lines(
     qapp: Any, tmp_path: Path
 ) -> None:

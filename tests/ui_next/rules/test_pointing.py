@@ -84,7 +84,6 @@ def test_a_drag_selects_in_reading_order_across_caption_rows(
     assert selected is not None
     assert shown.held.text().splitlines() == [
         "我的电脑又卡了，我得重新启动。",
-        "My computer froze again, I have to restart it.",
         "这个",
     ]
 

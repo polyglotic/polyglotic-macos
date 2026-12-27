@@ -31,6 +31,27 @@ Discord post.
 
 ### Fixed
 
+## 0.2.2 - 2026-12-28
+
+### New
+
+- Caption timestamps can show local time, an elapsed session timer, or both.
+- Share sentences with audio and context via "Share for help…" or clip export.
+- Added a global Record hotkey and a regular-window mode for caption windows.
+- Added a collapsible sidebar and session header for more reading space.
+
+### Better
+
+- Saving live captions is now a single click, with unified Side Panel and Review views.
+- Sound settings moved into Settings, and Progress shows recent fresh encounters.
+- Faster caption rendering, theme switching, and lower memory use in long sessions.
+
+### Fixed
+
+- Drag-selecting across caption lines no longer selects intervening translations.
+- Fixed right-click Known/Unknown multi-toggle bounce and stuck action button hover.
+- Fixed timer and session feed memory leaks and macOS compatibility issues.
+
 ## 0.2.1 - 2026-12-19
 
 ### Fixed

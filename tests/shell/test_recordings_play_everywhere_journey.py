@@ -440,7 +440,7 @@ def _run_shell_case(
     work: Path,
     *,
     seed: bool,
-    persistent_stores: bool = True,
+    persist: tuple[str, ...] = ("outbox", "learning"),
     exercise_fn,
     offline: bool = False,
     welcome_epoch: str | None = None,
@@ -541,7 +541,7 @@ def _run_shell_case(
         receipt = recorder.run_scenario(
             "normal_tray_quit",
             work,
-            persistent_stores=persistent_stores,
+            persist=persist,
             record_quit=False,
         )
         if failures:
@@ -888,7 +888,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
             app.processEvents()
             assert b"".join(b for b, _r in played[-1]) == baseline_pcm
 
-        _run_shell_case(work, seed=True, exercise_fn=exercise, persistent_stores=False)
+        _run_shell_case(work, seed=True, exercise_fn=exercise, persist=())
 
     elif case == "erasure":
         if stage == "erase":
@@ -1008,9 +1008,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 ] == before_rows
                 assert capture.has(sentence_id)
 
-            _run_shell_case(
-                work, seed=True, exercise_fn=exercise, persistent_stores=False
-            )
+            _run_shell_case(work, seed=True, exercise_fn=exercise, persist=())
         else:
             # Reopen offline, then resync: zero owned bytes or entries remain.
             def verify(app, state, capture, server, played, spoken) -> None:

@@ -17,7 +17,13 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
-from tools.ci_output import BLOCKS_PER_MIB, HIGH_OUTPUT, TOP_WRITERS
+from tools.ci_output import (
+    BLOCKS_PER_MIB,
+    HIGH_OUTPUT,
+    PR_DELTA_OUTPUT,
+    PR_DELTA_SYNCS,
+    TOP_WRITERS,
+)
 
 Record = dict[str, Any]
 
@@ -376,7 +382,7 @@ def _comparison(repo: str, sha: str, blocks: int, syncs: int) -> str:
         f"{delta / BLOCKS_PER_MIB:+,.2f} MiB · {calls:+,} syncs"
     )
     # Compare the raw suite increase independently of individual writer alerts.
-    if delta >= 8 * BLOCKS_PER_MIB or calls >= 250:
+    if delta >= PR_DELTA_OUTPUT or calls >= PR_DELTA_SYNCS:
         return f'<p class="alert"><b>⚠ Write regression advisory</b> · {details}</p>'
     return f"<p>{details}</p>"
 

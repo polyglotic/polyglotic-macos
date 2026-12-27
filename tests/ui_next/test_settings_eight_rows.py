@@ -418,11 +418,10 @@ def test_settings_search_links_to_speakers_on_home(qapp: QApplication) -> None:
     QTest.keyClicks(field, "speakers")
     result = page.findChild(QAbstractButton, "settings.result.speakers")
     assert result is not None and result.isVisible()
-    assert "Home › Sound" in result.text()
+    assert "Sessions & Recording › Sound" in result.text()
     assert page.findChild(QWidget, "sound.speakers") is None
     QTest.mouseClick(result, Qt.MouseButton.LeftButton)
-    window = page.window()
-    assert isinstance(window, MainWindow) and window.current == "home"
+    assert page.is_section_expanded("sessions")
 
 
 def group_summary(page: SettingsPage, group: str) -> str:

@@ -26,8 +26,8 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping, Sequence
-from contextlib import closing
+from collections.abc import Callable, Collection, Mapping, Sequence
+from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Self
@@ -235,9 +235,8 @@ def _seed_consent() -> ConsentChoice:
     )
 
 
-def use_memory_stores(main_mod: Any) -> None:
-    """For a disposable child only. Keep both real workers and create each
-    connection on its owning thread, just as the file-backed factories do."""
+def use_memory_outbox(main_mod: Any) -> None:
+    """Keep outbox and consent in memory for a disposable child process."""
 
     def open_outbox(_path: Path) -> SqliteOutbox:
         outbox = SqliteOutbox(":memory:")
@@ -245,7 +244,46 @@ def use_memory_stores(main_mod: Any) -> None:
         return outbox
 
     main_mod.boot.open_outbox = open_outbox
+
+
+PERSIST_STORES = frozenset({"outbox", "learning", "collections"})
+
+
+def use_memory_collections(main_mod: Any) -> Callable[[], None]:
+    """Keep collections in a private named memdb for a disposable child process."""
+    import sqlite3
+    from uuid import uuid4
+
+    from polyglotic_desktop.adapters.sqlite_collections import SqliteCollections
+    from polyglotic_desktop.main import collections_wiring
+
+    _ = main_mod
+    uri = f"file:/collections-{uuid4()}?vfs=memdb"
+    keepers: list[sqlite3.Connection] = []
+    previous = collections_wiring.SqliteCollections
+    patch = pytest.MonkeyPatch()
+
+    def open_store(_path: Path | str) -> SqliteCollections:
+        if not keepers:
+            keepers.append(sqlite3.connect(uri, uri=True))
+        return previous(uri)
+
+    patch.setattr(collections_wiring, "SqliteCollections", open_store)
+
+    def cleanup() -> None:
+        patch.undo()
+        while keepers:
+            keepers.pop().close()
+
+    return cleanup
+
+
+def use_memory_stores(main_mod: Any) -> Callable[[], None]:
+    """For a disposable child only. Keep real workers and create each
+    connection on its owning thread, just as the file-backed factories do."""
+    use_memory_outbox(main_mod)
     use_memory_learning(main_mod)
+    return use_memory_collections(main_mod)
 
 
 def use_memory_learning(main_mod: Any) -> None:
@@ -1483,11 +1521,14 @@ def run_scenario(
     *,
     fault: str | None = None,
     hang: str | None = None,
-    persistent_stores: bool = False,
+    persist: Collection[str] = (),
     record_quit: bool = False,
     pack_feed: str | None = None,
 ) -> dict[str, Any]:
     """Run one named shell lifecycle scenario and return its recorded trace."""
+    unknown = set(persist) - PERSIST_STORES
+    if unknown:
+        raise ValueError(f"unknown persist store(s): {sorted(unknown)}")
     main_mod = load_main_module(fault, work_dir)
     log = EventLog()
     state: dict[str, Any] = {}
@@ -1536,7 +1577,7 @@ def run_scenario(
             server_url=server_url,
             work_dir=work_dir,
             hang=hang,
-            persistent_stores=persistent_stores,
+            persist=frozenset(persist),
             record_quit=record_quit,
             pack_feed=pack_feed,
         )
@@ -1558,22 +1599,27 @@ def _dispatch_scenario(
     server_url: str,
     work_dir: Path,
     hang: str | None,
-    persistent_stores: bool,
+    persist: frozenset[str],
     record_quit: bool,
     pack_feed: str | None,
 ) -> dict[str, Any]:
     # Recording probes that reopen only History, settings and audio can still
     # use fresh Learning and outbox connections. Keep those two stores together
     # when checking saved words or sync because a fresh learner resets its cursor.
+    persist_set = set(persist)
     if scenario in (
         *WORDS_RESTART_SCENARIOS,
-        *PACK_REOPEN_SCENARIOS,
         "legacy_profile_restart",
         "check_install",
     ):
-        persistent_stores = True
-    if not persistent_stores:
-        use_memory_stores(main_mod)
+        persist_set.update(("outbox", "learning"))
+    cleanup_stack = ExitStack()
+    if "outbox" not in persist_set:
+        use_memory_outbox(main_mod)
+    if "learning" not in persist_set:
+        use_memory_learning(main_mod)
+    if "collections" not in persist_set:
+        cleanup_stack.callback(use_memory_collections(main_mod))
 
     base_settings: dict[str, object] = {
         "learning": "zh",
@@ -1608,7 +1654,9 @@ def _dispatch_scenario(
     ]
 
     def seed() -> None:
-        seed_data_folder(data, settings=base_settings, with_consent=persistent_stores)
+        seed_data_folder(
+            data, settings=base_settings, with_consent="outbox" in persist_set
+        )
         # The lifecycle net exercises both History connections, including the
         # writer's file identity check. Only its first launch needs a copy.
         template = os.environ.get(HISTORY_TEMPLATE_ENV)
@@ -1906,7 +1954,9 @@ def _dispatch_scenario(
         install = scenario == "signed_dictionary_install"
         if install:
             seed_data_folder(
-                data, settings={**base_settings, "apps": ["app"], "source_chosen": True}
+                data,
+                settings={**base_settings, "apps": ["app"], "source_chosen": True},
+                with_consent=False,
             )
         assert pack_feed is not None
         feed = pack_feed
@@ -2314,6 +2364,7 @@ def _dispatch_scenario(
         exit_code = ended.code if isinstance(ended.code, int) else str(ended.code)
         log.record(f"sys.exit({exit_code})", phase="stop")
     finally:
+        cleanup_stack.close()
         if direct_patch is not None:
             direct_patch.undo()
         # Close any background worker left open by an early exit so the
@@ -2572,6 +2623,8 @@ def main() -> None:
                 persist_logs=parsed.hang is not None
                 or parsed.scenario in RUN_HEALTH_SCENARIOS,
             )
+        elif parsed.scenario in PACK_REOPEN_SCENARIOS:
+            recording_outputs(patch, persist_settings=True, persist_logs=False)
         result = run_scenario(
             parsed.scenario,
             parsed.work_dir,

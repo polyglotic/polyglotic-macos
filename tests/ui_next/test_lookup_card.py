@@ -397,9 +397,9 @@ def test_pinned_save_has_one_visible_receipt_and_remains_reversible(
 
     # A passive chip has no hit. Count every label drawn by paintEvent.
     runs = shared.card_layout.painted.runs
-    saved = [run for run in runs if run.text.removeprefix("✓ ") == "Saved"]
+    saved = [run for run in runs if run.text.removeprefix("✓ ") == "Learning"]
     assert len(saved) == 1
-    assert saved[0].text == "✓ Saved"
+    assert saved[0].text == "✓ Learning"
     (remove,) = (rect for rect, hit in shared.card_layout.hits if hit == "remove")
     assert remove.contains(saved[0].at)
     assert shared.rect().contains(remove.toAlignedRect())
@@ -416,7 +416,7 @@ def test_pinned_save_has_one_visible_receipt_and_remains_reversible(
     QTest.mouseClick(shared, Qt.MouseButton.LeftButton, pos=remove.center().toPoint())
     assert shared.model.entry() == entry and not shared.model.card().saved
     assert shared.model.card().status is WordStatus.NEW
-    assert any(run.text == "Save" for run in shared.card_layout.painted.runs)
+    assert any(run.text == "Mark learning" for run in shared.card_layout.painted.runs)
     QTest.keyClick(shown, Qt.Key.Key_Escape)
     second, point = find(shown, word, skip=first.key)
     assert second.key != first.key
@@ -449,7 +449,7 @@ def test_saved_pack_word_keeps_its_basic_chip_and_hover_has_no_actions(
         spanish.changed.emit("")  # the newly opened pack is ready
         labels = [run.text for run in shared.card_layout.painted.runs]
         assert "basic dictionary" in labels and "Copy" in labels
-        assert labels.count("✓ Saved") == 1 and "Saved" not in labels
+        assert labels.count("✓ Learning") == 1 and "Learning" not in labels
         QTest.keyClick(shown, Qt.Key.Key_Escape)
         mouse(shown, "move", point, held=False)
         shared._hover.timeout.emit()
@@ -962,7 +962,7 @@ def test_its_own_words_are_in_the_interfaces_fonts_and_meanings_chinese_first(
     painted = shared.card_layout.painted
     drawn = {run.text: run.font.families() for run in painted.runs}
     drawn |= {b.layout.text(): b.layout.font().families() for b in painted.blocks}
-    for own in ("unknown", "Save", "Known"):
+    for own in ("unknown", "Mark learning", "Known"):
         assert drawn[own] == style.UI_FAMILIES, own
     assert "Add to deck" not in drawn
     assert drawn["PARTS OF THIS WORD"] == style.UI_FAMILIES

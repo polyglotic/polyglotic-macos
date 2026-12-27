@@ -240,7 +240,7 @@ class Hub:
                 )
             )
             self.window.add_page("words", tr("MainWindow", "Library"), self.words)
-            self.progress = ProgressPage(list(tools.every))
+            self.progress = ProgressPage(list(tools.every), card=windows.card)
             self._home_exposure_timer = QTimer(self.home, singleShot=True)
             self._home_exposure_timer.timeout.connect(self._run_home_exposure_refresh)
             self.window.stack.currentChanged.connect(self._home_page_changed)
@@ -283,7 +283,6 @@ class Hub:
         self.learning.undo_known_wanted.connect(self._learn.undo_known)
         self.learning.reset_known_wanted.connect(self._learn.reset_known)
         self.window.add_page("learning", tr("MainWindow", "Languages"), self.learning)
-        self.window.add_page("account", tr("MainWindow", "Account"), self.account)
         start_parts.done("page_learning_and_account")
 
     def _init_settings_and_help(
@@ -298,6 +297,7 @@ class Hub:
             session_languages=panels.languages,
             work_with_us=desktop.work_with_us,
             local_keys=windows.local_keys,
+            sound=self.sound,
         )
         self._settings = SettingsController(
             desktop, windows, self.window, self.settings
@@ -333,6 +333,9 @@ class Hub:
             lambda: desktop.feedback_wanted.emit("suggestion")
         )
         self.window.add_page("help", tr("MainWindow", "Help"), self.help, "foot")
+        self.window.add_page(
+            "account", tr("MainWindow", "Account"), self.account, "foot"
+        )
         start_parts.done("page_help")
 
     def _home_page_changed(self, _index: int) -> None:

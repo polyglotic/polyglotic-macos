@@ -9,9 +9,19 @@ import logging
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, Signal
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import (
     QCloseEvent,
     QContextMenuEvent,
@@ -522,6 +532,48 @@ class CaptionWindow(CaptionHost):
             locked, at_length, first_locked_sec=FIRST_LOCKED_SEC, locked_sec=LOCKED_SEC
         )
 
+    def _timestamp_origin(self) -> datetime:
+        lines = self.view.lines
+        if lines:
+            return min(self._session_started_at, lines[0].started_at)
+        return self._session_started_at
+
+    def set_timestamp_mode(self, mode: str) -> None:
+        mode = mode if mode in ("local", "elapsed", "both") else "local"
+        if mode == self._timestamp_mode:
+            return
+        self._timestamp_mode = mode
+        self._sync_elapsed_timer()
+        self.canvas.update()
+
+    def _sync_elapsed_timer(self) -> None:
+        if self._timestamp_mode in ("elapsed", "both"):
+            if self._elapsed_timer is None:
+                timer = QTimer(self)
+                timer.setInterval(1000)
+                timer.timeout.connect(self._tick_elapsed_timer)
+                self._elapsed_timer = timer
+            self._tick_elapsed_timer()
+            if not self._elapsed_timer.isActive():
+                self._elapsed_timer.start()
+        else:
+            if self._elapsed_timer is not None:
+                self._elapsed_timer.stop()
+            self.tag.set_elapsed("")
+            self._fit_band()
+
+    def _tick_elapsed_timer(self) -> None:
+        if self._timestamp_mode not in ("elapsed", "both"):
+            return
+        secs = max(
+            0, int((datetime.now(UTC) - self._timestamp_origin()).total_seconds())
+        )
+        hrs, rem = divmod(secs, 3600)
+        mins, s = divmod(rem, 60)
+        text = f"{hrs}:{mins:02d}:{s:02d}" if hrs else f"{mins:02d}:{s:02d}"
+        self.tag.set_elapsed(text)
+        self._fit_band()
+
     def set_unlock_keys(self, keys: str) -> None:
         if keys != self.unlock_keys:
             self.unlock_keys = keys
@@ -668,10 +720,14 @@ class CaptionWindow(CaptionHost):
             self._layout.handle_change_event(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if self._elapsed_timer is not None:
+            self._elapsed_timer.stop()
         self._layout.prepare_close()
         super().closeEvent(event)
 
     def hideEvent(self, event: QHideEvent) -> None:
+        if self._elapsed_timer is not None:
+            self._elapsed_timer.stop()
         self._pointer.clear_right_press()
         self._layout.hide_window()
 

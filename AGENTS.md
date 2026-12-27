@@ -193,6 +193,9 @@ filters for pull requests and pushes. Most prose edits skip CI.
   processes. Remove incidental reads, writes and temporary files, even on
   tmpfs. Explain in the test or fixture which behavior needs a file.
   See the per-test audit in `polyglotic-docs/engineering/testing.md`.
+- `tools/pytest_fs_guard.py` enforces in-memory test I/O via a pytest audit
+  hook; mark intentional disk tests with `@pytest.mark.real_fs(reason="...")`
+  and shrink `tests/real_fs_allowlist.txt` rather than adding new entries.
 - No coverage target. Each pull request says what was tested and what
   wasn't.
 

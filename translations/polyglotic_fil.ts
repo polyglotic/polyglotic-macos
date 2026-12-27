@@ -710,8 +710,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Nai-save</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Pinag-aaralan</translation>
     </message>
     <message>
         <location/>
@@ -2487,13 +2487,28 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Bagong salita ngayon</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">Mga salitang narinig nang {count}+ beses na hindi pa markadong alam.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Mga bagong salitang nakita kamakailan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">Mga bagong narinig na salita mula sa pinakahuli mong sesyon.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Lalim ng bokabularyo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Saklaw ng mga pinakakaraniwang salitang nakita mo</translation>
     </message>
     <message>
         <location/>
@@ -2532,8 +2547,28 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Mga salitang minarkahang alam o sakop ng napili mong antas.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Mga salitang pinag-aaralan na narinig mo na nang ilang beses.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Mga salitang nakita lamang nang isa o dalawang beses pa lang.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Oras ng pakikinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Kabuuang oras ng pakikinig sa napiling hanay ng petsa.</translation>
     </message>
     <message>
         <location/>
@@ -2542,8 +2577,18 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Kabuuang dami ng salitang narinig sa iyong mga sesyon.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Natatanging salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Mga natatanging salita sa diksyunaryo na narinig habang nakikinig.</translation>
     </message>
     <message>
         <location/>
@@ -2562,13 +2607,23 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% pamilyar na salita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Oras ng pakikinig</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">narinig {count}×</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Alam na?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Markahan bilang alam</translation>
     </message>
     <message>
         <location/>
@@ -2579,6 +2634,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Save</source>
         <translation type="unfinished">I-save</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">I-save sa aklatan</translation>
     </message>
     <message>
         <location/>
@@ -2647,8 +2707,48 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Wala pang bagong salita ngayon.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Wala pang bagong salitang nakita kamakailan.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">{known} alam · {met} nakita / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">{known} alam · {met} mas bihirang salita ang nakita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">{count} mas bihirang salita ang nakita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Buod ng pakikinig</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} sa {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">Avg bawat aktibong araw</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Mga aktibong araw</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">Pinakamahusay na araw</translation>
     </message>
     <message>
         <location/>
@@ -2702,13 +2802,13 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% pamilyar</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4179,6 +4279,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Reset positions</source>
         <translation>I-reset ang posisyon</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Iba pang setup (mga window ng caption, audio sa Mga Setting) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Iba pang setup (mga window ng caption, audio sa Mga Setting) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6059,6 +6169,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Markahang alam</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Awtomatikong salin, wala pang pagsusuri ng tao</translation>
@@ -6255,11 +6370,6 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Markahang alam</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Alisin sa mga naka-save na pangungusap</translation>
     </message>
@@ -6390,8 +6500,8 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Na-save</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Pinag-aaralan</translation>
     </message>
     <message>
         <location/>
@@ -6417,6 +6527,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Full phrase not found</source>
         <translation>Hindi nakita ang buong parirala</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Markahang pinag-aaralan</translation>
     </message>
     <message>
         <location/>
@@ -6488,11 +6603,6 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Account</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation type="unfinished">Mga Setting</translation>
     </message>
@@ -6500,6 +6610,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Help</source>
         <translation>Tulong</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Account</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6556,11 +6671,6 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Gawa ng makina ang mga caption at salin at puwedeng magkamali.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">History</translation>
     </message>
@@ -7906,6 +8016,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Wika ng linya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Nabago ang orihinal — i-update ang salin sa ibaba kung kailangan.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Itama rin sa transcript</translation>
     </message>
@@ -8682,6 +8802,11 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Mga session at Pag-record</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Ang antas mo at mga diksiyonaryo</translation>
     </message>
@@ -8697,6 +8822,36 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Lokal na oras</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Timer ng lumipas na oras</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">Pareho</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Nagpapakita ng oras sa mga linya ng caption at transcript.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Nagpapakita ng oras mula nang magsimula ang sesyon (MM:SS).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Nagpapakita ng lokal na oras at lumipas na oras ng sesyon.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Sumusunod sa wika ng PC na ito para sa mga menu, pindutan, at tulong. Magbabago sa susunod na pagbukas.</translation>
     </message>
@@ -8902,6 +9057,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Mga timestamp ng caption</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Pumili ng lokal na oras, timer ng sesyon, o pareho.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Kapag nag-uugnay ng mga salitang lagpas sa antas mo, itakda kung saan magsisimula bawat wika: antas mo (default) o {low} hanggang {high} pinakakaraniwang salita.</translation>
     </message>
@@ -8978,11 +9143,6 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Mga salita sa mga caption</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Mga session at Pag-record</translation>
     </message>
     <message>
         <location/>
@@ -9975,6 +10135,16 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <translation>Ang sinasabi mo</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Ipakita ang boses ko sa lahat ng window</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>Ipinapadala lang ang audio ng mic mo para sa mga caption mo habang naka-on ito.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Tunog</translation>
@@ -10028,16 +10198,6 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>Para sa Lahat ng pinapatugtog ng Mac. May caption ang mga app na idaragdag mo kahit sa ibang speaker tumunog.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Ipakita ang boses ko sa lahat ng window</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>Ipinapadala lang ang audio ng mic mo para sa mga caption mo habang naka-on ito.</translation>
     </message>
     <message>
         <location/>

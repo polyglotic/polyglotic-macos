@@ -79,7 +79,7 @@ from polyglotic_desktop.ui_next.surfaces.canvas_types import (
 )
 from polyglotic_desktop.ui_next.surfaces.transcript_controls import TranscriptScrollbar
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.captions import Line, format_caption_time
 from polyglotic_desktop.ui_next.views.lookup import WordAt
 from polyglotic_desktop.ui_next.views.scroll import Anchor, Placed
 from polyglotic_desktop.ui_next.views.sentences import SentenceVocabulary, saved_key
@@ -161,6 +161,8 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self.tone = (look.contrast, look.vibrance)
         """The caption windows' contrast and vibrance (`set_tone`)."""
         self.zone: tzinfo | None = None
+        self.timestamp_mode: str = "local"
+        self.session_started_at: datetime | None = None
         self.placed: list[tuple[Line, QRectF]] = []
         self.drawn: list[tuple[Line, LaidLine, QPointF]] = []
         self.said_now: dict[int, list[Words]] = {}
@@ -328,6 +330,30 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
     # Polymorphic hooks overridden by ArchiveList.
     def _heading_time(self, at: datetime) -> datetime:
         return self._paint.heading_time(at)
+
+    def _heading_stamp(self, at: datetime) -> str:
+        local_dt = self._heading_time(at)
+        if self.timestamp_mode == "local":
+            return f"{local_dt:%H:%M:%S}"
+        origin_raw = self.session_started_at or (
+            self.lines[0].started_at if self.lines else None
+        )
+        origin_dt = self._heading_time(origin_raw) if origin_raw is not None else None
+        return format_caption_time(
+            local_dt,
+            mode=self.timestamp_mode,
+            origin=origin_dt,
+            show_seconds=True,
+            already_local=True,
+        )
+
+    def set_timestamp_mode(self, mode: str) -> None:
+        mode = mode if mode in ("local", "elapsed", "both") else "local"
+        if mode == self.timestamp_mode:
+            return
+        self.timestamp_mode = mode
+        self._paint.headings.clear()
+        self.update()
 
     def _show_you(self, line: Line) -> bool:
         return self._paint.show_you(line)

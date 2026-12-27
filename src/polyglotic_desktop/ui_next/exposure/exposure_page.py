@@ -4,12 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPaintEvent
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import (
+    QColor,
+    QEnterEvent,
+    QHideEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -41,8 +49,11 @@ from polyglotic_desktop.ui_next.views.exposure import (
     ExposureView,
     FamiliaritySummary,
     LanguageOverview,
+    ListeningSummary,
     RisingExposures,
     format_duration,
+    listening_summary_for,
+    should_show_listening_summary,
 )
 from polyglotic_desktop.ui_next.views.exposure_heatmap import ActivityHeatmap
 
@@ -61,6 +72,98 @@ class _Divider(QWidget):
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         QPainter(self).fillRect(self.rect(), QColor(style.current()["BORDER"]))
+
+
+class _LineSwatch(QWidget):
+    """Tiny theme-reactive horizontal line swatch for the trend chart legend."""
+
+    def __init__(self, token: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._token = token
+        self.setFixedSize(14, 10)
+
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(style.current()[self._token]))
+        painter.drawRoundedRect(0, 4, self.width(), 2, 1.0, 1.0)
+        painter.end()
+
+
+class _HighlightWordRow(QWidget):
+    """Clickable, hoverable highlight row with distinct headword and gloss."""
+
+    hovered = Signal(object, object)
+    unhovered = Signal(object)
+    clicked = Signal(object, object)
+
+    def __init__(
+        self, item: ExposureHighlightItem, parent: QWidget | None = None
+    ) -> None:
+        super().__init__(parent)
+        self.item = item
+        self._hovered = False
+        self.setObjectName(f"exposure.word.{item.entry_id}")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setMouseTracking(True)
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        meaning = item.meaning.strip()
+        full_tip = f"{item.headword} — {meaning}" if meaning else item.headword
+        self.setToolTip(full_tip)
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setSpacing(8)
+        self.headword_label = QLabel(item.headword, self)
+        self.headword_label.setObjectName("ExposureHeadword")
+        self.headword_label.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.headword_label.setToolTip(full_tip)
+        self.headword_label.setSizePolicy(
+            QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred
+        )
+        layout.addWidget(self.headword_label, 0)
+
+        self.gloss_label: _ElidedLabel | None = None
+        if meaning:
+            gloss = _ElidedLabel(meaning, "ExposureGloss", self)
+            gloss.setCursor(Qt.CursorShape.PointingHandCursor)
+            gloss.setToolTip(full_tip)
+            layout.addWidget(gloss, 1)
+            self.gloss_label = gloss
+        else:
+            layout.addStretch(1)
+
+    def enterEvent(self, event: QEnterEvent) -> None:
+        self._hovered = True
+        self.update()
+        self.hovered.emit(self.item, self)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event: QEvent) -> None:
+        self._hovered = False
+        self.update()
+        self.unhovered.emit(self)
+        super().leaveEvent(event)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() is Qt.MouseButton.LeftButton:
+            self.clicked.emit(self.item, self)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        if not self._hovered:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        wash = QColor(style.current()["SURFACE_2"])
+        painter.setBrush(wash)
+        painter.drawRoundedRect(self.rect(), 6.0, 6.0)
+        painter.end()
 
 
 def _diet_label(bucket: str) -> str:
@@ -110,6 +213,10 @@ class ExposurePage(QScrollArea):
     language_selected = Signal(str)
     save_requested = Signal(str)
     known_requested = Signal(str)
+    word_hovered = Signal(object, object)
+    word_unhovered = Signal(object)
+    word_clicked = Signal(object, object)
+    highlights_cleared = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -121,11 +228,12 @@ class ExposurePage(QScrollArea):
         self._last_lang_names: dict[str, str] = {}
         self._last_languages_key: tuple[tuple[tuple[str, str], ...], str] | None = None
         self._depth_rows: list[
-            tuple[controls.Measured, ExposureBar, controls.Measured]
+            tuple[controls.Measured, ExposureBar | None, controls.Measured]
         ] = []
         self._diet_rows: list[
-            tuple[controls.Measured, ExposureBar, controls.Measured]
+            tuple[controls.Measured, ExposureBar | None, controls.Measured]
         ] = []
+        self._diet_is_summary: bool | None = None
 
         body = form.named(QWidget(self), "exposure_page.body")
         self._root = form.column(body, margins=(24, 20, 24, 24), spacing=16)
@@ -155,10 +263,18 @@ class ExposurePage(QScrollArea):
         self._graduate_card = self._card(
             _tr("Ready to graduate?"), self._graduate_list, key="exposure.rising"
         )
+        self._graduate_card.setToolTip(
+            _tr("Words heard {count}+ times that are not yet marked known.").format(
+                count=GRADUATE_THRESHOLD
+            )
+        )
         self._rising_card = self._graduate_card
         self._first_list = form.column(spacing=6)
         self._first_card = self._card(
-            _tr("Fresh encounters today"), self._first_list, key="exposure.first_time"
+            _tr("Recent fresh encounters"), self._first_list, key="exposure.first_time"
+        )
+        self._first_card.setToolTip(
+            _tr("Newly heard words from your most recent sessions.")
         )
         radar_outer.addWidget(self._graduate_card, 1)
         radar_outer.addWidget(self._first_card, 1)
@@ -167,7 +283,10 @@ class ExposurePage(QScrollArea):
         depth_diet.setSpacing(12)
         self._depth_list = form.column(spacing=8)
         self._depth_card = self._card(
-            _tr("Vocabulary depth"), self._depth_list, key="exposure.bands"
+            _tr("Vocabulary depth"),
+            self._depth_list,
+            subtitle=_tr("Coverage of the most common words you've met"),
+            key="exposure.bands",
         )
         self._diet_list = form.column(spacing=8)
         self._topics_label = form.note("", "exposure.topics", "Dim")
@@ -190,6 +309,7 @@ class ExposurePage(QScrollArea):
             controls.label(_tr("Deeper details"), "CardTitle"),
             self._card(
                 _tr("Comprehension & input trend"),
+                self._build_trend_legend(),
                 self._build_trend_chart(),
                 key="exposure.trend",
             ),
@@ -228,7 +348,10 @@ class ExposurePage(QScrollArea):
             .on(lambda s: s[0].highlights, self._update_highlights)
             .on(lambda s: s[0].trend_points, self.trend_chart.set_points)
             .on(lambda s: s[0].depth_bands, self._update_depth)
-            .on(lambda s: s[0].diet or s[0].categories, self._update_diet)
+            .on(
+                lambda s: (s[0].diet or s[0].categories, listening_summary_for(s[0])),
+                self._update_diet,
+            )
             .on(lambda s: s[0].recent_topics, self._update_topics)
         )
 
@@ -289,13 +412,23 @@ class ExposurePage(QScrollArea):
         self.comprehension_bar = _StackedBar(height=10)
         legend = form.row(spacing=12)
         self._known_legend = self._legend_item(legend, "SUCCESS")
+        self._known_legend.setToolTip(
+            _tr("Words you marked known or covered by your chosen level.")
+        )
         self._seen_legend = self._legend_item(legend, "NAV_HOME")
+        self._seen_legend.setToolTip(
+            _tr("Learning words you have heard several times.")
+        )
         self._new_legend = self._legend_item(legend, "SURFACE_3")
+        self._new_legend.setToolTip(_tr("Words met only once or twice so far."))
         legend.addStretch(1)
 
         metrics = form.row(spacing=12)
         self._input_value, input_col, self._milestone_note = self._inline_metric(
             _tr("Input time"), "input"
+        )
+        self._input_value.setToolTip(
+            _tr("Total listening time captured in the selected date range.")
         )
         self.milestone_bar = ExposureBar(fill_token="SUCCESS", height=6)
         self.milestone_bar.setMinimumWidth(36)
@@ -303,8 +436,14 @@ class ExposurePage(QScrollArea):
         self._words_value, words_col, self._words_wpm = self._inline_metric(
             _tr("Words heard"), "words"
         )
+        self._words_value.setToolTip(
+            _tr("Total word instances heard across your sessions.")
+        )
         self._unique_value, unique_col, self._new_today = self._inline_metric(
             _tr("Unique words met"), "unique"
+        )
+        self._unique_value.setToolTip(
+            _tr("Distinct dictionary words encountered while listening.")
         )
         for col in (input_col, words_col, unique_col):
             metrics.addLayout(col, 1)
@@ -357,6 +496,19 @@ class ExposurePage(QScrollArea):
         card.add(legend)
         return card
 
+    def _build_trend_legend(self) -> QWidget:
+        holder = form.named(QWidget(self), "exposure.trend.legend")
+        row = form.row(spacing=14)
+        holder.setLayout(row)
+        fam_lbl = controls.label(_tr("Familiar words %"), "Faint")
+        fam_lbl.setMinimumWidth(0)
+        time_lbl = controls.label(_tr("Listening time"), "Faint")
+        time_lbl.setMinimumWidth(0)
+        row.addLayout(form.row(_LineSwatch("SUCCESS", holder), fam_lbl, spacing=5))
+        row.addLayout(form.row(_SwatchDot("NAV_HOME", holder), time_lbl, spacing=5))
+        row.addStretch(1)
+        return holder
+
     def _build_trend_chart(self) -> ComprehensionTrendChart:
         self.trend_chart = ComprehensionTrendChart(self)
         return self.trend_chart
@@ -395,11 +547,12 @@ class ExposurePage(QScrollArea):
     def _populate_highlight_row(
         self, layout: QVBoxLayout, item: ExposureHighlightItem, *, show_count: bool
     ) -> None:
-        text = (
-            item.headword if not item.meaning else f"{item.headword} ({item.meaning})"
-        )
         row = form.row(spacing=8)
-        row.addWidget(_ElidedLabel(text, "RowTitle", self), 1)
+        word_row = _HighlightWordRow(item, self)
+        word_row.hovered.connect(self.word_hovered.emit)
+        word_row.unhovered.connect(self.word_unhovered.emit)
+        word_row.clicked.connect(self.word_clicked.emit)
+        row.addWidget(word_row, 1)
         if show_count:
             count = controls.label(
                 _tr("heard {count}×").format(count=item.heard), "Dim"
@@ -408,10 +561,12 @@ class ExposurePage(QScrollArea):
             row.addWidget(count, 0)
         if item.suggested_action == "known":
             btn = form.named(
-                QPushButton(_tr("Known?"), self),
+                QPushButton(QApplication.translate("LookupCard", "Mark known"), self),
                 f"exposure.known.{item.entry_id}",
                 kind="small",
+                exposureAction="known",
             )
+            btn.setToolTip(_tr("Mark as known"))
             btn.clicked.connect(
                 lambda _=False, eid=item.entry_id: self.known_requested.emit(eid)
             )
@@ -423,7 +578,9 @@ class ExposurePage(QScrollArea):
                 QPushButton(_tr("Save"), self),
                 f"exposure.save.{item.entry_id}",
                 kind="small",
+                exposureAction="save",
             )
+            btn.setToolTip(_tr("Save to library"))
             btn.clicked.connect(
                 lambda _=False, eid=item.entry_id: self.save_requested.emit(eid)
             )
@@ -538,7 +695,12 @@ class ExposurePage(QScrollArea):
             ),
         )
 
+    def hideEvent(self, event: QHideEvent) -> None:
+        self.highlights_cleared.emit()
+        super().hideEvent(event)
+
     def _update_highlights(self, highlights: RisingExposures) -> None:
+        self.highlights_cleared.emit()
         for layout, items, show_count, empty_msg in (
             (
                 self._graduate_list,
@@ -552,7 +714,7 @@ class ExposurePage(QScrollArea):
                 self._first_list,
                 highlights.first_time,
                 False,
-                _tr("No new words met yet today."),
+                _tr("No recent new words met yet."),
             ),
         ):
             _clear_layout(layout)
@@ -571,21 +733,64 @@ class ExposurePage(QScrollArea):
         _set_visible(self._depth_card, visible)
 
     def _update_depth(self, bands: Sequence[DepthBand]) -> None:
-        self._fill_bar_rows(
-            self._depth_list,
-            self._depth_rows,
-            [
-                (
-                    _depth_label(b.key),
-                    b.share,
-                    f"{b.met:,}" if b.total is None else f"{round(b.share * 100)}%",
+        rows: list[tuple[str, float | None, str, str]] = []
+        for band in bands:
+            if band.total is not None:
+                tip = _tr("{known} known · {met} met / {total}").format(
+                    known=f"{band.known:,}",
+                    met=f"{band.met:,}",
+                    total=f"{band.total:,}",
                 )
-                for b in bands
-            ],
-            "NAV_LEARNING",
-        )
+                rows.append(
+                    (
+                        _depth_label(band.key),
+                        band.share,
+                        f"{round(band.share * 100)}%",
+                        tip,
+                    )
+                )
+            else:
+                tip = _tr("{known} known · {met} rarer words met").format(
+                    known=f"{band.known:,}",
+                    met=f"{band.met:,}",
+                )
+                stat = _tr("{count} rarer words met").format(count=f"{band.met:,}")
+                rows.append((_depth_label(band.key), None, stat, tip))
+        self._fill_bar_rows(self._depth_list, self._depth_rows, rows, "NAV_LEARNING")
 
-    def _update_diet(self, diet_rows: Sequence[CategoryShare]) -> None:
+    def _update_diet(
+        self, payload: tuple[Sequence[CategoryShare], ListeningSummary]
+    ) -> None:
+        diet_rows, summary = payload
+        use_summary = should_show_listening_summary(diet_rows)
+        if self._diet_card.title is not None:
+            _set_text(
+                self._diet_card.title,
+                _tr("Listening summary") if use_summary else _tr("Immersion diet"),
+            )
+        if use_summary:
+            active_text = (
+                _tr("{active} of {total}").format(
+                    active=summary.active_days, total=summary.total_days
+                )
+                if summary.total_days > 0
+                else f"{summary.active_days}"
+            )
+            rows: list[tuple[str, float | None, str, str]] = [
+                (_tr("Words heard"), None, f"{summary.words_heard:,}", ""),
+                (
+                    _tr("Avg per active day"),
+                    None,
+                    format_duration(summary.avg_daily_seconds),
+                    "",
+                ),
+                (_tr("Active days"), None, active_text, ""),
+                (_tr("Best day"), None, format_duration(summary.best_day_seconds), ""),
+            ]
+            self._diet_is_summary = True
+            self._fill_bar_rows(self._diet_list, self._diet_rows, rows, "NAV_HISTORY")
+            return
+        self._diet_is_summary = False
         self._fill_bar_rows(
             self._diet_list,
             self._diet_rows,
@@ -594,6 +799,7 @@ class ExposurePage(QScrollArea):
                     _diet_label(s.category),
                     s.share,
                     f"{round(s.share * 100)}% · {format_duration(s.seconds)}",
+                    "",
                 )
                 for s in diet_rows
             ],
@@ -621,35 +827,50 @@ class ExposurePage(QScrollArea):
     def _fill_bar_rows(
         self,
         layout: QVBoxLayout,
-        cache: list[tuple[controls.Measured, ExposureBar, controls.Measured]],
-        rows: Sequence[tuple[str, float, str]],
+        cache: list[tuple[controls.Measured, ExposureBar | None, controls.Measured]],
+        rows: Sequence[tuple[str, float | None, str, str]],
         fill_token: str,
         *,
         empty_text: str | None = None,
     ) -> None:
-        if rows and len(cache) == len(rows):
-            for (name, bar, stat), (text, share, stat_text) in zip(
+        if rows and [bar is not None for _, bar, _ in cache] == [
+            share is not None for _, share, _, _ in rows
+        ]:
+            for (name, bar, stat), (text, share, stat_text, tip) in zip(
                 cache, rows, strict=True
             ):
                 _set_text(name, text)
-                bar.set_fraction(share)
+                name.setToolTip(tip)
+                if bar is not None and share is not None:
+                    bar.set_fraction(share)
+                    bar.setToolTip(tip)
                 _set_text(stat, stat_text)
+                stat.setToolTip(tip)
             return
         _clear_layout(layout)
         cache.clear()
         if not rows and empty_text is not None:
             layout.addWidget(controls.label(empty_text, "Dim"))
             return
-        for text, share, stat_text in rows:
+        for text, share, stat_text, tip in rows:
             name = form.note(text, "", "Dim", wrap=False)
             name.setMinimumWidth(0)
-            bar = ExposureBar(fill_token=fill_token, height=8, parent=self)
-            bar.setMinimumWidth(36)
-            bar.set_fraction(share)
-            stat = form.note(stat_text, "", "Faint", wrap=False)
+            name.setToolTip(tip)
+            stat = form.note(
+                stat_text, "", "Faint" if share is not None else "RowTitle", wrap=False
+            )
             stat.setMinimumWidth(0)
+            stat.setToolTip(tip)
             line = form.row(name, spacing=8)
-            line.addWidget(bar, 1)
+            row_bar: ExposureBar | None = None
+            if share is not None:
+                row_bar = ExposureBar(fill_token=fill_token, height=8, parent=self)
+                row_bar.setMinimumWidth(36)
+                row_bar.set_fraction(share)
+                row_bar.setToolTip(tip)
+                line.addWidget(row_bar, 1)
+            else:
+                line.addStretch(1)
             line.addWidget(stat)
             layout.addLayout(line)
-            cache.append((name, bar, stat))
+            cache.append((name, row_bar, stat))

@@ -1228,7 +1228,11 @@ def test_linux_report_can_run_after_failures_with_only_read_access() -> None:
     )
     assert report["env"]["CI_JOB_STATUS"] == "${{ job.status }}"
     assert report["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
-    assert sum("GITHUB_TOKEN" in step.get("env", {}) for step in steps) == 1
+    assert [
+        step.get("id") or step.get("name")
+        for step in steps
+        if "GITHUB_TOKEN" in step.get("env", {})
+    ] == ["Generate Linux CI report"]
     for step in steps:
         if step.get("name") in ("Functional tests", "Timing tests"):
             assert step["env"]["CI_METRICS_PATH"] == report["env"]["CI_METRICS_PATH"]
@@ -1241,3 +1245,49 @@ def test_linux_report_can_run_after_failures_with_only_read_access() -> None:
         "${{ runner.temp }}/ci-report.json",
     ]
     assert "${{ github.run_id }}-${{ github.run_attempt }}" in upload["with"]["name"]
+
+
+def test_packaging_and_linux_workflows_fetch_pinned_dictionary_releases() -> None:
+    action = yaml.safe_load(
+        (WORKFLOWS.parent / "actions" / "build-and-pack" / "action.yml").read_text(
+            encoding="utf-8"
+        )
+    )
+    job_steps = [
+        ("build-and-pack/action.yml", action["runs"]["steps"]),
+        ("linux.yml/desktop", workflow("linux.yml")["jobs"]["desktop"]["steps"]),
+        ("linux.yml/desktops", workflow("linux.yml")["jobs"]["desktops"]["steps"]),
+        ("linux.yml/packed", workflow("linux.yml")["jobs"]["packed"]["steps"]),
+        (
+            "linux-release.yml/build",
+            workflow("linux-release.yml")["jobs"]["build"]["steps"],
+        ),
+    ]
+    for label, steps in job_steps:
+        assert not any(
+            "build/dictionary-sources" in str(s.get("with", {}))
+            or "tools.dictionaries.build" in s.get("run", "")
+            for s in steps
+        ), label
+        (fetch,) = [
+            s for s in steps if "tools.dictionaries.release fetch" in s.get("run", "")
+        ]
+        assert fetch["env"] == {"GITHUB_TOKEN": "${{ github.token }}"}, label
+        if label in ("build-and-pack/action.yml", "linux-release.yml/build"):
+            smoke_marker = "tools.dictionaries.smoke"
+            if label == "build-and-pack/action.yml":
+                smoke_index = next(
+                    i for i, s in enumerate(steps) if smoke_marker in s.get("run", "")
+                )
+                assert steps.index(fetch) < smoke_index
+                smoke_run = steps[smoke_index]["run"]
+            else:
+                smoke_run = fetch["run"]
+                assert smoke_run.index("tools.dictionaries.release fetch") < (
+                    smoke_run.index(smoke_marker)
+                )
+            assert "--manifest tools/dictionaries/published.json" in smoke_run
+    package_steps = workflow("package.yml")["jobs"]["package"]["steps"]
+    assert not any(
+        "build/dictionary-sources" in str(s.get("with", {})) for s in package_steps
+    )

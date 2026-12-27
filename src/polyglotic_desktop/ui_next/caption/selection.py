@@ -23,6 +23,7 @@ from polyglotic_desktop.ui_next.views.transcript import (
     Spot,
     selected_spans,
     selected_text,
+    selection_side,
 )
 
 if TYPE_CHECKING:
@@ -67,12 +68,13 @@ def transcript_bounds(
     from polyglotic_desktop.ui_next.views.save_strip_lines import original_bounds
 
     anchor, head = sorted((one, other))
+    side = selection_side(lines, anchor, head)
     first = bisect.bisect_left(lines, anchor[0], key=lambda line: line.key)
     stop = bisect.bisect_right(lines, head[0], key=lambda line: line.key)
     return original_bounds(
         (line, index, start, end)
         for line in lines[first:stop]
-        for index, start, end in selected_spans(line, anchor, head)
+        for index, start, end in selected_spans(line, anchor, head, side=side)
     )
 
 
@@ -111,7 +113,7 @@ class CaptionSelection:
         if shown is None:
             return False
         line, row, origin = shown
-        to = place_at(canvas.placed, pos, canvas.clear_top)
+        to = place_at(canvas.placed, pos, canvas.clear_top, side=row.row.kind)
         if to is None:  # A fragment scrolled away. Keep the last precise range.
             return False
         if (to.caption, to.clause, to.side) != (word.key, row.row.clause, row.row.kind):

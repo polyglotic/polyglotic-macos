@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from shutil import copyfile, copyfileobj, rmtree, which
 from tempfile import TemporaryDirectory
+from types import TracebackType
 
 from tools import ci_cache
 from tools.ci_batches import SERIAL_QUIT, load, make_plan, read_reports, report
@@ -34,6 +35,8 @@ from tools.release_src_cache import RELEASE_SRC_CACHE_ENV, rmtree_writable
 BATCHES = 32
 # Bound the time a stalled pytest can keep other jobs out of a quiet run.
 QUIET_RUN_SECONDS = 360
+# Keep cancellation wait inside GitHub Actions' 7.5s SIGINT grace period.
+KILL_WAIT_SECONDS = 5.0
 TIMING_FILES = "POLYGLOTIC_TIMING_FILES"
 SCRATCH_ENV = "POLYGLOTIC_CI_SCRATCH"
 # Keep room for pytest's fault traceback, capped at 64 KiB per diagnostic stream.
@@ -360,6 +363,42 @@ def _release_src_cache(root: Path) -> Iterator[Path]:
         rmtree_writable(cache_dir)
 
 
+@contextmanager
+def _mask_cancel_signals() -> Iterator[None]:
+    """Defer SIGINT/SIGTERM while killing active batches and releasing locks."""
+    if sys.platform != "linux":
+        yield
+        return
+    previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+
+def _stop_active_batches(active: dict[int, subprocess.Popen[bytes]]) -> None:
+    """Broadcast SIGKILL to every active batch process group, then wait boundedly."""
+    if not active:
+        return
+    for process in active.values():
+        if sys.platform == "linux":
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    deadline = time.monotonic() + KILL_WAIT_SECONDS
+    for index, process in active.items():
+        remaining = max(0.0, deadline - time.monotonic())
+        try:
+            process.wait(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            print(
+                f"Timed out waiting for cancelled batch {index} (pid {process.pid})",
+                file=sys.stderr,
+                flush=True,
+            )
+
+
 def _run(
     lane: str,
     plan: list[list[str]],
@@ -393,61 +432,63 @@ def _run(
         active: dict[int, subprocess.Popen[bytes]] = {}
         started: dict[int, float] = {}
         exits: dict[int, tuple[int, _BatchOutcome]] = {}
-        with (
+        pool_cm = (
             quiet_timing_pool()
             if quiet
             else WorkerPool(len(batches), timing=lane == "timing")
-        ) as pool:
+        )
+        exc_info: tuple[
+            type[BaseException] | None, BaseException | None, TracebackType | None
+        ] = (None, None, None)
+        pool = pool_cm.__enter__()
+        try:
             if lane == "functional":
                 pool.expected_output_rows = len(batches)
-            try:
-                while pending or active or serial:
-                    if not pending and not active and serial:
-                        pending.append(serial)
-                        serial = None
-                    if pending:
-                        for _ in range(pool.acquire(len(pending))):
-                            index = pending.pop(0)
-                            files = batches[index - 1]
-                            print(
-                                f"{lane} batch {index}/{len(batches)} ({len(files)} files)",
-                                flush=True,
-                            )
-                            started[index] = time.monotonic()
-                            active[index] = _start(
-                                lane,
-                                root / str(index),
-                                files,
-                                metrics,
-                                cache_dir=cache_dir,
-                                quiet=quiet,
-                            )
-                    for index, process in list(active.items()):
-                        if (code := process.poll()) is not None:
-                            del active[index]
-                            _record_batch(lane, index, started.pop(index))
-                            print(f"{lane} batch {index} exited {code}", flush=True)
-                            exits[index] = code, _finish(root / str(index))
-                            pool.release(1)
-                        elif (
-                            quiet
-                            and time.monotonic() - started[index] >= QUIET_RUN_SECONDS
-                        ):
-                            raise SystemExit(
-                                "Quiet timing exceeded the measurement deadline"
-                            )
-                    if pending or active:
-                        time.sleep(0.2)
-            finally:
-                # On cancellation stop the entire batch (GNU time, pytest and
-                # any grandchildren) before giving its worker slot to another job.
-                for process in active.values():
-                    if sys.platform == "linux":
-                        with suppress(ProcessLookupError):
-                            os.killpg(process.pid, signal.SIGKILL)
-                    else:
-                        process.kill()
-                    process.wait()
+            while pending or active or serial:
+                if not pending and not active and serial:
+                    pending.append(serial)
+                    serial = None
+                if pending:
+                    for _ in range(pool.acquire(len(pending))):
+                        index = pending.pop(0)
+                        files = batches[index - 1]
+                        print(
+                            f"{lane} batch {index}/{len(batches)} ({len(files)} files)",
+                            flush=True,
+                        )
+                        started[index] = time.monotonic()
+                        active[index] = _start(
+                            lane,
+                            root / str(index),
+                            files,
+                            metrics,
+                            cache_dir=cache_dir,
+                            quiet=quiet,
+                        )
+                for index, process in list(active.items()):
+                    if (code := process.poll()) is not None:
+                        del active[index]
+                        _record_batch(lane, index, started.pop(index))
+                        print(f"{lane} batch {index} exited {code}", flush=True)
+                        exits[index] = code, _finish(root / str(index))
+                        pool.release(1)
+                    elif (
+                        quiet and time.monotonic() - started[index] >= QUIET_RUN_SECONDS
+                    ):
+                        raise SystemExit(
+                            "Quiet timing exceeded the measurement deadline"
+                        )
+                if pending or active:
+                    time.sleep(0.2)
+        except BaseException as exc:
+            exc_info = (type(exc), exc, exc.__traceback__)
+            raise
+        finally:
+            # On cancellation stop every batch (GNU time, pytest and any
+            # grandchildren) before giving worker slots to another job.
+            with _mask_cancel_signals():
+                _stop_active_batches(active)
+                pool_cm.__exit__(*exc_info)
 
     reports, missing = [], []
     disk_usage: list[_BatchDiskUsage] = []
@@ -531,8 +572,27 @@ def main() -> int:
         # Only a small fraction runs. Collect once even without a functional handoff.
         batches = [_timing_files(batches)]
     history = Path.home() / ".polyglotic-ci" / "desktop-functional.json"
-    with _lane_directory(lane) as directory:
-        return _run(lane, batches, Path(directory), history, quiet=args.quiet)
+    lane_dir = _lane_directory(lane)
+    cancelled = False
+    try:
+        return _run(lane, batches, Path(lane_dir.name), history, quiet=args.quiet)
+    except KeyboardInterrupt:
+        cancelled = True
+        raise
+    finally:
+        if cancelled:
+            # Skip slow recursive deletion so cancellation exits inside the
+            # runner grace period; the guest expires /var/tmp via tmpfiles.d.
+            finalizer = getattr(lane_dir, "_finalizer", None)
+            if finalizer is not None:
+                finalizer.detach()
+            print(
+                f"Cancelled: leaving {lane_dir.name} for temporary-file expiry.",
+                file=sys.stderr,
+                flush=True,
+            )
+        else:
+            lane_dir.cleanup()
 
 
 if __name__ == "__main__":

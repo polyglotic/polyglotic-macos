@@ -15,6 +15,7 @@ from functools import partial
 from itertools import pairwise
 from pathlib import Path
 from threading import local
+from urllib.parse import unquote
 
 import numpy as np
 import soundfile as sf
@@ -63,18 +64,53 @@ def _block(db: sqlite3.Connection, key: str, position: int) -> bytes:
     return row[0]
 
 
+def _is_uri(target: Path | str) -> bool:
+    return isinstance(target, str) and target.startswith("file:")
+
+
+def _is_memory(target: Path | str) -> bool:
+    if str(target) == ":memory:":
+        return True
+    if not _is_uri(target):
+        return False
+    assert isinstance(target, str)
+    _, sep, tail = target.partition("?")
+    if not sep:
+        return False
+    # SQLite applies duplicate URI query parameters last-value-wins and
+    # percent-decodes keys/values without treating '+' as a space.
+    params: dict[str, str] = {}
+    for part in tail.split("#", 1)[0].split("&"):
+        if "=" in part:
+            key, value = part.split("=", 1)
+            params[unquote(key)] = unquote(value)
+    return params.get("vfs") == "memdb" or params.get("mode") == "memory"
+
+
 class ClipStore:
-    def __init__(self, path: Path) -> None:
-        self.path = path
+    def __init__(self, path: Path | str) -> None:
+        self.path: Path | str = path
+        self._uri = _is_uri(path)
+        self._memory = _is_memory(path)
         # A locked startup defers migration to the first read. Marked clips
         # stay hidden until the next successful startup purge.
         self._ready = False
-        if self.path.exists():
+        if self._exists():
             with suppress(sqlite3.Error):
                 self.purge_removed()
 
+    def _exists(self) -> bool:
+        if self._uri or self._memory:
+            return True
+        return self.path.exists() if not isinstance(self.path, str) else False
+
+    def _connect(self) -> sqlite3.Connection:
+        if self._uri:
+            return sqlite3.connect(self.path, uri=True)
+        return sqlite3.connect(self.path)
+
     def _open(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self.path)
+        db = self._connect()
         try:
             # Reapplying FULL (1) dirties the header even for a no-op delete.
             if db.execute("PRAGMA auto_vacuum").fetchone() != (1,):
@@ -114,7 +150,7 @@ class ClipStore:
         if not self._ready:
             with closing(self._open()) as db, db:
                 pass
-        return sqlite3.connect(self.path)
+        return self._connect()
 
     def append(self, recording: Recording, blocks: _Blocks) -> None:
         self._write(recording, blocks, replace=False)
@@ -147,7 +183,7 @@ class ClipStore:
             )
 
     def recordings(self) -> list[Recording]:
-        if not self.path.exists():
+        if not self._exists():
             return []
         with closing(self._open()) as db:
             return [
@@ -163,7 +199,7 @@ class ClipStore:
     def has(self, key: str) -> bool:
         """Whether recording `key` (a saved sentence's id) has any audio: one
         indexed read, without `_open`'s writes once the schema step has run."""
-        if not self.path.exists():
+        if not self._exists():
             return False
         try:
             with closing(self._read()) as db:
@@ -177,7 +213,7 @@ class ClipStore:
         return found is not None
 
     def playback(self, key: str) -> Iterator[tuple[bytes, int]]:
-        if not self.path.exists():
+        if not self._exists():
             return
         last = -1
         end = None
@@ -209,7 +245,7 @@ class ClipStore:
         indexed: _Index = []
         size = 0
         origins = set()
-        if self.path.exists():
+        if self._exists():
             try:
                 with closing(self._read()) as db:
                     rows = db.execute(
@@ -316,7 +352,7 @@ class ClipStore:
         self, key: str, *, max_seconds: float = RECENT_SECONDS
     ) -> tuple[list[int], int] | None:
         """Metadata-only pre-flight for owned sentence FLAC without loading BLOBs."""
-        if not self.path.exists():
+        if not self._exists():
             return None
         try:
             with closing(self._read()) as db:
@@ -418,7 +454,7 @@ class ClipStore:
 
     def mark_removed(self, key: str, *, at: float | None = None) -> None:
         """Hide a recording while Undo can still restore it."""
-        if not self.path.exists():
+        if not self._exists():
             return
         stamp = time.time() if at is None else at
         with closing(self._open()) as db, db:
@@ -426,14 +462,14 @@ class ClipStore:
 
     def unmark_removed(self, key: str) -> None:
         """Clear a pending removal mark when Undo restores the sentence."""
-        if not self.path.exists():
+        if not self._exists():
             return
         with closing(self._open()) as db, db:
             db.execute("UPDATE recordings SET removed_at=NULL WHERE id=?", (key,))
 
     def purge_removed(self) -> int:
         """Delete every recording still marked removed (e.g. from a prior crash)."""
-        if not self.path.exists():
+        if not self._exists():
             return 0
         with closing(self._open()) as db, db:
             cursor = db.execute("DELETE FROM recordings WHERE removed_at IS NOT NULL")
@@ -443,7 +479,7 @@ class ClipStore:
         self.discard_history_recordings((session_id,))
 
     def discard_history_recordings(self, session_ids: tuple[str, ...]) -> None:
-        if session_ids and self.path.exists():
+        if session_ids and self._exists():
             with closing(self._open()) as db, db:
                 db.executemany(
                     "DELETE FROM recordings WHERE session=? AND mode=?",
@@ -453,7 +489,7 @@ class ClipStore:
     def delete(
         self, *, sentence: str | None = None, session: str | None = None
     ) -> None:
-        if not self.path.exists():
+        if not self._exists():
             return
         with closing(self._open()) as db, db:
             if sentence is not None:

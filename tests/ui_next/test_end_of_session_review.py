@@ -237,6 +237,7 @@ def _save_one_word(built: Interface, work: Path, case: str) -> None:
     history, archive, page = built.history, built.history_archive, built.history_page
     assert history is not None and archive is not None and page is not None
     if case:
+        assert isinstance(archive.path, Path)
         assert archive.path.resolve() == (work / "data/history.db").resolve()
     tools = desktop.tools
     assert tools is not None

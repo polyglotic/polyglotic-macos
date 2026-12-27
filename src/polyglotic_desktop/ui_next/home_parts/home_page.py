@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -17,6 +18,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QAction, QHideEvent, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QToolButton, QWidget
+from shiboken6 import isValid
 
 from polyglotic_desktop.os_words import hotkeys_here, on_linux, pc_mac_or_linux
 from polyglotic_desktop.ui_next.alpha_notice import AlphaNotice
@@ -30,7 +32,6 @@ from polyglotic_desktop.ui_next.home_parts.state_card import (
 from polyglotic_desktop.ui_next.home_parts.widgets import (
     PANEL_GAP,
     REFRESH_MS,
-    HomePanelPair,
     Page,
     _RecentSessionRow,
     bind_action_button,
@@ -42,11 +43,10 @@ from polyglotic_desktop.ui_next.home_parts.widgets import (
     panel_card,
 )
 from polyglotic_desktop.ui_next.kit import form
-from polyglotic_desktop.ui_next.kit.controls import Flow, label
+from polyglotic_desktop.ui_next.kit.controls import Flow, SwitchRow, label
 from polyglotic_desktop.ui_next.kit.form import Lazy, SheetParts
 from polyglotic_desktop.ui_next.kit.languages import duration as format_duration
 from polyglotic_desktop.ui_next.pack_row import megabytes
-from polyglotic_desktop.ui_next.sound_card import SoundCard
 from polyglotic_desktop.ui_next.views.exposure import HomeExposurePulse
 from polyglotic_desktop.ui_next.views.home import (
     LIVE_CONTEXT_TICK_MS,
@@ -124,8 +124,26 @@ class HomePage(Page):
         self.state.get_plus.clicked.connect(self.get_plus_wanted)
         self.state.upgrade.clicked.connect(self.upgrade_wanted)
         self.state.review_consent.clicked.connect(self.review_consent_wanted)
-        self.sound = SoundCard(sound) if sound is not None else None
-        speech_control = self.sound.my_speech if self.sound is not None else None
+        self.sound = None
+        speech_control: SwitchRow | None = None
+        if sound is not None:
+            speech_control = SwitchRow(
+                QApplication.translate("SoundCard", "Show my speech in every window"),
+                QApplication.translate(
+                    "SoundCard",
+                    "Your mic is sent for your captions only while this is on.",
+                ),
+                "sound.my_speech",
+            )
+            speech_control.switch.set_quietly(sound.value.my_speech)
+            speech_control.switch.clicked.connect(
+                lambda on: sound.set_my_speech(bool(on))
+            )
+            stop_sound = sound.subscribe(
+                lambda: speech_control.switch.set_quietly(sound.value.my_speech)
+            )
+            self.destroyed.connect(lambda *_: stop_sound())
+        self.my_speech = speech_control
         self.picker_card = type(self)._make_picker_card(picker, colours, speech_control)
         self.picker_card.captioning.column.insertWidget(1, self.state)
         self.content.addWidget(self.picker_card)
@@ -180,7 +198,14 @@ class HomePage(Page):
         self._looking.timeout.connect(picker.refresh)
         self._live_timer = QTimer(self, interval=LIVE_CONTEXT_TICK_MS.value)
         self._live_timer.timeout.connect(self.live_context_tick)
-        stop_live_watch = picker.subscribe(self._sync_live_timer)
+        # Keep HomePage free of strong listener cycles so destroyed fires.
+        page_ref = weakref.ref(self)
+
+        def _on_picker_changed() -> None:
+            if (page := page_ref()) is not None and isValid(page):
+                page._sync_live_timer()
+
+        stop_live_watch = picker.subscribe(_on_picker_changed)
         self.destroyed.connect(lambda *_: stop_live_watch())
         self.show_state(self._state)
 
@@ -309,15 +334,32 @@ class HomePage(Page):
         self.show_joined(False, 0)
         reset = make_button(_tr("Reset positions"), name="home.reset_positions")
         reset.clicked.connect(self.reset_positions_wanted)
-        for each in (self.lock, self.hide_all, self.join, reset):
+        for each in (self.lock, self.hide_all, reset):
             buttons.addWidget(each)
         windows.add(buttons)
         windows.column.addStretch(1)
-        if self.sound is not None:
-            self.sound.setProperty("homePanel", True)
-            self.content.addWidget(HomePanelPair(self.sound, windows))
-        else:
-            self.content.addWidget(windows)
+        toggle_setup = make_wrap_button(
+            _tr("More setup (Caption windows, Audio in Settings) ▸"),
+            "ghost",
+            name="home.more_setup",
+        )
+        toggle_setup.setCheckable(True)
+        windows.hide()
+
+        def _toggle_more_setup(checked: bool) -> None:
+            windows.setVisible(checked)
+            toggle_setup.setText(
+                _tr("More setup (Caption windows, Audio in Settings) ▾")
+                if checked
+                else _tr("More setup (Caption windows, Audio in Settings) ▸")
+            )
+
+        toggle_setup.toggled.connect(_toggle_more_setup)
+        self.more_setup_button = toggle_setup
+        self.more_setup_panel = windows
+        self.content.addWidget(toggle_setup)
+        self.content.addLayout(hbox(self.join, 1))
+        self.content.addWidget(windows)
 
     def _show_hotkeys(self) -> None:
         pause, lock, hide = (

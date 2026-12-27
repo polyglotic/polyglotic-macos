@@ -710,8 +710,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Salvo</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Aprendendo</translation>
     </message>
     <message>
         <location/>
@@ -2487,13 +2487,28 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Novos encontros hoje</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">Palavras ouvidas {count}+ vezes ainda não marcadas como conhecidas.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Novos encontros recentes</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">Palavras recém-ouvidas das suas sessões mais recentes.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Profundidade do vocabulário</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Cobertura das palavras mais comuns encontradas</translation>
     </message>
     <message>
         <location/>
@@ -2532,8 +2547,28 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Palavras marcadas como conhecidas ou cobertas pelo nível escolhido.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Palavras em aprendizado que você ouviu várias vezes.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Palavras vistas apenas uma ou duas vezes até agora.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Tempo de escuta</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Tempo total de escuta registrado no período selecionado.</translation>
     </message>
     <message>
         <location/>
@@ -2542,8 +2577,18 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Total de ocorrências de palavras ouvidas nas suas sessões.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Palavras únicas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Palavras distintas do dicionário encontradas ao ouvir.</translation>
     </message>
     <message>
         <location/>
@@ -2562,13 +2607,23 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% palavras familiares</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Tempo de escuta</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">ouvida {count}×</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Conhece?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Marcar como conhecida</translation>
     </message>
     <message>
         <location/>
@@ -2579,6 +2634,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Save</source>
         <translation type="unfinished">Salvar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">Salvar na biblioteca</translation>
     </message>
     <message>
         <location/>
@@ -2647,8 +2707,48 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Nenhuma palavra nova ainda hoje.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Nenhuma palavra nova recente ainda.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">{known} conhecidas · {met} encontradas / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">{known} conhecidas · {met} mais raras encontradas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">{count} palavras mais raras encontradas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Resumo de escuta</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} de {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">Média por dia ativo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Dias ativos</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">Melhor dia</translation>
     </message>
     <message>
         <location/>
@@ -2702,13 +2802,13 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% conhecidas</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4179,6 +4279,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Reset positions</source>
         <translation>Redefinir posições</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Mais configurações (janelas de legenda, áudio em Configurações) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Mais configurações (janelas de legenda, áudio em Configurações) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6059,6 +6169,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Marcar como conhecida</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Tradução automática, ainda sem revisão humana</translation>
@@ -6255,11 +6370,6 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Marcar como conhecida</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Remover das suas frases salvas</translation>
     </message>
@@ -6390,8 +6500,8 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Salvo</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Aprendendo</translation>
     </message>
     <message>
         <location/>
@@ -6417,6 +6527,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Full phrase not found</source>
         <translation>Expressão completa não encontrada</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Marcar como aprendendo</translation>
     </message>
     <message>
         <location/>
@@ -6488,11 +6603,6 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Conta</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
@@ -6500,6 +6610,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Help</source>
         <translation>Ajuda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Conta</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6556,11 +6671,6 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Legendas e traduções são feitas por máquina e podem errar.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">Histórico</translation>
     </message>
@@ -7906,6 +8016,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Idioma da linha</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Original alterado — atualize a tradução abaixo se necessário.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Corrigir também na transcrição</translation>
     </message>
@@ -8682,6 +8802,11 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Sessões e gravação</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Seu nível e dicionários</translation>
     </message>
@@ -8697,6 +8822,36 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Hora local</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Cronômetro</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">Ambos</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Mostra a hora do relógio nas legendas e transcrições.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Mostra o tempo desde o início da sessão (MM:SS).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Mostra a hora local e o tempo decorrido da sessão.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Segue o idioma deste PC para menus, botões e ajuda. Muda na próxima inicialização.</translation>
     </message>
@@ -8902,6 +9057,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Carimbos de tempo</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Escolha hora local, cronômetro da sessão ou ambos.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Ao ligar palavras acima do seu nível, escolha onde começar por idioma: seu nível (padrão) ou de {low} a {high} palavras mais comuns.</translation>
     </message>
@@ -8978,11 +9143,6 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Palavras nas legendas</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Sessões e gravação</translation>
     </message>
     <message>
         <location/>
@@ -9975,6 +10135,16 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <translation>O que você diz</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Mostrar minha fala em todas as janelas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>O áudio do microfone só é enviado para gerar suas legendas enquanto esta opção está ativada.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Som</translation>
@@ -10028,16 +10198,6 @@ Clique direito em qualquer palavra para marcar como conhecida · Ctrl+Z</transla
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>Usada em Tudo o que o Mac toca. Os apps que você adiciona são legendados em qualquer saída de áudio.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Mostrar minha fala em todas as janelas</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>O áudio do microfone só é enviado para gerar suas legendas enquanto esta opção está ativada.</translation>
     </message>
     <message>
         <location/>

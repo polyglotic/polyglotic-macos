@@ -130,17 +130,11 @@ jobs:
           uv run --no-sync pytest -p no:cacheprovider -q -rs -s
           tests/test_linux_keyring.py -k locked_keyring
 
-      # The pinned sources are checked against their SHA-256 either way
-      # (tools/dictionaries/sources.py); the cache only saves downloading.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Fetch pinned dictionaries from dictionary release (the card and the app need them)
         if: ${{ !cancelled() }}
-        with:
-          path: build/dictionary-sources
-          key: dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
-
-      - name: The dictionaries, from their pinned sources (the card and the app need them)
-        if: ${{ !cancelled() }}
-        run: uv run --no-sync python -m tools.dictionaries.build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uv run --no-sync python -m tools.dictionaries.release fetch
 
       - name: The app on X11, captioning what the PC plays and the mic
         if: ${{ !cancelled() }}
@@ -254,13 +248,10 @@ jobs:
       - name: The interface's translations (.qm)
         run: uv run --no-sync python -m tools.i18n build
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dictionary-sources
-          key: dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
-
-      - name: The dictionaries, from their pinned sources
-        run: uv run --no-sync python -m tools.dictionaries.build
+      - name: Fetch pinned dictionaries from dictionary release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uv run --no-sync python -m tools.dictionaries.release fetch
 
       - name: The app over a full-screen window on Ubuntu's GNOME
         if: ${{ matrix.where == 'runner' }}
@@ -537,15 +528,12 @@ jobs:
           version: "0.13.5"
           enable-cache: true
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dictionary-sources
-          key: dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
-
-      - name: The dictionaries, from their pinned sources
+      - name: Fetch pinned dictionaries from dictionary release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           uv sync --locked
-          uv run --no-sync python -m tools.dictionaries.build
+          uv run --no-sync python -m tools.dictionaries.release fetch
 
       # Hosted runners have variable startup times. Report missed
       # startup budgets and fail the build for all other problems.

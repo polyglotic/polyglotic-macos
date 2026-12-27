@@ -9,6 +9,7 @@ import sys
 import zipfile
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pytest import MonkeyPatch
@@ -350,6 +351,37 @@ def test_one_dictionary_alone_from_its_own_sources(
         assert file.info["dictionary"] == "cedict"
     finally:
         file.close()
+
+
+@pytest.mark.parametrize(
+    ("target", "expected_calls"),
+    [("cedict", 1), ("ecdict", 2)],
+)
+@pytest.mark.parametrize(
+    ("extra_args", "expected_compact"),
+    [((), True), (("--no-vacuum",), False)],
+)
+def test_no_vacuum_flag_threads_compact_to_every_writer_call(
+    tmp_path: Path,
+    monkeypatch: MonkeyPatch,
+    upstream: Mapping[str, sources.Source],
+    target: str,
+    expected_calls: int,
+    extra_args: tuple[str, ...],
+    expected_compact: bool,
+) -> None:
+    real_write = build.write_dictionary
+    compact_flags: list[bool] = []
+
+    def spy_write(*args: Any, **kwargs: Any) -> None:
+        compact = kwargs["compact"]
+        assert isinstance(compact, bool)
+        compact_flags.append(compact)
+        real_write(*args, **kwargs)
+
+    monkeypatch.setattr(build, "write_dictionary", spy_write)
+    built(tmp_path, monkeypatch, upstream, "--only", target, *extra_args)
+    assert compact_flags == [expected_compact] * expected_calls
 
 
 def test_the_ecdict_cut_and_frequency_ranks() -> None:

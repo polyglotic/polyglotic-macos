@@ -521,7 +521,7 @@ class ViewingModePopover(QFrame):
             (self._unknown_swatch, _tr("Unknown")),
             (self._unlinked_swatch, _tr("Unlinked")),
             (self._known_swatch, _tr("Known")),
-            (self._saved_swatch, _tr("Saved")),
+            (self._saved_swatch, _tr("Learning")),
         ):
             if sw is not self._unknown_swatch:
                 swatches.addSpacing(6)

@@ -455,13 +455,6 @@ class MainWindow(QMainWindow):
         self.foot.setSpacing(2)
         side.addLayout(self.foot)
         side.addSpacing(12)
-        self.machine_made_label = label(
-            _tr("Captions and translations are made by machine and can be wrong."),
-            "machine_made",
-            wrap=True,
-        )
-        side.addWidget(self.machine_made_label)
-        side.addSpacing(12)
         self.quit_button = SidebarQuitButton()
         self.quit_button.setObjectName("SidebarQuitButton")
         self.quit_button.setDefaultAction(quit_action)
@@ -895,7 +888,6 @@ class MainWindow(QMainWindow):
         self._brand_layout.setSpacing(0 if collapsed else 6)
         self._brand_layout.setStretch(2, 0 if collapsed else 1)
         self.brand_label.setVisible(not collapsed)
-        self.machine_made_label.setVisible(not collapsed)
         self.logo.setVisible(not collapsed)
         self._brand_layout.setAlignment(
             self.sidebar_toggle,

@@ -363,7 +363,8 @@ def test_the_hub_saves_the_choices_and_captions_what_i_say(qapp: QApplication) -
     try:
         hub = built.hub
         hub.list_devices = lambda: PLUGGED
-        assert hub.home.sound is not None  # Home's; Settings has no Sound card
+        assert hub.home.sound is None  # Sound card moved to Settings
+        assert hub.settings.sound_card is not None
         hub.sound.look_again()
         hub.sound.set_mic(HEADSET_MIC.id)
         hub.sound.set_speaker(HEADSET.id)
@@ -507,8 +508,9 @@ def test_every_window_switch_matches_picker_marks_and_summary(
             ]
         )
         hub.follow()
-        assert hub.home.sound is not None
-        switch = hub.home.sound.my_speech.switch
+        assert hub.home.my_speech is not None
+        assert hub.settings.sound_card is not None
+        switch = hub.home.my_speech.switch
         picker = hub.home.picker_card
 
         built.windows.windows["Discord"].set_show_mic(True)

@@ -12,6 +12,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QPlainTextEdit
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import chinese_sample
+from tests.sqlite_files import MemoryDatabase
 from tests.ui_next.test_words import open_tab, settle
 
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -359,13 +360,13 @@ def test_your_words_rows_carry_no_note_line(qapp: QApplication) -> None:
 
 @pytest.mark.row(104)
 def test_row104_the_note_editor_opens_at_the_row_and_ctrl_enter_saves(
-    qapp: QApplication, learning_file: Path
+    qapp: QApplication, memory_database: MemoryDatabase
 ) -> None:
     def write_and_save(_dialog: QDialog, field: QPlainTextEdit) -> None:
         QTest.keyClicks(field, NOTE)
         QTest.keyClick(field, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
 
-    with words_with_a_saved_word(learning_file) as words:
+    with words_with_a_saved_word(memory_database.uri) as words:
         cell, frame = edit_at_the_row(words, write_and_save)
         # The editor opens to the right of More or moves left to fit the screen.
         assert abs(cell.top() - frame.top()) <= 8, (cell, frame)
@@ -375,12 +376,12 @@ def test_row104_the_note_editor_opens_at_the_row_and_ctrl_enter_saves(
 
 @pytest.mark.row(104)
 def test_row104_escape_leaves_the_note_as_it_was(
-    qapp: QApplication, learning_file: Path
+    qapp: QApplication, memory_database: MemoryDatabase
 ) -> None:
     def write_and_escape(_dialog: QDialog, field: QPlainTextEdit) -> None:
         QTest.keyClicks(field, " and nothing else")
         QTest.keyClick(field, Qt.Key.Key_Escape)
 
-    with words_with_a_saved_word(learning_file, NOTE) as words:
+    with words_with_a_saved_word(memory_database.uri, NOTE) as words:
         edit_at_the_row(words, write_and_escape)
         assert words.kept_note() == NOTE

@@ -59,13 +59,6 @@ jobs:
       - name: Install the app and PyInstaller only (fails if uv.lock is out of date)
         run: uv sync --locked --no-default-groups --group package
 
-      # The pinned sources are checked against their SHA-256 either way
-      # (tools/dictionaries/sources.py); the cache only saves downloading.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dictionary-sources
-          key: dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
-
       # The .NET SDK vpk needs, in the runner's own folder (the default,
       # Program Files, would need admin on the user's PC)
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0

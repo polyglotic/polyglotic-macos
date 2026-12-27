@@ -94,6 +94,7 @@ class SourceTag(QWidget):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.label = SourceLabel("", ACCENT)
+        self.elapsed_text = ""
         self.dot_only = False
         self.ink = bar_ink(CaptionLook().background)
         """Its words' colours, on its window's panel."""
@@ -116,6 +117,22 @@ class SourceTag(QWidget):
         self.updateGeometry()
         self.update()
 
+    def set_elapsed(self, text: str) -> None:
+        if text == self.elapsed_text:
+            return
+        self.elapsed_text = text
+        self.updateGeometry()
+        self.update()
+
+    def _display_text(self) -> str:
+        if self.elapsed_text:
+            return (
+                f"{self.label.name} · {self.elapsed_text}"
+                if self.label.name
+                else self.elapsed_text
+            )
+        return self.label.name
+
     def show_dot(self, dot_only: bool) -> None:
         if self.dot_only != dot_only:
             self.dot_only = dot_only
@@ -128,7 +145,7 @@ class SourceTag(QWidget):
 
     @property
     def name_width(self) -> int:
-        return QFontMetrics(self._font).horizontalAdvance(self.label.name)
+        return QFontMetrics(self._font).horizontalAdvance(self._display_text())
 
     def short_width(self) -> int:
         return self.dot_width + min(self.name_width, style.px(SHORT_SOURCE_PX))
@@ -151,7 +168,7 @@ class SourceTag(QWidget):
             painter.setPen(QColor(self.ink.text))
             painter.setFont(self._font)
             name = QFontMetrics(self._font).elidedText(
-                self.label.name, Qt.TextElideMode.ElideRight, room
+                self._display_text(), Qt.TextElideMode.ElideRight, room
             )
             painter.drawText(
                 QRectF(self.DOT_WIDTH, 0, room, self.height()),

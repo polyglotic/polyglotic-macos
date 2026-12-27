@@ -35,6 +35,7 @@ from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+from polyglotic_desktop.adapters.sqlite_common import is_memory_sqlite, open_sqlite
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ports.outbox import Waiting
 
@@ -84,13 +85,20 @@ class SqliteOutbox:
     never written to disk)."""
 
     def __init__(self, path: Path | str) -> None:
-        if isinstance(path, Path):
+        memory = is_memory_sqlite(path)
+        if not memory and isinstance(path, Path):
             path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        self._db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+        self._db = open_sqlite(
+            path,
+            connect=sqlite3.connect,
+            isolation_level=None,
+            check_same_thread=False,
+        )
         try:
-            self._db.execute("PRAGMA journal_mode = WAL")
-            self._db.execute("PRAGMA synchronous = NORMAL")
+            if not memory:
+                self._db.execute("PRAGMA journal_mode = WAL")
+                self._db.execute("PRAGMA synchronous = NORMAL")
             self._migrate()
         except OutboxFormatError:
             self._db.close()
@@ -241,7 +249,7 @@ class SqliteOutbox:
             )
 
 
-def open_outbox(path: Path) -> SqliteOutbox:
+def open_outbox(path: Path | str) -> SqliteOutbox:
     """The outbox at `path`, created if missing. One that can't be read (an
     `OutboxFormatError`: not SQLite, damaged, or written by a newer app -
     after moving to an older channel, say) is renamed aside with its WAL
@@ -250,6 +258,8 @@ def open_outbox(path: Path) -> SqliteOutbox:
     consent choices are asked again (the first-run screen), and learning
     syncs from the start. A file that's locked or out of reach is raised as
     it is - setting it aside wouldn't help."""
+    if not isinstance(path, Path):
+        return SqliteOutbox(path)
     try:
         return SqliteOutbox(path)
     except OutboxFormatError as e:

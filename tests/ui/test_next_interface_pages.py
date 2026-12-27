@@ -395,8 +395,7 @@ def test_the_new_pages_stand_in_for_todays(hub: tuple[DesktopApp, Hub]) -> None:
         "words",
         "progress",
         "learning",
-        "account",
-    ]  # as shown (row 41); `learning` is named Languages, History is off
+    ]  # Account moved to the footer alongside Settings and Help.
     assert pages["words"] is built.words
     assert pages["progress"] is built.progress
 

@@ -7,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from polyglotic_desktop.adapters.sqlite_collections import SqliteCollections
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning_files import _newer
@@ -125,6 +127,9 @@ def test_open_session_audio_skips_recovery_when_deferred_recovery_failed(
     assert choose(recording) is RecoveryChoice.RETRY
 
 
+@pytest.mark.real_fs(
+    reason="verifies warm_paths preserves mtime and handles missing/corrupt files on disk"
+)
 def test_warm_paths_reads_existing_stores_and_never_creates_missing_files(
     tmp_path: Path,
 ) -> None:

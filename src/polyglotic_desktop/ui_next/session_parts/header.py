@@ -82,8 +82,10 @@ class SessionClock:
         *,
         has_group: bool,
         source_label: Callable[[int], str],
+        timestamp_mode: str = "local",
+        session_started_at: str | None = None,
     ) -> tuple[list[str], list[str]]:
-        """Format lines once, stamping the clock only when the minute changes."""
+        """Format lines once, stamping local clock, elapsed offset, or both."""
         result: list[str] = []
         prefixes: list[str] = []
         previous_minute: tuple[int, int, int, int, int] | None = None
@@ -96,6 +98,11 @@ class SessionClock:
                 previous.hour,
                 previous.minute,
             )
+        origin = (
+            self.local_datetime(session_started_at)
+            if session_started_at
+            else (self.local_datetime(lines[0].at) if lines else None)
+        )
         locale = QLocale()
         clock = ""
         clock_prefix = ""
@@ -103,13 +110,33 @@ class SessionClock:
         for index, line in enumerate(lines):
             at = self.local_datetime(line.at)
             minute = (at.year, at.month, at.day, at.hour, at.minute)
-            if minute != previous_minute or not clock:
-                clock = locale.toString(
-                    QTime(at.hour, at.minute), QLocale.FormatType.ShortFormat
+            elapsed_str = ""
+            if timestamp_mode in ("elapsed", "both") and origin is not None:
+                secs = max(0, int((at - origin).total_seconds()))
+                hrs, rem = divmod(secs, 3600)
+                mins, s = divmod(rem, 60)
+                elapsed_str = (
+                    f"{hrs}:{mins:02d}:{s:02d}" if hrs else f"{mins:02d}:{s:02d}"
                 )
-                clock_prefix = f"{clock}    "
-                pad_prefix = " " * (len(clock) + 4)
-            prefix = clock_prefix if minute != previous_minute else pad_prefix
+            if timestamp_mode == "elapsed":
+                stamp = elapsed_str
+                prefix = f"{stamp}    " if stamp else ""
+            elif timestamp_mode == "both":
+                if minute != previous_minute or not clock:
+                    clock = locale.toString(
+                        QTime(at.hour, at.minute), QLocale.FormatType.ShortFormat
+                    )
+                prefix = (
+                    f"{clock} · {elapsed_str}    " if elapsed_str else f"{clock}    "
+                )
+            else:
+                if minute != previous_minute or not clock:
+                    clock = locale.toString(
+                        QTime(at.hour, at.minute), QLocale.FormatType.ShortFormat
+                    )
+                    clock_prefix = f"{clock}    "
+                    pad_prefix = " " * (len(clock) + 4)
+                prefix = clock_prefix if minute != previous_minute else pad_prefix
             if has_group and (label := source_label(index)):
                 prefix = f"{prefix}{label}    "
             prefixes.append(prefix)

@@ -172,7 +172,7 @@ def _schema(path: Path) -> list[tuple]:
         ).fetchall()
 
 
-def _write(path: Path) -> None:
+def _write(path: Path, *, compact: bool = True) -> None:
     records, forms = _fixture()
     write_dictionary(
         path,
@@ -184,6 +184,7 @@ def _write(path: Path) -> None:
         {"test:old": "test:one"},
         {"行": "xíng, háng"},
         traditional_glosses={"test:one": ("(verb) to go", "a row")},
+        compact=compact,
     )
 
 
@@ -296,3 +297,43 @@ def test_invalid_input_does_not_replace_destination_and_clean_retry_works(
     assert path.read_bytes() == before
     write_dictionary(path, {}, [], {})
     assert SqliteDictionary(path).records("bad") == []
+
+
+def test_compact_false_skips_vacuum_and_preserves_content_and_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_connect = sqlite3.connect
+    executed: list[str] = []
+
+    def traced_connect(database: Path | str) -> sqlite3.Connection:
+        conn = real_connect(database)
+        conn.set_trace_callback(executed.append)
+        return conn
+
+    compacted = tmp_path / "compacted.sqlite"
+    uncompacted = tmp_path / "uncompacted.sqlite"
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sqlite3, "connect", traced_connect)
+        _write(compacted, compact=True)
+        assert any(sql.strip().upper() == "VACUUM" for sql in executed)
+
+        executed.clear()
+        _write(uncompacted, compact=False)
+        assert not any(sql.strip().upper() == "VACUUM" for sql in executed)
+
+    assert _snapshot(uncompacted) == _snapshot(compacted)
+    assert _schema(uncompacted) == _schema(compacted)
+
+    a = SqliteDictionary(compacted)
+    b = SqliteDictionary(uncompacted)
+    try:
+        assert b.records("行") == a.records("行")
+        assert b.records("missing") == a.records("missing")
+        assert b.records_by_meaning("go", 9) == a.records_by_meaning("go", 9)
+        assert b.lemma("casas") == a.lemma("casas")
+        assert b.record("test:old") == a.record("test:old")
+        assert b.form_reading("行") == a.form_reading("行")
+    finally:
+        a.close()
+        b.close()

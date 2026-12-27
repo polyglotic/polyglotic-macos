@@ -220,7 +220,7 @@ def test_the_sidebar_at_a_large_text_size_leaves_the_page_room(
     style.use_app_text_size(size)
     quit_action = QAction("Quit")
     window = MainWindow(quit_action)
-    for key in ("home", "words", "learning", "account"):
+    for key in ("home", "words", "progress", "learning", "account"):
         window.add_page(key, key.title(), QWidget())
     window.resize(*FLOOR)
     window._fit_sidebar(FLOOR[0])
@@ -238,7 +238,7 @@ def test_at_the_floor_the_sidebar_scrolls_rather_than_squash_its_buttons(
     0244)."""
     style.use_app_text_size("largest")
     window = MainWindow(QAction("Quit"))
-    for key in ("home", "words", "learning", "account"):
+    for key in ("home", "words", "progress", "learning", "account"):
         window.add_page(key, key.title(), QWidget())
     window.add_page("settings", "Settings", QWidget(), "foot")
     window.add_page("help", "Help", QWidget(), "foot")

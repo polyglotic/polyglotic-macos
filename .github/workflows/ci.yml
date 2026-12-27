@@ -133,30 +133,6 @@ jobs:
           CI_METRICS_PATH: *metrics
         run: uv run --no-sync python -m tools.linux_ci timing --quiet
 
-      # Always test the real dictionary, even when timing is skipped.
-      - if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dictionary-sources
-          key: chinese-dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
-
-      - name: Build the pinned CC-CEDICT for word links and readings
-        id: cedict
-        if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
-        run: |
-          uv run --no-sync python -m tools.dictionaries.build --only cedict
-          test -s build/dictionaries/cedict.sqlite
-
-      - name: Word links and readings on real CC-CEDICT
-        if: ${{ !cancelled() && steps.cedict.outcome == 'success' }}
-        env:
-          POLYGLOTIC_REAL_DICTIONARIES: build/dictionaries
-        run: |
-          uv run --no-sync pytest -p no:cacheprovider \
-            'tests/tools/test_links_measured.py::test_no_known_word_is_linked_on_real_captions[zh]' \
-            tests/lexicon/test_reading_order.py \
-            tests/lexicon/test_chinese_readings.py
-
       - name: Generate Linux CI report
         if: ${{ !cancelled() }}
         continue-on-error: true

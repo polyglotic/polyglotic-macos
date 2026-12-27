@@ -67,6 +67,8 @@ TRANSCRIPT_LENGTHS = ("newest", "three_hours", "session")
 """How far back a transcript's list may go: `TranscriptLength`'s values."""
 SIDE_PANEL_TABS = ("saved", "words", "transcript")
 """Which tab the caption side panel opens on (default: "saved"; 3 tabs)."""
+CAPTION_TIMESTAMP_MODES = ("local", "elapsed", "both")
+"""How caption and transcript timestamps display (local clock, elapsed timer, or both)."""
 FIRST_RUN_STEPS = ("consent", "done")
 """Where first-run set-up resumes after step 1's language relaunch, or done
 once set-up finishes."""
@@ -543,6 +545,7 @@ _CHECKS: dict[str, Callable[[object], bool]] = {
     ),
     "history_never_keep_from": _languages,
     "side_panel_tab": _text_choice(SIDE_PANEL_TABS),
+    "caption_timestamp_mode": _text_choice(CAPTION_TIMESTAMP_MODES),
     "learning": _text_choice(FULL, optional=True),
     "also_learning": _codes,
     "not_now_learning": _codes,

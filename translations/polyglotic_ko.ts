@@ -709,8 +709,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">저장됨</translation>
+        <source>Learning</source>
+        <translation type="unfinished">학습 중</translation>
     </message>
     <message>
         <location/>
@@ -2479,13 +2479,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">오늘 처음 만난 단어</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">{count}회 이상 들었지만 아직 아는 단어로 표시하지 않은 단어.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">최근 새로 만난 단어</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">최근 세션에서 새로 들은 단어.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">어휘 깊이</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">만난 주요 빈출 단어 범위</translation>
     </message>
     <message>
         <location/>
@@ -2524,8 +2539,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">아는 단어로 표시했거나 선택한 수준에 포함된 단어.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">여러 번 들은 학습 중인 단어.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">지금까지 한두 번만 만난 단어.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">들은 시간</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">선택한 기간 동안 기록된 총 듣기 시간.</translation>
     </message>
     <message>
         <location/>
@@ -2534,8 +2569,18 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">세션 전반에서 들은 총 단어 횟수.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">만난 고유 단어</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">듣기 중 만난 고유 사전 단어 수.</translation>
     </message>
     <message>
         <location/>
@@ -2554,13 +2599,23 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">익숙한 단어 %</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">청취 시간</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">{count}× 들음</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">알아요?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">아는 단어로 표시</translation>
     </message>
     <message>
         <location/>
@@ -2571,6 +2626,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save</source>
         <translation type="unfinished">저장</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">라이브러리에 저장</translation>
     </message>
     <message>
         <location/>
@@ -2639,8 +2699,48 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">오늘은 아직 새 단어가 없습니다.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">아직 최근 새로 만난 단어가 없습니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">아는 단어 {known} · 만남 {met} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">아는 단어 {known} · 드문 단어 {met}개 만남</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">드문 단어 {count}개 만남</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">청취 요약</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">활동일 평균</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">활동 일수</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">최고의 날</translation>
     </message>
     <message>
         <location/>
@@ -2694,13 +2794,13 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% 익숙함</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4160,6 +4260,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Reset positions</source>
         <translation>위치 초기화</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">추가 설정 (자막 창, 오디오는 설정에서) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">추가 설정 (자막 창, 오디오는 설정에서) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6030,6 +6140,11 @@ Right-click any word to mark known · Ctrl+Z</source>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">아는 단어로 표시</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>기계 번역이며 사람의 검토를 거치지 않았습니다</translation>
@@ -6224,11 +6339,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">아는 단어로 표시</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">저장한 문장에서 빼기</translation>
     </message>
@@ -6359,8 +6469,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">저장했습니다</translation>
+        <source>Learning</source>
+        <translation type="unfinished">학습 중</translation>
     </message>
     <message>
         <location/>
@@ -6386,6 +6496,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Full phrase not found</source>
         <translation type="unfinished">구절 전체의 사전 항목 없음</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">학습 중으로 표시</translation>
     </message>
     <message>
         <location/>
@@ -6457,11 +6572,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>계정</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>설정</translation>
     </message>
@@ -6469,6 +6579,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Help</source>
         <translation>도움말</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>계정</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6524,11 +6639,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>자막과 번역은 기계가 만들어서 틀릴 수 있습니다.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">기록</translation>
     </message>
@@ -7861,6 +7971,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">줄 언어</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">원문이 변경되었습니다. 필요하면 아래 번역을 업데이트하세요.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">자막 기록에서도 수정</translation>
     </message>
@@ -8635,6 +8755,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">세션 및 녹음</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">내 수준과 사전</translation>
     </message>
@@ -8650,6 +8775,36 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">현지 시각</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">경과 타이머</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">모두</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">자막과 대본 줄에 시각을 표시합니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">세션 시작 후 경과 시간 (MM:SS)을 표시합니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">현지 시각과 세션 경과 시간을 모두 표시합니다.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">메뉴, 버튼, 도움말에 이 PC의 언어를 따릅니다. 다음 시작부터 적용됩니다.</translation>
     </message>
@@ -8855,6 +9010,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">자막 타임스탬프</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">현지 시각, 세션 타이머 또는 둘 다 선택합니다.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">내 수준 밖의 단어를 연결할 때 언어별 시작 기준을 정합니다: 내 수준(기본값) 또는 자주 쓰는 {low}~{high}단어.</translation>
     </message>
@@ -8928,11 +9093,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">자막 속 단어</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">세션 및 녹음</translation>
     </message>
     <message>
         <location/>
@@ -9922,6 +10082,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>말하는 소리</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>모든 창에 내 목소리 표시</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>이 옵션을 켠 동안에만 내 자막을 만들기 위해 마이크 소리를 보냅니다.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>소리</translation>
@@ -9975,16 +10145,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>‘Mac에서 재생되는 모든 소리’에 적용됩니다. 추가한 앱은 어느 스피커로 재생하든 자막이 표시됩니다.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>모든 창에 내 목소리 표시</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>이 옵션을 켠 동안에만 내 자막을 만들기 위해 마이크 소리를 보냅니다.</translation>
     </message>
     <message>
         <location/>

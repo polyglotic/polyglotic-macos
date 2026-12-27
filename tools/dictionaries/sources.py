@@ -13,8 +13,11 @@ parsed (a wheel is opened as a zip archive for its data files).
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 import re
 import socket
+import ssl
 import urllib.parse
 import urllib.request
 from contextlib import suppress
@@ -1051,7 +1054,9 @@ def _transient(error: object) -> bool:
         error = error.reason
     if isinstance(error, socket.gaierror):
         return error.errno == socket.EAI_AGAIN
-    return isinstance(error, (ConnectionError, TimeoutError, IncompleteRead))
+    return isinstance(
+        error, (ConnectionError, TimeoutError, IncompleteRead, ssl.SSLError)
+    )
 
 
 def _verify(source: Source, path: Path) -> None:
@@ -1065,6 +1070,234 @@ def _verify(source: Source, path: Path) -> None:
         )
 
 
+GITHUB_API = "https://api.github.com"
+GITHUB_API_VERSION = "2022-11-28"
+GITHUB_USER_AGENT = "polyglotic-dictionaries"
+MIRROR_ENV = "POLYGLOTIC_DICT_SOURCE_MIRROR"
+_MIRROR_ASSETS: dict[tuple[str, str], dict[str, str] | None] = {}
+_REDIRECT_CODES = {301, 302, 303, 307, 308}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Stop redirects so signed storage URLs never receive GitHub's token."""
+
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
+def _github_token() -> str:
+    return os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
+
+
+def _github_headers(token: str, accept: str) -> dict[str, str]:
+    headers = {
+        "Accept": accept,
+        "X-GitHub-Api-Version": GITHUB_API_VERSION,
+        "User-Agent": GITHUB_USER_AGENT,
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def _parse_mirror(spec: str) -> tuple[str, str] | None:
+    repo, sep, tag = spec.strip().partition("@")
+    if not sep or not repo or not tag or repo.count("/") != 1:
+        return None
+    owner, name = repo.split("/", 1)
+    if not owner or not name:
+        return None
+    return repo, tag
+
+
+def _validate_api_origin(url: str) -> None:
+    """Ensure authenticated API URLs match GITHUB_API's scheme and host."""
+    parsed = urllib.parse.urlsplit(url)
+    expected = urllib.parse.urlsplit(GITHUB_API)
+    if (
+        parsed.scheme.lower() != expected.scheme.lower()
+        or parsed.netloc.lower() != expected.netloc.lower()
+    ):
+        raise ValueError(
+            "Unexpected GitHub API origin for authenticated request: "
+            f"{parsed.scheme}://{parsed.netloc}"
+        )
+
+
+def _api_get_json(url: str, token: str, timeout: float = _SOCKET_SECONDS) -> object:
+    _validate_api_origin(url)
+    request = urllib.request.Request(
+        url, headers=_github_headers(token, "application/vnd.github+json")
+    )
+    # Refuse redirects so Authorization is never forwarded to another host.
+    opener = urllib.request.build_opener(_NoRedirect)
+    with opener.open(request, timeout=timeout) as response:
+        return json.load(response)
+
+
+def _list_release_assets_raw(
+    repo: str, release_id: int, token: str
+) -> list[dict[str, object]]:
+    """Fetch every asset for a release via paginated API (covers >100 assets)."""
+    assets: list[dict[str, object]] = []
+    page = 1
+    while True:
+        chunk = _api_get_json(
+            f"{GITHUB_API}/repos/{repo}/releases/{release_id}/assets"
+            f"?per_page=100&page={page}",
+            token,
+        )
+        if not isinstance(chunk, list):
+            raise OSError("Unexpected release assets response")
+        assets.extend(item for item in chunk if isinstance(item, dict))
+        if len(chunk) < 100:
+            return assets
+        page += 1
+
+
+def _release_assets_map(repo: str, tag: str, token: str) -> dict[str, str]:
+    """Return `{asset_name: asset_api_url}` for `repo@tag`."""
+    encoded_tag = urllib.parse.quote(tag, safe="")
+    payload = _api_get_json(
+        f"{GITHUB_API}/repos/{repo}/releases/tags/{encoded_tag}", token
+    )
+    if not isinstance(payload, dict):
+        raise OSError("Unexpected release response")
+    raw_assets = payload.get("assets") or []
+    release_id = payload.get("id")
+    if (
+        isinstance(raw_assets, list)
+        and len(raw_assets) >= 100
+        and isinstance(release_id, int)
+    ):
+        raw_assets = _list_release_assets_raw(repo, release_id, token)
+    if not isinstance(raw_assets, list):
+        raise OSError("Unexpected release assets field")
+    return {
+        str(asset["name"]): str(asset["url"])
+        for asset in raw_assets
+        if isinstance(asset, dict) and asset.get("name") and asset.get("url")
+    }
+
+
+def _resolve_asset_redirect(
+    asset_url: str, token: str, timeout: float = _SOCKET_SECONDS
+) -> str:
+    """Resolve a GitHub release asset API URL to its credential-free location."""
+    _validate_api_origin(asset_url)
+    request = urllib.request.Request(
+        asset_url, headers=_github_headers(token, "application/octet-stream")
+    )
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        response = opener.open(request, timeout=timeout)
+    except HTTPError as redirect:
+        try:
+            if redirect.code not in _REDIRECT_CODES:
+                raise
+            location = redirect.headers.get("Location", "")
+        finally:
+            redirect.close()
+    else:
+        response.close()
+        raise OSError("Release asset did not redirect")
+    expected_scheme = urllib.parse.urlsplit(GITHUB_API).scheme.lower()
+    location_scheme = urllib.parse.urlsplit(location).scheme.lower()
+    allowed_schemes = {"https"} if expected_scheme == "https" else {"http", "https"}
+    if location_scheme not in allowed_schemes:
+        raise OSError("Release asset redirect had unexpected scheme")
+    return location
+
+
+def _mirror_assets(repo: str, tag: str, token: str) -> dict[str, str] | None:
+    key = (repo, tag)
+    if key in _MIRROR_ASSETS:
+        return _MIRROR_ASSETS[key]
+    try:
+        assets = _release_assets_map(repo, tag, token)
+    except Exception as error:  # noqa: BLE001 - fall back to upstream cleanly
+        reason = (
+            f"HTTP {error.code}"
+            if isinstance(error, HTTPError)
+            else type(error).__name__
+        )
+        if isinstance(error, HTTPError):
+            error.close()
+        print(
+            f"mirror {repo}@{tag}: unavailable ({reason}); falling back to upstream",
+            flush=True,
+        )
+        _MIRROR_ASSETS[key] = None
+        return None
+    _MIRROR_ASSETS[key] = assets
+    return assets
+
+
+def _fetch_from_mirror(source: Source, path: Path) -> bool:
+    """Try fetching `source` from `POLYGLOTIC_DICT_SOURCE_MIRROR`.
+
+    Returns True if `path` was populated and checksum-verified, False to fall
+    back to upstream. Raises `ChecksumError` on a mirror checksum mismatch.
+    """
+    spec = os.environ.get(MIRROR_ENV, "")
+    token = _github_token()
+    if not spec or not token:
+        return False
+    parsed = _parse_mirror(spec)
+    if parsed is None:
+        print(
+            f"{source.name}: invalid {MIRROR_ENV}; falling back to upstream",
+            flush=True,
+        )
+        return False
+    repo, tag = parsed
+    assets = _mirror_assets(repo, tag, token)
+    if assets is None:
+        return False
+    asset_url = assets.get(source.filename)
+    if not asset_url:
+        print(
+            f"{source.name}: not in mirror {repo}@{tag}; falling back to upstream",
+            flush=True,
+        )
+        return False
+
+    part = path.with_name(path.name + ".part")
+    started = monotonic()
+    transfer = _Transfer(part, started + _SOURCE_SECONDS)
+    try:
+        location = _resolve_asset_redirect(asset_url, token)
+        request = urllib.request.Request(
+            location, headers={"User-Agent": "polyglotic-build"}
+        )
+        _download(request, transfer, started)
+        _verify(source, part)
+        part.replace(path)
+    except ChecksumError:
+        raise
+    except Exception as error:  # noqa: BLE001 - fall back to upstream cleanly
+        reason = (
+            f"HTTP {error.code}"
+            if isinstance(error, HTTPError)
+            else type(error).__name__
+        )
+        if isinstance(error, HTTPError):
+            error.close()
+        print(
+            f"{source.name}: mirror failed ({reason}); falling back to upstream",
+            flush=True,
+        )
+        return False
+    finally:
+        part.unlink(missing_ok=True)
+    print(
+        f"{source.name}: fetched from mirror {repo}@{tag} "
+        f"in {monotonic() - started:.1f}s",
+        flush=True,
+    )
+    return True
+
+
 def fetch(source: Source, folder: Path) -> Path:
     """The source's file in `folder`, downloaded if it isn't there already,
     and checked against its pinned checksum either way."""
@@ -1072,6 +1305,9 @@ def fetch(source: Source, folder: Path) -> Path:
     path = folder / source.filename
     if path.exists():
         _verify(source, path)
+        return path
+
+    if _fetch_from_mirror(source, path):
         return path
 
     part = path.with_name(path.name + ".part")

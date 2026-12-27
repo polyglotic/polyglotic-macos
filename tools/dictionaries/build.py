@@ -146,6 +146,8 @@ def build_chinese(
     out: Path,
     registry: Registry,
     reviews: Path | None = None,
+    *,
+    compact: bool = True,
 ) -> dict[str, object]:
     lines = cedict.read(paths["cedict"])
     ids = assign_ids(registry, (line.key for line in lines))
@@ -203,6 +205,7 @@ def build_chinese(
         meaning_words,
         merged=registry.resolved_merges(),
         with_sense_classes=True,
+        compact=compact,
     )
     with_level = {s: sum(1 for r in records if s in dict(r.levels)) for s in HSK_TABLES}
     return {
@@ -225,6 +228,8 @@ def build_english(
     out: Path,
     registry: Registry,
     frequency: str = "wordfreq",
+    *,
+    compact: bool = True,
 ) -> dict[str, object]:
     """`frequency`: where English frequency ranks come from - "wordfreq" or
     "ecdict" (ECDICT's own corpus columns).
@@ -309,6 +314,7 @@ def build_english(
         lemmas=lemmas,
         merged=merged,
         form_readings=respelt,
+        compact=compact,
     )
     names = {  # a name's first line in English: "a man's name"
         r.entry_id: "; ".join(kinds)
@@ -334,6 +340,7 @@ def build_english(
         lemmas=lemmas,
         merged=merged,
         form_readings=respelt,
+        compact=compact,
     )
     return {
         "entries": len(records),
@@ -579,6 +586,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         help="folder containing the pinned sentences_detailed, links and CC0 exports",
     )
+    parser.add_argument(
+        "--no-vacuum",
+        action="store_true",
+        help="skip post-commit VACUUM (for disposable CI builds)",
+    )
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
@@ -593,12 +605,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     args.out.mkdir(parents=True, exist_ok=True)
 
+    compact = not args.no_vacuum
     builds = {
         "cedict": lambda paths, out, registry: build_chinese(
-            paths, out, registry, args.class_reviews
+            paths, out, registry, args.class_reviews, compact=compact
         ),
         "ecdict": lambda paths, out, registry: build_english(
-            paths, out, registry, args.english_frequency
+            paths, out, registry, args.english_frequency, compact=compact
         ),
     }
     for name, build in ((name, builds[name]) for name in names):

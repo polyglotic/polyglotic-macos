@@ -233,6 +233,7 @@ class CaptionLayout:
         window.record_button.set_shortcut(manager.record_keys)
         window.unlock_spot.catch(manager.unlock_spot)
         window.set_locked(manager.locked)
+        window.set_timestamp_mode(manager.timestamp_mode)
         window.record_button.clicked.connect(
             lambda checked: manager.record_wanted.emit(window, checked)
         )

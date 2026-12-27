@@ -3,19 +3,15 @@
 from __future__ import annotations
 
 import sqlite3
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
-from polyglotic_desktop.adapters.sqlite_collections import (
-    COLLECTIONS_FILENAME,
-    SqliteCollections,
-)
+from polyglotic_desktop.adapters.sqlite_collections import SqliteCollections
 from polyglotic_desktop.core.collections import CollectionKind
 
 
-def test_sqlite_collections_closes_connection_on_init_failure(tmp_path: Path) -> None:
+def test_sqlite_collections_closes_connection_on_init_failure() -> None:
     closed = False
 
     class _FailingConn:
@@ -39,16 +35,14 @@ def test_sqlite_collections_closes_connection_on_init_failure(tmp_path: Path) ->
         ),
         pytest.raises(sqlite3.OperationalError, match="boom"),
     ):
-        SqliteCollections(tmp_path / COLLECTIONS_FILENAME)
+        SqliteCollections(":memory:")
     assert closed is True
 
 
-def test_collection_menu_multi_membership_inline_create_and_reset(
-    qapp: object, tmp_path: Path
-) -> None:
+def test_collection_menu_multi_membership_inline_create_and_reset(qapp: object) -> None:
     from polyglotic_desktop.ui_next.collections.picker import build_collection_menu
 
-    with SqliteCollections(tmp_path / COLLECTIONS_FILENAME) as store:
+    with SqliteCollections(":memory:") as store:
         c1 = store.create_collection("Business Mandarin", collection_id="biz")
         c2 = store.create_collection("Arcane S2", collection_id="arcane")
         store.add_item(c1.id, CollectionKind.WORD, "zh", "w1")
@@ -101,12 +95,10 @@ def test_collection_menu_multi_membership_inline_create_and_reset(
         assert changes >= 4
 
 
-def test_collection_picker_row_default_create_and_reset(
-    qapp: object, tmp_path: Path
-) -> None:
+def test_collection_picker_row_default_create_and_reset(qapp: object) -> None:
     from polyglotic_desktop.ui_next.collections.picker import CollectionPickerRow
 
-    with SqliteCollections(tmp_path / COLLECTIONS_FILENAME) as store:
+    with SqliteCollections(":memory:") as store:
         row = CollectionPickerRow(
             store,
             language="ja",
@@ -141,9 +133,7 @@ def test_collection_picker_row_default_create_and_reset(
         assert row.reset_default_button.isHidden()
 
 
-def test_save_strip_embeds_picker_and_persists_default(
-    qapp: object, tmp_path: Path
-) -> None:
+def test_save_strip_embeds_picker_and_persists_default(qapp: object) -> None:
     from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
     from polyglotic_desktop.ui_next.views.save_strip import (
         SaveStripState,
@@ -180,7 +170,7 @@ def test_save_strip_embeds_picker_and_persists_default(
     assert plain_strip.collection_picker is None
     plain_strip.close_strip()
 
-    with SqliteCollections(tmp_path / COLLECTIONS_FILENAME) as store:
+    with SqliteCollections(":memory:") as store:
         col = store.create_collection("Spanish Clips", collection_id="es-clips")
         strip = SaveStripWidget(state, collections=store)
         assert strip.collection_picker is not None
@@ -197,9 +187,7 @@ def test_save_strip_embeds_picker_and_persists_default(
         )
 
 
-def test_lookup_card_split_save_and_default_collection(
-    qapp: object, tmp_path: Path
-) -> None:
+def test_lookup_card_split_save_and_default_collection(qapp: object) -> None:
     from types import SimpleNamespace
 
     from polyglotic_desktop.ui_next.lookup_card import LookupCard, _Painted
@@ -213,7 +201,7 @@ def test_lookup_card_split_save_and_default_collection(
     entry = SimpleNamespace(entry_id="entry-1")
     learner = SimpleNamespace(ready=False)
 
-    with SqliteCollections(tmp_path / COLLECTIONS_FILENAME) as store:
+    with SqliteCollections(":memory:") as store:
         col = store.create_collection("Core ZH", collection_id="core-zh")
         store.set_quick_save_default(col.id)
 

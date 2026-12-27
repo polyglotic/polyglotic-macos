@@ -13,15 +13,20 @@ from PySide6.QtCore import QLocale, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.shell import recorder
-from tests.shell.deletion import history_settings, seed_audio, seed_sessions
+from tests.shell.deletion import (
+    ReadOnlyClips,
+    compact_history_archive,
+    history_settings,
+    seed_audio,
+    seed_sessions,
+)
 from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
+from tests.sqlite_files import compact_learning_store
 from tests.ui_next.history_delete import delete_row
-from tests.ui_next.history_seed import history_archive, save_history
+from tests.ui_next.history_seed import save_history
 
-from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ports.history import SessionMark
@@ -53,23 +58,24 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
     def seed_profile(path, *, settings=None, **kwargs) -> None:
         if reopening:
             return
-        seed(path, settings=history_settings(settings), **kwargs)
+        seed(
+            path,
+            settings=history_settings(settings),
+            **{**kwargs, "with_consent": False},
+        )
         file = path / "history.db"
-        with closing(history_archive()) as archive:
+        with compact_history_archive() as archive:
             seed_sessions(archive, at, ORIGINAL, UNMARKED, KEPT, UNDO, kept=KEPT)
             archive.edit_line(KEPT, 1, EDITED, EDITED, at)
             archive.add_mark(SessionMark(KEPT, 1, "sentence", "saved", 0, 6))
             archive.add_heard(KEPT, [("saved-word", 1)])
             archive.index_search_chunk()
             save_history(archive, file)
-        with closing(sqlite3.connect(file)) as db:
-            assert db.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
         contents = file.read_bytes()
         assert ORIGINAL.encode() in contents
         assert EDITED.encode() in contents
 
-        learning = SqliteLearningStore(path / "learning.sqlite")
-        try:
+        with closing(compact_learning_store()) as learning:
             learning.save_word(
                 StoredSavedWord(
                     "saved-word", "學", "學", "xué", "learn", SAVED, "", now
@@ -87,8 +93,8 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
                     1,
                 )
             )
-        finally:
-            learning.close()
+            with (path / "learning.sqlite").open("xb") as target:
+                target.write(learning._db.serialize())
 
         seed_audio(
             path,
@@ -123,6 +129,7 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
                     assert archive.pending_audio_deletions() == ()
                     return
                 assert archive.session_count() == 3
+                assert archive._db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
                 interface.hub.show(picker=False)
                 interface.hub.window.go_to("history")
                 delete_row(history, UNDO)
@@ -188,20 +195,25 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(SessionAudio, "delete", delete_recording)
         receipt = recorder.run_scenario(
-            "normal_tray_quit", work, persistent_stores=True, record_quit=False
+            "normal_tray_quit", work, persist=("learning",), record_quit=False
         )
     if failures:
         print(f"Delete History fixture: {failures[0]}", file=sys.stderr)
         raise failures[0]
     assert receipt["exit_code"] == 0
-    learning = SqliteLearningStore(data / "learning.sqlite")
-    try:
-        assert learning.saved_sentences()[0].original == SAVED
-        assert learning.load().saved_words[0].entry_id == "saved-word"
-    finally:
-        learning.close()
-    clips = ClipStore(data / "audio-clips.sqlite")
-    assert list(clips.playback("saved")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
+    with closing(
+        sqlite3.connect(
+            (data / "learning.sqlite").absolute().as_uri() + "?mode=ro", uri=True
+        )
+    ) as db:
+        assert db.execute("SELECT original FROM saved_sentences").fetchall() == [
+            (SAVED,)
+        ]
+        assert db.execute("SELECT entry_id FROM saved_words").fetchall() == [
+            ("saved-word",)
+        ]
+    clips = ReadOnlyClips(data / "audio-clips.sqlite")
+    assert clips.playback("saved") == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
     assert clips.has("unrelated-legacy")
     assert not clips.has("legacy-kept") and not clips.has("undo-audio")
     assert (data / "session-recordings" / UNMARKED).exists() == (
@@ -209,7 +221,6 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
     )
 
 
-@pytest.mark.usefixtures("shell_consent")
 @pytest.mark.row(50)
 @pytest.mark.parametrize("fail_audio", [False, True], ids=["success", "retry"])
 def test_delete_all_history_removes_archive_and_preserves_saved_data(

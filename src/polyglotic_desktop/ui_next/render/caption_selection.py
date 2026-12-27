@@ -248,7 +248,13 @@ def _display_rows(line: Line) -> Iterator[tuple[int, RowKind, str]]:
         yield clause, side, text.removesuffix(LIVE_TRAIL) if line.live else text
 
 
-def place_at(placed: Placed, pos: QPointF, top: float) -> Place | None:
+def place_at(
+    placed: Placed,
+    pos: QPointF,
+    top: float,
+    *,
+    side: RowKind | None = None,
+) -> Place | None:
     """The place in the drawn text nearest `pos`: on the nearest line of
     text (above or below it, the nearest by height; beside it, by width),
     between the characters the mouse is between. Lines above `top` (under
@@ -256,6 +262,8 @@ def place_at(placed: Placed, pos: QPointF, top: float) -> Place | None:
     best: tuple[tuple[float, float, float], Place] | None = None
     for line, laid, rect in placed:
         for row in laid.rows:
+            if side is not None and row.row.kind is not side:
+                continue
             layout = row.layout
             origin = QPointF(rect.x(), rect.y() + row.top)
             length = len(row.row.text.removesuffix(LIVE_TRAIL))

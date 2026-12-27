@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sys
-from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,10 +10,16 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from tests.shell import recorder
-from tests.shell.deletion import history_settings, seed_audio, seed_sessions
+from tests.shell.deletion import (
+    ReadOnlyClips,
+    compact_history_archive,
+    history_settings,
+    seed_audio,
+    seed_sessions,
+)
 from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
-from tests.ui_next.history_seed import history_archive, save_history
+from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.listening.captions import (
@@ -25,7 +30,6 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
-from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode
 
@@ -48,7 +52,7 @@ def probe(
         if reopening:
             return
         seed(path, settings=history_settings(settings), **kwargs)
-        with closing(history_archive()) as archive:
+        with compact_history_archive() as archive:
             seed_sessions(archive, at, ORIGINAL, UNKEPT, KEPT, kept=KEPT)
             save_history(archive, path / "history.db")
 
@@ -154,8 +158,8 @@ def probe(
         print(f"Delete unkept fixture: {failures[0]}", file=sys.stderr)
         raise failures[0]
     assert receipt["exit_code"] == 0
-    clips = ClipStore(data / "audio-clips.sqlite")
-    assert list(clips.playback("saved-copy")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
+    clips = ReadOnlyClips(data / "audio-clips.sqlite")
+    assert clips.playback("saved-copy") == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
     assert clips.has("kept-legacy")
     assert not clips.has("unkept-legacy")
     assert (data / "session-recordings" / KEPT).is_dir()

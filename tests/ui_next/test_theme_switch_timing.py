@@ -5,7 +5,6 @@ from __future__ import annotations
 import gc
 import time
 from dataclasses import asdict
-from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QAction
@@ -101,17 +100,15 @@ def _measure_switches(
 
 @pytest.mark.timing
 def test_mainwindow_theme_switch_within_budget_across_pages(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     prev = style.current()
     dark = style.Theme(dict(style.MARGIN_DARK), MARGIN.heading_family, dark=True)
     light = style.Theme(asdict(palette("light")), MARGIN.heading_family, dark=False)
     style.use(dark)
 
-    history = SqliteHistory(
-        tmp_path / "history.sqlite", rules=Retention(KeepFor.FOREVER)
-    )
-    store = SqliteCollections(tmp_path / "collections.sqlite")
+    history = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
+    store = SqliteCollections(":memory:")
     tools = tools_for(ChineseDictionary(chinese_sample()), DEFAULT_CHINESE_SCHEME.id)
     for i in range(30):
         history.add_session(_header(i))

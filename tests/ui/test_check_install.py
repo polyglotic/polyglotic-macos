@@ -113,6 +113,9 @@ def test_everything_the_app_needs_is_built_and_reported(
 
 @pytest.mark.timing
 @pytest.mark.windows_only  # a whole check: the OS's launch clock
+@pytest.mark.real_fs(
+    reason="spawns --check-install subprocess with temporary report/data dirs"
+)
 @pytest.mark.parametrize("with_tunables", [False, True], ids=["shipped", "override"])
 def test_the_main_window_is_shown_within_its_budget(
     bundled_dictionaries: Path, tmp_path: Path, with_tunables: bool
@@ -141,6 +144,9 @@ def test_the_main_window_is_shown_within_its_budget(
     within(START_FROM_SOURCE, start)
 
 
+@pytest.mark.real_fs(
+    reason="runs --check-install subprocess writing report.json against empty dir"
+)
 def test_a_missing_part_fails_the_check_with_a_report(tmp_path: Path) -> None:
     """Check missing dictionaries in a fresh process so previous imports cannot mask
     them."""
@@ -159,6 +165,9 @@ def test_a_missing_part_fails_the_check_with_a_report(tmp_path: Path) -> None:
 
 
 @pytest.mark.windows_only  # a whole check: the OS's launch clock
+@pytest.mark.real_fs(
+    reason="verifies --check-install closes SQLite handles and removes temp dir"
+)
 def test_the_learning_stores_are_closed_and_the_temporary_folder_removed(
     bundled_dictionaries: Path,
     tmp_path: Path,
@@ -171,6 +180,9 @@ def test_the_learning_stores_are_closed_and_the_temporary_folder_removed(
     assert left_in(temporary) == []
 
 
+@pytest.mark.real_fs(
+    reason="verifies check_install closes SQLite stores and removes its temp dir on failure"
+)
 def test_after_a_failed_step_too(
     qapp: QApplication,
     bundled_dictionaries: Path,
@@ -195,6 +207,9 @@ def test_after_a_failed_step_too(
     assert left_in(temporary) == []
 
 
+@pytest.mark.real_fs(
+    reason="verifies check_install waits for slow JsonSettingsStore write before cleanup"
+)
 def test_a_save_still_being_written_is_in_before_the_folder_goes(
     qapp: QApplication,
     bundled_dictionaries: Path,
@@ -229,6 +244,9 @@ def test_a_save_still_being_written_is_in_before_the_folder_goes(
     assert left_in(temporary) == []
 
 
+@pytest.mark.real_fs(
+    reason="verifies check_install creates and cleans up its temp profile dir and report"
+)
 def test_one_learner_is_opened_before_the_window_as_a_start_opens(
     qapp: QApplication,
     bundled_dictionaries: Path,
@@ -285,6 +303,9 @@ def test_lazy_exports_check_reports_a_missing_module(
     assert "polyglotic_desktop.adapters.no_such_lazy_module" in failed["missing_lazy"]
 
 
+@pytest.mark.real_fs(
+    reason="runs --check-install subprocess writing report.json to verify lazy export failure"
+)
 def test_check_install_reports_a_missing_lazy_export_and_fails(
     bundled_dictionaries: Path, tmp_path: Path
 ) -> None:

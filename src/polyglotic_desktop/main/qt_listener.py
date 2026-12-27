@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot
+from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from polyglotic_desktop.core.listening.captions import CaptionKind, CaptionUpdate
 from polyglotic_desktop.core.listening.maintenance import Maintenance
@@ -22,6 +22,7 @@ from polyglotic_desktop.core.listening.settings import ListeningSettings
 from polyglotic_desktop.core.listening.sources import DICTATION, Source, SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.listening.unreachable import Unreachable
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui_next.account_page import AccountPage as NextAccountPage
@@ -157,7 +158,7 @@ def wire_continuation_refresh(
                 if pending.get(cid) == (source, expires):
                     pending.pop(cid)
 
-            QTimer.singleShot(round(ANSWER_WITHIN_SEC * 1000), feed, expire)
+            single_shot_weak(round(ANSWER_WITHIN_SEC * 1000), feed, lambda _f: expire())
 
     def answered(result: RecheckResult) -> None:
         waiting = pending.pop(result.caption_id, None)

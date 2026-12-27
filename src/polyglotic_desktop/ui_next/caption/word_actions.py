@@ -15,7 +15,10 @@ from polyglotic_desktop.ui_next.caption.gestures import Motion
 from polyglotic_desktop.ui_next.kit.list_keys import is_undo_key
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.learning_ink import _said
-from polyglotic_desktop.ui_next.views.transcript import selected_spans
+from polyglotic_desktop.ui_next.views.transcript import (
+    selected_spans,
+    selection_side,
+)
 from polyglotic_desktop.ui_next.views.word_actions import (
     WordActions,
     WordRange,
@@ -113,10 +116,11 @@ def _ranges(canvas: CaptionLineCanvas[Any]) -> tuple[WordRange, ...]:
     selected = lines[start : end + 1]
     if not all(_current(canvas, line) for line in selected):
         return ()
+    side = selection_side(lines, first, last)
     return tuple(
         WordRange(line, row, a, b, tuple(_said(line, row)))
         for line in selected
-        for row, a, b in selected_spans(line, first, last)
+        for row, a, b in selected_spans(line, first, last, side=side)
     )
 
 

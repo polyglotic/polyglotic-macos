@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from functools import partial
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Signal
@@ -15,6 +14,7 @@ from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.ui_next.kit.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.views.panel_placement import (
     PANEL_MAX_WIDTH_PX,
@@ -602,13 +602,10 @@ class SidePanels(QObject):
         )
         # Reparent only after Qt finishes dispatching this key to the old host.
         if action is WindowAction.OPEN:
-            QTimer.singleShot(0, column, column.saved_sentences_wanted.emit)
+            single_shot_weak(0, column, lambda c: c.saved_sentences_wanted.emit())
         elif study is not None and study.host is target:
-            QTimer.singleShot(
-                0,
-                column,
-                partial(self.windows.transcript_toggle_wanted.emit, column.key),
-            )
+            emit = self.windows.transcript_toggle_wanted.emit
+            single_shot_weak(0, column, lambda c: emit(c.key))
         else:
             self.windows.transcript_toggle_wanted.emit(column.key)
         event.accept()

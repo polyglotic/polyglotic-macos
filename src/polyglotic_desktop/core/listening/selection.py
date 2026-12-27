@@ -106,7 +106,15 @@ def caption_ranges[C: KeyedCaption](
     selection: Selection,
     rows: Callable[[C], Iterable[tuple[int, RowKind, str]]],
 ) -> Iterator[tuple[int, Words, str]]:
-    """Selected spans over the original and translated text of each caption."""
+    """Selected spans over the original and translated text of each caption.
+
+    When anchor and focus are on the same side (e.g. dragging across original
+    lines), intervening rows on the opposite side are skipped so copying
+    across caption lines does not pull in translations (or vice versa).
+    """
+    only_side = (
+        selection.anchor.side if selection.anchor.side is selection.focus.side else None
+    )
     first, last = sorted(
         (selection.anchor.reading_order, selection.focus.reading_order)
     )
@@ -115,6 +123,8 @@ def caption_ranges[C: KeyedCaption](
         key = caption.key
         if first[0] <= key <= last[0]:
             for clause, side, text in rows(caption):
+                if only_side is not None and side is not only_side:
+                    continue
                 row = key, clause, int(side is RowKind.TRANSLATION)
                 if (
                     span := row_span(row, len(text), start, end, clip=True)

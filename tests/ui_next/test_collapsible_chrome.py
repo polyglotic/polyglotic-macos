@@ -75,7 +75,6 @@ def test_main_window_sidebar_collapse_expand_and_live_strip(qapp: QApplication) 
         assert window.sidebar.width() == style.px(SIDEBAR)
         assert not window.brand_label.isHidden()
         assert not window.logo.isHidden()
-        assert not window.machine_made_label.isHidden()
         assert window.sidebar_toggle.toolTip().startswith("Collapse sidebar")
         assert window.nav_buttons["home"].text() == "Home"
 
@@ -88,7 +87,6 @@ def test_main_window_sidebar_collapse_expand_and_live_strip(qapp: QApplication) 
         assert window.sidebar.width() == style.px(SIDEBAR_COLLAPSED)
         assert window.brand_label.isHidden()
         assert window.logo.isHidden()
-        assert window.machine_made_label.isHidden()
         assert window.sidebar_toggle.toolTip().startswith("Expand sidebar")
         assert window.sidebar_toggle.glyph is glyphs.Glyph.CHEVRON_RIGHT
 
@@ -139,7 +137,6 @@ def test_main_window_sidebar_collapse_expand_and_live_strip(qapp: QApplication) 
         assert events == [True, False]
         assert window.sidebar.width() == style.px(SIDEBAR)
         assert not window.brand_label.isHidden()
-        assert not window.machine_made_label.isHidden()
         assert window.nav_buttons["home"].text() == "Home"
         assert window.nav_buttons["home"].toolTip() == ""
         assert window.start_captions_button.text() != ""

@@ -36,6 +36,8 @@ from polyglotic_desktop.ports.learning import (
     StoredListening,
 )
 
+_LOOKED_UP_KEPT = 32_768
+
 
 class ExposureMixin(_VocabularyState):
     """Exposure counting, coverage, listening time, and word-list queries."""
@@ -275,6 +277,8 @@ class ExposureMixin(_VocabularyState):
         """The entry's facts in the learner's scheme, read once a run."""
         key = (entry_id, self.scheme)
         if key not in self._looked_up:
+            if len(self._looked_up) >= _LOOKED_UP_KEPT:
+                self._looked_up.clear()
             self._looked_up[key] = self._facts(entry_id, key[1])
         return self._looked_up[key]
 
@@ -305,6 +309,8 @@ class ExposureMixin(_VocabularyState):
         word the read didn't find is asked for again when wanted - the
         dictionary may have been out."""
         for entry_id, facts in read.found.items():
+            if len(self._looked_up) >= _LOOKED_UP_KEPT:
+                self._looked_up.clear()
             self._looked_up.setdefault((entry_id, read.scheme), facts)
         if read.scheme == self.scheme:  # Words' first show reads them ready
             self.words_index.warm()

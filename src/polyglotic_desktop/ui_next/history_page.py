@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 from polyglotic_desktop.core.collections import CollectionStore
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.window_actions import WindowAction
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionIndex
 from polyglotic_desktop.ui_next.explain import DescribedCombo
@@ -680,7 +681,7 @@ class HistoryPage(QWidget):
                 self._audio_read.cancel()
             self._audio_read = self.read_audio(sessions)
             self._audio_read.add_done_callback(
-                lambda r: QTimer.singleShot(0, self, lambda: self._show_audio(r))
+                lambda r: single_shot_weak(0, self, lambda page: page._show_audio(r))
             )
 
     def _show_audio(self, result: _AudioRead) -> None:

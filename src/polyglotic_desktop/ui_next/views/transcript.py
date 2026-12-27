@@ -251,27 +251,72 @@ said, its translation), and a place in that row's text - in reading order
 as tuples are ordered."""
 
 
-def _spans(line: Line, start: Spot, end: Spot) -> Iterator[tuple[int, int, int]]:
+def spot_side(lines: Sequence[Line], spot: Spot | None) -> RowKind | None:
+    """The `RowKind` at `spot` in `lines`, or None if absent."""
+    if spot is None:
+        return None
+    idx = bisect.bisect_left(lines, spot[0], key=lambda ln: ln.key)
+    if idx < len(lines) and lines[idx].key == spot[0]:
+        rows = lines[idx].rows
+        if 0 <= spot[1] < len(rows):
+            return rows[spot[1]].kind
+    return None
+
+
+def selection_side(
+    lines: Sequence[Line], one: Spot | None, other: Spot | None
+) -> RowKind | None:
+    """Return the shared `RowKind` when both endpoints sit on the same side."""
+    one_side = spot_side(lines, one)
+    if one_side is not None and one_side is spot_side(lines, other):
+        return one_side
+    return None
+
+
+def _spans(
+    line: Line,
+    start: Spot,
+    end: Spot,
+    *,
+    side: RowKind | None = None,
+) -> Iterator[tuple[int, int, int]]:
     first, last = (start[:2], start[-1]), (end[:2], end[-1])
     for index, row in enumerate(line.rows):
+        if side is not None and row.kind is not side:
+            continue
         if (
             span := row_span((line.key, index), len(row.text), first, last)
         ) is not None:
             yield index, *span
 
 
-def selected_spans(line: Line, one: Spot, other: Spot) -> list[tuple[int, int, int]]:
+def selected_spans(
+    line: Line,
+    one: Spot,
+    other: Spot,
+    *,
+    side: RowKind | None = None,
+) -> list[tuple[int, int, int]]:
     """What of `line` is selected between `one` and `other`: (row, from,
     to) for each row with something selected."""
     start, end = sorted((one, other))
-    return list(_spans(line, start, end))
+    return list(_spans(line, start, end, side=side))
 
 
-def selected_text(lines: Sequence[Line], one: Spot, other: Spot) -> str:
+def selected_text(
+    lines: Sequence[Line],
+    one: Spot,
+    other: Spot,
+    *,
+    side: RowKind | None = None,
+) -> str:
     """What's selected between `one` and `other` among `lines` (those
-    listed: a search's matches while searching), as they show: what was
-    said and its translation, each row on a line of its own, in order.
-    Lines scrolled out of view count too."""
+    listed: a search's matches while searching), each row on a line of its
+    own, in order. Same-side selections keep only that side so cross-line
+    original copies skip translations (and vice versa). Lines scrolled out
+    of view count too."""
+    if side is None:
+        side = selection_side(lines, one, other)
     selected = []
     start, end = sorted((one, other))
     first = bisect.bisect_left(lines, start[0], key=lambda ln: ln.key)
@@ -279,7 +324,7 @@ def selected_text(lines: Sequence[Line], one: Spot, other: Spot) -> str:
         line = lines[index]
         if line.key > end[0]:
             break
-        for row, begin, stop in _spans(line, start, end):
+        for row, begin, stop in _spans(line, start, end, side=side):
             selected.append(line.rows[row].text[begin:stop])
     return "\n".join(selected)
 

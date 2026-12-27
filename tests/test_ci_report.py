@@ -203,9 +203,9 @@ def test_lost_worker_row_cannot_be_a_baseline_or_a_regression(
 @pytest.mark.parametrize(
     ("blocks", "syncs", "output", "calls", "alert"),
     [
-        (18 * 2048, 499, "+8.00", "-1", True),
-        (9 * 2048, 750, "-1.00", "+250", True),
-        (18 * 2048 - 1, 749, "+8.00", "+249", False),
+        (12 * 2048, 499, "+2.00", "-1", True),
+        (9 * 2048, 550, "-1.00", "+50", True),
+        (12 * 2048 - 1, 549, "+2.00", "+49", False),
         (2048, 100, "-9.00", "-400", False),
     ],
 )
@@ -537,7 +537,7 @@ def test_output_combines_workers_and_keeps_every_high_invocation(
         assert "ru_oublock" in text and "512-byte" in text and "waited children" in text
         assert "GNU time" in text and "physical SSD" in text
         assert "fsync + fdatasync" in text and "1,234" in text
-        assert "High output advisory" in text and "7 test invocations ≥ 8 MiB" in text
+        assert "High output advisory" in text and "7 test invocations ≥ 4 MiB" in text
         assert (
             text.index("test_largest")
             < text.index("test_4")
@@ -553,7 +553,7 @@ def test_small_cases_stay_separate_and_invalid_metrics_are_ignored(
     monkeypatch.delenv("GITHUB_TOKEN")
     path = runner / "metrics"
     name = "tests/test_small.py::test_parameters"
-    ci_output.record_output(path, [(name, 5 * 2048), (name, 4 * 2048)])
+    ci_output.record_output(path, [(name, 3 * 2048), (name, 2 * 2048)])
     row = {"lane": "functional", "output_blocks": 16384, "writers": [[name, 16384]]}
     with path.open("a", encoding="utf-8") as stream:
         for invalid in (
@@ -571,7 +571,7 @@ def test_small_cases_stay_separate_and_invalid_metrics_are_ignored(
     ci_report.main()
     for file in ("ci-report.html", "summary"):
         text = (runner / file).read_text("utf-8")
-        assert "9.00 MiB attributed output" in text and text.count(name) == 2
+        assert "5.00 MiB attributed output" in text and text.count(name) == 2
         assert "private-value" not in text and "High output advisory" not in text
         assert "fsync" not in text
 

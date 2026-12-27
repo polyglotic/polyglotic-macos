@@ -159,6 +159,7 @@ class CaptionWindows(QObject):
         super().__init__(parent)
         self.offer_set_up = offer_set_up
         self.recording_available = False
+        self.timestamp_mode = "local"
         self.keys = keys
         self.on_top = on_top
         self.front_changed.connect(self.keep_on_top, Qt.ConnectionType.QueuedConnection)
@@ -548,6 +549,15 @@ class CaptionWindows(QObject):
 
     def set_locked(self, locked: bool) -> None:
         self._state.set_locked(locked)
+
+    def set_timestamp_mode(self, mode: str) -> None:
+        mode = mode if mode in ("local", "elapsed", "both") else "local"
+        if mode == self.timestamp_mode:
+            return
+        self.timestamp_mode = mode
+        for window in self.windows.values():
+            window.set_timestamp_mode(mode)
+        self.look_changed.emit()
 
     def set_unlock_spot(self, on: bool) -> None:
         self.unlock_spot = on

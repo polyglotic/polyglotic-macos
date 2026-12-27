@@ -8,11 +8,12 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import shiboken6
-from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
+    QComboBox,
     QHBoxLayout,
     QListWidget,
     QPushButton,
@@ -23,6 +24,7 @@ from polyglotic_desktop.app.session_recall import session_recall
 from polyglotic_desktop.app.transcript_player import current_word
 from polyglotic_desktop.core.learning.vocabulary import Changed, VocabularyChanged
 from polyglotic_desktop.core.listening.window_actions import WindowAction
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.ui_next.archive_canvas import ArchiveList
 from polyglotic_desktop.ui_next.archive_presentation import (
     ArchivePresentation,
@@ -148,6 +150,8 @@ class SessionPage(TranscriptShell):
     editor: SessionLineEditor
     editor_original: QLineEdit
     editor_translation: QLineEdit
+    editor_language: QComboBox
+    editor_stale_hint: QLabel
     as_heard: QLabel
     fix_transcript: QCheckBox
     save_edit: QPushButton
@@ -200,6 +204,7 @@ class SessionPage(TranscriptShell):
         line_speaker: LineSpeaker | None = None,
         local_keys: LocalKeys | None = None,
         header_collapsed: bool = False,
+        timestamp_mode: str = "local",
     ) -> None:
         title = QApplication.translate("TranscriptWindow", "{app} - Transcript")
         app_title = header.title or display_source_name(
@@ -220,7 +225,10 @@ class SessionPage(TranscriptShell):
         self._links = WordLinksToggle(look)
         self._save_folder = save_folder or SaveFolder()
         self._layout = SessionLayout(
-            self, zone=zone, fallback_new_words=tuple(new_words)
+            self,
+            zone=zone,
+            fallback_new_words=tuple(new_words),
+            timestamp_mode=timestamp_mode,
         )
         self._nav = SessionNavigation(
             self,
@@ -432,7 +440,7 @@ class SessionPage(TranscriptShell):
         super().showEvent(event)
         self._layout.arrange_review()
         if self._layout.split_review() or self._layout.saved_open:
-            QTimer.singleShot(0, self, self._layout.ensure_new_words)
+            single_shot_weak(0, self, lambda p: p._layout.ensure_new_words())
         if self._nav.center_line_on_show:
             self._nav.center_line_on_show = False
             if (item := self.transcript.currentItem()) is not None:
@@ -596,6 +604,11 @@ def _build_transcript_pane(
         source_color=page._layout.source_color,
     )
     page.transcript.colors = TranscriptColors.of(page.theme)
+    page.transcript.timestamp_mode = page._layout.timestamp_mode
+    if page.header.started_at:
+        page.transcript.session_started_at = page._layout.local_datetime(
+            page.header.started_at
+        )
     page.transcript.card = card
     page.transcript.use_say_it(say_it)
     if learner is not None:
@@ -645,16 +658,25 @@ def _build_editor_and_actions(
         parent=page._transcript_pane,
     )
     page.editor_original, page.editor_translation = ed.original, ed.translation
+    page.editor_language, page.editor_stale_hint = ed.language, ed.stale_hint
     page.as_heard, page.fix_transcript = ed.as_heard, ed.fix_transcript
     page.save_edit, page.cancel_edit, page.restore_edit = (
         ed.save_button,
         ed.cancel_button,
         ed.restore_button,
     )
+    page.editor_original.textChanged.connect(page._editing.on_editor_original_changed)
+    page.editor_translation.textChanged.connect(
+        page._editing.on_editor_translation_changed
+    )
+    page.editor_language.activated.connect(
+        lambda _i: setattr(page._editing, "_edit_language_touched", True)
+    )
     page._editing.editor_widgets = (
         ed,
         page.editor_original,
         page.editor_translation,
+        page.editor_language,
         page.fix_transcript,
     )
     for target in page._editing.editor_widgets:
@@ -830,5 +852,6 @@ def _bind_session_controls(
         page._nav.open_at_line(target_line)
     if playback_bar is not None:
         page._playback.attach(playback_bar)
+        playback_bar.play.installEventFilter(page)
     elif playback_for is not None:
         page._playback.connect_recorded()

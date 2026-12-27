@@ -936,13 +936,7 @@ def test_the_machine_made_line_is_the_sidebars_quietest(qapp: QApplication) -> N
     window.show()
     qapp.processEvents()
     line = window.findChild(QLabel, "machine_made")
-    assert line is not None
-    assert (
-        line.font().pixelSize() == window.nav_buttons["help"].font().pixelSize() == 12
-    )
-    assert (
-        line.palette().color(line.foregroundRole()).name() == window.theme["TEXT_FAINT"]
-    )
+    assert line is None
     window.close()
 
 
@@ -1462,7 +1456,7 @@ def test_home_recent_sits_above_sound_and_caption_windows_and_shows_language_tag
         page.resize(1000, 900)
         page.show()
         qapp.processEvents()
-        assert page.sound is not None
+        assert page.sound is None
         assert not page.recent_sessions.isVisibleTo(page)
 
         captioning_y_before = page.picker_card.captioning.mapTo(page, QPoint(0, 0)).y()
@@ -1471,14 +1465,13 @@ def test_home_recent_sits_above_sound_and_caption_windows_and_shows_language_tag
         qapp.processEvents()
 
         captioning_y_after = page.picker_card.captioning.mapTo(page, QPoint(0, 0)).y()
-        sound_y_after = page.sound.mapTo(page, QPoint(0, 0)).y()
-        lock_y_after = page.lock.mapTo(page, QPoint(0, 0)).y()
+        setup_y_after = page.more_setup_button.mapTo(page, QPoint(0, 0)).y()
         recent_y = page.recent_sessions.mapTo(page, QPoint(0, 0)).y()
 
         assert captioning_y_after == captioning_y_before
         assert recent_y >= captioning_y_after + page.picker_card.captioning.height()
-        assert recent_y + page.recent_sessions.height() <= sound_y_after
-        assert recent_y + page.recent_sessions.height() <= lock_y_after
+        assert recent_y + page.recent_sessions.height() <= setup_y_after
+        assert not page.more_setup_panel.isVisibleTo(page)
 
         visible = [slot for slot in page.recent_rows if slot.isVisibleTo(page)]
         assert len(visible) == 2
@@ -1758,11 +1751,12 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
 
         viewport = page.viewport()
         assert viewport.height() <= 680
-        assert page.sound is not None
+        assert page.sound is None
         assert page.recent_sessions.isVisibleTo(page)
         assert page.just_ended.isVisibleTo(page)
         assert page.just_ended_review.isVisibleTo(page)
         assert page.recent_rows[0].isVisibleTo(page)
+        assert not page.more_setup_panel.isVisibleTo(page)
 
         recent_top = page.recent_sessions.mapTo(viewport, QPoint(0, 0)).y()
         recent_bottom = recent_top + page.recent_sessions.height()
@@ -1773,22 +1767,19 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
             page.recent_rows[0].mapTo(viewport, QPoint(0, 0)).y()
             + page.recent_rows[0].height()
         )
-        sound_top = page.sound.mapTo(viewport, QPoint(0, 0)).y()
-        lock_top = page.lock.mapTo(viewport, QPoint(0, 0)).y()
+        setup_top = page.more_setup_button.mapTo(viewport, QPoint(0, 0)).y()
 
         # Recent + Just ended + first session row all fit above the 680 px fold
-        # and sit strictly above Sound & Caption windows.
+        # and sit strictly above the collapsed More setup disclosure.
         assert recent_top >= 0
         assert just_ended_bottom <= viewport.height()
         assert first_row_bottom <= viewport.height()
-        assert recent_bottom <= sound_top
-        assert recent_bottom <= lock_top
+        assert recent_bottom <= setup_top
 
         # Tab order matches the top-to-bottom layout: Recent controls come
-        # before Sound and Caption windows.
+        # before the collapsed More setup toggle.
         stops = tab_stops(window)
-        assert stops.index(page.just_ended_review) < stops.index(page.sound.speakers)
-        assert stops.index(page.recent_rows[0]) < stops.index(page.lock)
+        assert stops.index(page.just_ended_review) < stops.index(page.more_setup_button)
 
         # Active listening with 3 recent rows also keeps Recent above the fold.
         page.show_state(HomeState(ListeningState.LISTENING, chosen=True))
@@ -1805,7 +1796,7 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
             page.recent_rows[0].mapTo(viewport, QPoint(0, 0)).y()
             + page.recent_rows[0].height()
         )
-        active_sound_top = page.sound.mapTo(viewport, QPoint(0, 0)).y()
+        active_sound_top = page.more_setup_button.mapTo(viewport, QPoint(0, 0)).y()
         assert active_recent_top >= 0
         assert active_first_row_bottom <= viewport.height()
         assert active_recent_top + page.recent_sessions.height() <= active_sound_top

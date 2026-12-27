@@ -235,3 +235,79 @@ def test_listen_shows_one_time_pc_voice_notice_only_when_pc_voice_speaks(
     finally:
         hide_toast()
         anchor.close()
+
+
+@pytest.mark.parametrize("overlay", [True, False])
+def test_line_action_pill_clears_stale_hover_on_hide_leave_and_move(
+    qapp: QApplication, overlay: bool
+) -> None:
+    from PySide6.QtCore import QEvent, QPointF
+    from PySide6.QtGui import QHoverEvent
+
+    from polyglotic_desktop.ui_next.kit.line_action_pill import LineActionPill
+
+    host = QWidget()
+    host.resize(400, 200)
+    pill = LineActionPill(host, lambda _key: None, edit=True, overlay=overlay)
+    copy_btn = pill.buttons[LineActionKey.COPY]
+    pill.move(20, 20)
+    host.show()
+    pill.show()
+    qapp.processEvents()
+    try:
+        # Simulate stale hover after hide().
+        copy_btn.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, True)
+        QApplication.sendEvent(
+            copy_btn,
+            QHoverEvent(
+                QEvent.Type.HoverEnter,
+                QPointF(4.0, 4.0),
+                QPointF(4.0, 4.0),
+                QPointF(4.0, 4.0),
+            ),
+        )
+        pill.hide()
+        qapp.processEvents()
+        assert not copy_btn.testAttribute(Qt.WidgetAttribute.WA_UnderMouse)
+
+        # Simulate stale hover after leaveEvent().
+        pill.show()
+        copy_btn.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, True)
+        QApplication.sendEvent(pill, QEvent(QEvent.Type.Leave))
+        qapp.processEvents()
+        assert not copy_btn.testAttribute(Qt.WidgetAttribute.WA_UnderMouse)
+
+        # Simulate stale hover after move() away from the cursor.
+        copy_btn.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, True)
+        pill.move(180, 120)
+        qapp.processEvents()
+        assert not copy_btn.testAttribute(Qt.WidgetAttribute.WA_UnderMouse)
+    finally:
+        host.close()
+        host.deleteLater()
+
+
+def test_caption_window_switching_hovered_line_clears_stale_action_button_hover(
+    windows: CaptionWindows, qapp: QApplication
+) -> None:
+    from PySide6.QtCore import QEvent, QPointF
+    from PySide6.QtGui import QHoverEvent
+
+    shown = cards.window(windows)
+    first_key = shown.view.lines[0].key
+    second_key = shown.view.lines[1].key
+    shown._interactions.set_hovered_line(first_key)
+    qapp.processEvents()
+    shown.line_copy_button.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, True)
+    QApplication.sendEvent(
+        shown.line_copy_button,
+        QHoverEvent(
+            QEvent.Type.HoverEnter,
+            QPointF(4.0, 4.0),
+            QPointF(4.0, 4.0),
+            QPointF(4.0, 4.0),
+        ),
+    )
+    shown._interactions.set_hovered_line(second_key)
+    qapp.processEvents()
+    assert not shown.line_copy_button.testAttribute(Qt.WidgetAttribute.WA_UnderMouse)

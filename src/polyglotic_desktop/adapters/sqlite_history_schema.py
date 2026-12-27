@@ -38,6 +38,7 @@ long History keeps sessions."""
 each background turn while amortising SQLite commit overhead."""
 _LINE_EDIT_TABLE = """CREATE TABLE line_edits (session_id TEXT NOT NULL, line INTEGER NOT NULL,
  original TEXT NOT NULL, translation TEXT NOT NULL, edited_at TEXT NOT NULL,
+ edited_language TEXT NOT NULL DEFAULT '',
  PRIMARY KEY(session_id, line),
  FOREIGN KEY(session_id, line) REFERENCES lines(session_id, number) ON DELETE CASCADE);
 """

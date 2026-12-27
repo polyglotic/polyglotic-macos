@@ -310,6 +310,10 @@ def go_elsewhere(page: SettingsPage, destination: str, key: str) -> None:
         page._finder.field.clear()
         page.open_caption_settings_wanted.emit()
         return
+    if destination == "sessions":
+        page._finder.field.clear()
+        page.show_section("sessions")
+        return
     window = page.window()
     if isinstance(window, MainWindow):
         page._finder.field.clear()

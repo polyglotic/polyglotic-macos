@@ -710,8 +710,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">सहेजा गया</translation>
+        <source>Learning</source>
+        <translation type="unfinished">सीख रहे हैं</translation>
     </message>
     <message>
         <location/>
@@ -2487,13 +2487,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">आज के नए शब्द</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">वे शब्द जो {count}+ बार सुने गए हैं और अभी ज्ञात चिह्नित नहीं हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">हाल के नए शब्द</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">आपके हाल के सत्रों से नए सुने गए शब्द।</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">शब्दावली गहराई</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">मिले सबसे आम शब्दों की कवरेज</translation>
     </message>
     <message>
         <location/>
@@ -2532,8 +2547,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">वे शब्द जिन्हें आपने ज्ञात चिह्नित किया है या जो आपके स्तर में हैं।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">सीखने वाले शब्द जिन्हें आपने कई बार सुना है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">अब तक केवल एक या दो बार मिले शब्द।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">सुनने का समय</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">चयनित तिथि सीमा में रिकॉर्ड किया गया कुल सुनने का समय।</translation>
     </message>
     <message>
         <location/>
@@ -2542,8 +2577,18 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">आपके सत्रों में सुने गए शब्दों की कुल आवृत्तियाँ।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">अलग शब्द मिले</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">सुनने के दौरान मिले अलग-अलग शब्दकोश शब्द।</translation>
     </message>
     <message>
         <location/>
@@ -2562,13 +2607,23 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">परिचित शब्द %</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">सुनने का समय</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">{count}× सुना</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">जानते हैं?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">ज्ञात के रूप में चिह्नित करें</translation>
     </message>
     <message>
         <location/>
@@ -2579,6 +2634,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save</source>
         <translation type="unfinished">सहेजें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">संग्रह में सहेजें</translation>
     </message>
     <message>
         <location/>
@@ -2647,8 +2707,48 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">आज अभी कोई नया शब्द नहीं मिला।</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">अभी हाल में कोई नया शब्द नहीं मिला।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">{known} ज्ञात · {met} मिले / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">{known} ज्ञात · {met} दुर्लभ शब्द मिले</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">{count} दुर्लभ शब्द मिले</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">सुनने का सारांश</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{total} में से {active}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">प्रति सक्रिय दिन औसत</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">सक्रिय दिन</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">सर्वश्रेष्ठ दिन</translation>
     </message>
     <message>
         <location/>
@@ -2702,13 +2802,13 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% परिचित</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4179,6 +4279,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Reset positions</source>
         <translation>स्थितियाँ रीसेट करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">अधिक सेटअप (कैप्शन विंडो, ऑडियो सेटिंग्स में) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">अधिक सेटअप (कैप्शन विंडो, ऑडियो सेटिंग्स में) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6059,6 +6169,11 @@ Right-click any word to mark known · Ctrl+Z</source>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">ज्ञात चिह्नित करें</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>मशीनी अनुवाद, इंसान ने अभी जाँचा नहीं है</translation>
@@ -6255,11 +6370,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">ज्ञात चिह्नित करें</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">सहेजे वाक्यों से हटाएँ</translation>
     </message>
@@ -6390,8 +6500,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">सहेजा गया</translation>
+        <source>Learning</source>
+        <translation type="unfinished">सीख रहे हैं</translation>
     </message>
     <message>
         <location/>
@@ -6417,6 +6527,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Full phrase not found</source>
         <translation>पूरा वाक्यांश नहीं मिला</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">सीख रहे हैं चिह्नित करें</translation>
     </message>
     <message>
         <location/>
@@ -6488,11 +6603,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>खाता</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>सेटिंग</translation>
     </message>
@@ -6500,6 +6610,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Help</source>
         <translation>मदद</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>खाता</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6556,11 +6671,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>कैप्शन और अनुवाद मशीन से बनते हैं और गलत हो सकते हैं।</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">इतिहास</translation>
     </message>
@@ -7906,6 +8016,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">पंक्ति भाषा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">मूल बदल गया — ज़रूरत हो तो नीचे अनुवाद अपडेट करें।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">ट्रांसक्रिप्ट में भी सुधारें</translation>
     </message>
@@ -8682,6 +8802,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">सत्र और रिकॉर्डिंग</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">आपका स्तर और शब्दकोश</translation>
     </message>
@@ -8697,6 +8822,36 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">स्थानीय समय</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">बीता समय टाइमर</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">दोनों</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">कैप्शन और ट्रांसक्रिप्ट पंक्तियों पर घड़ी का समय दिखाता है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">सत्र शुरू होने के बाद से बीता समय (MM:SS) दिखाता है।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">स्थानीय समय और सत्र का बीता समय दोनों दिखाता है।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">मेनू, बटन और सहायता के लिए इस पीसी की भाषा का पालन करता है। अगले स्टार्ट पर बदलता है।</translation>
     </message>
@@ -8902,6 +9057,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">कैप्शन टाइमस्टैम्प</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">स्थानीय समय, सत्र टाइमर, या दोनों चुनें।</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">अपने स्तर से आगे के शब्द जोड़ते समय हर भाषा के लिए शुरुआत चुनें: आपका स्तर (डिफ़ॉल्ट) या {low} से {high} सबसे आम शब्द।</translation>
     </message>
@@ -8978,11 +9143,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">कैप्शन में शब्द</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">सत्र और रिकॉर्डिंग</translation>
     </message>
     <message>
         <location/>
@@ -9975,6 +10135,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>आप क्या कहते हैं</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>मेरी बोली हर विंडो में दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>यह चालू रहने पर ही आपके कैप्शन के लिए माइक की आवाज़ भेजी जाती है।</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>ध्वनि</translation>
@@ -10028,16 +10198,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>यह आउटपुट “Mac पर चलने वाला सब कुछ” के लिए है। जो ऐप आप जोड़ते हैं, उनके कैप्शन बनेंगे, चाहे उनकी आवाज़ किसी भी स्पीकर से आए।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>मेरी बोली हर विंडो में दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>यह चालू रहने पर ही आपके कैप्शन के लिए माइक की आवाज़ भेजी जाती है।</translation>
     </message>
     <message>
         <location/>

@@ -120,9 +120,38 @@ class Line:
     occurrence: Occurrence | None = None
 
 
-def line_time(line: Line) -> str:
-    """A line's local HH:MM timestamp (shown on hover on captions)."""
-    return line.started_at.astimezone().strftime("%H:%M")
+def format_caption_time(
+    at: datetime,
+    *,
+    mode: str = "local",
+    origin: datetime | None = None,
+    show_seconds: bool = False,
+    already_local: bool = False,
+) -> str:
+    """Format a caption timestamp as local clock, elapsed offset, or both."""
+    local_dt = at if already_local else at.astimezone()
+    local_str = local_dt.strftime("%H:%M:%S" if show_seconds else "%H:%M")
+    if mode in ("elapsed", "both") and origin is not None:
+        secs = max(0, int((at - origin).total_seconds()))
+        hrs, rem = divmod(secs, 3600)
+        mins, s = divmod(rem, 60)
+        elapsed_str = f"{hrs}:{mins:02d}:{s:02d}" if hrs else f"{mins:02d}:{s:02d}"
+        if mode == "elapsed":
+            return elapsed_str
+        return f"{local_str} · {elapsed_str}"
+    return local_str
+
+
+def line_time(
+    line: Line,
+    *,
+    mode: str = "local",
+    origin: datetime | None = None,
+) -> str:
+    """A line's timestamp (shown on hover on captions)."""
+    return format_caption_time(
+        line.started_at, mode=mode, origin=origin, show_seconds=False
+    )
 
 
 def original_utterance(line: Line) -> tuple[str, str] | None:
@@ -172,6 +201,8 @@ class Labels:
     respoken: str = ""
     show_time: bool = False
     """Caption panels use a local time and announce a source only on change."""
+    timestamp_mode: str = "local"
+    session_started_at: datetime | None = None
     own_source: SourceId | None = None
     """The window's own source: left out of caption headers (the title bar names it)."""
 
@@ -229,7 +260,14 @@ class Labels:
         if named and self.spoken is not None:
             parts.append(self.spoken(heard))
         if self.show_time:
-            parts.append(caption.started_at.astimezone().strftime("%H:%M"))
+            parts.append(
+                format_caption_time(
+                    caption.started_at,
+                    mode=self.timestamp_mode,
+                    origin=self.session_started_at,
+                    show_seconds=False,
+                )
+            )
         if self.delay is not None and took is not None:
             parts.append(self.delay(took))
         if self.show_time:

@@ -2,8 +2,10 @@
 
 from collections.abc import Callable, Iterator
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QHBoxLayout, QToolButton, QWidget
+from PySide6.QtCore import QEvent, QPointF, QSize, Qt
+from PySide6.QtGui import QCursor, QHideEvent, QHoverEvent, QMoveEvent, QShowEvent
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QToolButton, QWidget
+from shiboken6 import isValid
 
 from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.ui_next.kit import style
@@ -178,3 +180,51 @@ QToolButton:focus {{ border-color: {text}; }}
                 )
             )
             button.update()
+
+    def reset_button_hover(self, *, only_stale: bool = False) -> None:
+        """Clear stuck hover/pressed state on reused action buttons."""
+        if not isValid(self) or QApplication.instance() is None:
+            return
+        cursor_pos = QCursor.pos() if only_stale else None
+        buttons_held = bool(QApplication.mouseButtons())
+        for button in self.buttons.values():
+            if not isValid(button):
+                continue
+            if only_stale and self.isVisible() and button.isVisible():
+                assert cursor_pos is not None
+                if button.rect().contains(button.mapFromGlobal(cursor_pos)):
+                    continue
+            under = button.testAttribute(Qt.WidgetAttribute.WA_UnderMouse)
+            down = button.isDown()
+            if not under and not down:
+                continue
+            button.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, False)
+            if down and not buttons_held:
+                button.setDown(False)
+            QApplication.sendEvent(
+                button,
+                QHoverEvent(
+                    QEvent.Type.HoverLeave,
+                    QPointF(-1.0, -1.0),
+                    QPointF(-1.0, -1.0),
+                    QPointF(-1.0, -1.0),
+                ),
+            )
+            QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+            button.update()
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self.reset_button_hover()
+        super().hideEvent(event)
+
+    def leaveEvent(self, event: QEvent) -> None:
+        self.reset_button_hover()
+        super().leaveEvent(event)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self.reset_button_hover(only_stale=True)
+
+    def moveEvent(self, event: QMoveEvent) -> None:
+        super().moveEvent(event)
+        self.reset_button_hover(only_stale=True)

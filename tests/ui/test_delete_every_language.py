@@ -104,6 +104,9 @@ def on_disk(data: Path) -> bytes:
     return b"".join(each.read_bytes() for each in data.rglob("*") if each.is_file())
 
 
+@pytest.mark.real_fs(
+    reason="verifies deletion removes text from both open language files and damaged copies"
+)
 def test_every_open_language_and_its_copies_set_aside_are_deleted(
     qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
@@ -197,6 +200,9 @@ def language_files(tmp_path: Path, compact_learning_schema: bytes) -> Path:
     return tmp_path
 
 
+@pytest.mark.real_fs(
+    reason="verifies closed language files are deleted while newer-version files remain intact"
+)
 def test_a_language_not_open_is_deleted_too(
     qapp: QApplication,
     bundled_dictionaries: Path,
@@ -241,6 +247,9 @@ def test_a_language_not_open_is_deleted_too(
         again.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies dynamically opened language file bytes are wiped on disk"
+)
 def test_a_language_opened_during_the_run_is_deleted_too(
     qapp: QApplication, bundled_dictionaries: Path, language_files: Path
 ) -> None:
@@ -278,6 +287,9 @@ def test_an_open_but_empty_language_is_deleted_without_a_fault(
         opened.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies locked language keeps its on-disk data while other files are wiped"
+)
 def test_one_that_cant_be_deleted_is_named_and_the_others_still_go(
     qapp: QApplication,
     bundled_dictionaries: Path,
@@ -409,6 +421,9 @@ def test_words_and_the_marks_empty_at_once_in_every_language(
         settle()
 
 
+@pytest.mark.real_fs(
+    reason="verifies locked damaged backup copy on disk reports incomplete deletion"
+)
 def test_a_copy_set_aside_that_cant_be_deleted_says_so_too(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

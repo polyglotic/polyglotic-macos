@@ -9,6 +9,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self
 
+from polyglotic_desktop.adapters.sqlite_common import is_memory_sqlite, open_sqlite
 from polyglotic_desktop.core.collections.models import (
     Collection,
     CollectionItem,
@@ -61,13 +62,16 @@ class SqliteCollections:
     words, sentences, and History sessions are never modified.
     """
 
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(path)
+    def __init__(self, path: Path | str) -> None:
+        self.path: Path | str = path
+        memory = is_memory_sqlite(path)
+        if not memory and isinstance(path, Path):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        self._db = open_sqlite(path, connect=sqlite3.connect)
         try:
-            self._db.execute("PRAGMA journal_mode = WAL")
-            self._db.execute("PRAGMA synchronous = NORMAL")
+            if not memory:
+                self._db.execute("PRAGMA journal_mode = WAL")
+                self._db.execute("PRAGMA synchronous = NORMAL")
             self._db.execute("PRAGMA foreign_keys = ON")
             self._db.executescript(_SCHEMA)
             self._db.commit()

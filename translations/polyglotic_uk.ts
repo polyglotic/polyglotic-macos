@@ -711,8 +711,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Збережено</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Вивчаю</translation>
     </message>
     <message>
         <location/>
@@ -2495,13 +2495,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Нові слова сьогодні</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">Слова, почуті {count}+ разів і ще не позначені як відомі.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Нещодавні нові слова</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">Щойно почуті слова з ваших останніх сеансів.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Глибина словника</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Охоплення найчастіших зустрінутих слів</translation>
     </message>
     <message>
         <location/>
@@ -2540,8 +2555,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Слова, позначені як відомі або охоплені обраним рівнем.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Слова на вивченні, які ви чули кілька разів.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Слова, що трапилися поки лише раз чи два.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Час слухання</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Загальний час прослуховування за вибраний період.</translation>
     </message>
     <message>
         <location/>
@@ -2550,8 +2585,18 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Загальна кількість почутих слів за сеанси.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Унікальних слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Різні словникові слова, що трапилися під час слухання.</translation>
     </message>
     <message>
         <location/>
@@ -2570,13 +2615,23 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% знайомих слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Час прослуховування</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">почуто {count}×</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Знайоме?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Позначити як знайоме</translation>
     </message>
     <message>
         <location/>
@@ -2587,6 +2642,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save</source>
         <translation type="unfinished">Зберегти</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">Зберегти до бібліотеки</translation>
     </message>
     <message>
         <location/>
@@ -2655,8 +2715,48 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Сьогодні нових слів ще немає.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Нещодавніх нових слів ще немає.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">Знайомо {known} · Зустрінуто {met} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">Знайомо {known} · Рідкісніших слів: {met}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">Зустрінуто {count} рідкісніших слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Підсумок прослуховування</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} з {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">У середньому за активний день</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Активні дні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">Найкращий день</translation>
     </message>
     <message>
         <location/>
@@ -2710,13 +2810,13 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% знайомо</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4198,6 +4298,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Reset positions</source>
         <translation>Скинути розташування</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Більше налаштувань (вікна субтитрів, звук у Налаштуваннях) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Більше налаштувань (вікна субтитрів, звук у Налаштуваннях) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6088,6 +6198,11 @@ Right-click any word to mark known · Ctrl+Z</source>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Позначити як знайоме</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Машинний переклад, ще без перевірки людиною</translation>
@@ -6286,11 +6401,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Позначити як знайоме</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Прибрати зі збережених речень</translation>
     </message>
@@ -6421,8 +6531,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Збережено</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Вивчаю</translation>
     </message>
     <message>
         <location/>
@@ -6448,6 +6558,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Full phrase not found</source>
         <translation>Цієї фрази немає в словнику</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Позначити для вивчення</translation>
     </message>
     <message>
         <location/>
@@ -6519,11 +6634,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Обліковий запис</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>Налаштування</translation>
     </message>
@@ -6531,6 +6641,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Help</source>
         <translation>Довідка</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Обліковий запис</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6588,11 +6703,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Субтитри й переклади робить машина, і вони можуть помилятися.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">Історія</translation>
     </message>
@@ -7951,6 +8061,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Мова рядка</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Оригінал змінено — за потреби оновіть переклад нижче.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Виправити й у розшифровці</translation>
     </message>
@@ -8729,6 +8849,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Сеанси та запис</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Ваш рівень і словники</translation>
     </message>
@@ -8744,6 +8869,36 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Місцевий час</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Таймер сеансу</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">Обидва</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Показує час на рядках субтитрів і розшифровки.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Показує час від початку сеансу (MM:SS).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Показує і місцевий час, і час сеансу.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Використовує мову цього ПК для меню, кнопок і довідки. Зміниться після наступного запуску.</translation>
     </message>
@@ -8949,6 +9104,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Мітки часу субтитрів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Виберіть місцевий час, таймер сеансу або обидва.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Пов’язуючи слова вище вашого рівня, задайте межу для кожної мови: ваш рівень (типово) або від {low} до {high} найчастіших слів.</translation>
     </message>
@@ -9028,11 +9193,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Слова в субтитрах</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Сеанси та запис</translation>
     </message>
     <message>
         <location/>
@@ -10028,6 +10188,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>Що ви кажете</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Показувати моє мовлення в усіх вікнах</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>Звук із мікрофона надсилається для ваших субтитрів лише тоді, коли цю функцію ввімкнено.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Звук</translation>
@@ -10081,16 +10251,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>Для режиму «Усе, що відтворює Mac». Для доданих програм субтитри створюються незалежно від вибраних динаміків.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Показувати моє мовлення в усіх вікнах</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>Звук із мікрофона надсилається для ваших субтитрів лише тоді, коли цю функцію ввімкнено.</translation>
     </message>
     <message>
         <location/>

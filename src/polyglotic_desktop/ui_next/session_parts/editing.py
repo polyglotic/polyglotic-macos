@@ -23,6 +23,7 @@ from polyglotic_desktop.ui_next.session_parts.document_io import (
     confirm_delete_session,
     write_session_transcript,
 )
+from polyglotic_desktop.ui_next.session_parts.editor import infer_edited_language
 from polyglotic_desktop.ui_next.session_parts.layout import two_line
 from polyglotic_desktop.ui_next.views.sentence_playback import PlaybackTarget
 
@@ -58,6 +59,35 @@ class SessionEditing:
         self.editing_sentence: tuple[Vocabulary, SavedSentence] | None = None
         self.editor_widgets: tuple[QObject, ...] = ()
         self.showing_heard: set[int] = set()
+        self._edit_initial_original = ""
+        self._edit_initial_translation = ""
+        self._edit_language_touched = False
+
+    def on_editor_original_changed(self, text: str) -> None:
+        if self.editing_line is None:
+            return
+        page = self._page
+        detected = infer_edited_language(text)
+        if not self._edit_language_touched and detected:
+            idx = page.editor_language.findData(detected)
+            if idx >= 0:
+                page.editor_language.setCurrentIndex(idx)
+        self._refresh_stale_hint()
+
+    def on_editor_translation_changed(self, _text: str) -> None:
+        if self.editing_line is None:
+            return
+        self._refresh_stale_hint()
+
+    def _refresh_stale_hint(self) -> None:
+        page = self._page
+        orig_changed = (
+            page.editor_original.text().strip() != self._edit_initial_original
+        )
+        tr_unchanged = (
+            page.editor_translation.text().strip() == self._edit_initial_translation
+        )
+        page.editor_stale_hint.setVisible(orig_changed and tr_unchanged)
 
     def more_menu(self) -> QMenu:
         """Build the header overflow menu with Delete audio (size) and Delete session."""
@@ -367,6 +397,8 @@ class SessionEditing:
         self.editing_line = row
         saved = self.editing_sentence = self._saved_for_edit(row)
         sentence = saved[1] if saved is not None else None
+        page.editor_original.blockSignals(True)
+        page.editor_translation.blockSignals(True)
         if sentence is not None and sentence.edited:
             page.editor_original.setText(sentence.original)
             page.editor_translation.setText(sentence.translation)
@@ -375,6 +407,15 @@ class SessionEditing:
                 row.edited_original or row.edited or row.original
             )
             page.editor_translation.setText(row.corrected_translation)
+        page.editor_original.blockSignals(False)
+        page.editor_translation.blockSignals(False)
+        self._edit_initial_original = page.editor_original.text().strip()
+        self._edit_initial_translation = page.editor_translation.text().strip()
+        self._edit_language_touched = False
+        lang_pick = row.spoken_language or ""
+        idx = page.editor_language.findData(lang_pick)
+        page.editor_language.setCurrentIndex(max(0, idx))
+        page.editor_stale_hint.hide()
         page.as_heard.setText(_tr("As heard: {line}").format(line=row.original))
         page.fix_transcript.setChecked(True)
         page.fix_transcript.setEnabled(saved is not None)
@@ -517,8 +558,16 @@ class SessionEditing:
         if fix:
             edited_at = datetime.now(UTC).isoformat()
             ref = nav.ref_for_number(row.number)
+            chosen_lang = str(page.editor_language.currentData() or "").strip()
+            detected_lang = infer_edited_language(original) or ""
+            new_lang = chosen_lang or detected_lang or row.spoken_language
             page.archive.edit_line(
-                ref.session_id, ref.line_number, original, translation, edited_at
+                ref.session_id,
+                ref.line_number,
+                original,
+                translation,
+                edited_at,
+                spoken_language=new_lang or None,
             )
             if page._group is not None:
                 page._group.edited()
@@ -530,6 +579,7 @@ class SessionEditing:
                     edited_original=original,
                     edited_translation=translation,
                     edited_at=edited_at,
+                    spoken_language=new_lang,
                 )
             if saved is None:
                 self.mark_saved_cards(row.number, original, translation)

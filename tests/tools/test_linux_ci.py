@@ -457,6 +457,102 @@ def test_cancelling_the_lane_reaps_the_batch(
                 process.kill()
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux process groups")
+def test_stop_active_batches_broadcasts_sigkill_before_waiting(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import signal
+
+    if sys.platform != "linux":
+        pytest.skip("Linux only")
+    events: list[tuple[Any, ...]] = []
+
+    def fake_killpg(pid: int, sig: int) -> None:
+        events.append(("killpg", pid, sig))
+
+    class FakeProcess:
+        def __init__(self, pid: int, *, hang: bool = False) -> None:
+            self.pid = pid
+            self._hang = hang
+
+        def wait(self, timeout: float | None = None) -> int:
+            events.append(("wait", self.pid))
+            if self._hang:
+                raise subprocess.TimeoutExpired("pytest", timeout or 0)
+            return -signal.SIGKILL
+
+    monkeypatch.setattr(linux_ci.os, "killpg", fake_killpg)
+    active: dict[int, Any] = {
+        1: FakeProcess(101, hang=True),
+        2: FakeProcess(102),
+    }
+    linux_ci._stop_active_batches(active)
+    assert events == [
+        ("killpg", 101, signal.SIGKILL),
+        ("killpg", 102, signal.SIGKILL),
+        ("wait", 101),
+        ("wait", 102),
+    ]
+    assert (
+        "Timed out waiting for cancelled batch 1 (pid 101)" in capsys.readouterr().err
+    )
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux process groups")
+def test_main_skips_lane_cleanup_on_cancellation_and_cleans_on_normal_exit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import time
+
+    root = Path(__file__).resolve().parents[2]
+    scratch_cancel = tmp_path / "scratch-cancel"
+    scratch_cancel.mkdir()
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_wait.py").write_text(
+        "import time\nfrom pathlib import Path\n"
+        "def test_wait():\n"
+        "    Path('ready').touch()\n"
+        "    time.sleep(30)\n"
+    )
+    with subprocess.Popen(
+        [sys.executable, "-m", "tools.linux_ci", "functional"],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "PATH": str(tmp_path),
+            "HOME": str(tmp_path),
+            "PYTHONPATH": str(root),
+            "GITHUB_ENV": str(tmp_path / "env"),
+            "POLYGLOTIC_CI_SCRATCH": str(scratch_cancel),
+        },
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as process:
+        try:
+            deadline = time.monotonic() + 10
+            while not (tmp_path / "ready").exists():
+                assert process.poll() is None and time.monotonic() < deadline
+                time.sleep(0.02)
+            process.terminate()
+            _, stderr = process.communicate(timeout=10)
+            assert process.returncode != 0
+            assert "Cancelled: leaving" in stderr
+            leftover = list(scratch_cancel.glob("desktop-functional-*"))
+            assert len(leftover) == 1
+        finally:
+            if process.poll() is None:
+                process.kill()
+
+    scratch_ok = tmp_path / "scratch-ok"
+    scratch_ok.mkdir()
+    (tests / "test_wait.py").write_text("def test_ok(): pass\n")
+    monkeypatch.setenv("POLYGLOTIC_CI_SCRATCH", str(scratch_ok))
+    result = run_lane(tmp_path, "functional")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert list(scratch_ok.iterdir()) == []
+
+
 @pytest.mark.skipif(
     sys.platform != "linux" or not os.access("/var/tmp", os.W_OK | os.X_OK),
     reason="runner with writable /var/tmp",
@@ -551,6 +647,7 @@ def test_verify_retention():
     assert "1 failed, 2 passed" in result.stdout, output
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="uses POSIX signal.pthread_sigmask")
 def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

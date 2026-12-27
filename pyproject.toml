@@ -148,6 +148,7 @@ markers = [
     "windows_real_input: needs an interactive Windows desktop that accepts real OS mouse input (POLYGLOTIC_WINDOWS_REAL_INPUT=1); skipped everywhere else",
     "macos_only: needs macOS itself - its frameworks (the Keychain, Core Foundation) or file rules; skipped on Windows and Linux",
     "linux_desktop: needs a Linux desktop session - a sound server, a session bus with a keyring; run by linux.yml on GitHub's Ubuntu runner (POLYGLOTIC_LINUX_DESKTOP=1), skipped everywhere else",
+    "real_fs(reason): test intentionally exercises real filesystem I/O (durability, locking, permissions, subprocess, packaging)",
 ]
 
 # ---------------------------------------------------------------------------

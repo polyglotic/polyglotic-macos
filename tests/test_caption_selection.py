@@ -55,17 +55,17 @@ def test_within_a_clause_it_is_a_phrase_of_its_words() -> None:
 
 def test_across_clauses_and_captions_on_one_side() -> None:
     """From part way through the first caption's second clause to part way
-    through the third caption: a caption a line, its clauses joined."""
+    through the third caption: a caption a line, its clauses joined, keeping
+    only original rows (never pulling in intervening translations)."""
     captions = three()
     a, b, c = captions
     chosen = Selection(Place(a.key, 1, 0, SAID), Place(c.key, 0, 4, SAID))
     assert selected_text(captions, chosen) == (
-        "好不好？\nokay?\n我的电脑又卡了，我得重新启动。\n"
-        "My computer froze again, I have to restart it.\n这个游戏"
+        "好不好？\n我的电脑又卡了，我得重新启动。\n这个游戏"
     )
-    assert [key for key, _ in selected(captions, chosen)] == [
-        a.key, a.key, b.key, b.key, b.key, b.key, c.key,
-    ]  # fmt: skip
+    spans = selected(captions, chosen)
+    assert [key for key, _ in spans] == [a.key, b.key, b.key, c.key]
+    assert all(words.side is SAID for _, words in spans)
 
 
 def test_dragged_backwards_it_holds_the_same_words() -> None:
@@ -81,9 +81,8 @@ def test_translations_alone_are_spaced_as_they_read() -> None:
     a, b, _ = captions
     start = WEEKEND.translations[EN].index("this")
     chosen = Selection(Place(a.key, 0, start, MEANT), Place(b.key, 0, 11, MEANT))
-    assert selected_text(captions, chosen) == (
-        "this weekend, okay?\n好不好？\n我的电脑又卡了，\nMy computer"
-    )
+    assert selected_text(captions, chosen) == "this weekend, okay?\nMy computer"
+    assert all(words.side is MEANT for _, words in selected(captions, chosen))
 
 
 def test_from_one_side_to_the_other_keeps_both_partial_endpoints() -> None:
@@ -128,10 +127,7 @@ def test_a_caption_gone_from_the_window_drops_out() -> None:
     a, _, c = captions
     chosen = Selection(Place(a.key, 0, 0, SAID), Place(c.key, 0, 2, SAID))
     without_b = [a, c]
-    assert selected_text(without_b, chosen) == (
-        "我们周末一起去打游戏吧，好不好？\n"
-        "Let's go play games together this weekend, okay?\n这个"
-    )
+    assert selected_text(without_b, chosen) == "我们周末一起去打游戏吧，好不好？\n这个"
 
 
 def test_it_keeps_its_words_as_the_captions_grow() -> None:
@@ -147,13 +143,7 @@ def test_it_keeps_its_words_as_the_captions_grow() -> None:
     history.apply(finished("b", COMPUTER, RESTART))
     history.apply(finished("c", FRUIT))
     after = [caption_model(caption, EN) for caption in history.captions]
-    assert (
-        selected_text(after, chosen)
-        == held
-        == (
-            "周末一起去打游戏吧，\nLet's go play games together this weekend,\n我的电脑"
-        )
-    )
+    assert selected_text(after, chosen) == held == "周末一起去打游戏吧，\n我的电脑"
 
 
 def test_a_clause_rewritten_shorter_ends_where_its_text_does() -> None:

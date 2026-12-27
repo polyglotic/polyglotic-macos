@@ -5,14 +5,12 @@ from contextlib import closing
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import QLocale, QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.sandbox.test_caption_selection_journeys import SAID, point
-from tests.ui_next.history_seed import history_archive
 from tests.ui_next.test_save_strip import (
     APP,
     _caption_hosts,
@@ -123,15 +121,7 @@ def test_home_actions_and_saved_sentence_header_fit(
     states = home.STATES + sidebar.STATES + pages.STATES
     target = next(s for s in states if s.name == f"ui_next.{state}")
     # Run the lab's state and painted checks without generating a report.
-    # Only the lab seed requests a temporary folder for its History database.
-    with (
-        patch.object(pages, "tempfile") as scratch,
-        patch.object(
-            pages, "SqliteHistory", lambda path, *, rules: history_archive(rules=rules)
-        ),
-    ):
-        scratch.TemporaryDirectory.return_value.name = str(scene.out)
-        widget = show(scene, target.run, language)
+    widget = show(scene, target.run, language)
     lab.arrived(scene.app)
     with lab.links_at_rest():
         result = checks.inspect(

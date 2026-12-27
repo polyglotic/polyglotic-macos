@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import deque
+from collections import OrderedDict, deque
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from polyglotic_desktop.core.listening.clause_projection import ClauseDelta
 
 UNCOUNTED_MOST = 1000
+SOURCE_CAPTIONS_KEPT = 500
+SOURCE_OVERFLOW_KEPT = 4096
 
 
 class _CountOptions(TypedDict, total=False):
@@ -99,7 +101,10 @@ class CaptionSessionRecord:
         self._deliveries: list[tuple[CaptionUpdate, CaptionDelivery]] = []
         self._session_words: dict[Vocabulary, set[EntryId]] = {}
         self._source_captions: dict[
-            SourceId, dict[CaptionId, tuple[Vocabulary, tuple[EntryFacts, ...]]]
+            SourceId, OrderedDict[CaptionId, tuple[Vocabulary, tuple[EntryFacts, ...]]]
+        ] = {}
+        self._source_overflow: dict[
+            SourceId, dict[Vocabulary, dict[EntryId, EntryFacts]]
         ] = {}
         self.pending: deque[tuple[CaptionUpdate, bool, bool]] = deque(
             maxlen=UNCOUNTED_MOST
@@ -247,22 +252,29 @@ class CaptionSessionRecord:
         count = sum(map(len, self._session_words.values()))
         self._session_words.clear()
         self._source_captions.clear()
+        self._source_overflow.clear()
         return count
 
     def clear_source_words(self, source_id: SourceId) -> None:
         """Drop per-source encountered words when that source stops captioning."""
         self._source_captions.pop(source_id, None)
+        self._source_overflow.pop(source_id, None)
 
     def unfamiliar_word_count(self, source_id: SourceId) -> int:
         """Distinct unfamiliar dictionary words heard on `source_id` in this session."""
         by_caption = self._source_captions.get(source_id)
-        if not by_caption:
+        overflow = self._source_overflow.get(source_id)
+        if not by_caption and not overflow:
             return 0
         by_vocab: dict[Vocabulary, dict[EntryId, EntryFacts]] = {}
-        for vocabulary, entries in by_caption.values():
-            bucket = by_vocab.setdefault(vocabulary, {})
-            for entry in entries:
-                bucket.setdefault(entry.entry_id, entry)
+        if overflow:
+            for vocabulary, entries_map in overflow.items():
+                by_vocab.setdefault(vocabulary, {}).update(entries_map)
+        if by_caption:
+            for vocabulary, entries in by_caption.values():
+                bucket = by_vocab.setdefault(vocabulary, {})
+                for entry in entries:
+                    bucket.setdefault(entry.entry_id, entry)
         total = 0
         for vocabulary, unique in by_vocab.items():
             if unique:
@@ -369,10 +381,22 @@ class CaptionSessionRecord:
                         )
                     )
                     if entries:
-                        self._source_captions.setdefault(update.source_id, {})[cid] = (
-                            ours.vocabulary,
-                            entries,
+                        bucket = self._source_captions.setdefault(
+                            update.source_id, OrderedDict()
                         )
+                        bucket.pop(cid, None)
+                        bucket[cid] = (ours.vocabulary, entries)
+                        while len(bucket) > SOURCE_CAPTIONS_KEPT:
+                            _, (old_vocab, old_entries) = bucket.popitem(last=False)
+                            overflow = self._source_overflow.setdefault(
+                                update.source_id, {}
+                            )
+                            seen = overflow.setdefault(old_vocab, {})
+                            if len(seen) < SOURCE_OVERFLOW_KEPT:
+                                for entry in old_entries:
+                                    if len(seen) >= SOURCE_OVERFLOW_KEPT:
+                                        break
+                                    seen.setdefault(entry.entry_id, entry)
                 ours.vocabulary.caption_finished(
                     cid,
                     words,

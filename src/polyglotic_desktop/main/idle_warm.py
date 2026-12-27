@@ -16,7 +16,9 @@ WARM_AFTER_START_MS = 400
 RECENT_HEADERS_WARM_LIMIT = 20
 
 
-def _warm_readonly(path: Path, queries: tuple[str, ...]) -> bool:
+def _warm_readonly(path: Path | str, queries: tuple[str, ...]) -> bool:
+    if not isinstance(path, Path):
+        return False
     try:
         if not path.is_file():
             return False
@@ -31,8 +33,8 @@ def _warm_readonly(path: Path, queries: tuple[str, ...]) -> bool:
 
 def warm_paths(
     *,
-    collections_path: Path | None = None,
-    history_path: Path | None = None,
+    collections_path: Path | str | None = None,
+    history_path: Path | str | None = None,
     cancelled: Callable[[], bool] = lambda: False,
 ) -> tuple[bool, bool]:
     """Warm OS page-cache pages for Library and History with read-only scans.
@@ -75,8 +77,8 @@ def warm_paths(
 def schedule_idle_warm(
     parent: QObject,
     *,
-    collections_path: Path | None,
-    history_path: Path | None,
+    collections_path: Path | str | None,
+    history_path: Path | str | None,
     delay_ms: int = WARM_AFTER_START_MS,
     cancelled: Callable[[], bool] = lambda: False,
 ) -> QTimer:

@@ -694,11 +694,31 @@ def test_close_drains_pending_delete_before_qt_completion(
     reopened_store.close()
 
 
+@pytest.fixture(scope="module")
+def _unmarked_archive_image() -> bytes:
+    """Share the 1,002-session base archive image across failure variants."""
+    with closing(history_archive()) as seeded:
+        for number in range(1_001):
+            _add_player_session(
+                seeded,
+                f"unmarked-{number}",
+                f"unmarked invented words {number}",
+                kept=False,
+            )
+        _add_player_session(
+            seeded, "kept-control", "kept control invented words", kept=True
+        )
+        assert not seeded.index_search_chunk(10_000)
+        assert not seeded._db.in_transaction
+        return seeded._db.serialize()
+
+
 @pytest.mark.parametrize("failure_during_keep", [True, False], ids=["keep", "delete"])
 def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
     qapp: QApplication,
     local_data: Path,
     tmp_path: Path,
+    _unmarked_archive_image: bytes,
     failure_during_keep: bool,
 ) -> None:
     saved_choice = KeepFor.FOREVER if failure_during_keep else KeepFor.DAYS_30
@@ -712,17 +732,8 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
     )
     settings_path = tmp_path / "failed-then-delete-settings.json"
     _seed_history_settings(settings_path, saved_choice)
-    with _pending_archive(local_data) as seeded:
-        for number in range(1_001):
-            _add_player_session(
-                seeded,
-                f"unmarked-{number}",
-                f"unmarked invented words {number}",
-                kept=False,
-            )
-        _add_player_session(
-            seeded, "kept-control", "kept control invented words", kept=True
-        )
+    with closing(history_archive()) as seeded:
+        seeded._db.deserialize(_unmarked_archive_image)
         if failure_during_keep:
             seeded._db.execute(
                 "CREATE TRIGGER fail_keep BEFORE UPDATE OF keep ON sessions "
@@ -735,7 +746,7 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
                 "BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
             )
         seeded._db.commit()
-        assert not seeded.index_search_chunk(10_000)
+        save_history(seeded, local_data)
 
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())

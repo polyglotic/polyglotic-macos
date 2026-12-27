@@ -561,6 +561,8 @@ QLabel[sourceLink="true"]:hover, QLabel[sourceLink="true"]:focus {{ color: {t["A
 #settings\\.preset_line {{ background: transparent; border: none; }}
 #Brand {{ font-size: {px(15)}px; font-weight: 600; }}
 #RowTitle {{ font-weight: 600; }}
+#ExposureHeadword {{ color: {t["NAV_HOME"]}; font-weight: 700; }}
+#ExposureGloss {{ color: {TEXT_DIM}; font-weight: 400; }}
 #StateTitle {{ font-size: {px(20)}px; font-weight: 600; }}
 #Card[homePanel="true"] #StateTitle, QFrame[homePanel="true"] #StateTitle {{ font-size: {px(15)}px; }}
 #Stat {{ font-size: {px(28)}px; font-weight: 600; }}
@@ -625,6 +627,14 @@ QPushButton:disabled, QToolButton:disabled,
 QPushButton[kind="quiet"]:disabled, QToolButton[kind="quiet"]:disabled,
 QPushButton[kind="ghost"]:disabled, QToolButton[kind="ghost"]:disabled {{ color: {TEXT_FAINT}; }}
 QPushButton[kind="small"] {{ padding: 2px 8px; }}
+QPushButton[exposureAction="known"] {{ padding: 2px 8px; color: {TEXT_DIM}; background: {SURFACE_2}; border: 1px solid {BORDER}; }}
+QPushButton[exposureAction="known"]:hover:enabled,
+QPushButton[exposureAction="known"]:focus:enabled {{ color: {TEXT}; background: {rgba(SUCCESS, 0.16)}; border: 1px solid {SUCCESS}; }}
+QPushButton[exposureAction="known"]:pressed:enabled {{ color: {TEXT}; background: {rgba(SUCCESS, 0.28)}; border: 1px solid {SUCCESS}; }}
+QPushButton[exposureAction="save"] {{ padding: 2px 8px; color: {TEXT_DIM}; background: {SURFACE_2}; border: 1px solid {BORDER}; }}
+QPushButton[exposureAction="save"]:hover:enabled,
+QPushButton[exposureAction="save"]:focus:enabled {{ color: {TEXT}; background: {rgba(ACCENT, 0.14)}; border: 1px solid {ACCENT}; }}
+QPushButton[exposureAction="save"]:pressed:enabled {{ color: {TEXT}; background: {rgba(ACCENT, 0.24)}; border: 1px solid {ACCENT}; }}
 QPushButton[kind="name"] {{ text-align: left; padding: 1px 4px; font-weight: 600; }}
 QPushButton[kind="section"] {{ text-align: left; padding: 3px 7px; font-size: {px(17)}px; font-weight: 600; }}
 QLineEdit, QComboBox, QPlainTextEdit {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 8px; padding: 6px 10px; {sel} }}
@@ -685,6 +695,13 @@ def _chrome_rules(t: Theme, item_hover: str) -> str:
         FOCUS,
         live_edge,
     )
+    is_light = QColor(SURFACE).lightnessF() > 0.5
+    seg_sels = ("#Segmented QPushButton", 'QFrame[segmented="true"] QPushButton')
+    seg_hover = rgba(TEXT, 0.06)
+    seg_pressed = rgba(TEXT, 0.12)
+    seg_checked = SURFACE if is_light else rgba(TEXT, 0.16)
+    seg_edge = BORDER if is_light else rgba(TEXT, 0.22)
+    seg_faces = button_faces(seg_sels, "transparent", seg_hover, seg_pressed, FOCUS)
     section_pills = "\n".join(
         f'#NavButton[section="{section}"]:checked {{ background: {rgba(t[token], SIDEBAR_PILL_ALPHA)}; }}'
         for section, token in SIDEBAR_SECTION_TOKENS.items()
@@ -744,11 +761,14 @@ QMenu::item:selected {{ background: {item_hover}; }}
 QMenu::separator {{ height: 1px; background: {BORDER}; margin: 5px 4px; }}
 QFrame[banner="true"] {{ background: {SURFACE_2}; border: none; border-radius: 12px; }}
 #Segmented, QFrame[segmented="true"] {{ background: {SURFACE_2}; border: none; border-radius: 8px; }}
-#Segmented QPushButton {{ background: transparent; border: none; border-radius: 8px; padding: 6px 12px; color: {TEXT_DIM}; }}
-QFrame[segmented="true"] QPushButton {{ background: transparent; border: none; border-radius: 8px; padding: 4px 6px; color: {TEXT_DIM}; }}
-#Segmented QPushButton:hover, QFrame[segmented="true"] QPushButton:hover {{ color: {TEXT}; }}
-#Segmented QPushButton:checked, QFrame[segmented="true"] QPushButton:checked {{ background: {SURFACE_3}; color: {TEXT}; }}
-QFrame[segmented="true"] QPushButton:disabled {{ color: {TEXT_FAINT}; }}
+{seg_faces}
+#Segmented QPushButton {{ border-radius: 8px; padding: 5px 11px; color: {TEXT_DIM}; }}
+QFrame[segmented="true"] QPushButton {{ border-radius: 8px; padding: 3px 5px; color: {TEXT_DIM}; }}
+#Segmented QPushButton:hover:enabled, QFrame[segmented="true"] QPushButton:hover:enabled {{ color: {TEXT}; }}
+#Segmented QPushButton:checked, QFrame[segmented="true"] QPushButton:checked {{ background: {seg_checked}; border-color: {seg_edge}; color: {TEXT}; }}
+#Segmented QPushButton:checked:hover:enabled, QFrame[segmented="true"] QPushButton:checked:hover:enabled {{ background: {seg_checked}; border-color: {seg_edge}; color: {TEXT}; }}
+#Segmented QPushButton:checked:focus, QFrame[segmented="true"] QPushButton:checked:focus {{ border-color: {FOCUS}; }}
+#Segmented QPushButton:disabled, QFrame[segmented="true"] QPushButton:disabled {{ background: transparent; border-color: transparent; color: {TEXT_FAINT}; }}
 QToolButton[chip="true"] {{ background: transparent; border: 1px solid transparent; padding: 2px 8px; }}
 QToolButton[chip="true"]:hover:enabled {{ background: {SURFACE_2}; }}
 QToolButton[chip="true"]:checked {{ background: {SURFACE_3}; color: {TEXT}; }}

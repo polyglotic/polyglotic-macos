@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -204,7 +205,14 @@ class ArchivePresentation:
             said_in_link_colours=look.said_in_link_colours,
             translation_in_link_colours=look.translation_in_link_colours,
         )
-        self.line = lru_cache(maxsize=160)(self._line)
+        self_ref = weakref.ref(self)
+        self.line = lru_cache(maxsize=160)(
+            lambda row, clock, as_heard: (
+                owner._line(row, clock, as_heard)
+                if (owner := self_ref()) is not None
+                else None
+            )
+        )
 
     def _line(self, row: SessionLine, clock: str, as_heard: bool) -> Line | None:
         if not as_heard and row.has_edit:

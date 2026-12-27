@@ -19,6 +19,7 @@ from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.learning_fixtures import cantonese_pack, memory_learning_data  # noqa: F401 - shared fixtures
 from tests.window_sweep import sweep_test_windows
+from tools.pytest_fs_guard import real_fs_session
 
 from polyglotic_desktop.ui.interface_language import install
 
@@ -27,6 +28,9 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture(scope="session")
+@real_fs_session(
+    reason="builds immutable session-shared compact ClipStore schema bytes once"
+)
 def _clip_schema(tmp_path_factory: pytest.TempPathFactory) -> bytes:
     from polyglotic_desktop.platform.clip_store import ClipStore
 
@@ -60,6 +64,9 @@ def qapp() -> Iterator[QApplication]:
 
 
 @pytest.fixture(scope="session")
+@real_fs_session(
+    reason="stages immutable session-shared Japanese pack and Sudachi dictionary once"
+)
 def japanese_reading_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Share the immutable sample pack and its 110 MiB Sudachi dictionary.
     Each test opens its own readers and keeps learning data in its own profile.

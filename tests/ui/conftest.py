@@ -17,12 +17,16 @@ from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui.learning_fixtures import cantonese_pack, memory_learning_data  # noqa: F401 - shared fixtures
 from tests.window_sweep import sweep_test_windows
+from tools.pytest_fs_guard import real_fs_session
 
 from polyglotic_desktop.adapters import json_settings
 from polyglotic_desktop.ui.interface_language import install
 
 
 @pytest.fixture(scope="session")
+@real_fs_session(
+    reason="builds immutable session-shared sample SQLite dictionaries read by UI tests"
+)
 def bundled_dictionaries(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Tests that damage or replace dictionaries must build their own copies."""
     from tests.ui.test_check_install import sample_dictionaries

@@ -200,6 +200,8 @@ class SessionIndex(SessionLines, Protocol):
         original: str,
         translation: str,
         edited_at: str,
+        *,
+        spoken_language: str | None = None,
     ) -> None: ...
     def restore_line(self, session_id: str, line: int) -> None: ...
     def update_session(

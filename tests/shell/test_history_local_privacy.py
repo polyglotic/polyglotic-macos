@@ -83,8 +83,6 @@ def probe(work: Path) -> None:
             finally:
                 on_exec(app)
 
-        # Inspect the real outbox on disk. No second launch needs the learner.
-        recorder.use_memory_learning(main_mod)
         wrap(main_mod, log, state, on_exec=open_and_report, **kwargs)
 
     with pytest.MonkeyPatch.context() as patches:
@@ -94,7 +92,7 @@ def probe(work: Path) -> None:
         patches.setattr(FeedbackSender, "_send_all", lambda self: None)
         patches.setattr(ProblemReportSender, "_send_all", lambda self: None)
         receipt = recorder.run_scenario(
-            "normal_tray_quit", work, persistent_stores=True, record_quit=False
+            "normal_tray_quit", work, persist=("outbox",), record_quit=False
         )
     if errors:
         raise errors[0]

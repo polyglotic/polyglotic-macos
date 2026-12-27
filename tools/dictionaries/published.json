@@ -1,0 +1,10 @@
+{
+  "repo": "polyglotic/polyglotic-desktop",
+  "tag": "dicts-2026-12-26",
+  "files": {
+    "CREDITS.md": "4090ddda010047cfd6e9da1d6396dc1bc8fbe1c1fdc2565afd418d7dcf65a91e",
+    "cedict.sqlite": "35f613b7d32119c6553cf3f95ade238ea3fb9cbb69c2709ee54981ae73d4113e",
+    "ecdict-en.sqlite": "9daed5545f958981c9297c359c05c402f0cc7489247ff709da445988f7269bdb",
+    "ecdict.sqlite": "b51e84d9614f8ca890c698d6e455d171f9d7868131ce93243b0e033bc47d9317"
+  }
+}

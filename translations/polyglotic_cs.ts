@@ -711,8 +711,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Uloženo</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Učím se</translation>
     </message>
     <message>
         <location/>
@@ -2495,13 +2495,28 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Nová slova dnes</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">Slova slyšená {count}+krát, která ještě nejsou označena jako známá.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Nedávná nová slova</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">Nově slyšená slova z vašich posledních relací.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Hloubka slovní zásoby</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Pokrytí nejčastějších slov, se kterými jste se setkali</translation>
     </message>
     <message>
         <location/>
@@ -2540,8 +2555,28 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Slova označená jako známá nebo pokrytá zvolenou úrovní.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Učená slova, která jste slyšeli již několikrát.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Slova, s nimiž jste se zatím setkali jen jednou či dvakrát.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Doba poslechu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Celková doba poslechu zaznamenaná ve vybraném období.</translation>
     </message>
     <message>
         <location/>
@@ -2550,8 +2585,18 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Celkový počet výskytů slov slyšených během relací.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Jedinečná slova</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Různá slovníková slova nalezená při poslechu.</translation>
     </message>
     <message>
         <location/>
@@ -2570,13 +2615,23 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% známých slov</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Doba poslechu</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">slyšeno {count}×</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Znáte?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Označit jako známé</translation>
     </message>
     <message>
         <location/>
@@ -2587,6 +2642,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Save</source>
         <translation type="unfinished">Uložit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">Uložit do knihovny</translation>
     </message>
     <message>
         <location/>
@@ -2655,8 +2715,48 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Dnes zatím žádná nová slova.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Zatím žádná nedávná nová slova.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">{known} známých · {met} zjištěných / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">{known} známých · {met} vzácnějších slov</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">Zaznamenáno {count} vzácnějších slov</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Souhrn poslechu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} z {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">Průměr na aktivní den</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Aktivní dny</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">Nejlepší den</translation>
     </message>
     <message>
         <location/>
@@ -2710,13 +2810,13 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% známé</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4198,6 +4298,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Reset positions</source>
         <translation>Obnovit umístění</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Další nastavení (okna titulků, zvuk v Nastavení) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Další nastavení (okna titulků, zvuk v Nastavení) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6088,6 +6198,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Označit jako známé</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Strojový překlad bez lidské kontroly</translation>
@@ -6286,11 +6401,6 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Označit jako známé</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Odebrat z uložených vět</translation>
     </message>
@@ -6421,8 +6531,8 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Uloženo</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Učím se</translation>
     </message>
     <message>
         <location/>
@@ -6448,6 +6558,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Full phrase not found</source>
         <translation>Celé spojení ve slovníku nenalezeno</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Označit jako učené</translation>
     </message>
     <message>
         <location/>
@@ -6519,11 +6634,6 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Účet</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
@@ -6531,6 +6641,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Help</source>
         <translation>Nápověda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Účet</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6588,11 +6703,6 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Titulky a překlady vytváří stroj a mohou být chybné.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">Historie</translation>
     </message>
@@ -7951,6 +8061,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Jazyk řádku</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Originál se změnil — v případě potřeby aktualizujte překlad níže.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Opravit i v přepisu</translation>
     </message>
@@ -8729,6 +8849,11 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Relace a nahrávání</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Vaše úroveň a slovníky</translation>
     </message>
@@ -8744,6 +8869,36 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Místní čas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Uplynulý čas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">Obojí</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Zobrazí čas na řádcích titulků a přepisu.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Zobrazí čas od začátku relace (MM:SS).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Zobrazí místní čas i uplynulý čas relace.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Řídí se jazykem tohoto PC pro nabídky, tlačítka a nápovědu. Projeví se při příštím spuštění.</translation>
     </message>
@@ -8949,6 +9104,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Časové značky titulků</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Vyberte místní čas, časovač relace nebo obojí.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Při propojování slov nad vaší úrovní nastavte práh pro každý jazyk: vaše úroveň (výchozí) nebo {low} až {high} nejběžnějších slov.</translation>
     </message>
@@ -9028,11 +9193,6 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Slova v titulcích</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Relace a nahrávání</translation>
     </message>
     <message>
         <location/>
@@ -10028,6 +10188,16 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <translation>Co říkáte</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Zobrazit mou řeč ve všech oknech</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>Zvuk z mikrofonu se odesílá kvůli vašim titulkům jen při zapnuté volbě.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Zvuk</translation>
@@ -10081,16 +10251,6 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>Používá se pro titulky ke všemu, co Mac přehrává. U přidaných aplikací nezáleží na tom, jaký zvukový výstup používají.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Zobrazit mou řeč ve všech oknech</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>Zvuk z mikrofonu se odesílá kvůli vašim titulkům jen při zapnuté volbě.</translation>
     </message>
     <message>
         <location/>

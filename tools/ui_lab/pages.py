@@ -12,13 +12,11 @@ Made-up words (pairs of common characters, their meanings the two
 characters' put together) and made-up apps only; learning kept in memory.
 """
 
-import tempfile
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QCoreApplication, QRect, Qt, QTimeZone
 from PySide6.QtGui import QAction
@@ -1031,10 +1029,7 @@ def _history_archive(
     spoken_language: str = "",
 ) -> tuple[SqliteHistory, SessionHeader]:
     """Made-up History data owned for one lab state."""
-    temporary = tempfile.TemporaryDirectory(prefix="polyglotic-1140-")
-    archive = SqliteHistory(
-        Path(temporary.name) / "history.db", rules=Retention(KeepFor.FOREVER)
-    )
+    archive = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     latest: SessionHeader | None = None
     for number in range(sessions):
@@ -1074,7 +1069,7 @@ def _history_archive(
             archive.add_mark(SessionMark(latest.id, 0, "word", "hola", 0, 4))
     assert latest is not None
     first = archive.list_sessions(limit=1)[0]
-    lab.closing.extend((archive.close, temporary.cleanup))
+    lab.closing.append(archive.close)
     return archive, first
 
 

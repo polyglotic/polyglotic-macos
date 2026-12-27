@@ -709,8 +709,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Đã lưu</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Đang học</translation>
     </message>
     <message>
         <location/>
@@ -2479,13 +2479,28 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Từ mới gặp hôm nay</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">Những từ đã nghe {count}+ lần nhưng chưa đánh dấu là đã biết.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Từ mới gặp gần đây</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">Những từ mới nghe từ các phiên gần đây nhất của bạn.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Độ sâu từ vựng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Độ phủ các từ phổ biến đã gặp</translation>
     </message>
     <message>
         <location/>
@@ -2524,8 +2539,28 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Những từ bạn đã đánh dấu biết hoặc nằm trong cấp độ đã chọn.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Những từ đang học mà bạn đã nghe nhiều lần.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Những từ mới gặp một hoặc hai lần cho đến nay.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Thời gian nghe</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Tổng thời gian nghe được ghi lại trong khoảng ngày đã chọn.</translation>
     </message>
     <message>
         <location/>
@@ -2534,8 +2569,18 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Tổng số lần xuất hiện từ đã nghe qua các phiên của bạn.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Từ khác nhau đã gặp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Số từ từ điển riêng biệt gặp khi nghe.</translation>
     </message>
     <message>
         <location/>
@@ -2554,13 +2599,23 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% từ quen thuộc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Thời gian nghe</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">đã nghe {count}×</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Đã biết?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Đánh dấu đã biết</translation>
     </message>
     <message>
         <location/>
@@ -2571,6 +2626,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Save</source>
         <translation type="unfinished">Lưu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">Lưu vào thư viện</translation>
     </message>
     <message>
         <location/>
@@ -2639,8 +2699,48 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Hôm nay chưa gặp từ mới nào.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Chưa gặp từ mới nào gần đây.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">Đã biết {known} · Đã gặp {met} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">Đã biết {known} · Đã gặp {met} từ ít gặp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">Đã gặp {count} từ ít gặp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Tóm tắt nghe</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">TB mỗi ngày hoạt động</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Ngày hoạt động</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">Ngày tốt nhất</translation>
     </message>
     <message>
         <location/>
@@ -2694,13 +2794,13 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% quen thuộc</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4160,6 +4260,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Reset positions</source>
         <translation>Đặt lại vị trí</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Thiết lập thêm (cửa sổ phụ đề, âm thanh trong Cài đặt) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Thiết lập thêm (cửa sổ phụ đề, âm thanh trong Cài đặt) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6030,6 +6140,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Đánh dấu đã biết</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Bản dịch tự động, chưa được người kiểm tra</translation>
@@ -6224,11 +6339,6 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Đánh dấu đã biết</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Bỏ khỏi câu đã lưu</translation>
     </message>
@@ -6359,8 +6469,8 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Đã lưu</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Đang học</translation>
     </message>
     <message>
         <location/>
@@ -6386,6 +6496,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Full phrase not found</source>
         <translation>Không tìm thấy cả cụm từ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Đánh dấu đang học</translation>
     </message>
     <message>
         <location/>
@@ -6457,11 +6572,6 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Tài khoản</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>Cài đặt</translation>
     </message>
@@ -6469,6 +6579,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Help</source>
         <translation>Trợ giúp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Tài khoản</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6524,11 +6639,6 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Phụ đề và bản dịch do máy làm và có thể sai.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">Lịch sử</translation>
     </message>
@@ -7861,6 +7971,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Ngôn ngữ dòng</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Bản gốc đã thay đổi — hãy cập nhật bản dịch bên dưới nếu cần.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Sửa cả trong bản ghi</translation>
     </message>
@@ -8635,6 +8755,11 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Phiên và ghi âm</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Trình độ của bạn và từ điển</translation>
     </message>
@@ -8650,6 +8775,36 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Giờ địa phương</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Bộ đếm đã qua</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">Cả hai</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Hiển thị giờ đồng hồ trên dòng phụ đề và bản ghi.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Hiển thị thời gian từ khi bắt đầu phiên (MM:SS).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Hiển thị cả giờ địa phương và thời gian phiên đã qua.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Theo ngôn ngữ của máy tính này cho trình đơn, nút và trợ giúp. Thay đổi vào lần mở sau.</translation>
     </message>
@@ -8855,6 +9010,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Dấu thời gian phụ đề</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Chọn giờ địa phương, bộ đếm phiên hoặc cả hai.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Khi nối từ ngoài trình độ, chọn mốc bắt đầu cho từng ngôn ngữ: trình độ của bạn (mặc định) hoặc {low} đến {high} từ phổ biến nhất.</translation>
     </message>
@@ -8928,11 +9093,6 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Từ trong phụ đề</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Phiên và ghi âm</translation>
     </message>
     <message>
         <location/>
@@ -9922,6 +10082,16 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <translation>Những gì bạn nói</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Hiện lời tôi nói trong mọi cửa sổ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>Âm thanh micrô chỉ được gửi để tạo phụ đề lời bạn nói khi bật mục này.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Âm thanh</translation>
@@ -9975,16 +10145,6 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>Dùng cho Mọi âm thanh máy phát. Các ứng dụng bạn thêm đều có phụ đề dù phát qua loa nào.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Hiện lời tôi nói trong mọi cửa sổ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>Âm thanh micrô chỉ được gửi để tạo phụ đề lời bạn nói khi bật mục này.</translation>
     </message>
     <message>
         <location/>

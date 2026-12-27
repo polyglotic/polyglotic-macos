@@ -367,6 +367,7 @@ def test_listening_end_dont_keep_disposes_recording_but_saved_clip_plays(
     click_dont_keep(card)
 
     assert file_history.list_sessions() == []
+    assert isinstance(file_history.path, Path)
     assert lines_of(file_history.path, "one") == 0
     assert not (audio.root / "one").exists()
     assert not clips.has("session-one")
@@ -390,6 +391,7 @@ def test_listening_end_discard_spares_neighbouring_session_and_clips(
     click_dont_keep(card)
 
     assert {row.id for row in file_history.list_sessions()} == {"two"}
+    assert isinstance(file_history.path, Path)
     assert (
         lines_of(file_history.path, "one") == 0
         and lines_of(file_history.path, "two") == 1

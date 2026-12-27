@@ -26,6 +26,7 @@ from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
 from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.main_window import MainWindow
+from polyglotic_desktop.ui_next.settings_groups import SoundLinkCard
 from polyglotic_desktop.ui_next.settings_page import GROUPS, SettingsPage
 from polyglotic_desktop.ui_next.sound_card import SoundCard
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -239,6 +240,7 @@ def test_row_47_sessions_has_side_panel_tab_and_truthful_own_speech_without_call
         for btn in sessions_section.findChildren(QAbstractButton)
         if btn.text() == "Open Sound on Home"
     ]
+    assert isinstance(page.listening_card, SoundLinkCard)
     assert sound_buttons == [page.listening_card.open_sound]
     window.activateWindow()
     QTest.mouseClick(page.listening_card.open_sound, Qt.MouseButton.LeftButton)

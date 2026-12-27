@@ -283,12 +283,18 @@ def test_right_click_unmarked_word_toggles_and_undoes_in_panel(
             assert words.status_of_entry(RUN).status is KNOWN
 
             # Subsequent right-clicks toggle KNOWN -> NEW -> KNOWN cleanly.
-            assert context(panel, pos) == []
-            posts.get(timeout=5)()
-            assert words.status_of_entry(RUN).status is NEW
-            assert context(panel, pos) == []
-            posts.get(timeout=5)()
-            assert words.status_of_entry(RUN).status is KNOWN
+            import time
+            from unittest.mock import patch
+
+            now = [time.monotonic() + 1.0]
+            with patch.object(time, "monotonic", side_effect=lambda: now[0]):
+                assert context(panel, pos) == []
+                posts.get(timeout=5)()
+                assert words.status_of_entry(RUN).status is NEW
+                now[0] += 0.3
+                assert context(panel, pos) == []
+                posts.get(timeout=5)()
+                assert words.status_of_entry(RUN).status is KNOWN
 
 
 def test_side_panel_prewarm_receives_word_actions_and_marks_original_and_translation(
@@ -360,19 +366,29 @@ def test_side_panel_prewarm_receives_word_actions_and_marks_original_and_transla
             panel.canvas.repaint()
 
             # Right-click original Chinese word in SidePanel.
-            assert context(panel.canvas, find(panel.canvas, "电脑")[1].toPoint()) == []
-            posts.get(timeout=5)()
-            assert zh_words.status_of_entry(zh_entry).status is KNOWN
-            assert panel.mark_feedback.undo_visible
+            import time
+            from unittest.mock import patch
 
-            # Right-click translated English word in SidePanel and undo it.
-            assert context(panel.canvas, find(panel.canvas, "ran")[1].toPoint()) == []
-            posts.get(timeout=5)()
-            assert en_words.status_of_entry(RUN).status is NEW
-            assert panel.mark_feedback.undo_visible
-            assert panel.canvas.word_actions.undo()
-            posts.get(timeout=5)()
-            assert en_words.status_of_entry(RUN).status is KNOWN
+            now = [100.0]
+            with patch.object(time, "monotonic", side_effect=lambda: now[0]):
+                assert (
+                    context(panel.canvas, find(panel.canvas, "电脑")[1].toPoint()) == []
+                )
+                posts.get(timeout=5)()
+                assert zh_words.status_of_entry(zh_entry).status is KNOWN
+                assert panel.mark_feedback.undo_visible
+
+                # Right-click translated English word in SidePanel and undo it.
+                now[0] += 0.3
+                assert (
+                    context(panel.canvas, find(panel.canvas, "ran")[1].toPoint()) == []
+                )
+                posts.get(timeout=5)()
+                assert en_words.status_of_entry(RUN).status is NEW
+                assert panel.mark_feedback.undo_visible
+                assert panel.canvas.word_actions.undo()
+                posts.get(timeout=5)()
+                assert en_words.status_of_entry(RUN).status is KNOWN
         finally:
             transcripts.close()
             windows.close()
@@ -452,7 +468,11 @@ def test_side_panel_real_right_click_marks_words_and_deduplicates_context_menu(
             def record_popup(menu: QMenu, *_args: object, **_kwargs: object) -> None:
                 popups.append([a.text() for a in menu.actions()])
 
+            import time
+
+            now = [300.0]
             with (
+                patch.object(time, "monotonic", side_effect=lambda: now[0]),
                 patch.object(QMenu, "popup", record_popup),
                 patch.object(QMenu, "exec", record_popup),
             ):
@@ -474,7 +494,19 @@ def test_side_panel_real_right_click_marks_words_and_deduplicates_context_menu(
                 assert posts.empty()
                 assert zh_words.status_of_entry(zh_entry).status is KNOWN
 
-                # A second real right-click toggles back cleanly without waiting.
+                # A hardware bounce (double-click / press within 40ms of release)
+                # must NOT double-toggle back either.
+                now[0] += 0.04
+                QTest.mouseDClick(panel.canvas, Qt.MouseButton.RightButton, pos=zh_pos)
+                QTest.mousePress(panel.canvas, Qt.MouseButton.RightButton, pos=zh_pos)
+                ev2 = QContextMenuEvent(MOUSE, zh_pos, panel.canvas.mapToGlobal(zh_pos))
+                QApplication.sendEvent(panel.canvas, ev2)
+                assert ev2.isAccepted()
+                assert posts.empty()
+                assert zh_words.status_of_entry(zh_entry).status is KNOWN
+
+                # A deliberate second real right-click toggles back cleanly.
+                now[0] += 0.30
                 QTest.mousePress(panel.canvas, Qt.MouseButton.RightButton, pos=zh_pos)
                 QTest.mouseRelease(panel.canvas, Qt.MouseButton.RightButton, pos=zh_pos)
                 qapp.processEvents()
@@ -482,6 +514,7 @@ def test_side_panel_real_right_click_marks_words_and_deduplicates_context_menu(
                 assert zh_words.status_of_entry(zh_entry).status is NEW
 
                 # Translation row works with real right-click too, plus Undo.
+                now[0] += 0.30
                 QTest.mousePress(panel.canvas, Qt.MouseButton.RightButton, pos=en_pos)
                 QTest.mouseRelease(panel.canvas, Qt.MouseButton.RightButton, pos=en_pos)
                 qapp.processEvents()
@@ -495,6 +528,7 @@ def test_side_panel_real_right_click_marks_words_and_deduplicates_context_menu(
 
                 # Right-clicking empty padding inside SidePanel must still be
                 # accepted and must not pop up CaptionWindow's Copy menu.
+                now[0] += 0.30
                 empty = QPoint(panel.canvas.width() - 4, 4)
                 QTest.mousePress(panel.canvas, Qt.MouseButton.RightButton, pos=empty)
                 QTest.mouseRelease(panel.canvas, Qt.MouseButton.RightButton, pos=empty)
@@ -654,7 +688,8 @@ def test_side_panel_long_right_press_deduplicates_context_menu_without_timeout(
                 assert posts.empty()
                 assert words.status_of_entry(RUN).status is KNOWN
 
-                # A subsequent right-click toggles back cleanly.
+                # A subsequent deliberate right-click toggles back cleanly.
+                now[0] += 0.30
                 QTest.mousePress(panel.canvas, Qt.MouseButton.RightButton, pos=pos)
                 posts.get(timeout=5)()
                 assert words.status_of_entry(RUN).status is NEW

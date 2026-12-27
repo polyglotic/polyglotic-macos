@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -27,6 +28,9 @@ if TYPE_CHECKING:
 class PointerController:
     """Owns hover, drag, resize, and pointer-event state for one `CaptionWindow`."""
 
+    RIGHT_BOUNCE_SEC = 0.15
+    CONTEXT_SUPPRESS_SEC = 0.25
+
     def __init__(
         self,
         window: CaptionWindow,
@@ -37,16 +41,38 @@ class PointerController:
         self._say_resized = say_resized
         self.hovered_line: int | None = None
         self._suppress_next_context_menu = False
+        self._last_right_toggle_at = 0.0
+        self._last_right_release_at = 0.0
+
+    def _is_right_bounce(self, now: float) -> bool:
+        return (
+            self._last_right_release_at > 0.0
+            and now - self._last_right_release_at < self.RIGHT_BOUNCE_SEC
+        ) or (
+            self._last_right_toggle_at > 0.0
+            and now - self._last_right_toggle_at < self.RIGHT_BOUNCE_SEC
+        )
 
     def clear_right_press(self) -> None:
         """Clear any pending right-button context-menu suppression."""
         self._suppress_next_context_menu = False
+        self._last_right_toggle_at = 0.0
+        self._last_right_release_at = 0.0
 
     def consume_right_press(self) -> bool:
         """Consume a pending right-press flag for a paired mouse context event."""
+        now = time.monotonic()
         pending = self._suppress_next_context_menu
         self._suppress_next_context_menu = False
-        return pending
+        if pending:
+            return True
+        return (
+            self._last_right_release_at > 0.0
+            and now - self._last_right_release_at < self.CONTEXT_SUPPRESS_SEC
+        ) or (
+            self._last_right_toggle_at > 0.0
+            and now - self._last_right_toggle_at < self.CONTEXT_SUPPRESS_SEC
+        )
 
     def resize_window(self, event: QResizeEvent) -> None:
         """Resize canvas, fit controls and overlays, and report new geometry."""
@@ -182,12 +208,18 @@ class PointerController:
     def mouse_press(self, event: QMouseEvent) -> None:
         """Handle right-click mark/copy menus and left-click selection or dragging."""
         w = self.window
-        self.clear_right_press()
         if event.button() == Qt.MouseButton.RightButton and not w.locked:
+            now = time.monotonic()
+            if self._is_right_bounce(now):
+                self._suppress_next_context_menu = True
+                event.accept()
+                return
+            self._suppress_next_context_menu = False
             if w.word_actions is not None:
                 from polyglotic_desktop.ui_next.caption.mark_menu import press
 
                 if press(w, w.word_actions, event):
+                    self._last_right_toggle_at = now
                     self._suppress_next_context_menu = True
                     event.accept()
                     return
@@ -208,6 +240,7 @@ class PointerController:
                 # not `exec`: a press never waits in a menu's own event loop
                 menu.popup(event.globalPosition().toPoint())
             return
+        self.clear_right_press()
         if event.button() != Qt.MouseButton.LeftButton or w.locked:
             return
         self.press_left(event)
@@ -309,6 +342,7 @@ class PointerController:
     def mouse_release(self, event: QMouseEvent) -> None:
         """Finish selections, word pins, app-label clicks, and window drags."""
         if event.button() == Qt.MouseButton.RightButton:
+            self._last_right_release_at = time.monotonic()
             event.accept()
             return
         w = self.window

@@ -12,6 +12,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.budget_judge import sampled, within
 from tests.lexicon.sample import chinese_sample
+from tests.sqlite_files import MemoryDatabase
 from tests.ui.fakes import MemorySettingsStore, tools_for
 from tests.ui.test_main_wiring import ChangingAppList
 from tests.ui_next.history_seed import history_archive
@@ -38,8 +39,7 @@ from polyglotic_desktop.ui_next.main_window import MainWindow
 
 
 @contextmanager
-def started(archive_path: Path | None) -> Iterator[Interface]:
-    # History checks the file identity before opening the Home worker's connection.
+def started(archive_path: Path | str | None) -> Iterator[Interface]:
     store = MemorySettingsStore(
         {
             "learning": "zh",
@@ -70,8 +70,10 @@ def started(archive_path: Path | None) -> Iterator[Interface]:
 
 
 @pytest.fixture
-def with_history(qapp: QApplication, history_file: Path) -> Iterator[Interface]:
-    with started(history_file) as built:
+def with_history(
+    qapp: QApplication, memory_database: MemoryDatabase
+) -> Iterator[Interface]:
+    with started(memory_database.uri) as built:
         yield built
 
 
@@ -107,9 +109,8 @@ def test_sidebar_reads_home_words_languages_history_account_then_settings_and_he
         "Library",
         "Progress",
         "Languages",
-        "Account",
     ]
-    assert names(foot) == ["Settings", "Help"]
+    assert names(foot) == ["Settings", "Help", "Account"]
     assert top[-1].mapTo(window, QPoint(0, 0)).y() < (
         foot[0].mapTo(window, QPoint(0, 0)).y()
     )  # Settings and Help below
@@ -134,7 +135,6 @@ def test_tab_walks_the_sidebar_in_its_visible_order(with_history: Interface) -> 
         "Library",
         "Progress",
         "Languages",
-        "Account",
     ]
 
 
@@ -145,10 +145,11 @@ def test_with_history_off_the_sidebar_reads_home_words_languages_account(
     window = without_history.hub.window
     assert "history" not in window.nav_buttons
     top = shown_top_to_bottom(window, window.top_buttons)
-    assert names(top) == ["Home", "Library", "Progress", "Languages", "Account"]
+    assert names(top) == ["Home", "Library", "Progress", "Languages"]
     assert names(shown_top_to_bottom(window, window.foot_buttons)) == [
         "Settings",
         "Help",
+        "Account",
     ]
 
 
@@ -270,9 +271,9 @@ def test_row79_sidebar_live_strip_lists_two_sources_highlights_active_study_and_
 
 
 def test_home_recent_opens_the_only_session_with_its_save_counts(
-    qapp: QApplication, history_file: Path
+    qapp: QApplication, memory_database: MemoryDatabase
 ) -> None:
-    with closing(history_archive(history_file)) as archive:
+    with closing(history_archive(memory_database.uri)) as archive:
         header = SessionHeader(
             id="session-home-1",
             started_at="2026-11-29T19:15:00+00:00",
@@ -302,7 +303,7 @@ def test_home_recent_opens_the_only_session_with_its_save_counts(
         archive.add_mark(SessionMark(header.id, 0, "sentence", "sent-1", 0, 16))
         archive.add_mark(SessionMark(header.id, 0, "word", "word-1", 0, 7))
 
-    with started(history_file) as built:
+    with started(memory_database.uri) as built:
         window = built.hub.window
         assert built.history is not None
         assert built.history.recorder.flush()
@@ -339,7 +340,7 @@ def test_home_recent_stays_hidden_when_history_is_off_or_empty(
 
 @pytest.mark.row(78)
 def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
-    qapp: QApplication, history_file: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, memory_database: MemoryDatabase, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Observe the actual Home query. History can also read larger pages on the UI thread.
     reads: list[threading.Thread] = []
@@ -357,7 +358,7 @@ def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
 
     monkeypatch.setattr(SqliteHistory, "list_sessions", observe)
 
-    with closing(history_archive(history_file)) as archive:
+    with closing(history_archive(memory_database.uri)) as archive:
         for index in range(4):
             header = SessionHeader(
                 id=f"session-recent-{index}",
@@ -383,7 +384,7 @@ def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
                 ],
             )
 
-    with started(history_file) as built:
+    with started(memory_database.uri) as built:
         window = built.hub.window
         assert built.history is not None
         assert built.history.recorder.flush()

@@ -156,6 +156,7 @@ class AppSettings:
     # Which tab the caption window's side panel opens on first (SIDE_PANEL_TABS;
     # UI preference only, never changes what data is kept).
     side_panel_tab: str = "saved"
+    caption_timestamp_mode: str = "local"
     open_transcript_on_close: bool = True
     # Clipping saves individual sentences. Record keeps session audio in History.
     audio_clipping: bool = CLIPPING_DEFAULT.value == "on"

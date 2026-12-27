@@ -277,7 +277,8 @@ class HistoryQueriesMixin:
         "lines.session_id, lines.number, lines.at, lines.original,"
         " lines.translation, lines.edited, line_edits.original,"
         " line_edits.translation, line_edits.edited_at, NULL,"
-        " lines.spoken_language, lines.by_you, lines.source_id, lines.start_ms,"
+        " COALESCE(NULLIF(line_edits.edited_language, ''), lines.spoken_language),"
+        " lines.by_you, lines.source_id, lines.start_ms,"
         " lines.end_ms, lines.words_json, lines.links_json"
     )
 
@@ -437,17 +438,21 @@ class HistoryQueriesMixin:
         original: str,
         translation: str,
         edited_at: str,
+        *,
+        spoken_language: str | None = None,
     ) -> None:
         """Put the learner's correction beside the immutable heard line."""
         self._thread()
+        edited_lang = (spoken_language or "").strip()
         with _history_write_errors(), self._db:
             self._db.execute(
-                "INSERT INTO line_edits(session_id, line, original, translation, edited_at)"
-                " SELECT session_id, number, ?, ?, ? FROM lines"
+                "INSERT INTO line_edits(session_id, line, original, translation, edited_at, edited_language)"
+                " SELECT session_id, number, ?, ?, ?, ? FROM lines"
                 " WHERE session_id=? AND number=? ON CONFLICT(session_id, line) DO UPDATE SET"
                 " original=excluded.original, translation=excluded.translation,"
-                " edited_at=excluded.edited_at",
-                (original, translation, edited_at, session_id, line),
+                " edited_at=excluded.edited_at,"
+                " edited_language=CASE WHEN excluded.edited_language<>'' THEN excluded.edited_language ELSE line_edits.edited_language END",
+                (original, translation, edited_at, edited_lang, session_id, line),
             )
 
     def restore_line(self, session_id: str, line: int) -> None:

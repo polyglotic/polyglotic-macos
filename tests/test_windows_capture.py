@@ -56,6 +56,9 @@ def test_categories(exe: str, path: str | None, category: SourceCategory) -> Non
     assert category_of(exe, path) is category
 
 
+@pytest.mark.real_fs(
+    reason="creates a temporary executable path to test Windows display name lookup"
+)
 def test_an_unknown_app_shows_its_own_name_not_its_file_name(tmp_path: Path) -> None:
     """An app not on the known-apps list showed as
     "mygame.exe" in the picker and on its window. It shows what its

@@ -32,6 +32,19 @@ def _tr(text: str) -> str:
     return QApplication.translate("Exposure", text)
 
 
+def format_trend_tooltip(pt: TrendPoint) -> str:
+    """Format one day's hover tooltip (e.g. 'Dec 23 · 2h 14m · 93% familiar')."""
+    day_label = f"{pt.day.strftime('%b')} {pt.day.day}"
+    dur = format_duration(pt.seconds)
+    if pt.familiar_share is None:
+        return _tr("{day} · {duration}").format(day=day_label, duration=dur)
+    return _tr("{day} · {duration} · {percent}% familiar").format(
+        day=day_label,
+        duration=dur,
+        percent=round(pt.familiar_share * 100),
+    )
+
+
 class ComprehensionTrendChart(QWidget):
     """Dual-layer trend chart: listening-minute bars + familiarity % line."""
 
@@ -217,16 +230,9 @@ class ComprehensionTrendChart(QWidget):
             QToolTip.hideText()
             return
         pt = self._points[index]
-        dur = format_duration(pt.seconds)
-        if pt.familiar_share is None:
-            tip = _tr("{day}: {duration}").format(day=pt.day.isoformat(), duration=dur)
-        else:
-            tip = _tr("{day}: {duration} · {percent}%").format(
-                day=pt.day.isoformat(),
-                duration=dur,
-                percent=round(pt.familiar_share * 100),
-            )
-        QToolTip.showText(event.globalPosition().toPoint(), tip, self)
+        QToolTip.showText(
+            event.globalPosition().toPoint(), format_trend_tooltip(pt), self
+        )
 
     def leaveEvent(self, event: QEvent) -> None:
         QToolTip.hideText()

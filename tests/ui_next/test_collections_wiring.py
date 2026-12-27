@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
@@ -48,6 +49,7 @@ def _header(
     )
 
 
+@pytest.mark.real_fs(reason="verifies CollectionsRuntime creates collections.sqlite")
 def test_collections_runtime_pins_survive_delete_unkept_and_close(
     tmp_path: Path,
 ) -> None:
@@ -61,9 +63,7 @@ def test_collections_runtime_pins_survive_delete_unkept_and_close(
     runtime.sync()
     assert runtime.pinned_session_ids() == frozenset({"s-keep"})
 
-    history = SqliteHistory(
-        tmp_path / "history.sqlite", rules=Retention(KeepFor.FOREVER)
-    )
+    history = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
     try:
         history.add_session(_header("s-keep", title="Keep me"))
         history.add_session(_header("s-drop", title="Drop me"))
@@ -79,12 +79,11 @@ def test_collections_runtime_pins_survive_delete_unkept_and_close(
     runtime.close()
 
 
+@pytest.mark.real_fs(reason="verifies wire_collections creates collections.sqlite")
 def test_wire_collections_connects_library_card_strip_and_history(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    history = SqliteHistory(
-        tmp_path / "history.sqlite", rules=Retention(KeepFor.FOREVER)
-    )
+    history = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
     history.add_session(_header("s1", language="zh", title="Tea time"))
     history.add_session(_header("s2", language="zh", title="Morning news"))
 
@@ -211,7 +210,7 @@ def test_wire_collections_connects_library_card_strip_and_history(
 
 
 def test_unsave_preserves_collection_membership_until_undo_finalizes(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from datetime import UTC, datetime
 
@@ -236,7 +235,7 @@ def test_unsave_preserves_collection_membership_until_undo_finalizes(
         spoken_language="zh",
         translation_language="en",
     )
-    store = SqliteCollections(tmp_path / COLLECTIONS_FILE)
+    store = SqliteCollections(":memory:")
     try:
         col = store.create_collection("Travel")
         store.add_item(col.id, CollectionKind.SENTENCE, "zh", str(saved.id))
@@ -297,13 +296,13 @@ def test_unsave_preserves_collection_membership_until_undo_finalizes(
 
 
 def test_save_strip_capture_collection_save_survives_delete(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     import shiboken6
 
     from polyglotic_desktop.adapters.sqlite_collections import SqliteCollections
 
-    store = SqliteCollections(tmp_path / COLLECTIONS_FILE)
+    store = SqliteCollections(":memory:")
     try:
         col = store.create_collection("Travel")
         state = SaveStripState(
@@ -343,11 +342,17 @@ def test_save_strip_capture_collection_save_survives_delete(
 
 
 def test_collections_page_mutations_sync_pins_and_history(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    history = SqliteHistory(
-        tmp_path / "history.sqlite", rules=Retention(KeepFor.FOREVER)
+    from polyglotic_desktop.adapters.sqlite_collections import SqliteCollections
+    from polyglotic_desktop.main import collections_wiring
+
+    monkeypatch.setattr(
+        collections_wiring,
+        "SqliteCollections",
+        lambda _path: SqliteCollections(":memory:"),
     )
+    history = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
     history.add_session(_header("s1", language="zh", title="Tea time"))
     tools = tools_for(ChineseDictionary(chinese_sample()), DEFAULT_CHINESE_SCHEME.id)
     words_page = WordsPage(tools)
@@ -375,7 +380,7 @@ def test_collections_page_mutations_sync_pins_and_history(
         history=SimpleNamespace(recorder=SimpleNamespace(pinned_sessions=None)),
         hub=SimpleNamespace(words=words_page),
     )
-    runtime = wire_collections(tmp_path, interface)  # type: ignore[arg-type]
+    runtime = wire_collections(Path("memory-profile"), interface)  # type: ignore[arg-type]
     try:
         page = words_page.show_collections()
         cid = page.create_collection("Travel")
@@ -406,16 +411,21 @@ def test_collections_page_mutations_sync_pins_and_history(
 
 
 def test_wired_transcript_click_opens_history_session_and_avoids_n_plus_one(
-    qapp: QApplication, tmp_path: Path, monkeypatch
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from polyglotic_desktop.adapters.sqlite_collections import SqliteCollections
+    from polyglotic_desktop.main import collections_wiring
     from polyglotic_desktop.ui_next.collections.page import (
         TAB_SENTENCES,
         TAB_TRANSCRIPTS,
     )
 
-    history = SqliteHistory(
-        tmp_path / "history.sqlite", rules=Retention(KeepFor.FOREVER)
+    monkeypatch.setattr(
+        collections_wiring,
+        "SqliteCollections",
+        lambda _path: SqliteCollections(":memory:"),
     )
+    history = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
     for i in range(120):
         day = (i // 5) + 1
         hour = (i % 5) * 2
@@ -462,7 +472,7 @@ def test_wired_transcript_click_opens_history_session_and_avoids_n_plus_one(
         hub=SimpleNamespace(words=words_page, window=window),
     )
 
-    runtime = wire_collections(tmp_path, interface)  # type: ignore[arg-type]
+    runtime = wire_collections(Path("memory-profile"), interface)  # type: ignore[arg-type]
     try:
         cid = runtime.store.create_collection("Big Topic").id
         for i in range(120):
@@ -507,10 +517,8 @@ def test_wired_transcript_click_opens_history_session_and_avoids_n_plus_one(
         history.close()
 
 
-def test_transcripts_provider_includes_pinned_session_older_than_limit(
-    tmp_path: Path,
-) -> None:
-    runtime = CollectionsRuntime(tmp_path / COLLECTIONS_FILE)
+def test_transcripts_provider_includes_pinned_session_older_than_limit() -> None:
+    runtime = CollectionsRuntime(":memory:")
     try:
         col = runtime.store.create_collection("Archive")
         runtime.store.add_item(col.id, CollectionKind.TRANSCRIPT, "zh", "s-old")

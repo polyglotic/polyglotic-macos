@@ -7,7 +7,7 @@ language advances without restarting; choosing another saves and relaunches.
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QKeyEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.dialog_widgets import TextDialog
+from polyglotic_desktop.dialog_widgets import TextDialog, single_shot_weak
 from polyglotic_desktop.ui_next.consent import WINDOW_FRAME
 from polyglotic_desktop.ui_next.first_run import add_back, add_step
 from polyglotic_desktop.ui_next.kit import form
@@ -150,7 +150,7 @@ class LanguagePicker(TextDialog):
             self.languages.scrollToItem(
                 item, QAbstractItemView.ScrollHint.PositionAtCenter
             )
-        QTimer.singleShot(0, self, self._fit)
+        single_shot_weak(0, self, LanguagePicker._fit)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

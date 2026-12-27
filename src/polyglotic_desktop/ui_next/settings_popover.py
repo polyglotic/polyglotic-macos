@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.ports.system import KeyState  # theirs: the OS's
 from polyglotic_desktop.ui_next.caption import presentation
 from polyglotic_desktop.ui_next.kit import style
@@ -476,7 +477,7 @@ class SettingsPopover(QWidget):
         if takes_focus:
             self._remapping = True
             self._had_the_keyboard = False
-            QTimer.singleShot(50, self, self._clear_remapping)
+            single_shot_weak(50, self, SettingsPopover._clear_remapping)
         if was_visible:
             self.hide()
         self.setWindowFlags(target)

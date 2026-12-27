@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
-from tests.sandbox.test_caption_selection_journeys import MEANT, SAID, drag, point
+from tests.sandbox.test_caption_selection_journeys import SAID, drag, point
 from tests.ui_next.test_save_strip import (
     APP,
     _caption_hosts,
@@ -72,7 +72,7 @@ def test_caption_drag_saves_anchor_line_without_opening_strip(
         closing(_make_caption_window(qapp, learner, lines_spec=_LINES)) as win,
     ):
         first, _, last = win._finished_lines()
-        a, b = point(win, first.key, SAID, 0), point(win, last.key, MEANT, 3)
+        a, b = point(win, first.key, SAID, 0), point(win, last.key, SAID, 3)
         drag(win, b, a) if backwards else drag(win, a, b)
         qapp.processEvents()
         assert not hasattr(win, "save_strip")

@@ -356,6 +356,7 @@ def follow_settings(
         value = desktop.settings.value
         before = windows.targets()
         windows.set_look(caption_look(value, chain.from_iterable(before.values())))
+        windows.set_timestamp_mode(value.caption_timestamp_mode)
         windows.set_settle_after(value.text_settles_after)
         desktop.feed.history.set_settle_after(value.text_settles_after)
         windows.set_second_languages(second_languages(value))

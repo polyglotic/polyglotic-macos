@@ -709,8 +709,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">บันทึกแล้ว</translation>
+        <source>Learning</source>
+        <translation type="unfinished">กำลังเรียน</translation>
     </message>
     <message>
         <location/>
@@ -2479,13 +2479,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">คำใหม่วันนี้</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">คำที่ได้ยิน {count}+ ครั้งแต่ยังไม่ได้ทำเครื่องหมายว่ารู้จัก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">คำใหม่ที่พบล่าสุด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">คำที่ได้ยินใหม่จากเซสชันล่าสุดของคุณ</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">ความลึกของคำศัพท์</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">ความครอบคลุมของคำที่พบบ่อยที่สุดที่คุณได้เจอ</translation>
     </message>
     <message>
         <location/>
@@ -2524,8 +2539,28 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">คำที่คุณทำเครื่องหมายว่ารู้จักหรืออยู่ในระดับที่เลือก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">คำที่กำลังเรียนซึ่งคุณได้ยินหลายครั้งแล้ว</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">คำที่พบเพียงหนึ่งหรือสองครั้งจนถึงตอนนี้</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">เวลาฟัง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">เวลาฟังทั้งหมดที่บันทึกไว้ในช่วงวันที่ที่เลือก</translation>
     </message>
     <message>
         <location/>
@@ -2534,8 +2569,18 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">จำนวนครั้งทั้งหมดของคำที่ได้ยินในเซสชันของคุณ</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">คำที่ไม่ซ้ำ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">คำศัพท์ในพจนานุกรมที่ไม่ซ้ำกันที่พบขณะฟัง</translation>
     </message>
     <message>
         <location/>
@@ -2554,13 +2599,23 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% คำที่คุ้นเคย</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">เวลาฟัง</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">ได้ยิน {count}×</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">รู้แล้วไหม?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">ทำเครื่องหมายว่ารู้แล้ว</translation>
     </message>
     <message>
         <location/>
@@ -2571,6 +2626,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Save</source>
         <translation type="unfinished">บันทึก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">บันทึกไปยังคลังคำ</translation>
     </message>
     <message>
         <location/>
@@ -2639,8 +2699,48 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">วันนี้ยังไม่มีคำใหม่</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">ยังไม่มีคำใหม่ที่พบล่าสุด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">รู้แล้ว {known} · พบ {met} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">รู้แล้ว {known} · พบคำที่พบน้อย {met} คำ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">พบคำที่พบน้อย {count} คำ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">สรุปการฟัง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} จาก {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">เฉลี่ยต่อวันที่ใช้งาน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">วันที่ใช้งาน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">วันที่ดีที่สุด</translation>
     </message>
     <message>
         <location/>
@@ -2694,13 +2794,13 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · คุ้นเคย {percent}%</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4160,6 +4260,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Reset positions</source>
         <translation>รีเซ็ตตำแหน่ง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">การตั้งค่าเพิ่มเติม (หน้าต่างคำบรรยาย เสียงในการตั้งค่า) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">การตั้งค่าเพิ่มเติม (หน้าต่างคำบรรยาย เสียงในการตั้งค่า) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6030,6 +6140,11 @@ Right-click any word to mark known · Ctrl+Z</source>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">ทำเครื่องหมายว่ารู้แล้ว</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>แปลด้วยเครื่อง ยังไม่ผ่านการตรวจโดยคน</translation>
@@ -6224,11 +6339,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">ทำเครื่องหมายว่ารู้แล้ว</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">นำออกจากประโยคที่บันทึกไว้</translation>
     </message>
@@ -6359,8 +6469,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">บันทึกแล้ว</translation>
+        <source>Learning</source>
+        <translation type="unfinished">กำลังเรียน</translation>
     </message>
     <message>
         <location/>
@@ -6386,6 +6496,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Full phrase not found</source>
         <translation>ไม่พบทั้งวลี</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">ทำเครื่องหมายกำลังเรียน</translation>
     </message>
     <message>
         <location/>
@@ -6457,11 +6572,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>บัญชี</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>การตั้งค่า</translation>
     </message>
@@ -6469,6 +6579,11 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Help</source>
         <translation>ช่วยเหลือ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>บัญชี</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6524,11 +6639,6 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>คำบรรยายและคำแปลทำโดยเครื่อง จึงผิดได้</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">ประวัติ</translation>
     </message>
@@ -7861,6 +7971,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">ภาษาของบรรทัด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">ต้นฉบับเปลี่ยนแล้ว — อัปเดตคำแปลด้านล่างหากจำเป็น</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">แก้ในบันทึกคำบรรยายด้วย</translation>
     </message>
@@ -8635,6 +8755,11 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">เซสชันและการบันทึก</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">ระดับของคุณและพจนานุกรม</translation>
     </message>
@@ -8650,6 +8775,36 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">เวลาท้องถิ่น</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">ตัวจับเวลา</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">ทั้งสองอย่าง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">แสดงเวลาบนบรรทัดคำบรรยายและบทถอดความ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">แสดงเวลาตั้งแต่เริ่มเซสชัน (MM:SS)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">แสดงทั้งเวลาท้องถิ่นและเวลาที่ผ่านไปของเซสชัน</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">ใช้ภาษาเดียวกับพีซีเครื่องนี้สำหรับเมนู ปุ่ม และวิธีใช้ จะเปลี่ยนเมื่อเปิดครั้งถัดไป</translation>
     </message>
@@ -8855,6 +9010,16 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">การประทับเวลาคำบรรยาย</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">เลือกเวลาท้องถิ่น ตัวจับเวลาเซสชัน หรือทั้งสองอย่าง</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">เมื่อเชื่อมคำที่เกินระดับของคุณ ให้กำหนดจุดเริ่มต้นของแต่ละภาษา: ระดับของคุณ (ค่าเริ่มต้น) หรือ {low} ถึง {high} คำที่พบบ่อยที่สุด</translation>
     </message>
@@ -8928,11 +9093,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">คำในคำบรรยาย</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">เซสชันและการบันทึก</translation>
     </message>
     <message>
         <location/>
@@ -9922,6 +10082,16 @@ Right-click any word to mark known · Ctrl+Z</source>
         <translation>สิ่งที่คุณพูด</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>แสดงเสียงพูดของฉันในทุกหน้าต่าง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>ระบบส่งเสียงจากไมค์ไปทำคำบรรยายของคุณ เฉพาะตอนที่เปิดตัวเลือกนี้</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>เสียง</translation>
@@ -9975,16 +10145,6 @@ Right-click any word to mark known · Ctrl+Z</source>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>ใช้กับ “ทุกเสียงที่ Mac เล่น” แอปที่เพิ่มจะมีคำบรรยายไม่ว่าจะเล่นเสียงผ่านลำโพงใด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>แสดงเสียงพูดของฉันในทุกหน้าต่าง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>ระบบส่งเสียงจากไมค์ไปทำคำบรรยายของคุณ เฉพาะตอนที่เปิดตัวเลือกนี้</translation>
     </message>
     <message>
         <location/>

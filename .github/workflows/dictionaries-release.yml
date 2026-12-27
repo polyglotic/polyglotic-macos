@@ -1,0 +1,89 @@
+name: Dictionary releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to run
+        type: choice
+        options:
+          - mirror-and-publish
+          - mirror-sources
+          - publish
+        default: mirror-and-publish
+      release_tag:
+        description: Release tag for published dictionaries (blank = dicts-YYYY-MM-DD)
+        type: string
+        default: ""
+      best_effort_mirror:
+        description: Continue when non-shipped upstream sources fail during mirroring
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dictionaries-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Mirror sources and publish dictionaries
+    runs-on: [sola-linux-lg]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+          enable-cache: false
+
+      - name: Install
+        run: uv sync --locked --python 3.12
+
+      - name: Mirror pinned sources to release
+        if: ${{ inputs.action == 'mirror-and-publish' || inputs.action == 'mirror-sources' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEST_EFFORT: ${{ inputs.best_effort_mirror }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --tag dict-sources-v1 --scope all)
+          if [ "$BEST_EFFORT" = "true" ]; then
+            args+=(--best-effort)
+          fi
+          uv run --no-sync python -m tools.dictionaries.release mirror-sources "${args[@]}"
+
+      - name: Build shipped dictionaries
+        if: ${{ inputs.action == 'mirror-and-publish' || inputs.action == 'publish' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          POLYGLOTIC_DICT_SOURCE_MIRROR: ${{ github.repository }}@dict-sources-v1
+        run: uv run --no-sync python -m tools.dictionaries.build
+
+      - name: Smoke-test built dictionaries and real-dictionary accuracy
+        if: ${{ inputs.action == 'mirror-and-publish' || inputs.action == 'publish' }}
+        run: |
+          uv run --no-sync python -m tools.dictionaries.smoke --dir build/dictionaries
+          POLYGLOTIC_REAL_DICTIONARIES=build/dictionaries uv run --no-sync pytest -p no:cacheprovider \
+            tests/tools/test_links_measured.py \
+            tests/lexicon/test_reading_order.py \
+            tests/lexicon/test_chinese_readings.py
+
+      - name: Publish verified dictionaries to release
+        if: ${{ inputs.action == 'mirror-and-publish' || inputs.action == 'publish' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          tag="$RELEASE_TAG"
+          if [ -z "$tag" ]; then
+            tag="dicts-$(date -u +%Y-%m-%d)"
+          fi
+          uv run --no-sync python -m tools.dictionaries.release publish \
+            --repo "$GITHUB_REPOSITORY" \
+            --tag "$tag" \
+            --skip-build

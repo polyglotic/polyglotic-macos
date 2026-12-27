@@ -259,16 +259,26 @@ class HistoryRetentionMixin:
                 ).fetchall()
             )
             deleted = tuple(sid for sid in candidates if sid not in pinned_set)
-            if discard_audio and deleted:
-                self._db.executemany(
-                    "INSERT OR IGNORE INTO pending_audio_deletions VALUES (?)",
-                    ((sid,) for sid in deleted),
-                )
             if deleted:
-                self._db.executemany(
-                    "DELETE FROM sessions WHERE id=? AND keep=0",
-                    ((sid,) for sid in deleted),
-                )
+                if not pinned_set:
+                    # Set-based statements avoid SQLite spilling a per-row
+                    # statement journal across large unkept archives.
+                    if discard_audio:
+                        self._db.execute(
+                            "INSERT OR IGNORE INTO pending_audio_deletions "
+                            "SELECT id FROM sessions WHERE keep=0"
+                        )
+                    self._db.execute("DELETE FROM sessions WHERE keep=0")
+                else:
+                    if discard_audio:
+                        self._db.executemany(
+                            "INSERT OR IGNORE INTO pending_audio_deletions VALUES (?)",
+                            ((sid,) for sid in deleted),
+                        )
+                    self._db.executemany(
+                        "DELETE FROM sessions WHERE id=? AND keep=0",
+                        ((sid,) for sid in deleted),
+                    )
             self._db.commit()
             if deleted:
                 self._scrub_wal()

@@ -3,7 +3,7 @@ identify any fallback to the Chinese dictionary (decision 0160)."""
 
 import sqlite3
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -12,7 +12,7 @@ import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QToolButton
-from tests.lexicon.sample import FakeDictionaryFile
+from tests.sqlite_files import MemoryDatabase
 from tests.ui.fakes import (
     FakeAppList,
     MemorySettingsStore,
@@ -39,30 +39,12 @@ from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.main.pack_start import LearningOffer
 from polyglotic_desktop.main.qt_exchange import QtExchange
-from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.kit.toast import current_toast, hide_toast, toast_text
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
-
-CANTONESE = FakeDictionaryFile(
-    [
-        EntryRecord("canto:1", "係", "", "hai⁶", ("(Cantonese) to be",), 2),
-        EntryRecord("canto:2", "佢哋", "", "keoi⁵ dei⁶", ("(pronoun) they",), 120),
-        EntryRecord("canto:3", "而家", "", "ji⁴ gaa¹", ("now",), 88),
-        EntryRecord("canto:4", "佢", "", "keoi⁵", ("he; she",), 9),
-    ],
-    {
-        "係": ["canto:1"],
-        "佢哋": ["canto:2"],
-        "渠哋": ["canto:2"],
-        "而家": ["canto:3"],
-        "佢": ["canto:4"],
-    },
-)
-"""A Cantonese pack's entries, as `tools.dictionaries.packs` writes them."""
 
 
 def test_cantonese_is_a_basic_language_with_its_own_split() -> None:
@@ -170,11 +152,25 @@ def test_links_are_judged_by_cantonese_words_and_their_ranks(
 
 
 @pytest.fixture
-def learning_data(tmp_path: Path, _learning_schema: bytes) -> Path:
-    """Save routing is checked by reopening each language's own file."""
-    for code in ("en", "zh", "yue"):
-        main.learning_file(tmp_path, code).write_bytes(_learning_schema)
-    return tmp_path
+def learning_data(
+    monkeypatch: pytest.MonkeyPatch, test_profile: Path
+) -> Iterator[Path]:
+    """Save routing is checked by reopening each language's own named memdb."""
+    real_open = open_learning_store
+    with ExitStack() as stack:
+        databases: dict[Path, MemoryDatabase] = {}
+        for code in ("en", "zh", "yue"):
+            database = MemoryDatabase()
+            stack.enter_context(closing(database.connect()))
+            databases[main.learning_file(test_profile, code)] = database
+
+        def open_mapped(path: Path | str):
+            if isinstance(path, Path) and path in databases:
+                return real_open(databases[path].uri)
+            return real_open(path)
+
+        monkeypatch.setattr(main, "open_learning_store", open_mapped)
+        yield test_profile
 
 
 def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_shows(
@@ -236,13 +232,15 @@ def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_s
         ("zh", translations["zh-hant"]),
     ):
         with closing(
-            open_learning_store(main.learning_file(learning_data, code))
+            main.open_learning_store(main.learning_file(learning_data, code))
         ) as store:
             (saved,) = store.saved_sentences()
             assert saved.original == "今天很好"
             assert saved.translation == translation
             assert saved.translation_language == "en"
-    with closing(open_learning_store(main.learning_file(learning_data, "en"))) as store:
+    with closing(
+        main.open_learning_store(main.learning_file(learning_data, "en"))
+    ) as store:
         assert not store.saved_sentences()
 
 
@@ -260,11 +258,13 @@ def test_cantonese_and_traditional_mandarin_words_reopen_in_their_own_store(
 
     for code, word in (("yue", "而家"), ("zh", "电脑")):
         with closing(
-            open_learning_store(main.learning_file(learning_data, code))
+            main.open_learning_store(main.learning_file(learning_data, code))
         ) as store:
             (saved,) = store.load().saved_words
             assert saved.headword == word
-    with closing(open_learning_store(main.learning_file(learning_data, "en"))) as store:
+    with closing(
+        main.open_learning_store(main.learning_file(learning_data, "en"))
+    ) as store:
         assert not store.load().saved_words
 
 
@@ -303,6 +303,9 @@ def without_a_pack(
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+@pytest.mark.real_fs(
+    reason="verifies learning-yue.sqlite creation, refusal of newer schema, retry after unlink, and restart"
+)
 @pytest.mark.parametrize("surface", ["caption", "transcript"])
 @pytest.mark.parametrize("retry", [False, True])
 def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.shell import conftest as _shell_fixtures
 from tests.ui_next.conftest import (  # noqa: F401 - fixtures, found by name
     close_the_files_windows,
     close_the_tests_windows,
@@ -15,6 +16,10 @@ from tests.ui_next.conftest import (  # noqa: F401 - fixtures, found by name
     qapp,
     retained_module_windows,
 )
+
+shell_templates = _shell_fixtures.shell_templates
+shell_environment = _shell_fixtures.shell_environment
+share_shell_templates = _shell_fixtures.share_shell_templates
 
 
 @pytest.fixture(scope="session")
@@ -25,12 +30,19 @@ def language_dictionaries(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="session")
-def _linux_startup(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+def _linux_startup(
+    tmp_path_factory: pytest.TempPathFactory, shell_environment: dict[str, str]
+) -> dict[str, Any]:
     from tests.shell.test_shell_net import record_in_subprocess
 
-    return record_in_subprocess(
-        "linux_start_to_quit", tmp_path_factory.mktemp("linux-startup")
-    )
+    # Apply the template environment inside this session fixture because pytest
+    # runs it before module-scoped autouse fixtures like share_shell_templates.
+    with pytest.MonkeyPatch.context() as patch:
+        for name, value in shell_environment.items():
+            patch.setenv(name, value)
+        return record_in_subprocess(
+            "linux_start_to_quit", tmp_path_factory.mktemp("linux-startup")
+        )
 
 
 @pytest.fixture

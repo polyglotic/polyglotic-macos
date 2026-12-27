@@ -4,16 +4,16 @@ import os
 import sqlite3
 import sys
 from collections.abc import Iterator
-from contextlib import closing, contextmanager, suppress
+from contextlib import ExitStack, closing, contextmanager, suppress
 from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from typing import TYPE_CHECKING, Any, Self
 from uuid import uuid4
 
 import pytest
+from tools.pytest_fs_guard import real_fs_session
 
 from tools import ci_cache
 
@@ -29,6 +29,10 @@ class MemoryDatabase:
 
     def __init__(self) -> None:
         self._uri = f"file:/test-{uuid4()}?vfs=memdb"
+
+    @property
+    def uri(self) -> str:
+        return self._uri
 
     def connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self._uri, uri=True)
@@ -58,10 +62,59 @@ class MemoryDatabase:
         return module
 
     def open_learning(self) -> "SqliteLearningStore":
-        from polyglotic_desktop.adapters import sqlite_learning
+        from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 
-        with patch.object(sqlite_learning, "sqlite3", self.sqlite_for(self._uri)):
-            return sqlite_learning.SqliteLearningStore(self._uri)
+        return SqliteLearningStore(self.uri)
+
+
+class MemoryProfile:
+    """Named in-memory SQLite databases and fakes for one isolated profile."""
+
+    def __init__(self) -> None:
+        self.history = MemoryDatabase()
+        self.learning = MemoryDatabase()
+        self.outbox = MemoryDatabase()
+        self.collections = MemoryDatabase()
+        self.clips = MemoryDatabase()
+        self._settings: Any | None = None
+        self._sessions: Any | None = None
+        self._stack = ExitStack()
+
+    @property
+    def settings(self) -> Any:
+        if self._settings is None:
+            from tests.ui.fakes import MemorySettingsStore
+
+            self._settings = MemorySettingsStore()
+        return self._settings
+
+    @property
+    def sessions(self) -> Any:
+        if self._sessions is None:
+            from tests.test_audio_clips import MemorySessions
+
+            self._sessions = MemorySessions()
+        return self._sessions
+
+    def __enter__(self) -> Self:
+        for db in (
+            self.history,
+            self.learning,
+            self.outbox,
+            self.collections,
+            self.clips,
+        ):
+            self._stack.enter_context(closing(db.connect()))
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self._stack.close()
+
+
+@pytest.fixture
+def memory_profile() -> Iterator[MemoryProfile]:
+    with MemoryProfile() as profile:
+        yield profile
 
 
 @pytest.fixture
@@ -159,6 +212,9 @@ def compact_learning_schema() -> bytes:
 
 
 @pytest.fixture(scope="session")
+@real_fs_session(
+    reason="builds immutable session-shared initialized learning schema bytes once"
+)
 def _learning_schema(tmp_path_factory: pytest.TempPathFactory) -> bytes:
     from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 
@@ -168,6 +224,9 @@ def _learning_schema(tmp_path_factory: pytest.TempPathFactory) -> bytes:
 
 
 @pytest.fixture(scope="session")
+@real_fs_session(
+    reason="builds immutable session-shared initialized history schema bytes once"
+)
 def _history_schema(tmp_path_factory: pytest.TempPathFactory) -> bytes:
     from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
     from polyglotic_desktop.core.history import Retention

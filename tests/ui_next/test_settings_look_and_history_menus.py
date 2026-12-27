@@ -44,6 +44,7 @@ from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.settings_groups import (
     LANGUAGE_LABELS,
+    SoundLinkCard,
     language_label_note,
     language_label_words,
 )
@@ -201,6 +202,7 @@ def test_listening_page_routes_to_home_sound_card_and_sets_mandarin_script(
 
     assert page.mandarin_card is not None and page.mandarin_card.isVisible()
     assert page.mandarin_script is not None
+    assert isinstance(page.listening_card, SoundLinkCard)
     assert page.listening_card.mandarin_script is page.mandarin_script
     trad = page.mandarin_script.button_for(True)
     assert trad is not None
@@ -221,18 +223,22 @@ def test_listening_page_routes_to_home_sound_card_and_sets_mandarin_script(
 
 @pytest.mark.row(62)
 @pytest.mark.parametrize(
-    ("query", "result_key", "target_name"),
+    ("query", "result_key", "expected_page", "target_name"),
     [
-        ("speakers", "speakers", "sound.speakers"),
-        ("microphone", "microphone", "sound.mics"),
-        ("my speech", "own_speech", "sound.my_speech"),
+        ("speakers", "speakers", "settings", "sound.speakers"),
+        ("microphone", "microphone", "settings", "sound.mics"),
+        ("my speech", "own_speech", "home", "sound.my_speech"),
     ],
 )
 def test_search_routes_directly_to_home_sound_card_controls(
-    qapp: QApplication, query: str, result_key: str, target_name: str
+    qapp: QApplication,
+    query: str,
+    result_key: str,
+    expected_page: str,
+    target_name: str,
 ) -> None:
-    """Search results for Speakers, Microphone and What you say land on Home's Sound
-    card."""
+    """Search results for Speakers and Microphone route to Settings > Sessions & Recording;
+    What you say lands on Home."""
     window, page, sound = _window(qapp)
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None
@@ -242,9 +248,10 @@ def test_search_routes_directly_to_home_sound_card_controls(
     assert result is not None and result.isVisible()
     QTest.mouseClick(result, Qt.MouseButton.LeftButton)
     qapp.processEvents()
-    assert window.current == "home"
-    target = sound.findChild(QWidget, target_name)
-    assert target is not None and target.hasFocus()
+    assert window.current == expected_page
+    if expected_page == "home":
+        target = sound.findChild(QWidget, target_name)
+        assert target is not None and target.hasFocus()
 
 
 def test_app_holds_no_transcript_rows_and_lab_stays_retired(

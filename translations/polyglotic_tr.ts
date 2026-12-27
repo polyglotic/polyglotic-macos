@@ -709,8 +709,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Kaydedildi</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Öğreniliyor</translation>
     </message>
     <message>
         <location/>
@@ -2479,13 +2479,28 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Bugün yeni karşılaşılanlar</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">{count}+ kez duyulan ancak henüz biliniyor olarak işaretlenmemiş sözcükler.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Son yeni karşılaşmalar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">En son oturumlarınızdan yeni duyulan sözcükler.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Kelime derinliği</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Karşılaştığın en yaygın kelimelerin kapsamı</translation>
     </message>
     <message>
         <location/>
@@ -2524,8 +2539,28 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Biliniyor olarak işaretlediğiniz veya seçtiğiniz düzeyin kapsadığı sözcükler.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Birkaç kez duyduğunuz öğrenilen sözcükler.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Şimdiye kadar yalnızca bir veya iki kez görülen sözcükler.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Dinleme süresi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Seçilen tarih aralığında kaydedilen toplam dinleme süresi.</translation>
     </message>
     <message>
         <location/>
@@ -2534,8 +2569,18 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Oturumlarınızda duyulan toplam sözcük sayısı.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Farklı kelime</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Dinlerken karşılaşılan farklı sözlük sözcükleri.</translation>
     </message>
     <message>
         <location/>
@@ -2554,13 +2599,23 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">Tanıdık kelimeler %</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Dinleme süresi</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">{count}× duyuldu</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Biliyor musun?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Biliniyor olarak işaretle</translation>
     </message>
     <message>
         <location/>
@@ -2571,6 +2626,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Save</source>
         <translation type="unfinished">Kaydet</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">Kitaplığa kaydet</translation>
     </message>
     <message>
         <location/>
@@ -2639,8 +2699,48 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Bugün henüz yeni kelime yok.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Henüz yeni bir sözcükle karşılaşılmadı.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">{known} bilinen · {met} karşılaşılan / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">{known} bilinen · {met} nadir kelimeyle karşılaşıldı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">{count} nadir kelimeyle karşılaşıldı</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Dinleme özeti</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">Aktif gün ortalaması</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Aktif günler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">En iyi gün</translation>
     </message>
     <message>
         <location/>
@@ -2694,13 +2794,13 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · %{percent} tanıdık</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4160,6 +4260,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Reset positions</source>
         <translation>Konumları sıfırla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Diğer ayarlar (altyazı pencereleri, ses Ayarlar&apos;da) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Diğer ayarlar (altyazı pencereleri, ses Ayarlar&apos;da) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6030,6 +6140,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Biliniyor olarak işaretle</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Otomatik çeviri. Henüz bir kişi tarafından kontrol edilmedi</translation>
@@ -6224,11 +6339,6 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Biliniyor olarak işaretle</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Kayıtlı cümlelerden kaldır</translation>
     </message>
@@ -6359,8 +6469,8 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Kaydedildi</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Öğreniliyor</translation>
     </message>
     <message>
         <location/>
@@ -6386,6 +6496,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Full phrase not found</source>
         <translation>İfadenin tamamı sözlükte yok</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Öğreniliyor işaretle</translation>
     </message>
     <message>
         <location/>
@@ -6457,11 +6572,6 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Hesap</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
@@ -6469,6 +6579,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Help</source>
         <translation>Yardım</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Hesap</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6524,11 +6639,6 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Altyazılar ve çeviriler makine tarafından yapılır ve yanlış olabilir.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">Geçmiş</translation>
     </message>
@@ -7861,6 +7971,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Satır dili</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Asıl metin değişti — gerekirse aşağıdaki çeviriyi güncelleyin.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Dökümde de düzelt</translation>
     </message>
@@ -8635,6 +8755,11 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Oturumlar ve Kayıt</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Seviyeniz ve sözlükler</translation>
     </message>
@@ -8650,6 +8775,36 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Yerel saat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Geçen süre</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">İkisi de</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Altyazı ve döküm satırlarında saat bilgisini gösterir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Oturum başladığından beri geçen süreyi (MM:SS) gösterir.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Hem yerel saati hem geçen oturum süresini gösterir.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Menüler, düğmeler ve yardım için bu bilgisayarın dilini izler. Bir sonraki açılışta değişir.</translation>
     </message>
@@ -8855,6 +9010,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Altyazı zaman damgaları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Yerel saat, oturum sayacı veya ikisini birden seçin.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Seviyenizin ötesindeki kelimeleri bağlarken her dil için başlangıç noktasını seçin: seviyeniz (varsayılan) veya en sık {low} ila {high} kelime.</translation>
     </message>
@@ -8928,11 +9093,6 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Altyazılardaki kelimeler</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Oturumlar ve Kayıt</translation>
     </message>
     <message>
         <location/>
@@ -9922,6 +10082,16 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <translation>Söylediklerin</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Konuşmamı tüm pencerelerde göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>Mikrofon sesi altyazı için yalnızca bu seçenek açıkken gönderilir.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Ses</translation>
@@ -9975,16 +10145,6 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>“Bilgisayarın çaldığı her şey” seçeneğinde kullanılır. Eklediğin uygulamalara, ses hangi hoparlörden gelirse gelsin altyazı eklenir.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Konuşmamı tüm pencerelerde göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>Mikrofon sesi altyazı için yalnızca bu seçenek açıkken gönderilir.</translation>
     </message>
     <message>
         <location/>

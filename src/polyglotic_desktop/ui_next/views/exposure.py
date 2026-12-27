@@ -38,6 +38,9 @@ DEPTH_BAND_SPECS: tuple[tuple[str, int | None], ...] = (
 DIET_CATEGORIES: tuple[str, ...] = ("video", "streams", "audio", "other")
 """Broad immersion-diet buckets; unrecognized categories map to ``other``."""
 
+OTHER_DIET_THRESHOLD = 0.85
+"""When generic 'other' reaches this share, show listening summary stats instead."""
+
 RISING_THRESHOLDS: tuple[int, ...] = (5, 10)
 """Exposure-count crossings highlighted in the rising words list."""
 
@@ -197,6 +200,7 @@ class ExposureHighlightItem:
     status: WordStatus
     saved: bool
     suggested_action: str
+    language: str = ""
 
 
 @dataclass(frozen=True)
@@ -272,6 +276,40 @@ class CategoryShare:
     category: str
     seconds: float
     share: float
+
+
+@dataclass(frozen=True)
+class ListeningSummary:
+    """Compact listening stats shown when source categories are mostly 'other'."""
+
+    words_heard: int
+    avg_daily_seconds: float
+    active_days: int
+    total_days: int
+    best_day_seconds: float
+
+
+def should_show_listening_summary(diet: Sequence[CategoryShare]) -> bool:
+    """True when generic 'other' dominates the diet (no useful source split)."""
+    if not diet:
+        return False
+    other_share = sum(item.share for item in diet if item.category == "other")
+    return other_share >= OTHER_DIET_THRESHOLD
+
+
+def listening_summary_for(view: ExposureView) -> ListeningSummary:
+    """Derive active days, daily average, and best day in the current view range."""
+    active_days = sum(1 for p in view.trend_points if p.seconds > 0)
+    total_days = len(view.trend_points)
+    avg_daily = view.hero.input_seconds / active_days if active_days > 0 else 0.0
+    best_day = max((p.seconds for p in view.trend_points), default=0.0)
+    return ListeningSummary(
+        words_heard=view.hero.words_heard,
+        avg_daily_seconds=avg_daily,
+        active_days=active_days,
+        total_days=total_days,
+        best_day_seconds=best_day,
+    )
 
 
 @dataclass(frozen=True)
@@ -385,32 +423,47 @@ def _build_highlights(
     today: date,
     limit: int,
 ) -> RisingExposures:
-    first_time_all: list[ExposureWordInput] = []
+    first_time_today_count = 0
+    fresh_recent: list[ExposureWordInput] = []
+    fresh_all: list[ExposureWordInput] = []
     rising_all: list[tuple[int, ExposureWordInput]] = []
     graduate_all: list[ExposureWordInput] = []
+    recent_cutoff = today - timedelta(days=6)
     for word in words:
         if word.heard <= 0:
             continue
         if word.first_heard == today:
-            first_time_all.append(word)
+            first_time_today_count += 1
         if word.status in (WordStatus.KNOWN, WordStatus.IGNORED):
             continue
+        if word.first_heard is not None and word.first_heard <= today:
+            fresh_all.append(word)
+            if word.first_heard >= recent_cutoff:
+                fresh_recent.append(word)
         if (crossed := _crossed_threshold(word)) is not None:
             rising_all.append((crossed, word))
         if word.heard >= GRADUATE_THRESHOLD:
             graduate_all.append(word)
 
-    first_time_all.sort(key=lambda w: (_rank_sort(w), w.headword, w.entry_id))
+    fresh_key = lambda w: (
+        -(w.first_heard.toordinal() if w.first_heard is not None else 0),
+        -(w.last_heard.toordinal() if w.last_heard is not None else 0),
+        _rank_sort(w),
+        w.headword,
+        w.entry_id,
+    )
+    first_time_pool = fresh_recent if fresh_recent else fresh_all
+    first_time_pool.sort(key=fresh_key)
     rising_all.sort(
         key=lambda pair: (-pair[0], -pair[1].heard, pair[1].headword, pair[1].entry_id)
     )
     graduate_all.sort(key=lambda w: (-w.heard, _rank_sort(w), w.headword, w.entry_id))
     cap = max(0, limit)
     return RisingExposures(
-        first_time_count=len(first_time_all),
+        first_time_count=first_time_today_count,
         first_time=tuple(
             _highlight_item(w, None, "saved" if w.saved else "save")
-            for w in first_time_all[:cap]
+            for w in first_time_pool[:cap]
         ),
         rising=tuple(
             _highlight_item(

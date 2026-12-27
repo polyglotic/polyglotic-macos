@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QKeyEvent, QStandardItem, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
+    QComboBox,
     QListWidget,
     QListWidgetItem,
 )
@@ -250,9 +251,8 @@ class SessionNavigation:
     def _try_toggle_space(
         self, event: QKeyEvent, *, block_buttons: bool = False
     ) -> bool:
-        blocked: tuple[type, ...] = (
-            (*TYPING, QAbstractButton) if block_buttons else TYPING
-        )
+        del block_buttons
+        blocked: tuple[type, ...] = (*TYPING, QComboBox)
         if (
             event.key() == Qt.Key.Key_Space
             and event.modifiers() == Qt.KeyboardModifier.NoModifier
@@ -312,6 +312,13 @@ class SessionNavigation:
                 if self._try_toggle_space(event, block_buttons=True):
                     return True
             return fallback(watched, event)
+        if (
+            watched is getattr(page.playback, "play", None)
+            and isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and self._try_toggle_space(event)
+        ):
+            return True
         if watched is not page.transcript or page._layout.navigating_line:
             return fallback(watched, event)
         direction = 0

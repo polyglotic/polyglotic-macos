@@ -104,17 +104,15 @@ jobs:
           version: "0.13.5"
           enable-cache: true
 
-      # The pinned sources are checked against their SHA-256 either way
-      # (tools/dictionaries/sources.py); the cache only saves downloading.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dictionary-sources
-          key: dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
-
-      - name: The dictionaries, from their pinned sources
+      - name: Fetch pinned dictionaries from dictionary release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           uv sync --locked
-          uv run --no-sync python -m tools.dictionaries.build
+          uv run --no-sync python -m tools.dictionaries.release fetch
+          uv run --no-sync python -m tools.dictionaries.smoke \
+            --dir build/dictionaries \
+            --manifest tools/dictionaries/published.json
 
       # a release's notes are on its commit (its prep pull request cut them);
       # a trial version has none, and its feed says so

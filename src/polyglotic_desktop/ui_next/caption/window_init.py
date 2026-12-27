@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QPointF, Qt, QTimer
@@ -116,6 +117,9 @@ class CaptionHost(SystemMoveMixin, CaptionTopLevel):
         spoken_fallback: bool
         music_player: bool
         labels: Labels
+        _timestamp_mode: str
+        _session_started_at: datetime
+        _elapsed_timer: QTimer | None
         local_keys: LocalKeys
         _bookmarks: SavedOccurrences
         _saved_occurrences: SavedLines
@@ -439,6 +443,9 @@ def _init_state(
     window.spoken_fallback = False
     window.music_player = False
     window.labels = Labels(language_once=True)
+    window._timestamp_mode = "local"
+    window._session_started_at = datetime.now(UTC)
+    window._elapsed_timer = None
     window.local_keys = local_keys or LocalKeys()
     window._bookmarks = saved_occurrences or SavedOccurrences()
     window._saved_occurrences = window._bookmarks.entries

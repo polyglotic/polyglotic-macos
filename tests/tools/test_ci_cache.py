@@ -214,3 +214,128 @@ with TemporaryDirectory(dir=sys.argv[1]) as cache:
     assert outside.stat().st_mode == original
     assert (outside / "reader.py").is_file()
     ci_cache.cleanup(peer)
+
+
+def _spawn_with_prefix(
+    prefix: Path, ready: Path, body: str, *, cwd: Path
+) -> subprocess.Popen[bytes]:
+    env = dict(
+        os.environ,
+        PYTHONPYCACHEPREFIX=str(prefix),
+        PYTHONDONTWRITEBYTECODE="",
+    )
+    script = f"from pathlib import Path\nPath({str(ready)!r}).touch()\n{body}\n"
+    return subprocess.Popen(
+        [sys.executable, "-c", script],
+        cwd=cwd,
+        env=env,
+        start_new_session=True,
+    )
+
+
+def _wait_for(path: Path, process: subprocess.Popen[bytes]) -> None:
+    import time
+
+    deadline = time.monotonic() + 5
+    while not path.exists():
+        assert process.poll() is None and time.monotonic() < deadline
+        time.sleep(0.01)
+
+
+@pytest.mark.parametrize("preremove", [False, True])
+def test_cleanup_kills_detached_straggler_before_late_import(
+    runner: Path, preremove: bool
+) -> None:
+    root = start(types=False)
+    Path("late_mod.py").write_text("VALUE = 1\n")
+    ready = Path("ready")
+    imported = Path("imported")
+    child = _spawn_with_prefix(
+        root / "pycache",
+        ready,
+        (
+            "import time\n"
+            "time.sleep(0.3)\n"
+            "import late_mod\n"
+            f"Path({str(imported)!r}).write_text(str(late_mod.VALUE))\n"
+        ),
+        cwd=Path.cwd(),
+    )
+    try:
+        if sys.platform != "linux":
+            pytest.skip("Linux only")
+        _wait_for(ready, child)
+        if preremove:
+            shutil.rmtree(root)
+        ci_cache.cleanup(root)
+        assert child.wait(timeout=5) == -signal.SIGKILL
+        assert not root.exists()
+        assert not imported.exists()
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait(timeout=5)
+
+
+def test_cleanup_preserves_unrelated_and_prefix_collision_processes(
+    runner: Path,
+) -> None:
+    first = start(types=False)
+    second = start(types=False)
+    collision = runner / f"{first.name}9"
+    collision.mkdir(mode=0o700)
+    stop = Path("stop")
+    wait_loop = (
+        f"import time\nwhile not Path({str(stop)!r}).exists():\n    time.sleep(0.02)\n"
+    )
+    peer = _spawn_with_prefix(
+        second / "pycache", Path("peer_ready"), wait_loop, cwd=Path.cwd()
+    )
+    sibling = _spawn_with_prefix(
+        collision / "pycache", Path("sibling_ready"), wait_loop, cwd=Path.cwd()
+    )
+    try:
+        _wait_for(Path("peer_ready"), peer)
+        _wait_for(Path("sibling_ready"), sibling)
+        ci_cache.cleanup(first)
+        assert not first.exists()
+        assert peer.poll() is None
+        assert sibling.poll() is None
+        stop.touch()
+        assert peer.wait(timeout=5) == 0
+        assert sibling.wait(timeout=5) == 0
+    finally:
+        for proc in (peer, sibling):
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+        ci_cache.cleanup(second)
+        shutil.rmtree(collision, ignore_errors=True)
+
+
+def test_cleanup_does_not_kill_parent_shell_inheriting_prefix(runner: Path) -> None:
+    root = start(types=False)
+    repo = Path(ci_cache.__file__).parents[1]
+    script = Path("step.sh")
+    script.write_text(
+        f'"{sys.executable}" -B -c '
+        '"import sys; from pathlib import Path; from tools import ci_cache; '
+        'ci_cache.SHM = Path(sys.argv[1]); ci_cache.cleanup(Path(sys.argv[2]))" '
+        f'"{runner}" "{root}"\n'
+        'echo "shell-survived"\n'
+    )
+    result = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],
+        cwd=Path.cwd(),
+        env={
+            **os.environ,
+            "PYTHONPATH": str(repo),
+            "PYTHONPYCACHEPREFIX": str(root / "pycache"),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "shell-survived" in result.stdout
+    assert not root.exists()

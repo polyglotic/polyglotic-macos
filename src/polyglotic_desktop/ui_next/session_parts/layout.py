@@ -57,10 +57,12 @@ class SessionLayout:
         *,
         zone: QTimeZone | None = None,
         fallback_new_words: tuple[SavedWord, ...] = (),
+        timestamp_mode: str = "local",
     ) -> None:
         self._page = page
         self.zone = zone or QTimeZone.systemTimeZone()
         self.time = SessionClock(self.zone)
+        self.timestamp_mode = timestamp_mode
         self.fallback_new_words = fallback_new_words
         self.new_words_loaded = False
         self.new_words_sort = "count"
@@ -238,6 +240,8 @@ class SessionLayout:
             previous_at,
             has_group=self._page._group is not None,
             source_label=self.source_label,
+            timestamp_mode=self.timestamp_mode,
+            session_started_at=self._page.header.started_at,
         )
         return result
 

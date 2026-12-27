@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import weakref
+from collections.abc import Callable, Sequence
 from datetime import date
+from typing import TYPE_CHECKING, cast
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QShowEvent
+from PySide6.QtCore import QObject, QPoint, Qt, QTimer, Signal
+from PySide6.QtGui import QCloseEvent, QHideEvent, QShowEvent
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QWidget
+from shiboken6 import isValid
 
+from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ui_next.exposure.exposure_page import ExposurePage
 from polyglotic_desktop.ui_next.exposure.source import (
@@ -20,12 +24,20 @@ from polyglotic_desktop.ui_next.exposure.source import (
     snapshot_for_view,
 )
 from polyglotic_desktop.ui_next.home import Page
-from polyglotic_desktop.ui_next.kit import form
+from polyglotic_desktop.ui_next.kit import form, style
 from polyglotic_desktop.ui_next.kit.controls import Combo
 from polyglotic_desktop.ui_next.main_window import WORDS_COLUMN
-from polyglotic_desktop.ui_next.views.exposure import ExposureRange, ExposureView
+from polyglotic_desktop.ui_next.views.exposure import (
+    ExposureHighlightItem,
+    ExposureRange,
+    ExposureView,
+)
 from polyglotic_desktop.ui_next.views.words import WordsLearner, level_line
 from polyglotic_desktop.ui_next.words_page import language_said, words_level_text
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.lookup_card import LookupCard
+    from polyglotic_desktop.ui_next.views.lookup import Learner
 
 PROGRESS_EXPOSURES_EVERY_MS = 4000
 """Coalesce live-caption exposure updates on Progress to avoid UI jank."""
@@ -35,20 +47,52 @@ def _tr(text: str) -> str:
     return QApplication.translate("Words", text)
 
 
+def _cleanup_lazy_resources(
+    listeners: list[tuple[WordsLearner, Callable[[object], None]]],
+    cards: dict[str, LookupCard],
+) -> None:
+    for learner, listener in listeners:
+        learner.vocabulary.unsubscribe(listener)
+    listeners.clear()
+    for card in cards.values():
+        if isValid(card):
+            card.close_card()
+            card.close()
+            card.deleteLater()
+    cards.clear()
+
+
 class ProgressPage(Page):
     """Top-level Progress page: language exposure tracker and level control."""
 
     change_level_wanted = Signal(str)
 
-    def __init__(self, learners: WordsLearner | Sequence[WordsLearner]) -> None:
+    def __init__(
+        self,
+        learners: WordsLearner | Sequence[WordsLearner],
+        *,
+        card: LookupCard | None = None,
+    ) -> None:
         super().__init__(_tr("Progress"), WORDS_COLUMN)
         self.setObjectName("progress_page")
         self.content.setSpacing(16)
         self.learners: list[WordsLearner] = (
             list(learners) if isinstance(learners, Sequence) else [learners]
         )
+        self._card: LookupCard | None = card
+        self._lazy_cards: dict[str, LookupCard] = {}
+        self._lazy_listeners: list[tuple[WordsLearner, Callable[[object], None]]] = []
+        self._lookup_source: QObject | None = None
+        self._lookup_card_active: LookupCard | None = None
         self._built = False
         self._dirty = True
+        page_ref = weakref.ref(self)
+        lazy_listeners = self._lazy_listeners
+        lazy_cards = self._lazy_cards
+        self.destroyed.connect(
+            lambda *_: _cleanup_lazy_resources(lazy_listeners, lazy_cards)
+        )
+        self._page_ref = page_ref
         self._exposure_range = ExposureRange.MONTH
         self._recent_topics: tuple[str, ...] = ()
         self._view_cache: dict[
@@ -81,6 +125,10 @@ class ProgressPage(Page):
         self.exposure.language_selected.connect(self._exposure_language_changed)
         self.exposure.save_requested.connect(self._save_exposure_word)
         self.exposure.known_requested.connect(self._mark_exposure_word_known)
+        self.exposure.word_hovered.connect(self._on_word_hovered)
+        self.exposure.word_unhovered.connect(self._on_word_unhovered)
+        self.exposure.word_clicked.connect(self._on_word_clicked)
+        self.exposure.highlights_cleared.connect(self._dismiss_lookup)
 
         self.reading = form.note(
             _tr("Loading your words…"), "progress.reading", "Dim", hidden=True
@@ -144,6 +192,7 @@ class ProgressPage(Page):
         return max(l.vocabulary._clock().date() for l in learners) if learners else None
 
     def _language_changed(self, _index: int) -> None:
+        self._dismiss_lookup()
         self._dirty = True
         self._run_refresh()
 
@@ -173,15 +222,129 @@ class ProgressPage(Page):
     def _primary_active_learner(self) -> WordsLearner | None:
         return active[0] if (active := self._active_learners()) else None
 
+    def _learner_for_entry(
+        self, entry_id: str, language: str = ""
+    ) -> WordsLearner | None:
+        active = self._active_learners()
+        if not active:
+            return None
+        if language:
+            for learner in active:
+                if learner.language == language:
+                    return learner
+        if self._selected_language() is not None:
+            return active[0]
+        eid = EntryId(entry_id)
+        for learner in active:
+            if eid in learner.vocabulary._exposures:
+                return learner
+        return active[0]
+
+    def _lookup_card_for(self, learner: WordsLearner) -> LookupCard:
+        if self._card is not None:
+            return self._card
+        existing = self._lazy_cards.get(learner.language)
+        if existing is not None:
+            return existing
+        from polyglotic_desktop.core.learning.vocabulary import VocabularyChanged
+        from polyglotic_desktop.ui_next.lookup_card import LookupCard
+
+        created = LookupCard(cast("Learner", learner))
+        created.set_theme(style.current())
+        self._lazy_cards[learner.language] = created
+        page_ref = self._page_ref
+
+        def on_event(event: object) -> None:
+            if (
+                isinstance(event, VocabularyChanged)
+                and (page := page_ref()) is not None
+            ):
+                page.learning_changed(event.what.value)
+
+        learner.vocabulary.subscribe(on_event)
+        self._lazy_listeners.append((learner, on_event))
+        return created
+
+    def _open_lookup(
+        self, item: ExposureHighlightItem, widget: QWidget, *, pinned: bool
+    ) -> None:
+        learner = self._learner_for_entry(item.entry_id, item.language)
+        if learner is None:
+            return
+        from polyglotic_desktop.core.learning.lookups import LookupContext
+        from polyglotic_desktop.ui_next.views.lookup import WordAt
+        from polyglotic_desktop.ui_next.views.placement import Rect
+
+        card = self._lookup_card_for(learner)
+        if (
+            self._lookup_card_active is not None
+            and self._lookup_card_active is not card
+        ):
+            self._dismiss_lookup()
+        card.set_theme(style.current())
+        top_left = widget.mapToGlobal(QPoint(0, 0))
+        rect = Rect(top_left.x(), top_left.y(), widget.width(), widget.height())
+        screen = widget.screen() or QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            area = Rect(avail.x(), avail.y(), avail.width(), avail.height())
+        else:
+            area = Rect(0, 0, 1920, 1080)
+        word = WordAt(
+            word=item.headword,
+            context=LookupContext(item.headword),
+            at=(0, len(item.headword)),
+            rect=rect,
+            row=rect,
+            area=area,
+            key=(id(widget) & 0x7FFFFFFF, 0, 0, len(item.headword)),
+            language=item.language or learner.language,
+        )
+        self._lookup_card_active = card
+        self._lookup_source = widget
+        if pinned:
+            card.pin(word, origin=widget)
+        else:
+            card.hover(word, source=widget)
+
+    def _on_word_hovered(self, item: object, widget: object) -> None:
+        if isinstance(item, ExposureHighlightItem) and isinstance(widget, QWidget):
+            self._open_lookup(item, widget, pinned=False)
+
+    def _on_word_unhovered(self, widget: object) -> None:
+        card = self._lookup_card_active
+        if (
+            card is not None
+            and isinstance(widget, QWidget)
+            and card.following(widget) is not None
+            and not card.pinned
+        ):
+            card.unhover()
+
+    def _on_word_clicked(self, item: object, widget: object) -> None:
+        if isinstance(item, ExposureHighlightItem) and isinstance(widget, QWidget):
+            self._open_lookup(item, widget, pinned=True)
+
+    def _dismiss_lookup(self) -> None:
+        card = self._lookup_card_active
+        source = self._lookup_source
+        self._lookup_card_active = None
+        self._lookup_source = None
+        if card is not None and source is not None:
+            card.dismiss_for(source)
+
+    def _close_lazy_cards(self) -> None:
+        _cleanup_lazy_resources(self._lazy_listeners, self._lazy_cards)
+
     def _save_exposure_word(self, entry_id: str) -> None:
         if (
-            learner := self._primary_active_learner()
+            learner := self._learner_for_entry(entry_id)
         ) is not None and save_exposure_word(learner, entry_id):
             self.refresh()
 
     def _mark_exposure_word_known(self, entry_id: str) -> None:
         if (
-            learner := self._primary_active_learner()
+            learner := self._learner_for_entry(entry_id)
         ) is not None and mark_exposure_word_known(learner, entry_id):
             self.refresh()
 
@@ -231,6 +394,15 @@ class ProgressPage(Page):
         if self._dirty:
             self._run_refresh()
         super().showEvent(event)
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self._dismiss_lookup()
+        super().hideEvent(event)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self._dismiss_lookup()
+        self._close_lazy_cards()
+        super().closeEvent(event)
 
     def refresh(self) -> None:
         self._invalidate_cache()

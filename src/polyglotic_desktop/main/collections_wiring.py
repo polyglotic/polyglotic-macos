@@ -23,8 +23,8 @@ COLLECTIONS_FILE = "collections.sqlite"
 class CollectionsRuntime:
     """Own the profile-local Collections store and its thread-safe pin snapshot."""
 
-    def __init__(self, path: Path) -> None:
-        self.path = path
+    def __init__(self, path: Path | str) -> None:
+        self.path: Path | str = path
         self.store = SqliteCollections(path)
         self._pinned: frozenset[str] = self.store.pinned_session_ids()
         self._closed = False

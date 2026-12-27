@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from tools.pytest_fs_guard import real_fs_session
 
 
 def _compact_pages(db: sqlite3.Connection, *, auto_vacuum: bool = False) -> None:
@@ -36,6 +37,7 @@ def empty_clip_store() -> bytes:
 
 
 @pytest.fixture(scope="session")
+@real_fs_session(reason="builds shared sample dictionaries once per pytest session")
 def shell_templates(tmp_path_factory: pytest.TempPathFactory) -> Path:
     from tests.test_sqlite_dictionary import sample_dictionary_bytes
 
@@ -57,6 +59,7 @@ def shell_templates(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="session")
+@real_fs_session(reason="seeds shared outbox consent database once per pytest session")
 def consent_template(shell_templates: Path) -> Path:
     from tests.shell.recorder import save_seed_consent
 

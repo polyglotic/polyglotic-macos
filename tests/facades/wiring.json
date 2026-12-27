@@ -516,7 +516,7 @@
    "class": "PySide::SenderSignalDeletionTracker"
   },
   "/QApplication[0]/QGestureManager[0]": {
-   "children": 15,
+   "children": 16,
    "class": "QGestureManager"
   },
   "/QApplication[0]/QGestureManager[0]/QPanGesture[0]": {
@@ -535,6 +535,9 @@
    "class": "QPanGesture"
   },
   "/QApplication[0]/QGestureManager[0]/QPanGesture[14]": {
+   "class": "QPanGesture"
+  },
+  "/QApplication[0]/QGestureManager[0]/QPanGesture[15]": {
    "class": "QPanGesture"
   },
   "/QApplication[0]/QGestureManager[0]/QPanGesture[1]": {
@@ -2294,28 +2297,83 @@
    "name": "Content"
   },
   "/main_window/QWidget[0]/Content/Page[0]": {
-   "children": 4,
-   "class": "HelpPage",
+   "children": 11,
+   "class": "AccountPage",
    "filters": [
     "WheelGuard"
    ],
-   "name": "Page",
+   "name": "Page"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/account.add_email": {
+   "class": "QAction",
+   "name": "account.add_email",
    "receivers": {
+    "changed()": 1,
     "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "report_wanted(QString)": 1,
-    "suggestion_wanted()": 1
+    "destroyed(QObject*)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[0]/QTimer[0]": {
-   "class": "QTimer",
+  "/main_window/QWidget[0]/Content/Page[0]/account.delete_learning": {
+   "class": "QAction",
+   "name": "account.delete_learning",
    "receivers": {
-    "timeout()": 1
-   },
-   "timer": {
-    "active": false,
-    "interval_ms": 2000,
-    "singleShot": false
+    "changed()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/account.have_code": {
+   "class": "QAction",
+   "name": "account.have_code",
+   "receivers": {
+    "changed()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/account.restore_purchase": {
+   "class": "QAction",
+   "name": "account.restore_purchase",
+   "receivers": {
+    "changed()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/account.sign_in": {
+   "class": "QAction",
+   "name": "account.sign_in",
+   "receivers": {
+    "changed()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/account.sign_out": {
+   "class": "QAction",
+   "name": "account.sign_out",
+   "receivers": {
+    "changed()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/account.upgrade": {
+   "class": "QAction",
+   "name": "account.upgrade",
+   "receivers": {
+    "changed()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/account.your_data": {
+   "class": "QAction",
+   "name": "account.your_data",
+   "receivers": {
+    "changed()": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
    }
   },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_hcontainer": {
@@ -2365,11 +2423,11 @@
    "class": "QHBoxLayout"
   },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]": {
-   "children": 6,
+   "children": 10,
    "class": "QWidget"
   },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]": {
-   "children": 26,
+   "children": 9,
    "class": "Card",
    "name": "Card"
   },
@@ -2381,138 +2439,62 @@
    "class": "Text",
    "name": "Dim"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[0]": {
-   "class": "Text",
-   "name": "Faint"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[1]": {
-   "class": "Text",
-   "name": "Faint"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[2]": {
-   "class": "Text",
-   "name": "Faint"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[3]": {
-   "class": "Text",
-   "name": "Faint"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[4]": {
-   "class": "Text",
-   "name": "Faint"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[5]": {
-   "class": "Text",
-   "name": "Faint"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[6]": {
-   "class": "Text",
-   "name": "Faint"
-  },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]": {
-   "children": 8,
+   "children": 2,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[0]": {
-   "class": "QGridLayout"
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[1]": {
-   "class": "QGridLayout"
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/Flow[1]": {
+   "class": "Flow"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[2]": {
-   "class": "QGridLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[3]": {
-   "class": "QGridLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[4]": {
-   "class": "QGridLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[5]": {
-   "class": "QGridLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[6]": {
-   "class": "QGridLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.captions": {
-   "class": "Text",
-   "name": "help.captions"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.captions.mark": {
-   "class": "Text",
-   "name": "help.captions.mark"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.check_again": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.add_email": {
    "class": "QPushButton",
-   "name": "help.check_again",
+   "name": "account.add_email",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.connected": {
-   "class": "Text",
-   "name": "help.connected"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.connected.mark": {
-   "class": "Text",
-   "name": "help.connected.mark"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.dictionary": {
-   "class": "Text",
-   "name": "help.dictionary"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.dictionary.mark": {
-   "class": "Text",
-   "name": "help.dictionary.mark"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.learning_data": {
-   "class": "Text",
-   "name": "help.learning_data"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.learning_data.mark": {
-   "class": "Text",
-   "name": "help.learning_data.mark"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.sound": {
-   "class": "Text",
-   "name": "help.sound"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.sound.mark": {
-   "class": "Text",
-   "name": "help.sound.mark"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.speech": {
-   "class": "Text",
-   "name": "help.speech"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.speech.mark": {
-   "class": "Text",
-   "name": "help.speech.mark"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.status_page": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.have_code": {
    "class": "QPushButton",
-   "name": "help.status_page",
+   "name": "account.have_code",
    "receivers": {
     "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
+    "clicked(bool)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.ticked": {
-   "class": "Text",
-   "name": "help.ticked"
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.restore_purchase": {
+   "class": "QPushButton",
+   "name": "account.restore_purchase",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1
+   }
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.ticked.mark": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.sign_in": {
+   "class": "QPushButton",
+   "name": "account.sign_in",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.sign_out": {
+   "class": "QPushButton",
+   "name": "account.sign_out",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.state": {
    "class": "Text",
-   "name": "help.ticked.mark"
+   "name": "account.state"
   },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]": {
-   "children": 5,
+   "children": 4,
    "class": "Card",
    "name": "Card"
   },
@@ -2524,12 +2506,12 @@
    "children": 1,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/QVBoxLayout[0]/QHBoxLayout[0]": {
+   "class": "QHBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/help.full_help": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/account.get_plus": {
    "class": "QPushButton",
-   "name": "help.full_help",
+   "name": "account.get_plus",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1,
@@ -2537,28 +2519,12 @@
     "destroyed(QObject*)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/help.privacy_notice": {
-   "class": "QPushButton",
-   "name": "help.privacy_notice",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/help.tester_agreement": {
-   "class": "QPushButton",
-   "name": "help.tester_agreement",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/account.plan": {
+   "class": "Text",
+   "name": "account.plan"
   },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]": {
-   "children": 3,
+   "children": 4,
    "class": "Card",
    "name": "Card"
   },
@@ -2566,15 +2532,26 @@
    "class": "Text",
    "name": "CardTitle"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/Faint": {
-   "class": "Text",
-   "name": "Faint"
-  },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/QVBoxLayout[0]": {
+   "children": 1,
    "class": "QVBoxLayout"
   },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/Text[0]": {
+   "class": "Text"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/account.upgrade": {
+   "class": "QPushButton",
+   "name": "account.upgrade",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1
+   }
+  },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]": {
-   "children": 5,
+   "children": 4,
    "class": "Card",
    "name": "Card"
   },
@@ -2582,32 +2559,160 @@
    "class": "Text",
    "name": "CardTitle"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/Faint": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/Dim": {
    "class": "Text",
-   "name": "Faint"
+   "name": "Dim"
   },
   "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]": {
    "children": 1,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]/QVBoxLayout[0]/Flow[0]": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]/Flow[0]": {
    "class": "Flow"
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/help.report": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/account.your_data": {
    "class": "QPushButton",
-   "name": "help.report",
+   "name": "account.your_data",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/help.suggest": {
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]": {
+   "children": 4,
+   "class": "Card",
+   "name": "Card"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/CardTitle": {
+   "class": "Text",
+   "name": "CardTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/Dim": {
+   "class": "Text",
+   "name": "Dim"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/QVBoxLayout[0]": {
+   "children": 1,
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/account.delete_learning": {
    "class": "QPushButton",
-   "name": "help.suggest",
+   "name": "account.delete_learning",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]": {
+   "children": 5,
+   "class": "Card",
+   "name": "Card"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/CardTitle": {
+   "class": "Text",
+   "name": "CardTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/Dim": {
+   "class": "Text",
+   "name": "Dim"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/QVBoxLayout[0]": {
+   "children": 1,
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/account.privacy_notice": {
+   "class": "QPushButton",
+   "name": "account.privacy_notice",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/account.tester_agreement": {
+   "class": "QPushButton",
+   "name": "account.tester_agreement",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]": {
+   "children": 4,
+   "class": "Card",
+   "name": "Card"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/CardTitle": {
+   "class": "Text",
+   "name": "CardTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/QVBoxLayout[0]": {
+   "children": 1,
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/account.cancel_subscription": {
+   "class": "QPushButton",
+   "name": "account.cancel_subscription",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/account.withdraw_purchase": {
+   "class": "QPushButton",
+   "name": "account.withdraw_purchase",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]": {
+   "children": 5,
+   "class": "Card",
+   "name": "Card"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/CardTitle": {
+   "class": "Text",
+   "name": "CardTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/Dim": {
+   "class": "Text",
+   "name": "Dim"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/QVBoxLayout[0]": {
+   "children": 1,
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/feedback.problem": {
+   "class": "QPushButton",
+   "name": "feedback.problem",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[0]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/feedback.suggestion": {
+   "class": "QPushButton",
+   "name": "feedback.suggestion",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1
@@ -2621,83 +2726,28 @@
    "class": "QVBoxLayout"
   },
   "/main_window/QWidget[0]/Content/Page[1]": {
-   "children": 11,
-   "class": "AccountPage",
+   "children": 4,
+   "class": "HelpPage",
    "filters": [
     "WheelGuard"
    ],
-   "name": "Page"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/account.add_email": {
-   "class": "QAction",
-   "name": "account.add_email",
+   "name": "Page",
    "receivers": {
-    "changed()": 1,
     "destroyed()": 1,
-    "destroyed(QObject*)": 1
+    "destroyed(QObject*)": 1,
+    "report_wanted(QString)": 1,
+    "suggestion_wanted()": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[1]/account.delete_learning": {
-   "class": "QAction",
-   "name": "account.delete_learning",
+  "/main_window/QWidget[0]/Content/Page[1]/QTimer[0]": {
+   "class": "QTimer",
    "receivers": {
-    "changed()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/account.have_code": {
-   "class": "QAction",
-   "name": "account.have_code",
-   "receivers": {
-    "changed()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/account.restore_purchase": {
-   "class": "QAction",
-   "name": "account.restore_purchase",
-   "receivers": {
-    "changed()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/account.sign_in": {
-   "class": "QAction",
-   "name": "account.sign_in",
-   "receivers": {
-    "changed()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/account.sign_out": {
-   "class": "QAction",
-   "name": "account.sign_out",
-   "receivers": {
-    "changed()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/account.upgrade": {
-   "class": "QAction",
-   "name": "account.upgrade",
-   "receivers": {
-    "changed()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/account.your_data": {
-   "class": "QAction",
-   "name": "account.your_data",
-   "receivers": {
-    "changed()": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
+    "timeout()": 1
+   },
+   "timer": {
+    "active": false,
+    "interval_ms": 2000,
+    "singleShot": false
    }
   },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_hcontainer": {
@@ -2747,11 +2797,11 @@
    "class": "QHBoxLayout"
   },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]": {
-   "children": 10,
+   "children": 6,
    "class": "QWidget"
   },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]": {
-   "children": 9,
+   "children": 26,
    "class": "Card",
    "name": "Card"
   },
@@ -2763,62 +2813,138 @@
    "class": "Text",
    "name": "Dim"
   },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[0]": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[1]": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[2]": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[3]": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[4]": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[5]": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/Faint[6]": {
+   "class": "Text",
+   "name": "Faint"
+  },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]": {
-   "children": 2,
+   "children": 8,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[0]": {
+   "class": "QGridLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/Flow[1]": {
-   "class": "Flow"
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[1]": {
+   "class": "QGridLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.add_email": {
-   "class": "QPushButton",
-   "name": "account.add_email",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[2]": {
+   "class": "QGridLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.have_code": {
-   "class": "QPushButton",
-   "name": "account.have_code",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[3]": {
+   "class": "QGridLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.restore_purchase": {
-   "class": "QPushButton",
-   "name": "account.restore_purchase",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[4]": {
+   "class": "QGridLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.sign_in": {
-   "class": "QPushButton",
-   "name": "account.sign_in",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[5]": {
+   "class": "QGridLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.sign_out": {
-   "class": "QPushButton",
-   "name": "account.sign_out",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QGridLayout[6]": {
+   "class": "QGridLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/account.state": {
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/QVBoxLayout[0]/QHBoxLayout[0]": {
+   "class": "QHBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.captions": {
    "class": "Text",
-   "name": "account.state"
+   "name": "help.captions"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.captions.mark": {
+   "class": "Text",
+   "name": "help.captions.mark"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.check_again": {
+   "class": "QPushButton",
+   "name": "help.check_again",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.connected": {
+   "class": "Text",
+   "name": "help.connected"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.connected.mark": {
+   "class": "Text",
+   "name": "help.connected.mark"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.dictionary": {
+   "class": "Text",
+   "name": "help.dictionary"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.dictionary.mark": {
+   "class": "Text",
+   "name": "help.dictionary.mark"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.learning_data": {
+   "class": "Text",
+   "name": "help.learning_data"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.learning_data.mark": {
+   "class": "Text",
+   "name": "help.learning_data.mark"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.sound": {
+   "class": "Text",
+   "name": "help.sound"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.sound.mark": {
+   "class": "Text",
+   "name": "help.sound.mark"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.speech": {
+   "class": "Text",
+   "name": "help.speech"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.speech.mark": {
+   "class": "Text",
+   "name": "help.speech.mark"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.status_page": {
+   "class": "QPushButton",
+   "name": "help.status_page",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.ticked": {
+   "class": "Text",
+   "name": "help.ticked"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/help.ticked.mark": {
+   "class": "Text",
+   "name": "help.ticked.mark"
   },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]": {
-   "children": 4,
+   "children": 5,
    "class": "Card",
    "name": "Card"
   },
@@ -2830,12 +2956,12 @@
    "children": 1,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/QVBoxLayout[0]/QHBoxLayout[0]": {
-   "class": "QHBoxLayout"
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/account.get_plus": {
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/help.full_help": {
    "class": "QPushButton",
-   "name": "account.get_plus",
+   "name": "help.full_help",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1,
@@ -2843,12 +2969,28 @@
     "destroyed(QObject*)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/account.plan": {
-   "class": "Text",
-   "name": "account.plan"
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/help.privacy_notice": {
+   "class": "QPushButton",
+   "name": "help.privacy_notice",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]/help.tester_agreement": {
+   "class": "QPushButton",
+   "name": "help.tester_agreement",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
   },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]": {
-   "children": 4,
+   "children": 3,
    "class": "Card",
    "name": "Card"
   },
@@ -2856,26 +2998,15 @@
    "class": "Text",
    "name": "CardTitle"
   },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/Faint": {
+   "class": "Text",
+   "name": "Faint"
+  },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/QVBoxLayout[0]": {
-   "children": 1,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/Text[0]": {
-   "class": "Text"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[2]/account.upgrade": {
-   "class": "QPushButton",
-   "name": "account.upgrade",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
-  },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]": {
-   "children": 4,
+   "children": 5,
    "class": "Card",
    "name": "Card"
   },
@@ -2883,160 +3014,32 @@
    "class": "Text",
    "name": "CardTitle"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/Dim": {
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/Faint": {
    "class": "Text",
-   "name": "Dim"
+   "name": "Faint"
   },
   "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]": {
    "children": 1,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]/Flow[0]": {
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]/QVBoxLayout[0]": {
+   "children": 1,
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]/QVBoxLayout[0]/Flow[0]": {
    "class": "Flow"
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/account.your_data": {
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/help.report": {
    "class": "QPushButton",
-   "name": "account.your_data",
+   "name": "help.report",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]": {
-   "children": 4,
-   "class": "Card",
-   "name": "Card"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/CardTitle": {
-   "class": "Text",
-   "name": "CardTitle"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/Dim": {
-   "class": "Text",
-   "name": "Dim"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[4]/account.delete_learning": {
+  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/help.suggest": {
    "class": "QPushButton",
-   "name": "account.delete_learning",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]": {
-   "children": 5,
-   "class": "Card",
-   "name": "Card"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/CardTitle": {
-   "class": "Text",
-   "name": "CardTitle"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/Dim": {
-   "class": "Text",
-   "name": "Dim"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/account.privacy_notice": {
-   "class": "QPushButton",
-   "name": "account.privacy_notice",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[5]/account.tester_agreement": {
-   "class": "QPushButton",
-   "name": "account.tester_agreement",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]": {
-   "children": 4,
-   "class": "Card",
-   "name": "Card"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/CardTitle": {
-   "class": "Text",
-   "name": "CardTitle"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/account.cancel_subscription": {
-   "class": "QPushButton",
-   "name": "account.cancel_subscription",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[6]/account.withdraw_purchase": {
-   "class": "QPushButton",
-   "name": "account.withdraw_purchase",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]": {
-   "children": 5,
-   "class": "Card",
-   "name": "Card"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/CardTitle": {
-   "class": "Text",
-   "name": "CardTitle"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/Dim": {
-   "class": "Text",
-   "name": "Dim"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/feedback.problem": {
-   "class": "QPushButton",
-   "name": "feedback.problem",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[1]/qt_scrollarea_viewport/Page/QWidget[0]/Card[7]/feedback.suggestion": {
-   "class": "QPushButton",
-   "name": "feedback.suggestion",
+   "name": "help.suggest",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1
@@ -3337,8 +3340,8 @@
    "name": "Page",
    "receivers": {
     "add_language_wanted()": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2,
+    "destroyed()": 3,
+    "destroyed(QObject*)": 3,
     "get_plus_wanted()": 1,
     "join_wanted()": 1,
     "level_dismissed()": 1,
@@ -3434,7 +3437,7 @@
    "class": "QHBoxLayout"
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]": {
-   "children": 13,
+   "children": 15,
    "class": "QWidget"
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]": {
@@ -3536,424 +3539,8 @@
     "clicked(bool)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Faint": {
-   "class": "Text",
-   "name": "Faint",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]": {
-   "children": 3,
-   "class": "HomePanelPair"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]": {
-   "children": 7,
-   "class": "SoundCard",
-   "name": "Card",
-   "receivers": {
-    "destroyed()": 3,
-    "destroyed(QObject*)": 3
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/CardTitle": {
-   "class": "Text",
-   "name": "CardTitle",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/QTimer[0]": {
-   "class": "QTimer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "timeout()": 1
-   },
-   "timer": {
-    "active": false,
-    "interval_ms": 100,
-    "singleShot": false
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/QVBoxLayout[0]": {
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/RowTitle[0]": {
-   "class": "Text",
-   "name": "RowTitle",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/RowTitle[1]": {
-   "class": "Text",
-   "name": "RowTitle",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]": {
-   "children": 4,
-   "class": "Row"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/Faint": {
-   "class": "Text",
-   "name": "Faint",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/QVBoxLayout[0]/QVBoxLayout[0]": {
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/RowTitle": {
-   "class": "Text",
-   "name": "RowTitle",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers": {
-   "children": 2,
-   "class": "Combo",
-   "filters": [
-    "Card"
-   ],
-   "name": "sound.speakers",
-   "receivers": {
-    "activated(int)": 1,
-    "currentTextChanged(QString)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]": {
-   "children": 4,
-   "class": "QComboBoxPrivateContainer",
-   "receivers": {
-    "itemSelected(QModelIndex)": 1,
-    "resetButton()": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]": {
-   "children": 7,
-   "class": "QComboBoxListView",
-   "receivers": {
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QComboBoxDelegate[0]": {
-   "class": "QComboBoxDelegate",
-   "receivers": {
-    "closeEditor(QWidget*)": 1,
-    "closeEditor(QWidget*,QAbstractItemDelegate::EndEditHint)": 1,
-    "commitData(QWidget*)": 1,
-    "sizeHintChanged(QModelIndex)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QComboMenuDelegate[0]": {
-   "class": "QComboMenuDelegate"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QItemSelectionModel[0]": {
-   "class": "QItemSelectionModel",
-   "receivers": {
-    "currentChanged(QModelIndex,QModelIndex)": 2,
-    "selectionChanged(QItemSelection,QItemSelection)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QStyledItemDelegate[0]": {
-   "class": "QStyledItemDelegate"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer": {
-   "children": 2,
-   "class": "QWidget",
-   "name": "qt_scrollarea_hcontainer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QScrollBar[0]": {
-   "class": "QScrollBar",
-   "receivers": {
-    "actionTriggered(int)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "rangeChanged(int,int)": 1,
-    "valueChanged(int)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer": {
-   "children": 2,
-   "class": "QWidget",
-   "name": "qt_scrollarea_vcontainer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QScrollBar[0]": {
-   "class": "QScrollBar",
-   "receivers": {
-    "actionTriggered(int)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "rangeChanged(int,int)": 2,
-    "valueChanged(int)": 3
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_viewport": {
-   "class": "QWidget",
-   "name": "qt_scrollarea_viewport"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[0]": {
-   "class": "QComboBoxPrivateScroller",
-   "receivers": {
-    "doScroll(int)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[1]": {
-   "class": "QComboBoxPrivateScroller",
-   "receivers": {
-    "doScroll(int)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[0]/sound.speakers/QStandardItemModel[0]": {
-   "class": "QStandardItemModel",
-   "receivers": {
-    "columnsAboutToBeInserted(QModelIndex,int,int)": 1,
-    "columnsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
-    "columnsAboutToBeRemoved(QModelIndex,int,int)": 2,
-    "columnsInserted(QModelIndex,int,int)": 1,
-    "columnsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
-    "columnsRemoved(QModelIndex,int,int)": 1,
-    "dataChanged(QModelIndex,QModelIndex)": 3,
-    "dataChanged(QModelIndex,QModelIndex,QList<int>)": 3,
-    "destroyed()": 4,
-    "destroyed(QObject*)": 4,
-    "headerDataChanged(Qt::Orientation,int,int)": 1,
-    "layoutAboutToBeChanged()": 1,
-    "layoutAboutToBeChanged(QList<QPersistentModelIndex>)": 1,
-    "layoutAboutToBeChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 1,
-    "layoutChanged()": 2,
-    "layoutChanged(QList<QPersistentModelIndex>)": 2,
-    "layoutChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 2,
-    "modelAboutToBeReset()": 1,
-    "modelReset()": 3,
-    "rowsAboutToBeInserted(QModelIndex,int,int)": 2,
-    "rowsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
-    "rowsAboutToBeRemoved(QModelIndex,int,int)": 3,
-    "rowsInserted(QModelIndex,int,int)": 3,
-    "rowsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
-    "rowsRemoved(QModelIndex,int,int)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]": {
-   "children": 4,
-   "class": "Row"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/Faint": {
-   "class": "Text",
-   "name": "Faint",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QVBoxLayout[0]": {
-   "children": 1,
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QVBoxLayout[0]/QVBoxLayout[0]": {
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]": {
-   "children": 3,
-   "class": "QWidget"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/QVBoxLayout[0]": {
-   "class": "QVBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.level": {
-   "class": "LevelMeter",
-   "name": "sound.level"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics": {
-   "children": 2,
-   "class": "Combo",
-   "filters": [
-    "Card"
-   ],
-   "name": "sound.mics",
-   "receivers": {
-    "activated(int)": 1,
-    "currentTextChanged(QString)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]": {
-   "children": 4,
-   "class": "QComboBoxPrivateContainer",
-   "receivers": {
-    "itemSelected(QModelIndex)": 1,
-    "resetButton()": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]": {
-   "children": 7,
-   "class": "QComboBoxListView",
-   "receivers": {
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QComboBoxDelegate[0]": {
-   "class": "QComboBoxDelegate",
-   "receivers": {
-    "closeEditor(QWidget*)": 1,
-    "closeEditor(QWidget*,QAbstractItemDelegate::EndEditHint)": 1,
-    "commitData(QWidget*)": 1,
-    "sizeHintChanged(QModelIndex)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QComboMenuDelegate[0]": {
-   "class": "QComboMenuDelegate"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QItemSelectionModel[0]": {
-   "class": "QItemSelectionModel",
-   "receivers": {
-    "currentChanged(QModelIndex,QModelIndex)": 2,
-    "selectionChanged(QItemSelection,QItemSelection)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QStyledItemDelegate[0]": {
-   "class": "QStyledItemDelegate"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer": {
-   "children": 2,
-   "class": "QWidget",
-   "name": "qt_scrollarea_hcontainer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QScrollBar[0]": {
-   "class": "QScrollBar",
-   "receivers": {
-    "actionTriggered(int)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "rangeChanged(int,int)": 1,
-    "valueChanged(int)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer": {
-   "children": 2,
-   "class": "QWidget",
-   "name": "qt_scrollarea_vcontainer",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QBoxLayout[0]": {
-   "class": "QBoxLayout"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QScrollBar[0]": {
-   "class": "QScrollBar",
-   "receivers": {
-    "actionTriggered(int)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "rangeChanged(int,int)": 2,
-    "valueChanged(int)": 3
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_viewport": {
-   "class": "QWidget",
-   "name": "qt_scrollarea_viewport"
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[0]": {
-   "class": "QComboBoxPrivateScroller",
-   "receivers": {
-    "doScroll(int)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[1]": {
-   "class": "QComboBoxPrivateScroller",
-   "receivers": {
-    "doScroll(int)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/QWidget[0]/sound.mics/QStandardItemModel[0]": {
-   "class": "QStandardItemModel",
-   "receivers": {
-    "columnsAboutToBeInserted(QModelIndex,int,int)": 1,
-    "columnsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
-    "columnsAboutToBeRemoved(QModelIndex,int,int)": 2,
-    "columnsInserted(QModelIndex,int,int)": 1,
-    "columnsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
-    "columnsRemoved(QModelIndex,int,int)": 1,
-    "dataChanged(QModelIndex,QModelIndex)": 3,
-    "dataChanged(QModelIndex,QModelIndex,QList<int>)": 3,
-    "destroyed()": 4,
-    "destroyed(QObject*)": 4,
-    "headerDataChanged(Qt::Orientation,int,int)": 1,
-    "layoutAboutToBeChanged()": 1,
-    "layoutAboutToBeChanged(QList<QPersistentModelIndex>)": 1,
-    "layoutAboutToBeChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 1,
-    "layoutChanged()": 2,
-    "layoutChanged(QList<QPersistentModelIndex>)": 2,
-    "layoutChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 2,
-    "modelAboutToBeReset()": 1,
-    "modelReset()": 3,
-    "rowsAboutToBeInserted(QModelIndex,int,int)": 2,
-    "rowsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
-    "rowsAboutToBeRemoved(QModelIndex,int,int)": 3,
-    "rowsInserted(QModelIndex,int,int)": 3,
-    "rowsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
-    "rowsRemoved(QModelIndex,int,int)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[0]/Row[1]/RowTitle": {
-   "class": "Text",
-   "name": "RowTitle",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]": {
-   "children": 6,
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]": {
+   "children": 5,
    "class": "Card",
    "name": "Card",
    "receivers": {
@@ -3961,7 +3548,7 @@
     "destroyed(QObject*)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]/CardTitle": {
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/CardTitle": {
    "class": "Text",
    "name": "CardTitle",
    "receivers": {
@@ -3969,14 +3556,14 @@
     "destroyed(QObject*)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]/QVBoxLayout[0]": {
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]": {
    "children": 1,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]/QVBoxLayout[0]/Flow[0]": {
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/QVBoxLayout[0]/Flow[0]": {
    "class": "Flow"
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]/home.hide_all": {
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/home.hide_all": {
    "class": "QPushButton",
    "name": "home.hide_all",
    "receivers": {
@@ -3985,17 +3572,7 @@
     "toggled(bool)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]/home.join": {
-   "class": "QPushButton",
-   "name": "home.join",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]/home.lock_all": {
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/home.lock_all": {
    "class": "QPushButton",
    "name": "home.lock_all",
    "receivers": {
@@ -4004,7 +3581,7 @@
     "toggled(bool)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/Card[1]/home.reset_positions": {
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[3]/home.reset_positions": {
    "class": "QPushButton",
    "name": "home.reset_positions",
    "receivers": {
@@ -4014,8 +3591,13 @@
     "destroyed(QObject*)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/HomePanelPair[0]/QBoxLayout[0]": {
-   "class": "QBoxLayout"
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Faint": {
+   "class": "Text",
+   "name": "Faint",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/PageTitle": {
    "class": "Text",
@@ -6721,11 +6303,14 @@
    }
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/QVBoxLayout[0]": {
-   "children": 1,
+   "children": 2,
    "class": "QVBoxLayout"
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/QVBoxLayout[0]/Flow[0]": {
    "class": "Flow"
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/QVBoxLayout[0]/QHBoxLayout[0]": {
+   "class": "QHBoxLayout"
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.alpha_notice": {
    "children": 5,
@@ -6851,6 +6436,16 @@
    "class": "Text",
    "name": "home.exposure_card.words"
   },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.join": {
+   "class": "QPushButton",
+   "name": "home.join",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.level": {
    "children": 5,
    "class": "QWidget",
@@ -6901,6 +6496,15 @@
     "destroyed(QObject*)": 1
    }
   },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.more_setup": {
+   "class": "WrapButton",
+   "name": "home.more_setup",
+   "receivers": {
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "toggled(bool)": 1
+   }
+  },
   "/main_window/QWidget[0]/Content/Page[4]": {
    "children": 9,
    "class": "SettingsPage",
@@ -6912,6 +6516,7 @@
    "name": "Page",
    "receivers": {
     "caption_on_top_chosen(bool)": 1,
+    "caption_timestamp_mode_chosen(QString)": 1,
     "destroyed()": 8,
     "destroyed(QObject*)": 8,
     "history_delete_finished(bool)": 1,
@@ -10200,28 +9805,366 @@
    "class": "QWidget",
    "name": "settings.section.sessions"
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/QVBoxLayout[0]": {
-   "class": "QVBoxLayout"
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card": {
+   "children": 8,
+   "class": "SoundCard",
+   "name": "Card",
+   "receivers": {
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.listening_card": {
-   "children": 4,
-   "class": "SoundLinkCard",
-   "name": "settings.listening_card"
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.listening_card/CardTitle": {
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/CardTitle": {
    "class": "Text",
    "name": "CardTitle"
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.listening_card/QVBoxLayout[0]": {
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/QTimer[0]": {
+   "class": "QTimer",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "timeout()": 1
+   },
+   "timer": {
+    "active": false,
+    "interval_ms": 100,
+    "singleShot": false
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/RowTitle[0]": {
+   "class": "Text",
+   "name": "RowTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/RowTitle[1]": {
+   "class": "Text",
+   "name": "RowTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]": {
+   "children": 4,
+   "class": "Row"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/Faint": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/QVBoxLayout[0]": {
    "children": 1,
    "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.listening_card/QVBoxLayout[0]/Flow[0]": {
-   "class": "Flow"
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/QVBoxLayout[0]/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.listening_card/settings.listening.open_sound": {
-   "class": "QPushButton",
-   "name": "settings.listening.open_sound",
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/RowTitle": {
+   "class": "Text",
+   "name": "RowTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers": {
+   "children": 2,
+   "class": "Combo",
+   "filters": [
+    "Card"
+   ],
+   "name": "sound.speakers",
+   "receivers": {
+    "activated(int)": 1,
+    "currentTextChanged(QString)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]": {
+   "children": 4,
+   "class": "QComboBoxPrivateContainer",
+   "receivers": {
+    "itemSelected(QModelIndex)": 1,
+    "resetButton()": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]": {
+   "children": 6,
+   "class": "QComboBoxListView",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QComboMenuDelegate[0]": {
+   "class": "QComboMenuDelegate",
+   "receivers": {
+    "closeEditor(QWidget*)": 1,
+    "closeEditor(QWidget*,QAbstractItemDelegate::EndEditHint)": 1,
+    "commitData(QWidget*)": 1,
+    "sizeHintChanged(QModelIndex)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QItemSelectionModel[0]": {
+   "class": "QItemSelectionModel",
+   "receivers": {
+    "currentChanged(QModelIndex,QModelIndex)": 2,
+    "selectionChanged(QItemSelection,QItemSelection)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QStyledItemDelegate[0]": {
+   "class": "QStyledItemDelegate"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_hcontainer"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "rangeChanged(int,int)": 1,
+    "valueChanged(int)": 2
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_vcontainer"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "rangeChanged(int,int)": 2,
+    "valueChanged(int)": 3
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_viewport": {
+   "class": "QWidget",
+   "name": "qt_scrollarea_viewport"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[0]": {
+   "class": "QComboBoxPrivateScroller",
+   "receivers": {
+    "doScroll(int)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[1]": {
+   "class": "QComboBoxPrivateScroller",
+   "receivers": {
+    "doScroll(int)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[0]/sound.speakers/QStandardItemModel[0]": {
+   "class": "QStandardItemModel",
+   "receivers": {
+    "columnsAboutToBeInserted(QModelIndex,int,int)": 1,
+    "columnsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "columnsAboutToBeRemoved(QModelIndex,int,int)": 2,
+    "columnsInserted(QModelIndex,int,int)": 1,
+    "columnsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "columnsRemoved(QModelIndex,int,int)": 1,
+    "dataChanged(QModelIndex,QModelIndex)": 3,
+    "dataChanged(QModelIndex,QModelIndex,QList<int>)": 3,
+    "destroyed()": 4,
+    "destroyed(QObject*)": 4,
+    "headerDataChanged(Qt::Orientation,int,int)": 1,
+    "layoutAboutToBeChanged()": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>)": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 1,
+    "layoutChanged()": 2,
+    "layoutChanged(QList<QPersistentModelIndex>)": 2,
+    "layoutChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 2,
+    "modelAboutToBeReset()": 1,
+    "modelReset()": 3,
+    "rowsAboutToBeInserted(QModelIndex,int,int)": 2,
+    "rowsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "rowsAboutToBeRemoved(QModelIndex,int,int)": 3,
+    "rowsInserted(QModelIndex,int,int)": 3,
+    "rowsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "rowsRemoved(QModelIndex,int,int)": 2
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]": {
+   "children": 4,
+   "class": "Row"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/Faint": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QVBoxLayout[0]": {
+   "children": 1,
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QVBoxLayout[0]/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]": {
+   "children": 3,
+   "class": "QWidget"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.level": {
+   "class": "LevelMeter",
+   "name": "sound.level"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics": {
+   "children": 2,
+   "class": "Combo",
+   "filters": [
+    "Card"
+   ],
+   "name": "sound.mics",
+   "receivers": {
+    "activated(int)": 1,
+    "currentTextChanged(QString)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]": {
+   "children": 4,
+   "class": "QComboBoxPrivateContainer",
+   "receivers": {
+    "itemSelected(QModelIndex)": 1,
+    "resetButton()": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]": {
+   "children": 6,
+   "class": "QComboBoxListView",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QComboMenuDelegate[0]": {
+   "class": "QComboMenuDelegate",
+   "receivers": {
+    "closeEditor(QWidget*)": 1,
+    "closeEditor(QWidget*,QAbstractItemDelegate::EndEditHint)": 1,
+    "commitData(QWidget*)": 1,
+    "sizeHintChanged(QModelIndex)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QItemSelectionModel[0]": {
+   "class": "QItemSelectionModel",
+   "receivers": {
+    "currentChanged(QModelIndex,QModelIndex)": 2,
+    "selectionChanged(QItemSelection,QItemSelection)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QStyledItemDelegate[0]": {
+   "class": "QStyledItemDelegate"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_hcontainer"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "rangeChanged(int,int)": 1,
+    "valueChanged(int)": 2
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_vcontainer"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "rangeChanged(int,int)": 2,
+    "valueChanged(int)": 3
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_viewport": {
+   "class": "QWidget",
+   "name": "qt_scrollarea_viewport"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[0]": {
+   "class": "QComboBoxPrivateScroller",
+   "receivers": {
+    "doScroll(int)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[1]": {
+   "class": "QComboBoxPrivateScroller",
+   "receivers": {
+    "doScroll(int)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/QWidget[0]/sound.mics/QStandardItemModel[0]": {
+   "class": "QStandardItemModel",
+   "receivers": {
+    "columnsAboutToBeInserted(QModelIndex,int,int)": 1,
+    "columnsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "columnsAboutToBeRemoved(QModelIndex,int,int)": 2,
+    "columnsInserted(QModelIndex,int,int)": 1,
+    "columnsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "columnsRemoved(QModelIndex,int,int)": 1,
+    "dataChanged(QModelIndex,QModelIndex)": 3,
+    "dataChanged(QModelIndex,QModelIndex,QList<int>)": 3,
+    "destroyed()": 4,
+    "destroyed(QObject*)": 4,
+    "headerDataChanged(Qt::Orientation,int,int)": 1,
+    "layoutAboutToBeChanged()": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>)": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 1,
+    "layoutChanged()": 2,
+    "layoutChanged(QList<QPersistentModelIndex>)": 2,
+    "layoutChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 2,
+    "modelAboutToBeReset()": 1,
+    "modelReset()": 3,
+    "rowsAboutToBeInserted(QModelIndex,int,int)": 2,
+    "rowsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "rowsAboutToBeRemoved(QModelIndex,int,int)": 3,
+    "rowsInserted(QModelIndex,int,int)": 3,
+    "rowsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "rowsRemoved(QModelIndex,int,int)": 2
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/Row[1]/RowTitle": {
+   "class": "Text",
+   "name": "RowTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/SwitchRow[0]": {
+   "children": 3,
+   "class": "SwitchRow"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/SwitchRow[0]/Faint": {
+   "class": "Text",
+   "name": "Faint"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/SwitchRow[0]/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/Card/SwitchRow[0]/sound.my_speech": {
+   "class": "SwitchButton",
+   "name": "sound.my_speech",
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1,
@@ -10229,9 +10172,8 @@
     "destroyed(QObject*)": 1
    }
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.listening_card/settings.listening.sound_note": {
-   "class": "Text",
-   "name": "settings.listening.sound_note"
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/QVBoxLayout[0]": {
+   "class": "QVBoxLayout"
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.row.keep_sessions": {
    "children": 6,
@@ -10495,10 +10437,11 @@
    }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras": {
-   "children": 4,
+   "children": 5,
    "class": "SessionsExtras",
    "name": "settings.sessions_extras",
    "receivers": {
+    "caption_timestamp_mode_chosen(QString)": 1,
     "open_transcript_on_close_chosen(bool)": 1,
     "side_panel_tab_chosen(QString)": 1
    }
@@ -10716,6 +10659,154 @@
     "rowsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
     "rowsRemoved(QModelIndex,int,int)": 2
    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode": {
+   "children": 4,
+   "class": "QFrame",
+   "name": "settings.sessions.timestamp_mode"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/QVBoxLayout[0]": {
+   "children": 1,
+   "class": "QVBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/QVBoxLayout[0]/Flow[0]": {
+   "class": "Flow"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/RowTitle": {
+   "class": "Text",
+   "name": "RowTitle"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode": {
+   "children": 2,
+   "class": "DescribedCombo",
+   "name": "settings.caption_timestamp_mode",
+   "receivers": {
+    "activated(int)": 1,
+    "currentIndexChanged(int)": 1,
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1,
+    "highlighted(int)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]": {
+   "children": 4,
+   "class": "QComboBoxPrivateContainer",
+   "receivers": {
+    "itemSelected(QModelIndex)": 1,
+    "resetButton()": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]": {
+   "children": 6,
+   "class": "QComboBoxListView",
+   "receivers": {
+    "destroyed()": 1,
+    "destroyed(QObject*)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QComboMenuDelegate[0]": {
+   "class": "QComboMenuDelegate",
+   "receivers": {
+    "closeEditor(QWidget*)": 1,
+    "closeEditor(QWidget*,QAbstractItemDelegate::EndEditHint)": 1,
+    "commitData(QWidget*)": 1,
+    "sizeHintChanged(QModelIndex)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QItemSelectionModel[0]": {
+   "class": "QItemSelectionModel",
+   "receivers": {
+    "currentChanged(QModelIndex,QModelIndex)": 2,
+    "selectionChanged(QItemSelection,QItemSelection)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/QStyledItemDelegate[0]": {
+   "class": "QStyledItemDelegate"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_hcontainer"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_hcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "rangeChanged(int,int)": 1,
+    "valueChanged(int)": 2
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer": {
+   "children": 2,
+   "class": "QWidget",
+   "name": "qt_scrollarea_vcontainer"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QBoxLayout[0]": {
+   "class": "QBoxLayout"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_vcontainer/QScrollBar[0]": {
+   "class": "QScrollBar",
+   "receivers": {
+    "actionTriggered(int)": 1,
+    "rangeChanged(int,int)": 2,
+    "valueChanged(int)": 3
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxListView[0]/qt_scrollarea_viewport": {
+   "class": "QWidget",
+   "name": "qt_scrollarea_viewport"
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[0]": {
+   "class": "QComboBoxPrivateScroller",
+   "receivers": {
+    "doScroll(int)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QComboBoxPrivateContainer[0]/QComboBoxPrivateScroller[1]": {
+   "class": "QComboBoxPrivateScroller",
+   "receivers": {
+    "doScroll(int)": 1
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.caption_timestamp_mode/QStandardItemModel[0]": {
+   "class": "QStandardItemModel",
+   "receivers": {
+    "columnsAboutToBeInserted(QModelIndex,int,int)": 1,
+    "columnsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "columnsAboutToBeRemoved(QModelIndex,int,int)": 2,
+    "columnsInserted(QModelIndex,int,int)": 1,
+    "columnsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "columnsRemoved(QModelIndex,int,int)": 1,
+    "dataChanged(QModelIndex,QModelIndex)": 3,
+    "dataChanged(QModelIndex,QModelIndex,QList<int>)": 3,
+    "destroyed()": 4,
+    "destroyed(QObject*)": 4,
+    "headerDataChanged(Qt::Orientation,int,int)": 1,
+    "layoutAboutToBeChanged()": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>)": 1,
+    "layoutAboutToBeChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 1,
+    "layoutChanged()": 2,
+    "layoutChanged(QList<QPersistentModelIndex>)": 2,
+    "layoutChanged(QList<QPersistentModelIndex>,QAbstractItemModel::LayoutChangeHint)": 2,
+    "modelAboutToBeReset()": 1,
+    "modelReset()": 3,
+    "rowsAboutToBeInserted(QModelIndex,int,int)": 2,
+    "rowsAboutToBeMoved(QModelIndex,int,int,QModelIndex,int)": 1,
+    "rowsAboutToBeRemoved(QModelIndex,int,int)": 3,
+    "rowsInserted(QModelIndex,int,int)": 3,
+    "rowsMoved(QModelIndex,int,int,QModelIndex,int)": 2,
+    "rowsRemoved(QModelIndex,int,int)": 2
+   }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.sessions/settings.section.sessions/settings.sessions_extras/settings.sessions.timestamp_mode/settings.sessions.timestamp_mode_note": {
+   "class": "Text",
+   "name": "settings.sessions.timestamp_mode_note"
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.accordion.words": {
    "children": 3,
@@ -11209,7 +11300,7 @@
    "name": "qt_scrollarea_viewport"
   },
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn": {
-   "children": 13,
+   "children": 12,
    "class": "QWidget",
    "name": "SidebarColumn",
    "receivers": {
@@ -11251,6 +11342,19 @@
     "destroyed(QObject*)": 2
    }
   },
+  "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/FootButton[2]": {
+   "class": "SidebarButton",
+   "filters": [
+    "EnterClicks"
+   ],
+   "name": "FootButton",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/NavButton[0]": {
    "class": "SidebarButton",
    "filters": [
@@ -11265,19 +11369,6 @@
    }
   },
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/NavButton[1]": {
-   "class": "SidebarButton",
-   "filters": [
-    "EnterClicks"
-   ],
-   "name": "NavButton",
-   "receivers": {
-    "clicked()": 1,
-    "clicked(bool)": 1,
-    "destroyed()": 2,
-    "destroyed(QObject*)": 2
-   }
-  },
-  "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/NavButton[2]": {
    "class": "SidebarButton",
    "filters": [
     "EnterClicks"
@@ -11322,14 +11413,6 @@
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/logo": {
    "class": "QLabel",
    "name": "logo",
-   "receivers": {
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1
-   }
-  },
-  "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/machine_made": {
-   "class": "Text",
-   "name": "machine_made",
    "receivers": {
     "destroyed()": 1,
     "destroyed(QObject*)": 1

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, Qt, Signal
-from PySide6.QtGui import QActionGroup
+from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -54,7 +54,6 @@ from polyglotic_desktop.ui_next.views.learning import (
 )
 
 if TYPE_CHECKING:
-    from PySide6.QtGui import QAction
     from PySide6.QtWidgets import QComboBox, QLabel, QLayout, QPushButton, QVBoxLayout
 
 
@@ -250,8 +249,8 @@ class LanguageCardView(Card):
         return _CardCell(LEVEL_CELL_WIDTH, *items, parent=self)
 
     def _build_menu(self, card: LanguageCard, name: str) -> None:
-        self.menu = QMenu(self.more)
-        self.menu.setToolTipsVisible(True)
+        self._menu: QMenu | None = None
+        self._menu_actions: list[QAction] = []
         self.more.clicked.connect(
             lambda: self.menu.popup(
                 self.more.mapToGlobal(self.more.rect().bottomLeft())
@@ -259,8 +258,9 @@ class LanguageCardView(Card):
         )
 
         def add_action(text: str, suffix: str) -> QAction:
-            action = self.menu.addAction(text)
+            action = QAction(text, self)
             action.setObjectName(f"learning.{card.code}.{suffix}")
+            self._menu_actions.append(action)
             return action
 
         if card.can_switch:
@@ -292,6 +292,17 @@ class LanguageCardView(Card):
                 lambda: pack.wanted.emit(self.code, "remove")
             )
         self._dictionary_actions()
+
+    @property
+    def menu(self) -> QMenu:
+        """Lazy overflow menu built on first open so twelve cards stay fast."""
+        if self._menu is None:
+            menu = QMenu(self.more)
+            menu.setToolTipsVisible(True)
+            for action in self._menu_actions:
+                menu.addAction(action)
+            self._menu = menu
+        return self._menu
 
     def level_list(self) -> QMenu:
         """Lazy level menu built on first open so twelve cards stay fast."""
@@ -364,7 +375,7 @@ class LanguageCardView(Card):
         if self.remove_dictionary is not None and self.pack is not None:
             line = self.pack.line
             self.remove_dictionary.setVisible(line is not None and line.installed)
-        self.more.setVisible(any(action.isVisible() for action in self.menu.actions()))
+        self.more.setVisible(any(action.isVisible() for action in self._menu_actions))
 
     def show_pack(self, line: PackLine) -> None:
         if self.pack is not None and line != self.pack.line:

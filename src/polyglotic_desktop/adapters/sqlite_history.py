@@ -8,7 +8,13 @@ from collections.abc import Collection, Iterable
 from itertools import chain
 from pathlib import Path
 
-from polyglotic_desktop.adapters.sqlite_common import existing_tables, try_truncate_wal
+from polyglotic_desktop.adapters.sqlite_common import (
+    existing_tables,
+    is_memory_sqlite,
+    is_sqlite_uri,
+    open_sqlite,
+    try_truncate_wal,
+)
 from polyglotic_desktop.adapters.sqlite_history_queries import HistoryQueriesMixin
 from polyglotic_desktop.adapters.sqlite_history_retention import HistoryRetentionMixin
 from polyglotic_desktop.adapters.sqlite_history_schema import (
@@ -53,19 +59,28 @@ __all__ = [
 class SqliteHistory(HistoryQueriesMixin, HistoryRetentionMixin):
     """History store owned by the thread which constructs it."""
 
-    def __init__(self, path: Path, *, rules: Retention, existing: bool = False) -> None:
-        self.path, self.rules, self._owner = path, rules, threading.get_ident()
+    def __init__(
+        self, path: Path | str, *, rules: Retention, existing: bool = False
+    ) -> None:
+        self.path: Path | str = path
+        self.rules, self._owner = rules, threading.get_ident()
         # A file URI would turn SQLite's private database name into a real path.
-        memory = str(path) == ":memory:"
-        self.opened_existing = not memory and path.is_file()
+        memory = is_memory_sqlite(path)
+        self.opened_existing = not memory and isinstance(path, Path) and path.is_file()
         if existing:
-            if memory:
+            if str(path) == ":memory:":
                 raise sqlite3.OperationalError("cannot reopen :memory:")
-            self._db = sqlite3.connect(path.absolute().as_uri() + "?mode=rw", uri=True)
+            if is_sqlite_uri(path):
+                self._db = open_sqlite(path, connect=sqlite3.connect)
+            else:
+                assert isinstance(path, Path)
+                self._db = sqlite3.connect(
+                    path.absolute().as_uri() + "?mode=rw", uri=True
+                )
         else:
-            if not memory:
+            if not memory and isinstance(path, Path):
                 path.parent.mkdir(parents=True, exist_ok=True)
-            self._db = sqlite3.connect(path)
+            self._db = open_sqlite(path, connect=sqlite3.connect)
         try:
             self._db.create_function("casefold", 1, str.casefold, deterministic=True)
             self._db.execute("PRAGMA foreign_keys=ON")
@@ -75,15 +90,16 @@ class SqliteHistory(HistoryQueriesMixin, HistoryRetentionMixin):
                     raise UnsupportedHistorySchema(
                         "history database is from an unsupported version"
                     )
-                if (
-                    not existing
-                    or str(
-                        self._db.execute("PRAGMA journal_mode").fetchone()[0]
-                    ).lower()
-                    != "wal"
-                ):
-                    self._db.execute("PRAGMA journal_mode=WAL")
-                self._db.execute("PRAGMA synchronous=NORMAL")
+                if not memory:
+                    if (
+                        not existing
+                        or str(
+                            self._db.execute("PRAGMA journal_mode").fetchone()[0]
+                        ).lower()
+                        != "wal"
+                    ):
+                        self._db.execute("PRAGMA journal_mode=WAL")
+                    self._db.execute("PRAGMA synchronous=NORMAL")
                 if version == 0:
                     self._db.executescript(_SCHEMA)
                 else:
@@ -117,6 +133,16 @@ class SqliteHistory(HistoryQueriesMixin, HistoryRetentionMixin):
                         "CREATE TABLE IF NOT EXISTS session_title_numbers ("
                         "session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,"
                         "highest INTEGER NOT NULL)"
+                    )
+                edit_cols = {
+                    str(row[1])
+                    for row in self._db.execute(
+                        "PRAGMA table_info(line_edits)"
+                    ).fetchall()
+                }
+                if edit_cols and "edited_language" not in edit_cols:
+                    self._db.execute(
+                        "ALTER TABLE line_edits ADD COLUMN edited_language TEXT NOT NULL DEFAULT ''"
                     )
         except BaseException:
             self._db.close()
@@ -329,11 +355,16 @@ class SqliteHistory(HistoryQueriesMixin, HistoryRetentionMixin):
 
 
 def forget_heard_if_exists(
-    path: Path, rules: Retention, word_ids: Iterable[str]
+    path: Path | str, rules: Retention, word_ids: Iterable[str]
 ) -> None:
     """Delete `heard_in` links from an existing archive without creating one."""
     ids = tuple(word_ids)
-    if not ids or str(path) == ":memory:" or not path.is_file():
+    if (
+        not ids
+        or is_memory_sqlite(path)
+        or not isinstance(path, Path)
+        or not path.is_file()
+    ):
         return
     try:
         existing = SqliteHistory(path, rules=rules, existing=True)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -37,6 +36,7 @@ def _header(session_id: str, *, keep: bool = False) -> SessionHeader:
     )
 
 
+@pytest.mark.real_fs(reason="verifies WAL journal_mode and NORMAL synchronous on disk")
 def test_sqlite_collections_crud_and_validation(tmp_path: Path) -> None:
     db_path = tmp_path / COLLECTIONS_FILENAME
     with SqliteCollections(db_path) as store:
@@ -69,10 +69,8 @@ def test_sqlite_collections_crud_and_validation(tmp_path: Path) -> None:
         assert store.rename_collection("missing", "Other") is None
 
 
-def test_items_idempotent_lookup_orphan_cleanup_and_cascade_delete(
-    tmp_path: Path,
-) -> None:
-    with SqliteCollections(tmp_path / COLLECTIONS_FILENAME) as store:
+def test_items_idempotent_lookup_orphan_cleanup_and_cascade_delete() -> None:
+    with SqliteCollections(":memory:") as store:
         c1 = store.create_collection("Core", collection_id="c1", now="t1")
         c2 = store.create_collection("Drama", collection_id="c2", now="t2")
 
@@ -120,8 +118,8 @@ def test_items_idempotent_lookup_orphan_cleanup_and_cascade_delete(
         )
 
 
-def test_quick_save_default_resets_when_collection_is_deleted(tmp_path: Path) -> None:
-    with SqliteCollections(tmp_path / COLLECTIONS_FILENAME) as store:
+def test_quick_save_default_resets_when_collection_is_deleted() -> None:
+    with SqliteCollections(":memory:") as store:
         assert store.quick_save_default() is None
         with pytest.raises(KeyError):
             store.set_quick_save_default("does-not-exist")
@@ -139,15 +137,20 @@ def test_quick_save_default_resets_when_collection_is_deleted(tmp_path: Path) ->
         assert store.quick_save_default() is None
 
 
-def test_delete_unkept_sessions_skips_collection_pinned_sessions(
-    tmp_path: Path,
-) -> None:
-    with SqliteCollections(tmp_path / COLLECTIONS_FILENAME) as store:
+def test_delete_unkept_sessions_skips_collection_pinned_sessions() -> None:
+    with SqliteCollections(":memory:") as store:
         col = store.create_collection("Favorites", collection_id="fav")
         store.add_item(col.id, CollectionKind.TRANSCRIPT, "ja", "pinned-unkept")
         pinned = store.pinned_session_ids()
+        names = {
+            row[0]
+            for row in store._db.execute(
+                "SELECT name FROM sqlite_master WHERE type='index'"
+            ).fetchall()
+        }
+        assert "idx_collection_items_lookup" in names
 
-    archive = SqliteHistory(tmp_path / "history.db", rules=Retention(KeepFor.FOREVER))
+    archive = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
     try:
         archive.add_session(_header("pinned-unkept", keep=False))
         archive.add_session(_header("plain-unkept", keep=False))
@@ -162,16 +165,3 @@ def test_delete_unkept_sessions_skips_collection_pinned_sessions(
         }
     finally:
         archive.close()
-
-    # Check lookup index exists on disk without leaking connections.
-    raw = sqlite3.connect(tmp_path / COLLECTIONS_FILENAME)
-    try:
-        names = {
-            row[0]
-            for row in raw.execute(
-                "SELECT name FROM sqlite_master WHERE type='index'"
-            ).fetchall()
-        }
-        assert "idx_collection_items_lookup" in names
-    finally:
-        raw.close()

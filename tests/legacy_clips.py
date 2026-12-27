@@ -17,7 +17,12 @@ def seed_legacy_session(
 ) -> None:
     store.append(recording, blocks)
     if origin is not None:
-        with closing(sqlite3.connect(store.path)) as db, db:
+        connection = (
+            sqlite3.connect(store.path, uri=True)
+            if store._uri
+            else sqlite3.connect(store.path)
+        )
+        with closing(connection) as db, db:
             db.execute(
                 "UPDATE recordings SET history_origin_frame=? WHERE id=?",
                 (origin, recording.key),

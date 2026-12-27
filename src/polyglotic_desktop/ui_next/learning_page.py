@@ -56,7 +56,9 @@ from polyglotic_desktop.ui_next.kit.languages import in_sentence, learned_name
 from polyglotic_desktop.ui_next.kit.list_chrome import action_button
 from polyglotic_desktop.ui_next.kit.toast import show_toast
 from polyglotic_desktop.ui_next.learning_parts.helpers import (
+    ACTIONS_CELL_WIDTH,
     DICTIONARY_CELL_WIDTH,
+    READINGS_CELL_WIDTH,
     dictionary_status,
     learnable,
     level_text,
@@ -245,23 +247,27 @@ class LearningPage(Page):
         look = self.look.value
         # the keyboard on the same control, and the page where it was: not run
         # down to its middle as each old card hid in turn
-        with focus_kept(self.cards_column):
-            for old in self.cards:
-                old.hide()
-                self.cards_layout.removeWidget(old)
-                old.deleteLater()
-            self.cards = []
-            for n, card in enumerate(cards):
-                view = LanguageCardView(
-                    replace(card, pack=packs.get(card.code)), running, look
-                )
-                self.cards_layout.insertWidget(n, view)  # parented before it shows
-                if view.bulk is not None and card.code in expanded:
-                    view.bulk.setChecked(True)
-                self._connect_card(view, card.code)
-                self.cards.append(view)
-        self._align_cells()
-        self._show_choices()
+        self.cards_column.setUpdatesEnabled(False)
+        try:
+            with focus_kept(self.cards_column):
+                for old in self.cards:
+                    old.hide()
+                    self.cards_layout.removeWidget(old)
+                    old.deleteLater()
+                self.cards = []
+                for n, card in enumerate(cards):
+                    view = LanguageCardView(
+                        replace(card, pack=packs.get(card.code)), running, look
+                    )
+                    self.cards_layout.insertWidget(n, view)  # parented before it shows
+                    if view.bulk is not None and card.code in expanded:
+                        view.bulk.setChecked(True)
+                    self._connect_card(view, card.code)
+                    self.cards.append(view)
+            self._align_cells()
+            self._show_choices()
+        finally:
+            self.cards_column.setUpdatesEnabled(True)
 
     def _connect_card(self, view: LanguageCardView, code: str) -> None:
         pack, read, read_cfg = view.pack, view.readings, view.readings_settings
@@ -297,10 +303,27 @@ class LearningPage(Page):
         """Align the five cells vertically across every language card."""
         if not self.cards:
             return
-        widths = [
-            max(card.cells[i].wanted_width() for card in self.cards) for i in range(5)
-        ]
-        widths[2] = style.px(DICTIONARY_CELL_WIDTH)  # Dictionary stretches to fill
+        read_w = style.px(READINGS_CELL_WIDTH)
+        for card in self.cards:
+            if card.readings is not None:
+                read_w = card.cells[3].wanted_width()
+                break
+        act_w = style.px(ACTIONS_CELL_WIDTH)
+        seen_stop = False
+        for card in self.cards:
+            if card.stop is not None:
+                act_w = max(act_w, card.cells[4].wanted_width())
+                seen_stop = True
+                break
+        if not seen_stop:
+            act_w = max(act_w, self.cards[0].cells[4].wanted_width())
+        widths = (
+            max(card.cells[0].wanted_width() for card in self.cards),
+            max(card.cells[1].wanted_width() for card in self.cards),
+            style.px(DICTIONARY_CELL_WIDTH),
+            read_w,
+            act_w,
+        )
         for card in self.cards:
             for cell, width in zip(card.cells, widths, strict=True):
                 cell.set_aligned_width(width)

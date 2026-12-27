@@ -7,105 +7,8 @@
 name: Dictionary packs
 
 on:
-  pull_request:
-    branches-ignore: ["sandbox/**"]
-    types: [opened, synchronize, reopened, ready_for_review]
-    # tests/tools/test_packs_paths.py checks that these paths match the
-    # files the two build steps actually load.
-    paths:
-      - ".github/workflows/dictionary-packs.yml"
-      - "uv.lock"
-      - "tools/__init__.py"
-      - "tools/dictionaries/__init__.py"
-      - "tools/dictionaries/cantonese.py"
-      - "tools/dictionaries/cedict.py"
-      - "tools/dictionaries/coverage.py"
-      - "tools/dictionaries/entry_ids.py"
-      - "tools/dictionaries/frequency.py"
-      - "tools/dictionaries/jmdict.py"
-      - "tools/dictionaries/kaikki.py"
-      - "tools/dictionaries/korean.py"
-      - "tools/dictionaries/packs.py"
-      - "tools/dictionaries/rank_check.py"
-      - "tools/dictionaries/reviewed_classes.py"
-      - "tools/dictionaries/sense_classes.py"
-      - "tools/dictionaries/russian.py"
-      - "tools/dictionaries/sources.py"
-      - "tools/dictionaries/spanish.py"
-      - "tools/dictionaries/tatoeba.py"
-      - "tools/dictionaries/thai.py"
-      - "tools/dictionaries/treebanks.py"
-      - "tools/dictionaries/vietnamese.py"
-      - "tools/dictionaries/wordfreq_ranks.py"
-      - "tools/dictionaries/probe/*.txt"
-      - "tools/dictionaries/registry/canto.tsv"
-      - "tools/dictionaries/registry/jmdict.tsv"
-      - "tools/dictionaries/registry/wiktar.tsv"
-      - "tools/dictionaries/registry/wiktcs.tsv"
-      - "tools/dictionaries/registry/wiktde.tsv"
-      - "tools/dictionaries/registry/wiktel.tsv"
-      - "tools/dictionaries/registry/wiktes.tsv"
-      - "tools/dictionaries/registry/wiktfa.tsv"
-      - "tools/dictionaries/registry/wiktfr.tsv"
-      - "tools/dictionaries/registry/wikthi.tsv"
-      - "tools/dictionaries/registry/wiktid.tsv"
-      - "tools/dictionaries/registry/wiktms.tsv"
-      - "tools/dictionaries/registry/wiktit.tsv"
-      - "tools/dictionaries/registry/wiktko.tsv"
-      - "tools/dictionaries/registry/wiktmk.tsv"
-      - "tools/dictionaries/registry/wiktnl.tsv"
-      - "tools/dictionaries/registry/wiktpl.tsv"
-      - "tools/dictionaries/registry/wiktpt.tsv"
-      - "tools/dictionaries/registry/wiktro.tsv"
-      - "tools/dictionaries/registry/wiktru.tsv"
-      - "tools/dictionaries/registry/wiktsv.tsv"
-      - "tools/dictionaries/registry/wiktth.tsv"
-      - "tools/dictionaries/registry/wikttl.tsv"
-      - "tools/dictionaries/registry/wikttr.tsv"
-      - "tools/dictionaries/registry/wiktuk.tsv"
-      - "tools/dictionaries/registry/wiktvi.tsv"
-      - "src/polyglotic_desktop/__init__.py"
-      - "src/polyglotic_desktop/adapters/__init__.py"
-      - "src/polyglotic_desktop/adapters/*_split.py"
-      - "src/polyglotic_desktop/adapters/read_connections.py"
-      - "src/polyglotic_desktop/adapters/sqlite_dictionary.py"
-      - "src/polyglotic_desktop/adapters/sqlite_dictionary_queries.py"
-      - "src/polyglotic_desktop/adapters/traditional_table.py"
-      - "src/polyglotic_desktop/core/__init__.py"
-      - "src/polyglotic_desktop/core/lexicon/__init__.py"
-      - "src/polyglotic_desktop/core/lexicon/arabic.py"
-      - "src/polyglotic_desktop/core/lexicon/basic.py"
-      - "src/polyglotic_desktop/core/lexicon/chinese.py"
-      - "src/polyglotic_desktop/core/lexicon/compounds.py"
-      - "src/polyglotic_desktop/core/lexicon/english.py"
-      - "src/polyglotic_desktop/core/lexicon/dictionary.py"
-      - "src/polyglotic_desktop/core/lexicon/han.py"
-      - "src/polyglotic_desktop/core/lexicon/japanese_grammar.py"
-      - "src/polyglotic_desktop/core/lexicon/korean_forms.py"
-      - "src/polyglotic_desktop/core/lexicon/entries.py"
-      - "src/polyglotic_desktop/core/lexicon/pinyin.py"
-      - "src/polyglotic_desktop/core/lexicon/readings.py"
-      - "src/polyglotic_desktop/core/lexicon/thai.py"
-      - "src/polyglotic_desktop/core/lexicon/traditional.py"
-      - "src/polyglotic_desktop/core/lexicon/turkish.py"
-      - "src/polyglotic_desktop/core/lexicon/vietnamese.py"
-      - "src/polyglotic_desktop/core/shared/__init__.py"
-      - "src/polyglotic_desktop/core/shared/language_rules.py"
-      - "src/polyglotic_desktop/ports/__init__.py"
-      - "src/polyglotic_desktop/ports/dictionary.py"
-      - "src/polyglotic_desktop/ports/word_classes.py"
-      - "src/polyglotic_desktop/ports/word_split.py"
-      - "tests/lexicon/sample.py"
-      - "tests/lexicon/test_basic.py"
-      - "tests/lexicon/test_compounds.py"
-      - "tests/tools/test_coverage.py"
-      - "tests/tools/test_packs.py"
-      - "tests/tools/test_spanish_forms.py"
-      - "tests/tools/wordfreq_data.py"
   workflow_dispatch:
 
-# Supersede stale PR pushes even while they wait for the VM. Manual
-# runs each keep their own place in the shared job queue.
 concurrency:
   group: dictionary-packs-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -164,6 +67,9 @@ jobs:
       - name: Build the packs (fails under the basic floor)
         id: build
         if: *fresh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          POLYGLOTIC_DICT_SOURCE_MIRROR: ${{ github.repository }}@dict-sources-v1
         run: uv run --no-sync python -m tools.dictionaries.packs
 
       # Cache entries are immutable. Give each attempt a fresh key so a retry

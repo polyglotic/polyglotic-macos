@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable, Sequence
 from functools import partial
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QFileDialog, QTabBar, QWidget
 from shiboken6 import isValid
@@ -18,6 +18,7 @@ from polyglotic_desktop.core.learning.vocabulary import AnkiFormat, words_and_se
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.core.shared.papers import HELP_ANKI
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.ui_next.heard_lines import WordDetailView
 from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.kit import style
@@ -542,7 +543,7 @@ class WordsPage(Page):
 
     def _settle_anchors(self) -> None:
         if self._anchor.apply(self):
-            QTimer.singleShot(0, self, self._finish_anchors)
+            single_shot_weak(0, self, WordsPage._finish_anchors)
 
     def _finish_anchors(self) -> None:
         self._anchor.apply(self, finish=True)
@@ -756,12 +757,12 @@ class WordsPage(Page):
             return
         self.collections.show_overview()
         if (page := self._history_page) is not None:
-            QTimer.singleShot(
+            single_shot_weak(
                 0,
                 self,
-                lambda: (
-                    self.ensureWidgetVisible(page, 0, 24)
-                    if self._history_page is page
+                lambda w: (
+                    w.ensureWidgetVisible(page, 0, 24)
+                    if w._history_page is page and isValid(page)
                     else None
                 ),
             )
@@ -855,6 +856,10 @@ class WordsPage(Page):
         bar = self.verticalScrollBar()
         bar.setValue(scroll)
         if bar.maximum() < scroll:
-            QTimer.singleShot(0, self, lambda: bar.setValue(scroll))
+            single_shot_weak(
+                0,
+                self,
+                lambda _w: bar.setValue(scroll) if isValid(bar) else None,
+            )
         if focus is not None and isValid(focus) and focus.isVisible():
             focus.setFocus(Qt.FocusReason.OtherFocusReason)

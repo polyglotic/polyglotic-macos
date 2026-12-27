@@ -799,3 +799,141 @@ def test_row15_popped_out_arrangement_shows_status_survives_restart_and_o_return
         assert caption.in_study
         assert store.values.get(DETACHED_KEY) is False
         assert not study.status_label.isVisible()
+
+
+def _sample_button_state(
+    button: QPushButton,
+    track: str,
+    state: object,
+) -> tuple[str, str]:
+    from PySide6.QtGui import QColor, QPainter, QPixmap
+    from PySide6.QtWidgets import QStyle, QStyleOptionButton
+
+    option = QStyleOptionButton()
+    button.initStyleOption(option)
+    option.state = state  # type: ignore[assignment]
+    pixmap = QPixmap(button.size())
+    pixmap.fill(QColor(track))
+    painter = QPainter(pixmap)
+    button.style().drawControl(
+        QStyle.ControlElement.CE_PushButton, option, painter, button
+    )
+    painter.end()
+    image = pixmap.toImage()
+    return (
+        image.pixelColor(10, 4).name(),
+        image.pixelColor(10, 0).name(),
+    )
+
+
+def test_segmented_buttons_are_flat_and_keep_distinct_states_in_both_themes(
+    qapp: QApplication,
+) -> None:
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QHBoxLayout, QStyle
+
+    from polyglotic_desktop.ui import theme
+    from polyglotic_desktop.ui_next.kit import style
+
+    light_palette = theme.MARGIN.light
+    light_theme = style.Theme(
+        tokens={k: getattr(light_palette, k) for k in style.MARGIN_DARK},
+        dark=False,
+    )
+    for app_theme in (style.Theme(), light_theme):
+        host = QWidget()
+        host.setObjectName("Page")
+        host.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+        row = QHBoxLayout(host)
+        control = Segmented(
+            [
+                ("captions", "Captions only"),
+                (None, "Show both"),
+                ("panel", "Panel only"),
+            ],
+            None,
+        )
+        control.setObjectName("study.layout")
+        row.addWidget(control)
+        host.setStyleSheet(style.stylesheet(app_theme))
+        host.show()
+        qapp.processEvents()
+        try:
+            assert all(button.isFlat() for button in control.buttons)
+            track = app_theme["SURFACE_2"]
+            focus_hex = QColor(app_theme["FOCUS"]).name()
+            captions, both, _ = control.buttons
+            base = QStyle.StateFlag.State_Enabled | QStyle.StateFlag.State_Active
+            rest_fill, rest_edge = _sample_button_state(captions, track, base)
+            hover_fill, _ = _sample_button_state(
+                captions, track, base | QStyle.StateFlag.State_MouseOver
+            )
+            checked_fill, checked_edge = _sample_button_state(
+                both, track, base | QStyle.StateFlag.State_On
+            )
+            checked_hover_fill, checked_hover_edge = _sample_button_state(
+                both,
+                track,
+                base | QStyle.StateFlag.State_On | QStyle.StateFlag.State_MouseOver,
+            )
+            _, focus_edge = _sample_button_state(
+                captions, track, base | QStyle.StateFlag.State_HasFocus
+            )
+            _, checked_focus_edge = _sample_button_state(
+                both,
+                track,
+                base | QStyle.StateFlag.State_On | QStyle.StateFlag.State_HasFocus,
+            )
+            assert rest_fill == QColor(track).name()
+            assert rest_edge == QColor(track).name()
+            assert hover_fill != rest_fill
+            assert hover_fill != checked_fill
+            assert checked_fill != rest_fill
+            assert checked_hover_fill == checked_fill
+            assert checked_hover_edge == checked_edge
+            assert focus_edge == focus_hex
+            assert checked_focus_edge == focus_hex
+        finally:
+            host.close()
+            host.deleteLater()
+
+
+def test_segmented_never_paints_native_button_bevel_without_button_stylesheet(
+    qapp: QApplication,
+) -> None:
+    from PySide6.QtWidgets import QHBoxLayout
+
+    host = QWidget()
+    host.setObjectName("bg")
+    host.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    host.setStyleSheet(
+        "QWidget#bg { background: #1f2532; } QPushButton { color: #e9ecf1; }"
+    )
+    row = QHBoxLayout(host)
+    control = Segmented(
+        [
+            ("captions", "Captions only"),
+            (None, "Show both"),
+            ("panel", "Panel only"),
+        ],
+        None,
+    )
+    row.addWidget(control)
+    host.show()
+    qapp.processEvents()
+    try:
+        assert all(button.isFlat() for button in control.buttons)
+        image = host.grab().toImage()
+        for button in control.buttons:
+            # Fusion skips the native bevel for flat unchecked buttons, while a
+            # checked button with no background stylesheet still uses QPalette.
+            if button.isChecked():
+                continue
+            origin = button.mapTo(host, button.rect().topLeft())
+            # Corner pixels must stay on the dark track rather than painting a
+            # light native platform button bevel (#bcbec2 / #656970).
+            assert image.pixelColor(origin.x() + 10, origin.y() + 4).lightnessF() < 0.3
+            assert image.pixelColor(origin.x() + 10, origin.y()).lightnessF() < 0.3
+    finally:
+        host.close()
+        host.deleteLater()

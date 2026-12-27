@@ -1,24 +1,25 @@
-"""Keep the pack probe, real CC-CEDICT checks and Windows starts independent."""
+"""Keep the pack probe, release-only dictionary checks and Windows starts independent."""
 
+import json
+import re
 import shlex
 from types import SimpleNamespace
 
 from tests.test_workflows import expression_value, runs, workflow
+from tools.dictionaries import release
 
 
-def test_packs_run_on_matching_ready_local_prs_and_manual_runs() -> None:
+def test_packs_run_only_on_manual_dispatch_with_source_mirror() -> None:
     name = "dictionary-packs.yml"
     triggers = workflow(name)[True]
-    assert set(triggers) == {"pull_request", "workflow_dispatch"}
-    pr = triggers["pull_request"]
-    assert "ready_for_review" in pr["types"]
-    assert pr["branches-ignore"] == ["sandbox/**"]
-    assert "uv.lock" in pr["paths"]
+    assert set(triggers) == {"workflow_dispatch"}
     assert runs(name, "packs", "workflow_dispatch")
-    assert runs(name, "packs", "pull_request")
-    assert not runs(name, "packs", "pull_request", draft=True)
-    assert not runs(name, "packs", "pull_request", "stacked")
-    assert not runs(name, "packs", "pull_request", same_repository=False)
+    steps = workflow(name)["jobs"]["packs"]["steps"]
+    build = next(s for s in steps if s.get("id") == "build")
+    assert build["env"] == {
+        "GITHUB_TOKEN": "${{ github.token }}",
+        "POLYGLOTIC_DICT_SOURCE_MIRROR": "${{ github.repository }}@dict-sources-v1",
+    }
 
 
 def test_only_new_pushes_to_the_same_pr_supersede_pack_runs() -> None:
@@ -92,41 +93,93 @@ def test_pack_reuse_is_optional_and_only_fresh_probes_publish_evidence() -> None
     assert enabled(upload, steps=state)
 
 
-def test_linux_checks_real_links_and_readings_after_timing() -> None:
+def test_linux_ci_never_fetches_or_uses_real_dictionaries() -> None:
     steps = workflow("ci.yml")["jobs"]["linux"]["steps"]
-    timing = next(s for s in steps if "tools.linux_ci timing" in s.get("run", ""))
-    (build,) = [s for s in steps if "tools.dictionaries.build" in s.get("run", "")]
-    (check,) = [s for s in steps if "POLYGLOTIC_REAL_DICTIONARIES" in s.get("env", {})]
-    assert steps.index(timing) < steps.index(build) < steps.index(check)
-    functional = next(s for s in steps if s.get("name") == "Functional tests")
-    assert build["if"] == functional["if"]
-    assert "--only cedict" in build["run"]
-    folder = check["env"]["POLYGLOTIC_REAL_DICTIONARIES"]
-    assert f"test -s {folder}/cedict.sqlite" in build["run"]
-    assert f"steps.{build['id']}.outcome == 'success'" in check["if"]
-    args = shlex.split(check["run"])
-    assert (
-        "tests/tools/test_links_measured.py::test_no_known_word_is_linked_on_real_captions[zh]"
-        in args
-    )
-    assert "tests/lexicon/test_reading_order.py" in args
-    assert "tests/lexicon/test_chinese_readings.py" in args
-    assert "tools.dictionaries.packs" not in str(steps)
+    joined = str(steps)
+    for forbidden in (
+        "tools.dictionaries.release fetch",
+        "tools.dictionaries.build",
+        "build/dictionary-sources",
+        "POLYGLOTIC_REAL_DICTIONARIES",
+        "tools.dictionaries.packs",
+    ):
+        assert forbidden not in joined, forbidden
 
 
-def test_windows_still_builds_its_own_dictionary_for_both_starts_only() -> None:
+def test_windows_fetches_cedict_for_startup_tests_on_release_only() -> None:
     for job in ("checks", "ui-lab"):
         assert not runs("windows.yml", job, "pull_request", same_repository=False)
         for event in ("pull_request", "push", "workflow_dispatch"):
             assert runs("windows.yml", job, event)
     steps = workflow("windows.yml")["jobs"]["ui-lab"]["steps"]
-    build = next(s for s in steps if s.get("id") == "cedict")
-    assert "tools.dictionaries.build --only cedict" in build["run"]
+    fetch = next(s for s in steps if s.get("id") == "cedict")
+    assert "tools.dictionaries.release fetch --only cedict" in fetch["run"]
+    assert fetch["env"] == {"GITHUB_TOKEN": "${{ github.token }}"}
+    assert not any(
+        "tools.dictionaries.build" in s.get("run", "")
+        or "build/dictionary-sources" in str(s.get("with", {}))
+        for s in steps
+    )
+    assert not runs("windows.yml", "ui-lab", "pull_request", step=fetch["name"])
+    assert not runs(
+        "windows.yml",
+        "ui-lab",
+        "workflow_dispatch",
+        ref="refs/heads/main",
+        step=fetch["name"],
+    )
+    assert runs(
+        "windows.yml", "ui-lab", "push", ref="refs/tags/v0.2.1", step=fetch["name"]
+    )
+    assert runs(
+        "windows.yml",
+        "ui-lab",
+        "pull_request",
+        base_ref="release/0.2",
+        step=fetch["name"],
+    )
     starts = [s for s in steps if "POLYGLOTIC_REAL_DICTIONARIES" in s.get("env", {})]
     assert len(starts) == 2
     for start in starts:
-        assert steps.index(build) < steps.index(start)
+        assert steps.index(fetch) < steps.index(start)
+        assert "!cancelled()" in start["if"]
         assert "steps.cedict.outcome == 'success'" in start["if"]
         assert "tools.ci_lock alone" in start["run"]
     assert "test_start_with_a_big_learner.py" in starts[0]["run"]
     assert "test_start_with_real_windows.py" in starts[1]["run"]
+
+
+def test_dictionary_release_smoke_tests_before_publishing() -> None:
+    steps = workflow("dictionaries-release.yml")["jobs"]["release"]["steps"]
+    build_step = next(
+        s for s in steps if "tools.dictionaries.build" in s.get("run", "")
+    )
+    smoke_step = next(
+        s for s in steps if "tools.dictionaries.smoke" in s.get("run", "")
+    )
+    publish_step = next(
+        s for s in steps if "tools.dictionaries.release publish" in s.get("run", "")
+    )
+    assert steps.index(build_step) < steps.index(smoke_step) < steps.index(publish_step)
+    assert build_step["if"] == smoke_step["if"] == publish_step["if"]
+    assert "POLYGLOTIC_REAL_DICTIONARIES=build/dictionaries" in smoke_step["run"]
+    args = shlex.split(smoke_step["run"])
+    for expected in (
+        "tests/tools/test_links_measured.py",
+        "tests/lexicon/test_reading_order.py",
+        "tests/lexicon/test_chinese_readings.py",
+    ):
+        assert expected in args, expected
+    assert "--skip-build" in publish_step["run"]
+
+
+def test_published_manifest_pins_expected_release_files() -> None:
+    payload = json.loads(release.DEFAULT_MANIFEST.read_text(encoding="utf-8"))
+    assert set(payload) == {"repo", "tag", "files"}
+    assert payload["repo"] == release.DEFAULT_REPO
+    tag = payload["tag"]
+    assert isinstance(tag, str) and tag and not tag.startswith("v")
+    files = payload["files"]
+    assert set(files) == set(release.PUBLISHED_FILES)
+    for name, digest in files.items():
+        assert isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest), name

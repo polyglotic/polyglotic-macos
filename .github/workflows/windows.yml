@@ -154,17 +154,18 @@ jobs:
 
       # Measure startup from main() to the window with 30,000 words met
       # and real CC-CEDICT data. --check-install uses an empty vocabulary.
-      # Verify the pinned source hashes even on a cache hit.
-      - if: ${{ !cancelled() }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/dictionary-sources
-          key: chinese-dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
-
-      - name: The real CC-CEDICT, from its pinned sources
+      # release.py verifies the fetched file against tools/dictionaries/published.json.
+      - name: Fetch pinned CC-CEDICT from dictionary release
         id: cedict
-        if: ${{ !cancelled() }}
-        run: uv run --no-sync python -m tools.dictionaries.build --only cedict
+        if: >-
+          ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.base_ref, 'release/')) }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          uv run --no-sync python -m tools.dictionaries.release fetch --only cedict
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cedict = Get-Item -LiteralPath build/dictionaries/cedict.sqlite -ErrorAction Stop
+          if ($cedict.Length -le 0) { throw "build/dictionaries/cedict.sqlite is empty" }
 
       - name: The start with 30,000 words met, within its budget
         if: ${{ !cancelled() && steps.cedict.outcome == 'success' }}

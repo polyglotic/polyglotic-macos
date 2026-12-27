@@ -232,6 +232,7 @@ class InteractionsController:
         w.canvas.hovered_line = key
         self.repaint_line_keys(was, key)
         self.place_line_actions()
+        w.line_actions.reset_button_hover(only_stale=True)
         if (was is None) != (key is None):
             self.watch_line_keys(key is not None)
 
@@ -349,7 +350,11 @@ class InteractionsController:
         if found is None:
             return None, ""
         line, rect = found
-        text = line_time(line)
+        text = line_time(
+            line,
+            mode=w._timestamp_mode,
+            origin=w._timestamp_origin(),
+        )
         font = style.ui_font()
         font.setPixelSize(style.px(12))
         width = QFontMetricsF(font).horizontalAdvance(text) + 12.0

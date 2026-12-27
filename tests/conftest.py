@@ -170,6 +170,7 @@ pytest_plugins = (
     "tests.faulthandler_kept",
     "tests.windows_left",
     "tests.windows_exit",
+    "tools.pytest_fs_guard",
 )
 
 # Offscreen Qt needs Windows fonts even when the UI lab isn't collected.

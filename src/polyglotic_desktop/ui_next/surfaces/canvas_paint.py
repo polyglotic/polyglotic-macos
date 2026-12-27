@@ -82,6 +82,7 @@ from polyglotic_desktop.ui_next.views.transcript import (
     FOCUSED_LINE_ALPHA,
     match_spans,
     selected_spans,
+    selection_side,
 )
 from polyglotic_desktop.ui_next.views.transcript_glide import TranscriptGlide
 
@@ -119,8 +120,15 @@ class CanvasPaint[S: CaptionSurface]:
     def heading(self, line: Line) -> _Heading:
         c = self._canvas
         px = max(8, round(HEADING_PX * min(c._scale(), 1.6)))
+        origin_key = (
+            c.session_started_at or (c.lines[0].started_at if c.lines else None)
+            if c.timestamp_mode != "local"
+            else None
+        )
         said = (
             line.started_at,
+            c.timestamp_mode,
+            origin_key,
             line.by_you,
             line.label,
             line.label_color,
@@ -147,8 +155,7 @@ class CanvasPaint[S: CaptionSurface]:
 
     def lay_heading(self, line: Line, said: tuple[object, ...], px: int) -> _Heading:
         c = self._canvas
-        time = c._heading_time(line.started_at)
-        parts = [f"{time:%H:%M:%S}"]
+        parts = [c._heading_stamp(line.started_at)]
         you = None
         dot_at: int | None = None
         at = len(parts[0])
@@ -531,7 +538,12 @@ class CanvasPaint[S: CaptionSurface]:
     def hover_overlays(self, line: Line) -> list[tuple[int, int, int, str]]:
         c = self._canvas
         spans = (
-            selected_spans(line, c.anchor, c.head)
+            selected_spans(
+                line,
+                c.anchor,
+                c.head,
+                side=selection_side(c.lines, c.anchor, c.head),
+            )
             if c.anchor is not None and c.head is not None
             else ()
         )
@@ -549,7 +561,12 @@ class CanvasPaint[S: CaptionSurface]:
         c = self._canvas
         if c.anchor is None or c.head is None:
             return
-        spans = selected_spans(line, c.anchor, c.head)
+        spans = selected_spans(
+            line,
+            c.anchor,
+            c.head,
+            side=selection_side(c.lines, c.anchor, c.head),
+        )
         if not spans:
             return
         painter.setPen(Qt.PenStyle.NoPen)

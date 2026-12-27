@@ -710,8 +710,8 @@
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Opgeslagen</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Aan het leren</translation>
     </message>
     <message>
         <location/>
@@ -2487,13 +2487,28 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Fresh encounters today</source>
-        <translation type="unfinished">Nieuwe woorden vandaag</translation>
+        <source>Words heard {count}+ times that are not yet marked known.</source>
+        <translation type="unfinished">Woorden die {count}+ keer zijn gehoord en nog niet als bekend zijn gemarkeerd.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Recent fresh encounters</source>
+        <translation type="unfinished">Recente nieuwe ontmoetingen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Newly heard words from your most recent sessions.</source>
+        <translation type="unfinished">Nieuw gehoorde woorden uit je meest recente sessies.</translation>
     </message>
     <message>
         <location/>
         <source>Vocabulary depth</source>
         <translation type="unfinished">Woordenschatdiepte</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Coverage of the most common words you&apos;ve met</source>
+        <translation type="unfinished">Dekking van de meest voorkomende tegengekomen woorden</translation>
     </message>
     <message>
         <location/>
@@ -2532,8 +2547,28 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Words you marked known or covered by your chosen level.</source>
+        <translation type="unfinished">Woorden die je als bekend hebt gemarkeerd of die bij je niveau horen.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Learning words you have heard several times.</source>
+        <translation type="unfinished">Leerwoorden die je meerdere keren hebt gehoord.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words met only once or twice so far.</source>
+        <translation type="unfinished">Woorden die je tot nu toe één of twee keer bent tegengekomen.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Input time</source>
         <translation type="unfinished">Luistertijd</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Total listening time captured in the selected date range.</source>
+        <translation type="unfinished">Totale luistertijd binnen het geselecteerde datumbereik.</translation>
     </message>
     <message>
         <location/>
@@ -2542,8 +2577,18 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Total word instances heard across your sessions.</source>
+        <translation type="unfinished">Totaal aantal gehoorde woordvoorkomens in je sessies.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Unique words met</source>
         <translation type="unfinished">Unieke woorden</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Distinct dictionary words encountered while listening.</source>
+        <translation type="unfinished">Unieke woordenboekwoorden die tijdens het luisteren zijn gehoord.</translation>
     </message>
     <message>
         <location/>
@@ -2562,13 +2607,23 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Familiar words %</source>
+        <translation type="unfinished">% bekende woorden</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening time</source>
+        <translation type="unfinished">Luistertijd</translation>
+    </message>
+    <message>
+        <location/>
         <source>heard {count}×</source>
         <translation type="unfinished">{count}× gehoord</translation>
     </message>
     <message>
         <location/>
-        <source>Known?</source>
-        <translation type="unfinished">Bekend?</translation>
+        <source>Mark as known</source>
+        <translation type="unfinished">Markeren als bekend</translation>
     </message>
     <message>
         <location/>
@@ -2579,6 +2634,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save to library</source>
+        <translation type="unfinished">Opslaan in bibliotheek</translation>
     </message>
     <message>
         <location/>
@@ -2647,8 +2707,48 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>No new words met yet today.</source>
-        <translation type="unfinished">Vandaag nog geen nieuwe woorden.</translation>
+        <source>No recent new words met yet.</source>
+        <translation type="unfinished">Nog geen recente nieuwe woorden tegengekomen.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} met / {total}</source>
+        <translation type="unfinished">{known} bekend · {met} gehoord / {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{known} known · {met} rarer words met</source>
+        <translation type="unfinished">{known} bekend · {met} zeldzamere woorden gehoord</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{count} rarer words met</source>
+        <translation type="unfinished">{count} zeldzamere woorden gehoord</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Listening summary</source>
+        <translation type="unfinished">Luisteroverzicht</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{active} of {total}</source>
+        <translation type="unfinished">{active} van {total}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Avg per active day</source>
+        <translation type="unfinished">Gem. per actieve dag</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Active days</source>
+        <translation type="unfinished">Actieve dagen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Best day</source>
+        <translation type="unfinished">Beste dag</translation>
     </message>
     <message>
         <location/>
@@ -2702,13 +2802,13 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/trend_chart.py"/>
-        <source>{day}: {duration}</source>
-        <translation type="unfinished">{day}: {duration}</translation>
+        <source>{day} · {duration}</source>
+        <translation type="unfinished">{day} · {duration}</translation>
     </message>
     <message>
         <location/>
-        <source>{day}: {duration} · {percent}%</source>
-        <translation type="unfinished">{day}: {duration} · {percent}%</translation>
+        <source>{day} · {duration} · {percent}% familiar</source>
+        <translation type="unfinished">{day} · {duration} · {percent}% bekend</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/exposure/widgets.py"/>
@@ -4179,6 +4279,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Reset positions</source>
         <translation>Posities herstellen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▸</source>
+        <translation type="unfinished">Meer instellen (ondertitelvensters, audio in Instellingen) ▸</translation>
+    </message>
+    <message>
+        <location/>
+        <source>More setup (Caption windows, Audio in Settings) ▾</source>
+        <translation type="unfinished">Meer instellen (ondertitelvensters, audio in Instellingen) ▾</translation>
     </message>
     <message>
         <location/>
@@ -6059,6 +6169,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
 <context>
     <name>LookupCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/exposure/exposure_page.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">Markeer als bekend</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Translated by a machine, not yet checked by a person</source>
         <translation>Automatisch vertaald. Nog door niemand nagekeken</translation>
@@ -6255,11 +6370,6 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Mark known</source>
-        <translation type="unfinished">Markeer als bekend</translation>
-    </message>
-    <message>
-        <location/>
         <source>Remove from your saved sentences</source>
         <translation type="unfinished">Uit je opgeslagen zinnen verwijderen</translation>
     </message>
@@ -6390,8 +6500,8 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Saved</source>
-        <translation type="unfinished">Opgeslagen</translation>
+        <source>Learning</source>
+        <translation type="unfinished">Aan het leren</translation>
     </message>
     <message>
         <location/>
@@ -6417,6 +6527,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Full phrase not found</source>
         <translation>Geen woordenboekvermelding voor de hele uitdrukking</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Mark learning</source>
+        <translation type="unfinished">Markeer als leren</translation>
     </message>
     <message>
         <location/>
@@ -6488,11 +6603,6 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>Account</source>
-        <translation>Account</translation>
-    </message>
-    <message>
-        <location/>
         <source>Settings</source>
         <translation>Instellingen</translation>
     </message>
@@ -6500,6 +6610,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Help</source>
         <translation type="unfinished">Hulp</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Account</source>
+        <translation>Account</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
@@ -6556,11 +6671,6 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Ondertitels en vertalingen worden door een machine gemaakt en kunnen fout zijn.</translation>
-    </message>
-    <message>
-        <location/>
         <source>History</source>
         <translation type="unfinished">Geschiedenis</translation>
     </message>
@@ -7906,6 +8016,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Line language</source>
+        <translation type="unfinished">Regeltaal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original changed — update the translation below if needed.</source>
+        <translation type="unfinished">Origineel gewijzigd — werk indien nodig de vertaling hieronder bij.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Also fix it in the transcript</source>
         <translation type="unfinished">Ook in het transcript corrigeren</translation>
     </message>
@@ -8682,6 +8802,11 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Sessies &amp; opname</translation>
+    </message>
+    <message>
+        <location/>
         <source>Your level and dictionaries</source>
         <translation type="unfinished">Je niveau en woordenboeken</translation>
     </message>
@@ -8697,6 +8822,36 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Local time</source>
+        <translation type="unfinished">Lokale tijd</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Elapsed timer</source>
+        <translation type="unfinished">Verstreken timer</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Both</source>
+        <translation type="unfinished">Beide</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows clock time on caption and transcript lines.</source>
+        <translation type="unfinished">Toont de kloktijd op ondertitel- en transcriptregels.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows time since the session started (MM:SS).</source>
+        <translation type="unfinished">Toont de tijd sinds het begin van de sessie (MM:SS).</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Shows both local time and elapsed session time.</source>
+        <translation type="unfinished">Toont zowel lokale tijd als verstreken sessietijd.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
         <translation type="unfinished">Volgt de taal van deze pc voor menu&apos;s, knoppen en hulp. Geldt vanaf de volgende start.</translation>
     </message>
@@ -8902,6 +9057,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
+        <source>Caption timestamps</source>
+        <translation type="unfinished">Ondertiteltijdstempels</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Choose local clock time, an elapsed session timer, or both.</source>
+        <translation type="unfinished">Kies lokale tijd, sessietimer of beide.</translation>
+    </message>
+    <message>
+        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Stel bij koppelen boven je niveau per taal in waar koppelingen beginnen: je niveau (standaard) of {low} tot {high} meest gebruikte woorden.</translation>
     </message>
@@ -8978,11 +9143,6 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Words in captions</source>
         <translation type="unfinished">Woorden in ondertitels</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions &amp; Recording</source>
-        <translation type="unfinished">Sessies &amp; opname</translation>
     </message>
     <message>
         <location/>
@@ -9975,6 +10135,16 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <translation>Wat je zegt</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home_parts/home_page.py"/>
+        <source>Show my speech in every window</source>
+        <translation>Mijn spraak in elk venster tonen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on.</source>
+        <translation>We versturen je microfoongeluid alleen voor je ondertitels zolang dit aanstaat.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>Sound</source>
         <translation>Geluid</translation>
@@ -10028,16 +10198,6 @@ Rechtsklik op een woord om als bekend te markeren · Ctrl+Z</translation>
         <location/>
         <source>Used for Everything the Mac plays. Apps you add are captioned whichever speakers they play on.</source>
         <translation>Voor Alles wat de Mac afspeelt. Toegevoegde apps worden ondertiteld ongeacht welke luidsprekers ze gebruiken.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech in every window</source>
-        <translation>Mijn spraak in elk venster tonen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on.</source>
-        <translation>We versturen je microfoongeluid alleen voor je ondertitels zolang dit aanstaat.</translation>
     </message>
     <message>
         <location/>

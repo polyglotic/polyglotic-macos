@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import weakref
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import datetime
@@ -92,7 +93,14 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
         grouped: bool,
         source_color: Callable[[int], str] | None = None,
     ) -> None:
-        self.archive_view = ArchiveTranscript(self._line_at)
+        self_ref = weakref.ref(self)
+
+        def _line_at_weak(index: int) -> Line:
+            if (owner := self_ref()) is None:
+                raise RuntimeError("ArchiveList destroyed")
+            return owner._line_at(index)
+
+        self.archive_view = ArchiveTranscript(_line_at_weak)
         super().__init__(self.archive_view, learner=learner, look=look)
         self._state.hover_pause_enabled = False
         self._paint.glides = False
@@ -280,9 +288,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
             if current.line.key == key:
                 heading = self._paint.heading(current.line)
                 text_line = heading.layout.lineAt(0)
-                time_len = len(
-                    f"{self._heading_time(current.line.started_at):%H:%M:%S}"
-                )
+                time_len = len(self._heading_stamp(current.line.started_at))
                 cursor_pos = text_line.cursorToX(time_len)
                 width = (
                     float(cursor_pos[0])

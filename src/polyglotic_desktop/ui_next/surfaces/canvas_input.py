@@ -17,6 +17,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QWidget
 
+from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui_next import canvas_host
 from polyglotic_desktop.ui_next.caption import gestures
 from polyglotic_desktop.ui_next.caption.selection import transcript_bounds
@@ -31,7 +32,7 @@ from polyglotic_desktop.ui_next.surfaces.canvas_types import PAD, WHEEL_STEP
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.lookup import WordAt
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.views.transcript import Spot, selected_text
+from polyglotic_desktop.ui_next.views.transcript import Spot, selected_text, spot_side
 
 if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.surfaces.canvas_types import CaptionSurface
@@ -233,6 +234,10 @@ class CanvasInput[S: CaptionSurface]:
         c = self._canvas
         act = c._actions
         if event.button() == Qt.MouseButton.RightButton:
+            if act.is_right_bounce():
+                act.record_right_press()
+                event.accept()
+                return
             act.record_right_press()
             act.open_context_menu(
                 event.position().toPoint(),
@@ -266,12 +271,14 @@ class CanvasInput[S: CaptionSurface]:
             trigger()
             event.accept()
             return
-        spot = self.spot_at(pos)
         shift = event.modifiers() & Qt.KeyboardModifier.ShiftModifier
-        if shift and c.anchor is not None and spot is not None:
-            c.head = spot
-            c.update()
-            return
+        if shift and c.anchor is not None:
+            spot = self.spot_at(pos, side=spot_side(c.lines, c.anchor))
+            if spot is not None:
+                c.head = spot
+                c.update()
+                return
+        spot = self.spot_at(pos)
         self.gestures.press(pos, None)
         if not c._state.hover_suppressed and c._paint.stream.hit(pos):
             c._hold()
@@ -283,6 +290,7 @@ class CanvasInput[S: CaptionSurface]:
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         c = self._canvas
         if event.button() == Qt.MouseButton.RightButton:
+            c._actions.record_right_release()
             event.accept()
             return
         if event.button() != Qt.MouseButton.LeftButton or not self.gestures.selecting:
@@ -329,18 +337,20 @@ class CanvasInput[S: CaptionSurface]:
             c.scroll_by(WHEEL_STEP * c._scale())
         elif pos.y() > c.height() - PAD:
             c.scroll_by(-WHEEL_STEP * c._scale())
-        spot = self.spot_at(pos)
+        spot = self.spot_at(pos, side=spot_side(c.lines, c.anchor))
         if spot is not None and c.anchor is not None:
             c.head = spot
             c.update()
 
-    def spot_at(self, pos: QPointF) -> Spot | None:
+    def spot_at(self, pos: QPointF, *, side: RowKind | None = None) -> Spot | None:
         """The place in the text drawn nearest `pos`: on the nearest line
         of text (by height, then by width), between the characters the
         mouse is between."""
         best: tuple[tuple[float, float], Spot] | None = None
         for line, laid, at in self._canvas.drawn:
             for row in laid.rows:
+                if side is not None and row.row.kind is not side:
+                    continue
                 origin = QPointF(at.x(), at.y() + row.top)
                 for i in range(row.layout.lineCount()):
                     text_line = row.layout.lineAt(i)

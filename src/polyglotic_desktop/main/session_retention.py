@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, QTimer
 
 from polyglotic_desktop.core.history import KeepFor
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.ui.settings import (
     SOURCE_KEY_EVERYTHING_ELSE,
     SOURCE_KEY_MIC,
@@ -137,7 +138,7 @@ def _mount_live_keep(
 
     def after(res: Future[bool], deliver: Callable[[bool], None]) -> None:
         res.add_done_callback(
-            lambda r: QTimer.singleShot(0, home, partial(deliver, r.result()))
+            lambda r: single_shot_weak(0, home, lambda _h: deliver(r.result()))
         )
 
     def src_for(key: str) -> str | None:

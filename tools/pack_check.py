@@ -11,6 +11,99 @@ from urllib.request import Request, urlopen
 import yaml
 
 WORKFLOW = ".github/workflows/dictionary-packs.yml"
+# Preserved here after removing pull_request from dictionary-packs.yml so
+# test_packs_paths.py continues verifying the pack build's loaded inputs.
+PACK_PATHS = (
+    ".github/workflows/dictionary-packs.yml",
+    "uv.lock",
+    "tools/__init__.py",
+    "tools/dictionaries/__init__.py",
+    "tools/dictionaries/cantonese.py",
+    "tools/dictionaries/cedict.py",
+    "tools/dictionaries/coverage.py",
+    "tools/dictionaries/entry_ids.py",
+    "tools/dictionaries/frequency.py",
+    "tools/dictionaries/jmdict.py",
+    "tools/dictionaries/kaikki.py",
+    "tools/dictionaries/korean.py",
+    "tools/dictionaries/packs.py",
+    "tools/dictionaries/rank_check.py",
+    "tools/dictionaries/reviewed_classes.py",
+    "tools/dictionaries/sense_classes.py",
+    "tools/dictionaries/russian.py",
+    "tools/dictionaries/sources.py",
+    "tools/dictionaries/spanish.py",
+    "tools/dictionaries/tatoeba.py",
+    "tools/dictionaries/thai.py",
+    "tools/dictionaries/treebanks.py",
+    "tools/dictionaries/vietnamese.py",
+    "tools/dictionaries/wordfreq_ranks.py",
+    "tools/dictionaries/probe/*.txt",
+    "tools/dictionaries/registry/canto.tsv",
+    "tools/dictionaries/registry/jmdict.tsv",
+    "tools/dictionaries/registry/wiktar.tsv",
+    "tools/dictionaries/registry/wiktcs.tsv",
+    "tools/dictionaries/registry/wiktde.tsv",
+    "tools/dictionaries/registry/wiktel.tsv",
+    "tools/dictionaries/registry/wiktes.tsv",
+    "tools/dictionaries/registry/wiktfa.tsv",
+    "tools/dictionaries/registry/wiktfr.tsv",
+    "tools/dictionaries/registry/wikthi.tsv",
+    "tools/dictionaries/registry/wiktid.tsv",
+    "tools/dictionaries/registry/wiktms.tsv",
+    "tools/dictionaries/registry/wiktit.tsv",
+    "tools/dictionaries/registry/wiktko.tsv",
+    "tools/dictionaries/registry/wiktmk.tsv",
+    "tools/dictionaries/registry/wiktnl.tsv",
+    "tools/dictionaries/registry/wiktpl.tsv",
+    "tools/dictionaries/registry/wiktpt.tsv",
+    "tools/dictionaries/registry/wiktro.tsv",
+    "tools/dictionaries/registry/wiktru.tsv",
+    "tools/dictionaries/registry/wiktsv.tsv",
+    "tools/dictionaries/registry/wiktth.tsv",
+    "tools/dictionaries/registry/wikttl.tsv",
+    "tools/dictionaries/registry/wikttr.tsv",
+    "tools/dictionaries/registry/wiktuk.tsv",
+    "tools/dictionaries/registry/wiktvi.tsv",
+    "src/polyglotic_desktop/__init__.py",
+    "src/polyglotic_desktop/adapters/__init__.py",
+    "src/polyglotic_desktop/adapters/*_split.py",
+    "src/polyglotic_desktop/adapters/read_connections.py",
+    "src/polyglotic_desktop/adapters/sqlite_dictionary.py",
+    "src/polyglotic_desktop/adapters/sqlite_dictionary_queries.py",
+    "src/polyglotic_desktop/adapters/traditional_table.py",
+    "src/polyglotic_desktop/core/__init__.py",
+    "src/polyglotic_desktop/core/lexicon/__init__.py",
+    "src/polyglotic_desktop/core/lexicon/arabic.py",
+    "src/polyglotic_desktop/core/lexicon/basic.py",
+    "src/polyglotic_desktop/core/lexicon/chinese.py",
+    "src/polyglotic_desktop/core/lexicon/compounds.py",
+    "src/polyglotic_desktop/core/lexicon/english.py",
+    "src/polyglotic_desktop/core/lexicon/dictionary.py",
+    "src/polyglotic_desktop/core/lexicon/han.py",
+    "src/polyglotic_desktop/core/lexicon/japanese_grammar.py",
+    "src/polyglotic_desktop/core/lexicon/korean_forms.py",
+    "src/polyglotic_desktop/core/lexicon/entries.py",
+    "src/polyglotic_desktop/core/lexicon/pinyin.py",
+    "src/polyglotic_desktop/core/lexicon/readings.py",
+    "src/polyglotic_desktop/core/lexicon/thai.py",
+    "src/polyglotic_desktop/core/lexicon/traditional.py",
+    "src/polyglotic_desktop/core/lexicon/turkish.py",
+    "src/polyglotic_desktop/core/lexicon/vietnamese.py",
+    "src/polyglotic_desktop/core/shared/__init__.py",
+    "src/polyglotic_desktop/core/shared/language_rules.py",
+    "src/polyglotic_desktop/ports/__init__.py",
+    "src/polyglotic_desktop/ports/dictionary.py",
+    "src/polyglotic_desktop/ports/word_classes.py",
+    "src/polyglotic_desktop/ports/word_split.py",
+    "tests/lexicon/sample.py",
+    "tests/lexicon/test_basic.py",
+    "tests/lexicon/test_compounds.py",
+    "tests/tools/test_coverage.py",
+    "tests/tools/test_packs.py",
+    "tests/tools/test_spanish_forms.py",
+    "tests/tools/wordfreq_data.py",
+)
 # These also affect execution or the evidence itself, but changing shared
 # pytest or project settings alone shouldn't start a half-hour pack build.
 SETUP = (
@@ -29,7 +122,9 @@ def patterns(repo: Path) -> list[str]:
     workflow = yaml.safe_load((repo / WORKFLOW).read_text(encoding="utf-8"))
     # YAML 1.1 reads the key 'on' as true.
     triggers = workflow.get("on", workflow.get(True))
-    return list(triggers["pull_request"]["paths"])
+    if isinstance(triggers, dict) and "pull_request" in triggers:
+        return list(triggers["pull_request"]["paths"])
+    return list(PACK_PATHS)
 
 
 def fingerprint(repo: Path) -> str:

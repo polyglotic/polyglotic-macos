@@ -1090,8 +1090,6 @@ def light_panel(lab: Lab, background: str) -> QWidget:
 def recording(lab: Lab, *, gap: bool) -> QWidget:
     """A paused transcript beside live captions, with a missing recording stretch."""
     import json
-    from pathlib import Path
-    from tempfile import TemporaryDirectory
 
     import numpy as np
     from PySide6.QtTest import QTest
@@ -1108,16 +1106,11 @@ def recording(lab: Lab, *, gap: bool) -> QWidget:
             ended(False)
 
     stamp = datetime(2026, 12, 13, tzinfo=UTC).isoformat()
-    folder = TemporaryDirectory(prefix="3029-")
-    archive = SqliteHistory(
-        Path(folder.name) / "demo.db", rules=Retention(KeepFor.FOREVER)
-    )
+    archive = SqliteHistory(":memory:", rules=Retention(KeepFor.FOREVER))
     windows = CaptionWindows(None, MIC, _areas)
     windows.set_labels(LABELS, "You")
     transcripts = Transcripts(windows, None)
-    lab.closing.extend(
-        (transcripts.close, windows.close, archive.close, folder.cleanup)
-    )
+    lab.closing.extend((transcripts.close, windows.close, archive.close))
     windows.set_captioned([("Discord.exe", APP)])
     shown = windows.windows["Discord.exe"]
     shown.always_shown = True

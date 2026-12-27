@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from weakref import WeakSet
 
-from PySide6.QtCore import QObject, Qt, QTimer
+from PySide6.QtCore import QObject, Qt
 
 from polyglotic_desktop.adapters.sqlite_history import (
     SqliteHistory,
@@ -27,6 +27,7 @@ from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.vocabulary import VocabularyChanged
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.core.shared import WordUnsaved
+from polyglotic_desktop.dialog_widgets import single_shot_weak
 from polyglotic_desktop.main.history_startup import archive_for_open
 from polyglotic_desktop.main.hub import transcripts_are_kept
 from polyglotic_desktop.perf import start_parts
@@ -61,7 +62,7 @@ class HistoryBindings:
     desktop: DesktopApp
     windows: CaptionWindows
     tools: LearningTools | None
-    archive_path: Path | Literal["default"] | None
+    archive_path: Path | str | Literal["default"] | None
     history_start: KeepFor | HistoryHold | None
     rules: Retention
     archive: SqliteHistory | None
@@ -87,7 +88,7 @@ class HistoryBindings:
         windows: CaptionWindows,
         tools: LearningTools | None,
         *,
-        archive_path: Path | Literal["default"] | None,
+        archive_path: Path | str | Literal["default"] | None,
         history_start: KeepFor | HistoryHold | None,
         open_archive: type[SqliteHistory],
         defer_recovery: bool = False,
@@ -105,17 +106,26 @@ class HistoryBindings:
         recovery_pending = False
         if isinstance(history_start, KeepFor):
             try:
-                with archive_for_open(archive_path) as path:
-                    if path is None:
-                        raise OSError("History archive unavailable")
-                    opened = open_archive(path, rules=rules)
+                if archive_path is None or isinstance(archive_path, Path):
+                    with archive_for_open(archive_path) as path:
+                        if path is None:
+                            raise OSError("History archive unavailable")
+                        opened = open_archive(path, rules=rules)
+                elif archive_path == "default":
+                    with archive_for_open("default") as path:
+                        if path is None:
+                            raise OSError("History archive unavailable")
+                        opened = open_archive(path, rules=rules)
+                else:
+                    opened = open_archive(archive_path, rules=rules)
                 try:
                     if defer_recovery:
                         recovery_pending = True
                     else:
                         opened.finish_pending_live_discards()
                         recovered_orphans = frozenset(opened.close_orphaned_sessions())
-                    archive_identity = opened.path.stat()
+                    if isinstance(opened.path, Path):
+                        archive_identity = opened.path.stat()
                 except (OSError, sqlite3.Error, HistoryDeleteError):
                     opened.close()
                     raise
@@ -132,14 +142,20 @@ class HistoryBindings:
         def open_history_writer() -> SqliteHistory:
             assert history_archive is not None
             try:
-                if archive_identity is None or not os.path.samestat(
-                    archive_identity, history_archive.path.stat()
+                if isinstance(history_archive.path, Path) and (
+                    archive_identity is None
+                    or not os.path.samestat(
+                        archive_identity, history_archive.path.stat()
+                    )
                 ):
                     raise OSError("History archive changed during this launch")
                 writer = open_archive(history_archive.path, rules=rules, existing=True)
                 try:
-                    if not os.path.samestat(
-                        archive_identity, history_archive.path.stat()
+                    if isinstance(history_archive.path, Path) and (
+                        archive_identity is None
+                        or not os.path.samestat(
+                            archive_identity, history_archive.path.stat()
+                        )
                     ):
                         raise OSError("History archive changed during this launch")
                 except OSError:
@@ -486,7 +502,7 @@ class HistoryBindings:
         def reload_after_edit(ref: LineRef) -> None:
             # The live edit is queued behind the caption's own write.
             history.recorder.flushed().add_done_callback(
-                lambda _: QTimer.singleShot(0, page, partial(reload_line, ref))
+                lambda _: single_shot_weak(0, page, lambda _p: reload_line(ref))
             )
 
         def archive_changed(session_id: str) -> None:
@@ -539,8 +555,8 @@ class HistoryBindings:
                     return
                 if (waiting := history.wait_for_live_choices()) is not None:
                     waiting.add_done_callback(
-                        lambda _: QTimer.singleShot(
-                            0, windows, partial(proceed, resolved)
+                        lambda _: single_shot_weak(
+                            0, windows, lambda _w: proceed(resolved)
                         )
                     )
                     return
@@ -556,8 +572,8 @@ class HistoryBindings:
                 proceed(True)
             else:
                 rechecked.add_done_callback(
-                    lambda result: QTimer.singleShot(
-                        0, windows, partial(proceed, result.result())
+                    lambda result: single_shot_weak(
+                        0, windows, lambda _w: proceed(result.result())
                     )
                 )
 
@@ -631,8 +647,10 @@ class HistoryBindings:
         self._recent_pending = True
         pending = history.recorder.recent_sessions(RECENT_SESSIONS_LIMIT.value)
         pending.add_done_callback(
-            lambda result: QTimer.singleShot(
-                0, hub.home, partial(self._deliver_recent_sessions, result)
+            lambda result: single_shot_weak(
+                0,
+                hub.home,
+                lambda _h: self._deliver_recent_sessions(result),
             )
         )
 

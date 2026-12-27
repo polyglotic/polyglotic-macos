@@ -15,6 +15,7 @@
           "caption_contrast": 0,
           "caption_on_top": true,
           "caption_panel": "dark",
+          "caption_timestamp_mode": "local",
           "changed": [
             "learning",
             "targets",
@@ -195,6 +196,7 @@
           "caption_mic": false,
           "caption_on_top": true,
           "caption_panel": "dark",
+          "caption_timestamp_mode": "local",
           "changed": [
             "main_window_size"
           ],

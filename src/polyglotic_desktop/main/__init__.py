@@ -257,7 +257,7 @@ def new_interface(
     app_category: Callable[[str], SourceCategory] | None = None,
     *,
     app_name: Callable[[str], str | None] | None = None,
-    archive_path: Path | Literal["default"] | None = "default",
+    archive_path: Path | str | Literal["default"] | None = "default",
     history_start: KeepFor | HistoryHold | None = None,
     defer_recent_sessions: bool = False,
 ) -> Interface:
@@ -662,7 +662,6 @@ def _learner(
         found = SCHEMES.get(scheme)
         return found.words_at(level) if found else None
 
-    path.parent.mkdir(parents=True, exist_ok=True)
     opened: list[SqliteLearningStore] = []
 
     def open_store() -> SqliteLearningStore:

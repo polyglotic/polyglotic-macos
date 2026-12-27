@@ -144,6 +144,7 @@ class Transcripts(QObject):
 
     def wire_canvas(self, canvas: CaptionLineCanvas[Any]) -> None:
         """Bind shared history, vocabulary, editing, and word-action hooks to a canvas."""
+        canvas.set_timestamp_mode(self.windows.timestamp_mode)
         canvas.line_for = lambda caption_id: self.windows.line_for(caption_id)
         canvas.archive_row_for = self._archive_row_for
         canvas.sentence_vocabulary = lambda language, save: (
@@ -179,6 +180,11 @@ class Transcripts(QObject):
         """Update whether this session is being kept in History."""
         self.kept = kept
 
+    def set_timestamp_mode(self, mode: str) -> None:
+        """Propagate caption timestamp mode to every open side panel."""
+        for panel in self.side_panels.shown.values():
+            panel.canvas.set_timestamp_mode(mode)
+
     def _clear_for_new_session(self) -> None:
         """Drop stale transcripts, edits, and side-panel state from an ended session."""
         self.windows.saved_occurrences.reset_session()
@@ -195,6 +201,7 @@ class Transcripts(QObject):
     def follow(self) -> None:
         """Keep each captioned app's live transcript model and side panel in step."""
         windows = self.windows
+        self.set_timestamp_mode(windows.timestamp_mode)
         if not windows.windows:
             if self._had_windows:
                 self._session_ended = True
@@ -294,6 +301,7 @@ class Transcripts(QObject):
 
     def _follow_look(self) -> None:
         """Sync side panels with caption window display settings."""
+        self.set_timestamp_mode(self.windows.timestamp_mode)
         for host, panel in self.side_panels.shown.items():
             if (host_look := self.side_panels.host_look(host)) != panel.lifecycle.look:
                 panel.follow_look(host_look)

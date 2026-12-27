@@ -63,11 +63,13 @@ from polyglotic_desktop.ui_next.settings_parts.page_rows import (
     keep_for_note,
     keep_for_words,
 )
+from polyglotic_desktop.ui_next.sound_card import SoundCard
 from polyglotic_desktop.ui_next.views.panels import (
     JapaneseReadingsView,
     LanguagesView,
     LookView,
 )
+from polyglotic_desktop.ui_next.views.sound import SoundView
 
 if TYPE_CHECKING:
     from PySide6.QtCore import QChildEvent
@@ -160,6 +162,7 @@ class SettingsPage(Page):
     translation_feedback_wanted = Signal()
     keep_for_chosen = Signal(object)
     side_panel_tab_chosen = Signal(str)
+    caption_timestamp_mode_chosen = Signal(str)
     open_transcript_on_close_chosen = Signal(bool)
     language_link_limit_chosen = Signal(str, object)
     delete_history_confirmed = Signal()
@@ -182,10 +185,12 @@ class SettingsPage(Page):
         session_languages: LanguagesView | None = None,
         work_with_us: QAction | None = None,
         local_keys: LocalKeys | None = None,
+        sound: SoundView | None = None,
     ) -> None:
         super().__init__("")
         self._look, self._work_with_us = look, work_with_us
         self._japanese_readings = japanese_readings
+        self._sound_view = sound
         self.typing_allowed: Callable[[], bool] | None = None
         self._notices: str | None = None
         self._running_language = self._system_language = self._current = ""
@@ -276,8 +281,16 @@ class SettingsPage(Page):
             _tr("Readings"),
             on_expand=partial(page_nav.ensure_reading, self),
         )
-        self.listening_card = SoundLinkCard(
-            partial(page_nav.go_elsewhere, self, "home", "speakers"), self.mandarin_card
+        self.sound_card = (
+            SoundCard(self._sound_view) if self._sound_view is not None else None
+        )
+        self.listening_card = (
+            self.sound_card
+            if self.sound_card is not None
+            else SoundLinkCard(
+                partial(page_nav.go_elsewhere, self, "home", "speakers"),
+                self.mandarin_card,
+            )
         )
         layout = column(self.rows_box, spacing=SETTINGS_GROUP_GAP.value)
         for group in GROUPS:
@@ -301,6 +314,9 @@ class SettingsPage(Page):
             elif group == "sessions":
                 extras = self.sessions_extras = SessionsExtras()
                 extras.side_panel_tab_chosen.connect(self.side_panel_tab_chosen)
+                extras.caption_timestamp_mode_chosen.connect(
+                    self.caption_timestamp_mode_chosen
+                )
                 extras.open_transcript_on_close_chosen.connect(
                     self.open_transcript_on_close_chosen
                 )
@@ -481,6 +497,9 @@ class SettingsPage(Page):
 
     def show_side_panel_tab(self, tab: str) -> None:
         self.sessions_extras.show_side_panel_tab(tab)
+
+    def show_caption_timestamp_mode(self, mode: str) -> None:
+        self.sessions_extras.show_caption_timestamp_mode(mode)
 
     def show_open_transcript_on_close(self, on: bool) -> None:
         self.sessions_extras.show_open_transcript_on_close(on)

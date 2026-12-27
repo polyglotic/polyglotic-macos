@@ -611,6 +611,7 @@ class SessionPlayback(QWidget):
         stop_at_end: bool = False,
     ) -> bool:
         stop_at = end_ms if stop_at_end else None
+        self._paused_stop_at_ms = stop_at
         if self._audio.has_history_timing:
             for s, e in self._ranges:
                 if (at := max(start_ms, ceil(s))) < min(end_ms, e):
@@ -628,7 +629,12 @@ class SessionPlayback(QWidget):
             self.pause()
         else:
             at = self.timeline.value()
-            self._play(0 if at == self.timeline.maximum() else at)
+            paused_stop = getattr(self, "_paused_stop_at_ms", None)
+            if paused_stop is not None and at >= paused_stop:
+                paused_stop = None
+                self._paused_stop_at_ms = None
+            start_at = 0 if at == self.timeline.maximum() else at
+            self._play(start_at, end_ms=paused_stop)
         return True
 
     def _halt_audio(self) -> None:
@@ -644,8 +650,9 @@ class SessionPlayback(QWidget):
         self.play.setText(_tr("Play"))
 
     def pause(self) -> None:
-        """Pause playback while keeping the karaoke highlight at the current word."""
+        """Pause playback while keeping the karaoke highlight and active line boundary."""
         if self._stop is not None:
+            self._paused_stop_at_ms = self._stop_at_ms
             self._halt_audio()
             self._emit_position(self.timeline.value())
 

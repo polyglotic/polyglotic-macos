@@ -7,7 +7,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 BLOCKS_PER_MIB = 1024**2 // 512
-HIGH_OUTPUT = 8 * BLOCKS_PER_MIB
+HIGH_OUTPUT = 4 * BLOCKS_PER_MIB
+PR_DELTA_OUTPUT = 2 * BLOCKS_PER_MIB
+PR_DELTA_SYNCS = 50
 TOP_WRITERS = 5
 
 

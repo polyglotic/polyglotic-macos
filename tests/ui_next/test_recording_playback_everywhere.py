@@ -3045,7 +3045,9 @@ def _recording_journey(work, mode="play_before_stop"):
             "normal_tray_quit",
             work,
             record_quit=False,
-            persistent_stores=reopen or mode == "own_speech_save_record",
+            persist=("outbox", "learning")
+            if (reopen or mode == "own_speech_save_record")
+            else (),
         )
         if failures:
             raise failures[0]

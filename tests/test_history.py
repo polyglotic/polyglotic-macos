@@ -15,6 +15,7 @@ from types import MappingProxyType, SimpleNamespace
 
 import numpy as np
 import pytest
+from tests.sqlite_files import MemoryDatabase
 from tests.test_exchange import Heard
 from tests.ui_next import test_history_rows
 
@@ -96,7 +97,7 @@ def line(text: str = "架空の文") -> SessionLine:
     return SessionLine("session-1", 1, NOW.isoformat(), text, "An invented sentence")
 
 
-def store(path: Path, *, keep_for: KeepFor = KeepFor.FOREVER) -> SqliteHistory:
+def store(path: Path | str, *, keep_for: KeepFor = KeepFor.FOREVER) -> SqliteHistory:
     return SqliteHistory(path, rules=Retention(keep_for))
 
 
@@ -133,6 +134,9 @@ def test_memory_history_never_probes_or_creates_paths() -> None:
     assert operations == []
 
 
+@pytest.mark.real_fs(
+    reason="verifies parent directory creation and existing=True file reopen"
+)
 def test_history_creates_parents_only_for_a_new_archive(tmp_path: Path) -> None:
     # A separate open must see committed data and must never recreate a missing file.
     path = tmp_path / "profile #1" / "history.db"
@@ -150,16 +154,16 @@ def test_history_creates_parents_only_for_a_new_archive(tmp_path: Path) -> None:
         assert reopened.list_sessions() == [header()]
 
 
-def test_fixture_round_trips_byte_for_byte_and_schema_is_v4(tmp_path: Path) -> None:
-    path = tmp_path / "history.db"
+def test_fixture_round_trips_byte_for_byte_and_schema_is_v4(
+    memory_database: MemoryDatabase,
+) -> None:
     fixture = Path(__file__).parent / "fixtures" / "history_v4.sql"
-    # Build the legacy image in memory. Migration still opens a real v4 file.
     with closing(sqlite3.connect(":memory:")) as db:
         db.executescript(fixture.read_text(encoding="utf-8"))
         assert db.execute("PRAGMA user_version").fetchone() == (4,)
-        path.write_bytes(db.serialize())
+        memory_database.seed(db.serialize())
 
-    archive = store(path)
+    archive = store(memory_database.uri)
     assert archive.open_at("session-1", 1) == [line()]
     assert archive._db.execute("PRAGMA user_version").fetchone() == (5,)
     archive.close()
@@ -212,6 +216,9 @@ def test_failed_archive_delete_rolls_back_for_retry(archive: SqliteHistory) -> N
     assert archive.list_sessions() == []
 
 
+@pytest.mark.real_fs(
+    reason="verifies WAL journal lock contention between two threads opening a new file"
+)
 def test_two_threads_opening_a_new_archive_at_once_both_open_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -298,22 +305,23 @@ def test_two_threads_opening_a_new_archive_at_once_both_open_it(
         assert db.execute("PRAGMA user_version").fetchone()[0] == 5
 
 
-def test_a_new_archive_s_tables_are_one_transaction(tmp_path: Path) -> None:
-    """Stopped part-way, a new file keeps no table, and the next start makes
+def test_a_new_archive_s_tables_are_one_transaction(
+    memory_database: MemoryDatabase,
+) -> None:
+    """Stopped part-way, a new store keeps no table, and the next start makes
     them all: before, each table was committed alone, so a stop left some at
     version 0 and every later start failed on the first."""
-    path = tmp_path / "history.db"
     stopped = _SCHEMA.replace(
         "PRAGMA user_version=5;", "PRAGMA user_version=5;\nSELECT * FROM no_such_table;"
     )
-    db = sqlite3.connect(path)
+    db = memory_database.connect()
     with pytest.raises(sqlite3.OperationalError):
         db.executescript(stopped)
     db.close()  # never committed
-    db = sqlite3.connect(path)
+    db = memory_database.connect()
     assert db.execute("SELECT name FROM sqlite_master").fetchall() == []
     db.close()
-    SqliteHistory(path, rules=Retention(KeepFor.FOREVER)).close()
+    SqliteHistory(memory_database.uri, rules=Retention(KeepFor.FOREVER)).close()
 
 
 @pytest.fixture
@@ -324,6 +332,9 @@ def durable_history_file(tmp_path: Path, _history_schema: bytes) -> Path:
     return path
 
 
+@pytest.mark.real_fs(
+    reason="verifies digest failure on a partially rewritten on-disk History file"
+)
 def test_partial_write_fails_digest(durable_history_file: Path) -> None:
     path = durable_history_file
     archive = store(path)
@@ -348,16 +359,18 @@ def test_legacy_header_without_lines_remains_empty(archive: SqliteHistory) -> No
     assert archive.open_at("session-1", 1) == []
 
 
-def test_start_sweeps_expired_but_not_kept_session(history_file: Path) -> None:
+def test_start_sweeps_expired_but_not_kept_session(
+    memory_database: MemoryDatabase,
+) -> None:
     old = NOW - timedelta(days=31)
-    archive = store(history_file)
+    archive = store(memory_database.uri)
     archive.add_session(header(started=old))
     kept = SessionHeader(
         "kept", old.isoformat(), None, "video", "source", "en", "Kept", "", True
     )
     archive.add_session(kept)
     archive.close()
-    archive = store(history_file, keep_for=KeepFor.NEVER)
+    archive = store(memory_database.uri, keep_for=KeepFor.NEVER)
     assert [(item.id, item.keep) for item in archive.list_sessions()] == [
         ("session-1", False),
         ("kept", True),
@@ -367,15 +380,15 @@ def test_start_sweeps_expired_but_not_kept_session(history_file: Path) -> None:
 
 @pytest.mark.parametrize("legacy", [KeepFor.DAYS_7, KeepFor.DAYS_30])
 def test_legacy_finite_choice_preserves_archive_and_pauses_new_capture(
-    history_file: Path, legacy: KeepFor
+    memory_database: MemoryDatabase, legacy: KeepFor
 ) -> None:
     old = header(started=NOW - timedelta(days=60))
-    seeded = store(history_file)
+    seeded = store(memory_database.uri)
     seeded.add_session(old)
     seeded.add_lines(old, [line("preserved before the former cutoff")])
     seeded.close()
 
-    pending = store(history_file, keep_for=legacy)
+    pending = store(memory_database.uri, keep_for=legacy)
     assert [row.id for row in pending.list_sessions()] == [old.id]
     new = replace(header(started=NOW), id="new-session")
     pending.add_session(new)
@@ -387,6 +400,9 @@ def test_legacy_finite_choice_preserves_archive_and_pauses_new_capture(
     pending.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies delete_all scrubs sentence bytes from on-disk History file"
+)
 def test_delete_all_scrubs_sentence_bytes(durable_history_file: Path) -> None:
     path = durable_history_file
     archive = store(path)
@@ -568,10 +584,9 @@ def v1_archive(_v1_schema: bytes) -> Iterator[sqlite3.Connection]:
 
 
 def test_a_session_saved_before_the_migration_opens_with_empty_timings(
-    tmp_path: Path,
+    memory_database: MemoryDatabase,
     v1_archive: sqlite3.Connection,
 ) -> None:
-    path = tmp_path / "history.db"
     old = SessionLine("old-session", 1, NOW.isoformat(), "legacy words", "")
     v1_archive.execute(
         "INSERT INTO sessions VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 0, ?)",
@@ -591,8 +606,8 @@ def test_a_session_saved_before_the_migration_opens_with_empty_timings(
         (old.session_id, old.number, old.at, old.original, old.translation),
     )
     v1_archive.commit()
-    path.write_bytes(v1_archive.serialize())
-    archive = store(path)
+    memory_database.seed(v1_archive.serialize())
+    archive = store(memory_database.uri)
     opened = archive.open_at("old-session", 1)[0]
     assert (opened.start_ms, opened.end_ms, opened.words_json, opened.links_json) == (
         None,
@@ -653,14 +668,14 @@ def test_recorder_batch_wait_has_one_deadline_from_its_first_line() -> None:
 
 
 def test_kept_text_never_enters_usage_logs_or_built_reports(
-    shared_history: Path, caplog: pytest.LogCaptureFixture
+    memory_database: MemoryDatabase, caplog: pytest.LogCaptureFixture
 ) -> None:
     """History content stays in its archive when the neighbouring outputs build."""
     planted = "The invented lighthouse lesson ends beside a violet bridge."
     recorder = SessionRecorder(
         lambda _header, _lines: None,
         enabled=True,
-        store_factory=lambda: store(shared_history),
+        store_factory=lambda: store(memory_database.uri),
     )
     with caplog.at_level(logging.DEBUG):
         recorder.finished(header(), line(planted))
@@ -719,7 +734,7 @@ def test_kept_text_never_enters_usage_logs_or_built_reports(
         send_problem=built_problems.append,
     )
 
-    archive = store(shared_history)
+    archive = store(memory_database.uri)
     assert archive.open_at("session-1", 1)[0].original == planted
     for output in (usage, caplog.text, repr(built_feedback), repr(built_problems)):
         assert planted not in output
@@ -730,6 +745,9 @@ def test_kept_text_never_enters_usage_logs_or_built_reports(
     outbox.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies AudioBuffer writes only History DB files into the profile directory"
+)
 def test_running_audio_buffer_writes_only_history_database_files(
     tmp_path: Path,
 ) -> None:
@@ -842,6 +860,9 @@ def test_search_finds_as_heard_and_edited_text_and_says_which_matched(
     assert archive.search_lines("new meaning")[0].matched == "edited_translation"
 
 
+@pytest.mark.real_fs(
+    reason="verifies delete_session scrubs correction bytes from on-disk History file"
+)
 def test_deleting_session_securely_removes_its_line_edits(
     durable_history_file: Path,
 ) -> None:
@@ -953,6 +974,9 @@ def test_undo_snapshot_finds_a_no_content_session_beyond_the_visible_list(
     assert archive.get_session(target.id) == target
 
 
+@pytest.mark.real_fs(
+    reason="verifies index_search_chunk yields to a separate connection's BEGIN IMMEDIATE lock"
+)
 def test_idle_search_index_yields_to_a_writer_and_retries(history_file: Path) -> None:
     archive = store(history_file, keep_for=KeepFor.FOREVER)
     session = header(keep=True)
@@ -1054,6 +1078,7 @@ def test_schema_text_only(archive: SqliteHistory) -> None:
     assert ("lines", "ORIGINAL", "TEXT") in columns
 
 
+@pytest.mark.real_fs(reason="verifies space_used tracks on-disk SQLite page allocation")
 def test_space_used_follows_the_fixture_archive(history_file: Path) -> None:
     # Measure real file allocation as rows are added to the initialized schema.
     with closing(store(history_file)) as archive:
@@ -1090,6 +1115,9 @@ def test_local_history_paths() -> None:
     )
 
 
+@pytest.mark.real_fs(
+    reason="verifies legacy Windows History DB and WAL/SHM sidecar relocation on disk"
+)
 def test_legacy_windows_history_relocates_with_sidecars_and_keeps_app_files(
     tmp_path: Path,
     _history_schema: bytes,
@@ -1150,6 +1178,9 @@ def _seed_closed_archive(
         )
 
 
+@pytest.mark.real_fs(
+    reason="verifies legacy Windows relocation never overwrites an existing target file"
+)
 def test_legacy_windows_history_never_overwrites_existing_target(
     tmp_path: Path,
     _history_schema: bytes,
@@ -1178,6 +1209,9 @@ def test_legacy_windows_history_never_overwrites_existing_target(
         reopened.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies failed legacy Windows rename preserves sidecars on disk"
+)
 def test_legacy_windows_history_os_error_rolls_back_sidecars_and_does_not_fail(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1207,6 +1241,9 @@ def test_legacy_windows_history_os_error_rolls_back_sidecars_and_does_not_fail(
     assert legacy.with_name("history.db-shm").read_bytes() == b"shm-bytes"
 
 
+@pytest.mark.real_fs(
+    reason="verifies prepare_history detects legacy on-disk archive and persists hold flag"
+)
 def test_prepare_history_and_prior_data_detect_legacy_windows_archive(
     tmp_path: Path,
 ) -> None:
@@ -1255,6 +1292,9 @@ def test_prepare_history_and_prior_data_detect_legacy_windows_archive(
     )
 
 
+@pytest.mark.real_fs(
+    reason="verifies release_archive_path relocates only on non-private Windows launches"
+)
 def test_release_archive_path_relocates_only_on_windows_release_launches(
     tmp_path: Path,
     _history_schema: bytes,
@@ -1293,6 +1333,9 @@ def test_release_archive_path_relocates_only_on_windows_release_launches(
         reopened.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies unavailable relocation lock preserves all files on disk"
+)
 def test_unavailable_relocation_lock_preserves_every_file_and_defers_history(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1364,6 +1407,9 @@ def _seed_uncheckpointed_wal_archive(
     writer.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies relocation PermissionError fallback and retry on disk"
+)
 def test_release_archive_path_falls_back_to_legacy_on_permission_error_and_retries(
     tmp_path: Path, _history_schema: bytes, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1424,6 +1470,7 @@ def test_release_archive_path_falls_back_to_legacy_on_permission_error_and_retri
         launch2.close()
 
 
+@pytest.mark.real_fs(reason="verifies relocation removes stale target WAL/SHM on disk")
 def test_relocate_removes_stale_target_wal_when_clean_legacy_has_no_wal(
     tmp_path: Path,
     _history_schema: bytes,
@@ -1459,6 +1506,9 @@ def test_relocate_removes_stale_target_wal_when_clean_legacy_has_no_wal(
         reopened.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies relocation moves legacy WAL/SHM and cleans stale target sidecars"
+)
 def test_relocate_removes_stale_target_sidecars_and_moves_legacy_wal_and_shm(
     tmp_path: Path,
     _history_schema: bytes,
@@ -1500,6 +1550,9 @@ def test_relocate_removes_stale_target_sidecars_and_moves_legacy_wal_and_shm(
         reopened.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies interrupted relocation marker preserves target WAL across retry"
+)
 def test_relocate_preserves_target_wal_when_relocating_marker_is_present(
     tmp_path: Path, _history_schema: bytes, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1610,6 +1663,9 @@ def legacy_wal_archive(
     return legacy
 
 
+@pytest.mark.real_fs(
+    reason="verifies resumed relocation failure rolls WAL/SHM back to legacy on disk"
+)
 def test_resumed_relocation_failure_reunites_wal_for_fallback_and_recovers(
     tmp_path: Path, legacy_wal_archive: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1698,6 +1754,9 @@ def test_resumed_relocation_failure_reunites_wal_for_fallback_and_recovers(
         launch3.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies split-WAL compound failure fails closed leaving files untouched"
+)
 def test_split_wal_relocation_fails_closed_without_opening_legacy_or_target(
     tmp_path: Path, legacy_wal_archive: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1772,6 +1831,7 @@ def test_split_wal_relocation_fails_closed_without_opening_legacy_or_target(
         launch3.close()
 
 
+@pytest.mark.real_fs(reason="verifies orphan relocation marker cleanup on disk")
 def test_relocate_unlinks_orphan_marker_when_legacy_and_target_wal_are_absent(
     tmp_path: Path,
 ) -> None:
@@ -1794,22 +1854,22 @@ def test_relocate_unlinks_orphan_marker_when_legacy_and_target_wal_are_absent(
 
 
 def test_real_recorder_constructs_and_writes_store_on_worker(
-    history_file: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
     from polyglotic_desktop.app.sessions import sqlite_recorder
 
     recorder = sqlite_recorder(
-        lambda: store(history_file, keep_for=KeepFor.FOREVER), enabled=True
+        lambda: store(memory_database.uri, keep_for=KeepFor.FOREVER), enabled=True
     )
     recorder.finished(header(), line())
     recorder.close()
-    archive = store(history_file, keep_for=KeepFor.FOREVER)
+    archive = store(memory_database.uri, keep_for=KeepFor.FOREVER)
     assert archive.open_at("session-1", 1) == [line()]
     archive.close()
 
 
 def test_recent_read_failure_does_not_stop_the_history_worker(
-    shared_history: Path, monkeypatch: pytest.MonkeyPatch
+    memory_database: MemoryDatabase, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Only the session query should consume the one-shot interrupt, never
     # a search index update while the test thread is scheduling the read.
@@ -1825,7 +1885,7 @@ def test_recent_read_failure_does_not_stop_the_history_worker(
         return 0
 
     def open_store() -> SqliteHistory:
-        archive = store(shared_history)
+        archive = store(memory_database.uri)
         archive._db.set_progress_handler(interrupt, 1)
         return archive
 
@@ -1842,7 +1902,7 @@ def test_recent_read_failure_does_not_stop_the_history_worker(
         (saved,) = recorder.recent_sessions(limit=3).result(timeout=5)
         assert saved.id == header().id
 
-    with closing(store(shared_history)) as reader:
+    with closing(store(memory_database.uri)) as reader:
         assert reader.lines_after(saved.id, None, limit=3) == [line(), second]
 
 
@@ -1908,25 +1968,26 @@ def test_lines_added_after_the_last_extend_the_digest_and_a_duplicate_is_ignored
 
 
 def test_v1_ladder_opens_a_preexisting_database(
-    tmp_path: Path, _v1_schema: bytes
+    memory_database: MemoryDatabase, _v1_schema: bytes
 ) -> None:
-    path = tmp_path / "history.db"
-    path.write_bytes(_v1_schema)
-    archive = store(path)
+    memory_database.seed(_v1_schema)
+    archive = store(memory_database.uri)
     assert archive._db.execute("PRAGMA user_version").fetchone() == (5,)
     assert archive.list_sessions() == []
     archive.close()
 
 
-def test_session_name_notes_and_key_words_survive_reopening(history_file: Path) -> None:
-    archive = store(history_file)
+def test_session_name_notes_and_key_words_survive_reopening(
+    memory_database: MemoryDatabase,
+) -> None:
+    archive = store(memory_database.uri)
     archive.add_session(header())
     archive.update_session(
         "session-1", title="Renamed", notes="Remember this", key_words="alpha beta"
     )
     archive.close()
 
-    reopened = store(history_file)
+    reopened = store(memory_database.uri)
     assert reopened.list_sessions() == [
         replace(
             header(), title="Renamed", notes="Remember this", key_words="alpha beta"
@@ -1936,10 +1997,9 @@ def test_session_name_notes_and_key_words_survive_reopening(history_file: Path) 
 
 
 def test_v1_migration_searches_backlog_and_accepts_write_before_indexing(
-    tmp_path: Path,
+    memory_database: MemoryDatabase,
     v1_archive: sqlite3.Connection,
 ) -> None:
-    path = tmp_path / "history.db"
     v1_archive.execute(
         "INSERT INTO sessions VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 0, ?)",
         (
@@ -1959,8 +2019,8 @@ def test_v1_migration_searches_backlog_and_accepts_write_before_indexing(
         (old.session_id, old.number, old.at, old.original, old.translation),
     )
     v1_archive.commit()
-    path.write_bytes(v1_archive.serialize())
-    archive = store(path)
+    memory_database.seed(v1_archive.serialize())
+    archive = store(memory_database.uri)
     assert archive._search_watermark() == 0
     assert archive.search_lines("legacy") == [old]
     new_header = SessionHeader(
@@ -1993,14 +2053,14 @@ def test_a_planted_skipped_index_chunk_is_caught_by_integrity_check(
 
 @pytest.mark.parametrize("choice", list(KeepFor))
 def test_every_keep_duration_has_an_expiry_rule(
-    choice: KeepFor, shared_history: Path
+    choice: KeepFor, memory_database: MemoryDatabase
 ) -> None:
     # Each choice opens an independent connection to an already populated
     # archive. Startup and legacy-choice tests also reopen real files.
-    with closing(store(shared_history)) as seed:
+    with closing(store(memory_database.uri)) as seed:
         old = header(started=NOW - timedelta(days=400))
         seed.add_lines(old, [line("Existing caption")])
-    with closing(store(shared_history, keep_for=choice)) as archive:
+    with closing(store(memory_database.uri, keep_for=choice)) as archive:
         assert archive.open_at(header().id, 0)[0].original == "Existing caption"
         new = replace(header(), id="new")
         archive.add_lines(new, [replace(line(), session_id=new.id)])
@@ -2076,72 +2136,75 @@ def test_the_worker_idles_slowly_once_nothing_waits_to_be_indexed(
     assert len(turns) == 1
 
 
-def test_retention_changes_affect_only_future_capture(
-    history_file: Path, learning_file: Path
-) -> None:
+def test_retention_changes_affect_only_future_capture() -> None:
     from polyglotic_desktop.app.sessions import sqlite_recorder
 
-    recorder = sqlite_recorder(
-        lambda: store(history_file, keep_for=KeepFor.DAYS_30),
-        enabled=True,
-    )
-    old = header(started=NOW - timedelta(days=8))
-    recorder.finished(old, line())
-    recorder.set_retention(Retention(KeepFor.DAYS_7))
-    archive = store(history_file, keep_for=KeepFor.FOREVER)
-    assert archive.list_sessions() == []
-    archive.close()
+    history_db = MemoryDatabase()
+    learning_db = MemoryDatabase()
+    with closing(history_db.connect()), closing(learning_db.connect()):
+        recorder = sqlite_recorder(
+            lambda: store(history_db.uri, keep_for=KeepFor.DAYS_30),
+            enabled=True,
+        )
+        old = header(started=NOW - timedelta(days=8))
+        recorder.finished(old, line())
+        recorder.set_retention(Retention(KeepFor.DAYS_7))
+        archive = store(history_db.uri, keep_for=KeepFor.FOREVER)
+        assert archive.list_sessions() == []
+        archive.close()
 
-    from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
-    from polyglotic_desktop.ports.learning import (
-        StoredSentence,
-        StoredSentencePart,
-    )
+        from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
+        from polyglotic_desktop.ports.learning import (
+            StoredSentence,
+            StoredSentencePart,
+        )
 
-    learning = SqliteLearningStore(learning_file)
-    saved = StoredSentence(
-        "saved-1",
-        "learner's made-up saved copy",
-        "invented translation",
-        (
-            StoredSentencePart(
-                "learner's made-up saved copy", "invented translation", (), ""
+        learning = SqliteLearningStore(learning_db.uri)
+        saved = StoredSentence(
+            "saved-1",
+            "learner's made-up saved copy",
+            "invented translation",
+            (
+                StoredSentencePart(
+                    "learner's made-up saved copy", "invented translation", (), ""
+                ),
             ),
-        ),
-        "en",
-        NOW,
-    )
-    learning.save_sentence(saved)
-    recorder.set_retention(Retention())
-    recorder.finished(header(), line())
-    assert recorder.flush()
-    before_never = store(history_file)
-    assert before_never.get_session(header().id) is not None
-    before_never.close()
-    recorder.set_retention(Retention(KeepFor.NEVER))
-    recorder.finished(
-        replace(header(), id="later"), replace(line(), session_id="later")
-    )
-    assert recorder.flush()
-    recorder.close()
-    reopened = store(history_file, keep_for=KeepFor.NEVER)
-    assert reopened.get_session(header().id) is not None
-    assert reopened.get_session("later") is None
-    reopened.close()
-    learning.close()
-    learning = SqliteLearningStore(learning_file)
-    assert learning.saved_sentences() == [saved]
-    learning.close()
+            "en",
+            NOW,
+        )
+        learning.save_sentence(saved)
+        recorder.set_retention(Retention())
+        recorder.finished(header(), line())
+        assert recorder.flush()
+        before_never = store(history_db.uri)
+        assert before_never.get_session(header().id) is not None
+        before_never.close()
+        recorder.set_retention(Retention(KeepFor.NEVER))
+        recorder.finished(
+            replace(header(), id="later"), replace(line(), session_id="later")
+        )
+        assert recorder.flush()
+        recorder.close()
+        reopened = store(history_db.uri, keep_for=KeepFor.NEVER)
+        assert reopened.get_session(header().id) is not None
+        assert reopened.get_session("later") is None
+        reopened.close()
+        learning.close()
+        learning = SqliteLearningStore(learning_db.uri)
+        assert learning.saved_sentences() == [saved]
+        learning.close()
 
 
-def test_timed_out_keep_leaves_existing_rows_unmarked(shared_history: Path) -> None:
+def test_timed_out_keep_leaves_existing_rows_unmarked(
+    memory_database: MemoryDatabase,
+) -> None:
     """A deadline cancels only a Keep request the worker has not claimed."""
     entered = threading.Event()
     release = threading.Event()
 
     class GatedStore:
         def __init__(self) -> None:
-            self.archive = store(shared_history, keep_for=KeepFor.FOREVER)
+            self.archive = store(memory_database.uri, keep_for=KeepFor.FOREVER)
 
         def add_lines(
             self,
@@ -2172,18 +2235,21 @@ def test_timed_out_keep_leaves_existing_rows_unmarked(shared_history: Path) -> N
     release.set()
     assert recorder.flush()
 
-    archive = store(shared_history, keep_for=KeepFor.FOREVER)
+    archive = store(memory_database.uri, keep_for=KeepFor.FOREVER)
     assert [row.keep for row in archive.list_sessions()] == [False]
     archive.close()
 
     retry = recorder.keep_existing()
     assert retry.result(5)
     recorder.close()
-    archive = store(shared_history, keep_for=KeepFor.FOREVER)
+    archive = store(memory_database.uri, keep_for=KeepFor.FOREVER)
     assert [row.keep for row in archive.list_sessions()] == [True]
     archive.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies durable cross-connection delete_all and pending_audio_deletions on disk"
+)
 @pytest.mark.parametrize("cleanup_succeeds", [True, False], ids=["committed", "retry"])
 def test_bulk_worker_acknowledges_delete_all_after_durable_audio_cleanup(
     durable_history_file: Path, cleanup_succeeds: bool
@@ -2245,6 +2311,9 @@ def test_bulk_worker_acknowledges_delete_all_after_durable_audio_cleanup(
         assert archive.pending_audio_deletions() == (() if cleanup_succeeds else ids)
 
 
+@pytest.mark.real_fs(
+    reason="verifies delete_all scrubs sentence bytes from DB, WAL, and journal files"
+)
 def test_delete_all_scrubs_database_wal_and_journal(durable_history_file: Path) -> None:
     path = durable_history_file
     archive = store(path)
@@ -2316,12 +2385,12 @@ def test_delete_unkept_sessions_queues_pending_audio_deletions_atomically(
 
 
 def test_close_orphaned_sessions_uses_last_line_or_start_and_respects_rules(
-    history_file: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
     first = NOW - timedelta(hours=2)
     last_line_at = first + timedelta(minutes=3, seconds=42)
     ended_at = first + timedelta(minutes=10)
-    archive = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+    archive = SqliteHistory(memory_database.uri, rules=Retention(KeepFor.FOREVER))
     try:
         with_lines = replace(header(started=first), id="with-lines")
         archive.add_lines(
@@ -2358,7 +2427,8 @@ def test_close_orphaned_sessions_uses_last_line_or_start_and_respects_rules(
         archive.close()
 
     reopened = SqliteHistory(
-        history_file, rules=Retention(KeepFor.FOREVER, frozenset({"Private.exe"}))
+        memory_database.uri,
+        rules=Retention(KeepFor.FOREVER, frozenset({"Private.exe"})),
     )
     try:
         closed = reopened.close_orphaned_sessions(exclude=("owned",))
@@ -2429,10 +2499,10 @@ def test_lines_for_refs_dense_range_preserves_order_edits_and_missing_refs(
 
 
 def test_recorder_batches_finished_captions_and_wakes_immediately_on_flush(
-    shared_history: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
     subscription = caption_archive(
-        lambda: SqliteHistory(shared_history, rules=Retention(KeepFor.FOREVER)),
+        lambda: SqliteHistory(memory_database.uri, rules=Retention(KeepFor.FOREVER)),
         rules=Retention(KeepFor.FOREVER),
         now=lambda: NOW,
         enabled=True,
@@ -2454,7 +2524,7 @@ def test_recorder_batches_finished_captions_and_wakes_immediately_on_flush(
         (latest,) = subscription.recorder.recent_sessions(limit=1).result(timeout=5)
     finally:
         subscription.close()
-    reader = SqliteHistory(shared_history, rules=Retention(KeepFor.FOREVER))
+    reader = SqliteHistory(memory_database.uri, rules=Retention(KeepFor.FOREVER))
     try:
         loaded = reader.lines_after(latest.id, None, limit=10)
         assert [row.original for row in loaded] == [f"Line {n}" for n in range(1, 6)]
@@ -2462,6 +2532,9 @@ def test_recorder_batches_finished_captions_and_wakes_immediately_on_flush(
         reader.close()
 
 
+@pytest.mark.real_fs(
+    reason="verifies file-backed History configures WAL/NORMAL sync and scrubs WAL bytes"
+)
 def test_history_uses_wal_normal_sync_and_scrubs_wal_on_discard(
     tmp_path: Path,
 ) -> None:
@@ -2502,6 +2575,9 @@ def test_history_uses_wal_normal_sync_and_scrubs_wal_on_discard(
                     assert marker not in file.read_bytes()
 
 
+@pytest.mark.real_fs(
+    reason="verifies existing=True opens without write lock against a live BEGIN IMMEDIATE connection"
+)
 def test_existing_history_reopens_without_write_lock(history_file: Path) -> None:
     """Reopening an up-to-date WAL archive with existing=True must not acquire
     a write lock while another connection holds BEGIN IMMEDIATE."""
@@ -2521,18 +2597,21 @@ def test_existing_history_reopens_without_write_lock(history_file: Path) -> None
 
 
 def test_existing_history_repairs_missing_aux_table_at_current_schema(
-    history_file: Path,
+    memory_database: MemoryDatabase,
 ) -> None:
     """If an auxiliary table is missing at SCHEMA_VERSION, existing=True
     recreates it on reopen."""
-    db = sqlite3.connect(history_file)
+    store(memory_database.uri).close()
+    db = memory_database.connect()
     try:
         db.execute("DROP TABLE pending_live_discards")
         db.commit()
     finally:
         db.close()
     with closing(
-        SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER), existing=True)
+        SqliteHistory(
+            memory_database.uri, rules=Retention(KeepFor.FOREVER), existing=True
+        )
     ) as reopened:
         row = reopened._db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='pending_live_discards'"

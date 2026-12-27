@@ -12,6 +12,8 @@ from polyglotic_desktop.adapters.sqlite_common import (
     Transaction,
     close_no_checkpoint,
     has_table,
+    is_memory_sqlite,
+    open_sqlite,
     read_valid,
     try_truncate_wal,
 )
@@ -105,11 +107,12 @@ class SqliteLearningStore(LearningWritesMixin):
         finish: another program held the file."""
         self._closed = False
         self._path = path
-        if isinstance(path, Path):
+        memory = is_memory_sqlite(path)
+        if not memory and isinstance(path, Path):
             path.parent.mkdir(parents=True, exist_ok=True)
             if path.is_dir():
                 raise LearningStoreDamagedError(LearningDataProblem.FOLDER)
-        self._db = sqlite3.connect(path, isolation_level=None)
+        self._db = open_sqlite(path, connect=sqlite3.connect, isolation_level=None)
         try:
             version = self._check()
             self.created = version == 0
@@ -117,8 +120,9 @@ class SqliteLearningStore(LearningWritesMixin):
             # what a delete or a replace frees is written over with zeros,
             # freed pages too (not FAST: it leaves those) - `_scrub`
             self._db.execute("PRAGMA secure_delete = ON")
-            self._db.execute("PRAGMA journal_mode = WAL")
-            self._db.execute("PRAGMA synchronous = NORMAL")
+            if not memory:
+                self._db.execute("PRAGMA journal_mode = WAL")
+                self._db.execute("PRAGMA synchronous = NORMAL")
             self._migrate(version)
             self._sentence_revision_column = self._has_sentence_revision_column()
             self._follow_level_file()
@@ -465,7 +469,7 @@ def delete_learning_data_at(path: Path) -> bool:
     return True
 
 
-def open_learning_store(path: Path) -> SqliteLearningStore:
+def open_learning_store(path: Path | str) -> SqliteLearningStore:
     """The learning store at `path`, created if missing. One that can't be
     read (`LearningStoreDamagedError`) is renamed aside with its WAL files,
     `learning.sqlite.damaged-<this PC's time and offset>` - never deleted or written over -
@@ -476,6 +480,8 @@ def open_learning_store(path: Path) -> SqliteLearningStore:
     is: setting it aside would hide the learner's words from the app they
     go back to. So is one that's locked or out of reach (not the file's
     fault), and a damaged one that can't be renamed - it's never replaced."""
+    if not isinstance(path, Path):
+        return SqliteLearningStore(path)
     try:
         return SqliteLearningStore(path)
     except LearningStoreDamagedError as damaged:

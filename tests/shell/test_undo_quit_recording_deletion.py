@@ -3,22 +3,26 @@
 from __future__ import annotations
 
 import sys
-from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from tests.shell import recorder
-from tests.shell.deletion import history_settings, seed_audio, seed_sessions
+from tests.shell.deletion import (
+    ReadOnlyClips,
+    compact_history_archive,
+    history_settings,
+    seed_audio,
+    seed_sessions,
+)
 from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM
 from tests.ui_next.history_delete import delete_row
-from tests.ui_next.history_seed import history_archive, save_history
+from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ui_next.kit.toast import current_toast
 
@@ -36,7 +40,7 @@ def probe(work: Path) -> None:
 
     def seed_profile(path: Path, *, settings=None, **kwargs) -> None:
         seed(path, settings=history_settings(settings), **kwargs)
-        with closing(history_archive()) as archive:
+        with compact_history_archive() as archive:
             seed_sessions(archive, at, ORIGINAL, TARGET, NEIGHBOUR)
             save_history(archive, path / "history.db")
 
@@ -87,10 +91,10 @@ def probe(work: Path) -> None:
     assert receipt["exit_code"] == 0
     assert not (data / "session-recordings" / TARGET).exists()
     assert (data / "session-recordings" / NEIGHBOUR).is_dir()
-    clips = ClipStore(data / "audio-clips.sqlite")
+    clips = ReadOnlyClips(data / "audio-clips.sqlite")
     assert not clips.has("target-legacy")
     assert clips.has("neighbour-legacy")
-    assert list(clips.playback("saved-copy")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
+    assert clips.playback("saved-copy") == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
     archive = SqliteHistory(data / "history.db", rules=Retention())
     try:
         assert archive.get_session(TARGET) is None

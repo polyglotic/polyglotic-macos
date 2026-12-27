@@ -660,12 +660,14 @@ def write_dictionary(
     *,
     with_sense_classes: bool = False,
     traditional_glosses: Mapping[str, Sequence[str]] | None = None,
+    compact: bool = True,
 ) -> None:
     """Writes a new dictionary file at `path` (replacing any). `forms` maps
     each written form to entry IDs in order; `meaning_words` maps English
     words to entry IDs (stored commonest first); `merged` maps old entry IDs
     to current ones; `form_readings` maps written forms to how each is
-    said."""
+    said. `compact=False` skips the post-commit `VACUUM` to avoid a full
+    second write pass for disposable CI builds."""
     detected = _validate_dictionary(records, traditional_glosses)
     extensions = (with_sense_classes or detected[0], detected[1], detected[2])
     with_genders = detected[3]
@@ -768,7 +770,8 @@ def write_dictionary(
             sorted((form_readings or {}).items()),
         )
         db.commit()
-        db.execute("VACUUM")
+        if compact:
+            db.execute("VACUUM")
     finally:
         db.close()
 

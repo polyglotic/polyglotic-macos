@@ -67,8 +67,8 @@ def test_the_text_between_two_places_is_each_row_on_its_own_line(
     first, second = lines[-2], lines[-1]
     start = (first.key, 0, 1)
     end = (second.key, 0, 2)
-    rows = [row.text for row in first.rows]
-    expected = "\n".join([rows[0][1:], *rows[1:], second.rows[0].text[:2]])
+    orig_rows = [row.text for row in first.rows if row.kind is first.rows[0].kind]
+    expected = "\n".join([orig_rows[0][1:], *orig_rows[1:], second.rows[0].text[:2]])
     assert selected_text(lines, start, end) == expected
     assert selected_text(lines, end, start) == expected  # either way round
     assert selected_text(lines, start, start) == ""
@@ -79,8 +79,10 @@ def test_a_search_s_lines_are_what_s_copied(shown: CaptionLineCanvas) -> None:
     lines = shown.transcript.lines
     shown_lines = (lines[-3], lines[-1])
     start, end = (lines[-3].key, 0, 0), (lines[-1].key, 0, 1)
-    rows = [row.text for row in lines[-3].rows]
-    expected = "\n".join([*rows, lines[-1].rows[0].text[:1]])
+    orig_rows = [
+        row.text for row in lines[-3].rows if row.kind is lines[-3].rows[0].kind
+    ]
+    expected = "\n".join([*orig_rows, lines[-1].rows[0].text[:1]])
     assert selected_text(shown_lines, start, end) == expected
 
 
@@ -136,13 +138,7 @@ def test_synthetic_selection_ctrl_c_and_right_click_copy_without_actions(
         )
 
     start, end = edge(first, first.start), edge(last, last.end)
-    expected = (
-        "电脑又卡了，\n"
-        "My computer froze again,\n"
-        "我得重新启动。\n"
-        "I have to restart it.\n"
-        "这个游戏"
-    )
+    expected = "电脑又卡了，\n我得重新启动。\n这个游戏"
 
     vocabulary = tools(windows).vocabulary
     shared = card(windows)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -50,10 +51,15 @@ def _tr(text: str) -> str:
 class CanvasActions[S: CaptionSurface]:
     """Owns the hover action pill, right-press dedup flag, menus, and line actions."""
 
+    RIGHT_BOUNCE_SEC = 0.15
+    CONTEXT_SUPPRESS_SEC = 0.25
+
     def __init__(self, canvas: _Canvas[S]) -> None:
         self._canvas = canvas
         self.pill: LineActionPill | None = None
         self.suppress_next_context_menu = False
+        self._last_right_toggle_at = 0.0
+        self._last_right_release_at = 0.0
 
     def line_at(self, y: float) -> Line | None:
         c = self._canvas
@@ -168,6 +174,7 @@ class CanvasActions[S: CaptionSurface]:
         if pill.isHidden():
             pill.show()
             pill.raise_()
+        pill.reset_button_hover(only_stale=True)
 
     def invoke_line_action(self, key: LineActionKey) -> None:
         c = self._canvas
@@ -221,14 +228,40 @@ class CanvasActions[S: CaptionSurface]:
         """Remember a right-button press so a paired mouse context event won't repeat."""
         self.suppress_next_context_menu = True
 
+    def record_right_release(self) -> None:
+        """Remember a right-button release to suppress mechanical switch bounces."""
+        self._last_right_release_at = time.monotonic()
+
+    def is_right_bounce(self) -> bool:
+        """True when a right press arrives within the post-toggle/release bounce window."""
+        now = time.monotonic()
+        return (
+            self._last_right_release_at > 0.0
+            and now - self._last_right_release_at < self.RIGHT_BOUNCE_SEC
+        ) or (
+            self._last_right_toggle_at > 0.0
+            and now - self._last_right_toggle_at < self.RIGHT_BOUNCE_SEC
+        )
+
     def clear_right_press(self) -> None:
         """Clear any pending right-button deduplication state."""
         self.suppress_next_context_menu = False
+        self._last_right_toggle_at = 0.0
+        self._last_right_release_at = 0.0
 
     def _consume_right_press(self) -> bool:
+        now = time.monotonic()
         pending = self.suppress_next_context_menu
         self.suppress_next_context_menu = False
-        return pending
+        if pending:
+            return True
+        return (
+            self._last_right_release_at > 0.0
+            and now - self._last_right_release_at < self.CONTEXT_SUPPRESS_SEC
+        ) or (
+            self._last_right_toggle_at > 0.0
+            and now - self._last_right_toggle_at < self.CONTEXT_SUPPRESS_SEC
+        )
 
     def open_context_menu(
         self,
@@ -241,19 +274,38 @@ class CanvasActions[S: CaptionSurface]:
         """Toggle a word or open the selection/line menu; use non-blocking popup on press."""
         c = self._canvas
         if c.word_actions is not None:
+            handled_feedback = False
             if c.mark_feedback is not None:
+                from polyglotic_desktop.ui_next.caption import word_actions as wa
                 from polyglotic_desktop.ui_next.surfaces.transcript_surface import (
                     toggle_word_with_feedback_at,
                 )
 
                 if toggle_word_with_feedback_at(c, pos, c.mark_feedback, reason=reason):
+                    if popup:
+                        self._last_right_toggle_at = time.monotonic()
+                        self.suppress_next_context_menu = True
                     return True
-            from polyglotic_desktop.ui_next.caption.word_actions import context_at
+                if (
+                    not c.hasSelectedText()
+                    and reason == QContextMenuEvent.Reason.Mouse
+                    and wa.clicked_word(c, pos) is not None
+                ):
+                    handled_feedback = True
+            if not handled_feedback:
+                from polyglotic_desktop.ui_next.caption.word_actions import context_at
 
-            if context_at(
-                c, c.word_actions, pos, global_pos, reason=reason, popup=popup
-            ):
-                return True
+                if context_at(
+                    c, c.word_actions, pos, global_pos, reason=reason, popup=popup
+                ):
+                    if (
+                        popup
+                        and not c.hasSelectedText()
+                        and reason == QContextMenuEvent.Reason.Mouse
+                    ):
+                        self._last_right_toggle_at = time.monotonic()
+                        self.suppress_next_context_menu = True
+                    return True
         menu = self.menu_at(pos.y())
         if menu is not None:
             if popup:

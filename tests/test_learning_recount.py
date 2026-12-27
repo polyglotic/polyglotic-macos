@@ -101,6 +101,9 @@ def test_the_stored_counts_equal_a_plain_recount(
         _check_recount(reopened, expected)
 
 
+@pytest.mark.real_fs(
+    reason="verifies WAL-backed learning recount survives a disk close and reopen"
+)
 def test_the_recount_survives_a_disk_restart(
     tmp_path: Path, _learning_schema: bytes
 ) -> None:
