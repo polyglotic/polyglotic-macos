@@ -286,8 +286,7 @@ back from `updates.polyglotic.io` and checks its signature.
 
 [CI](.github/workflows/ci.yml) runs Linux checks on ready, non-stacked pull
 requests from this repository and on pushes to `main`.
-Pull requests targeting `sandbox/**` and most Markdown-only changes
-skip these checks. The path filters include Markdown read by tests.
+Most Markdown-only changes skip these checks. The path filters include Markdown read by tests.
 Pushing a `v*` tag runs Linux checks including timing tests regardless
 of changed paths. Pushes to `release/*` branches skip CI.
 [Secrets](.github/workflows/secrets.yml) scans
@@ -311,7 +310,7 @@ Agents dispatch additional checks as needed. No workflows run on a schedule.
   successful coverage from the same pull request when all inputs match.
   Manual runs always build and check the packs.
 - [Dependency audit](.github/workflows/audit.yml) runs on internal pull
-  requests outside `sandbox/**` changing the lockfile or the audit workflow.
+  requests changing the lockfile or the audit workflow.
   You can also run the audit on demand.
 - [Linux desktop integration](.github/workflows/linux.yml) offers `desktop`
   (default, audio, keyring and window tours), `fonts`, `manners` (tray and

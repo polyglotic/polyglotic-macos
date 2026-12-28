@@ -20,7 +20,6 @@ def test_audit_accepts_only_local_pr_heads_and_non_pr_triggers() -> None:
     assert audit[True] == {
         "workflow_dispatch": None,
         "pull_request": {
-            "branches-ignore": ["sandbox/**"],
             "paths": ["uv.lock", ".github/workflows/audit.yml"],
         },
     }

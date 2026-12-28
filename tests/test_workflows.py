@@ -739,7 +739,7 @@ def test_extra_checks_run_on_demand_without_schedules() -> None:
 
 def test_ready_prs_run_linux_and_leave_windows_to_the_path_filters() -> None:
     ci = workflow("ci.yml")
-    assert ci[True]["pull_request"]["branches-ignore"] == ["sandbox/**"]
+    assert "branches-ignore" not in ci[True]["pull_request"]
     assert runs("ci.yml", "linux", "pull_request")
     assert not runs("ci.yml", "windows", "pull_request")
     for job in ("linux", "static"):
@@ -855,7 +855,7 @@ def test_windows_pr_checks_only_take_ready_internal_non_stacked_changes(
 ) -> None:
     name = "windows.yml"
     pr = workflow(name)[True]["pull_request"]
-    assert pr["branches-ignore"] == ["sandbox/**"]
+    assert "branches-ignore" not in pr
     assert set(pr["types"]) == {"opened", "synchronize", "reopened", "ready_for_review"}
     assert runs(name, job, "pull_request")
     assert not runs(name, job, "pull_request", draft=True)

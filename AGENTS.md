@@ -121,8 +121,7 @@ Ready, non-stacked pull requests from the development repository need both Linux
 `Checks (Linux)` runs functional and dictionary tests. Keep behavioral
 assertions in the functional suite even when also measuring a budget. Linux
 timings run on `v*` tags, on PRs targeting `release/*` and on demand
-(see `polyglotic-docs/engineering/ci.md`). Pull requests targeting
-`sandbox/**` and most prose edits skip these checks. Secrets also scans
+(see `polyglotic-docs/engineering/ci.md`). Most prose edits skip these checks. Secrets also scans
 prose changes and keeps each push to main separate.
 
 Dispatch extra checks as needed (decision 0311). Full CI runs on demand
