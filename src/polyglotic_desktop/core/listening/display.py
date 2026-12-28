@@ -30,10 +30,11 @@ From the proof of concept's `ui/overlay.py` (`caption_lines`,
 - **One-way layout:** following the live end, no placed caption moves
   down. A caption shrinking leaves space at the bottom; growth uses it
   first; a live caption that has to push leaves headroom to grow into.
-- **Quick preview's line**: with the preview on, a live caption is provisional - what was
-  said, with its translation under it once the server sends one, but no word links (the overlay
-  also draws it dim and italic, with no marks) - until its finished
-  caption replaces it.
+- **Provisional live line** (historical Quick preview mode): with
+  `preview` on, a live caption is provisional - what was said, with its
+  translation under it once the server sends one, but no word links (the
+  overlay also draws it dim and italic, with no marks) - until its
+  finished caption replaces it.
 - **Established text** (decision 0228;
   `core.listening.established`): a live caption's rows say how much of
   their start is established - drawn as a finished caption's, the rest as
@@ -42,8 +43,8 @@ From the proof of concept's `ui/overlay.py` (`caption_lines`,
   correction recolours (`CaptionRow.corrected`).
 - **The listening mark** (every caption timing):
   shown from the moment a source's speech is under way until its
-  finished caption arrives - a live update, Quick preview's line among
-  them, doesn't end it (`ListeningMark`).
+  finished caption arrives - a live update doesn't end it
+  (`ListeningMark`).
 
 The overlay draws what these return; nothing here knows Qt.
 """
@@ -182,12 +183,11 @@ class DisplayOptions:
     show_original: bool = True
     word_links: WordLinks = WordLinks.OFF
     link_detail: LinkDetail = LinkDetail.MOST
-    max_links: int | None = None  # per clause; None: every link (for now)
-    preview: bool = False  # live captions are Quick preview's provisional line
+    max_links: int | None = None  # per clause; None keeps every link
+    preview: bool = False  # provisional live line (historical Quick preview mode)
     trail: bool = True
-    """A live caption's last row trails off (`LIVE_TRAIL`). Off in the
-    paced modes: their words come one by one, and the next is always on
-    its way."""
+    """A live caption's last row trails off (`LIVE_TRAIL`). Off in historical
+    paced modes, where words arrived one by one."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,7 +274,7 @@ def caption_rows(
 ) -> list[CaptionRow]:
     """The rows `target`'s overlay shows for `caption`: a clause at a time,
     so a clause whose words didn't change keeps its rows."""
-    provisional = caption.live and options.preview  # Quick preview's line
+    provisional = caption.live and options.preview
     linking = (
         options.word_links is not WordLinks.OFF
         and options.show_original
@@ -612,16 +612,17 @@ class _Heard:
 
 class ListeningMark:
     """When the overlays show the listening mark - the quiet sign that
-    speech is being heard, so the wait for a finished caption (in Steady
-    a median ~3.6s from the first word) reads as "coming", not "broken". It never shows text.
+    speech is being heard, so the wait for a finished caption (in the
+    retired 0.1.x Steady mode, a median ~3.6s from the first word) reads
+    as "coming", not "broken". It never shows text.
     In every caption timing, for the mic's speech as for an app's.
 
     Shown from the moment a source's speech is under way until a finished
     caption from that source arrives after the speech stopped, or
     MARK_WAIT_SEC if none does. `heard` is fed which sources are under
     way, every so often; `captioned` each finished or withdrawn caption -
-    never a live update: Quick preview's line and Live updates' rewrites
-    come while the speech is still being finished. Times are on one
+    never a live update, which arrives while the speech is still being
+    finished. Times are on one
     clock, in seconds; nothing here reads one."""
 
     def __init__(self) -> None:

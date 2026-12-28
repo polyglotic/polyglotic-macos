@@ -148,7 +148,7 @@ def _lower_first(name: str) -> str:
 
 
 # Whether Mandarin's lines are shown in Traditional characters now ("Show
-# Mandarin in", `main.shows_traditional`): `shown_name` names them by it
+# Mandarin in", `main.panels_and_offers.shows_traditional`): `shown_name` names them by it
 _mandarin_traditional = False
 
 

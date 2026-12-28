@@ -339,7 +339,7 @@ back on Backspace.
     sign itself can't offer a button: it lets clicks through, so that the
     app being typed into keeps the keyboard and a full-screen game doesn't
     lose its Space;
-  - Settings > Dictation says Polyglotic isn't allowed to type into other
+  - Settings > Shortcuts & Dictation says Polyglotic isn't allowed to type into other
     apps and where to allow it (System Settings > Privacy & Security >
     Accessibility), with **Open System Settings**, which opens that pane
     (`x-apple.systempreferences:...?Privacy_Accessibility`). It asks

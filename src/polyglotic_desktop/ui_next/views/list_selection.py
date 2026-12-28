@@ -2,7 +2,7 @@
 for Words lists and tile grids.
 
 No Qt imports (`views-no-qt`), so every rule can be checked directly in plain
-Python as well as through Qt widgets in `ui_next/list_keys.py`.
+Python as well as through Qt widgets in `ui_next/kit/list_keys.py`.
 """
 
 from __future__ import annotations

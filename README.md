@@ -11,8 +11,6 @@ over whatever the user is doing, with dictionary lookup and saved words.
   for installing and updating (decided 2026-11-04).
 - **Talks to the server** as `../polyglotic-server/docs/protocol.md`
   describes.
-- **Built from the proof of concept** (`../../vc-translator`), brought in
-  piece by piece rather than copied wholesale.
 - **Plans and standards** live in `polyglotic-docs` (`product/mvp.md`,
   `engineering/standards.md`).
 - **How it's organised:** [ARCHITECTURE.md](ARCHITECTURE.md); decisions in
@@ -43,11 +41,11 @@ uv run python -m polyglotic_desktop.main --data build/try --credentials Polyglot
   (`tests/fake_server.py`) and captions the app's own sample recording
   (FLEURS, CC BY 4.0). Its captions are made up - no speech recognition -
   and it saves a picture of each window in `build/tour`.
-- **With our server** (`https://api.polyglotic.io`, the default): you need
-  an account. The alpha is by invitation; a waitlist opens at
-  <https://polyglotic.io>. The app asks for the invite code on its first
-  run. `--data` and `--credentials` keep this copy's settings and sign-in
-  apart from an installed Polyglotic's. Run from source, the app tells the
+- **With our server** (`https://api.polyglotic.io`, the default): sign in
+  by email code for the open beta or with an invite code (see
+  `https://polyglotic.io`). `--data` and `--credentials` keep this copy's
+  settings and sign-in apart from an installed Polyglotic's. Run from source,
+  the app tells the
   server it is the newest release `RELEASE-NOTES.md` names (decision
   0224); if it says an update is needed, this copy is older than the
   server takes - get the newest source.
@@ -90,8 +88,8 @@ PowerShell windows.
    uv run python -m polyglotic_desktop.main --server http://127.0.0.1:8080
    ```
 
-   The first run asks for the language you're learning, your level, what
-   to share and the invite code. It then captions what you pick on Home
+   The first run asks for the interface language, consent, and open-beta
+   email or invite-code sign-in. It then captions what you pick on Home
    (up to 3 apps, or everything the PC plays), each app in a caption
    window of its own. Ctrl+Alt+L, P and H lock, pause and hide the caption
    windows; closing the main window keeps it in the tray (Quit is there).
@@ -305,8 +303,9 @@ Agents dispatch additional checks as needed. No workflows run on a schedule.
   or `tools/timing_record.py`. Linux tests check the Windows call in `ci.yml`.
   Dispatch Windows CI to check native imports after dependency changes.
   Dispatch full CI to exercise the caller.
-- [Dictionary packs](.github/workflows/dictionary-packs.yml) runs on demand
-  (`workflow_dispatch`).
+- [Dictionary packs](.github/workflows/dictionary-packs.yml) and
+  [Dictionary releases](.github/workflows/dictionaries-release.yml) run on
+  demand (`workflow_dispatch`). Ordinary PRs use synthetic dictionaries.
 - [Dependency audit](.github/workflows/audit.yml) runs on internal pull
   requests changing the lockfile or the audit workflow.
   You can also run the audit on demand.

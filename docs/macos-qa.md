@@ -1,8 +1,8 @@
 # Run macOS desktop integration on GitHub's Macs
 
 Both the development repository and the macOS snapshot can dispatch
-[macOS](../.github/workflows/macos.yml) for [qualification](macos.md#the-mac-as-a-learners-mac-decision-0243).
-The snapshot disables the separate desktop integration workflow.
+[macOS](../.github/workflows/macos.yml) for [qualification](macos.md#the-mac-as-a-learners-mac-decision-0243)
+and [macOS desktop integration](../.github/workflows/macos-deep-qa.yml).
 
 ## Individual scenarios
 
@@ -43,7 +43,7 @@ with `uv run --no-sync python -m tools.capture_choice_qa out/capture-choice`.
 
 The real desktop entry point opens Cocoa windows, with a loopback server, sample dictionaries, a synthetic beta account and replay audio. The harness sends system mouse events. Programmatic geometry positions a window before each trial. Only the Quartz drag changes its geometry during the measurement. The main and transcript windows have native frames. Caption windows handle their own drags. Tests use logical screen points, record the screen size, and check all four frame coordinates to a tolerance of two points.
 
-Open `windows/steps.json`. Each row names the app's widget grab and a JPEG of the hosted desktop, the expected behavior, and the observed geometry. A missing picture fails the check. Caption and joined window drags also check the geometry the app intends to save. Full-width inward drags cover the case where the minimum size leaves no room to shrink. The menu-bar journey checks AppKit visibility, minimization, focus, active Space and full-screen state with no click. Inspect the desktop picture for occlusion and clipping. Other steps verify the email challenge and code with a stand-in, inspect missing glyphs and selected faces for each caption script, and read the exact F8 and dictation text from a temporary TextEdit document. The permission scenarios feed denials to the interface. The native audio probe uses the runner's existing permissions.
+Open `windows/steps.json`. Each row names the app's widget grab and a JPEG of the hosted desktop, the expected behavior, and the observed geometry. A missing picture fails the check. Caption and joined window drags also check the geometry the app intends to save. Full-width inward drags cover the case where the minimum size leaves no room to shrink. The menu-bar journey checks AppKit visibility, minimization, focus, active Space and full-screen state with no click. Inspect the desktop picture for occlusion and clipping. Other steps verify the email challenge and code with a stand-in, inspect missing glyphs and selected faces for each caption script, and read the exact dictation text from a temporary TextEdit document. The permission scenarios feed denials to the interface. The native audio probe uses the runner's existing permissions.
 
 For a shorter window run, pass `geometry`, `status`, or `anki` after the output directory. The cursor check samples the WindowServer cursor image while the app is active and checks a visible directional handle while Finder owns the pointer. The audio-permission scenario plays a generated clip, leaves the native recording permission denied, opens the recovery pane and saves content-free tap counters. The capture-choice scenario measures applied source plans and listening sessions during app enumeration and deliberate source changes.
 

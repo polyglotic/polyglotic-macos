@@ -4118,8 +4118,8 @@ Herhangi bir kelimeye sağ tıklayarak biliniyor işaretleyin · Ctrl+Z</transla
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>uygulamalar yerine (şimdilik Linux&apos;taki tek seçenek)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>uygulamalar yerine (bu Linux sistemindeki tek seçenek)</translation>
     </message>
     <message>
         <location/>

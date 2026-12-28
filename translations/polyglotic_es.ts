@@ -4137,8 +4137,8 @@ Clic derecho en cualquier palabra para marcarla conocida · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>en lugar de apps (por ahora, la única opción en Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>en lugar de apps (la única opción en este sistema Linux)</translation>
     </message>
     <message>
         <location/>

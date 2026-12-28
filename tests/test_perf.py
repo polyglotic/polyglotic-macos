@@ -254,3 +254,41 @@ def test_a_slow_stretch_just_after_a_short_one_is_named(
     ((ms, where),) = reported
     assert ms >= 240
     assert where.startswith("test_perf.py:stuck")
+
+
+def _fake_stack(*frames: tuple[str, str]) -> object:
+    """Build a synthetic frame chain from innermost to outermost."""
+    from types import SimpleNamespace
+
+    nxt: object = None
+    for filename, name in reversed(frames):
+        nxt = SimpleNamespace(
+            f_code=SimpleNamespace(co_filename=filename, co_name=name),
+            f_back=nxt,
+        )
+    return nxt
+
+
+def test_where_in_strips_trailing_main_entry_frames(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    inner = "/app/polyglotic_desktop/ui_next/home.py"
+    main_init = "/app/polyglotic_desktop/main/__init__.py"
+    main_mod = "/app/polyglotic_desktop/main/__main__.py"
+    stack = _fake_stack((inner, "render"), (main_init, "main"), (main_mod, "<module>"))
+    monkeypatch.setattr(sys, "_current_frames", lambda: {42: stack})
+    assert watchdog.where_in(42) == "home.py:render"
+
+    only_entry = _fake_stack((main_init, "main"), (main_mod, "<module>"))
+    monkeypatch.setattr(sys, "_current_frames", lambda: {42: only_entry})
+    assert watchdog.where_in(42) == "Qt or a library, outside the app's code"
+
+
+def test_where_in_keeps_non_main_package_init_frame(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    inner = "/app/polyglotic_desktop/ui_next/home.py"
+    other_init = "/app/polyglotic_desktop/other/__init__.py"
+    stack = _fake_stack((inner, "render"), (other_init, "main"))
+    monkeypatch.setattr(sys, "_current_frames", lambda: {42: stack})
+    assert watchdog.where_in(42) == "home.py:render (from __init__.py:main)"

@@ -104,7 +104,7 @@ def keyboard(evidence: Evidence, pointer: Pointer, home: Any) -> kit.Step:
         yield kit.wait(
             lambda: editor.isActive() and ax.text(pid) == "", 5, "empty QA editor"
         )
-        for name, key in (("type-what-they-said", "f8"), ("dictation", "f9")):
+        for name, key in (("dictation", "f9"),):
             before = home.frameGeometry()
             old = ax.text(pid)
             code = hold_key.KEY_CODES[key]

@@ -10,7 +10,7 @@
   `hotkey_wanted` (the hotkey's name and its key as kept, "" for none);
   `main` keeps it and takes the keys again.
 - **Held while you speak** - dictation's key, named, with the way to
-  change it (Settings > Dictation, where it's set: `dictation_wanted`).
+  change it (Settings > Shortcuts & Dictation, where it's set: `dictation_wanted`).
 - **In a window** - editable window bindings and a reference for Home, End,
   copying selected text and closing search or lookup (decision 0273).
 

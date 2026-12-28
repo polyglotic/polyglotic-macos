@@ -4118,8 +4118,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>앱 대신 (현재 Linux에서 유일한 선택)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>앱 대신 (이 Linux 시스템에서 유일한 선택)</translation>
     </message>
     <message>
         <location/>

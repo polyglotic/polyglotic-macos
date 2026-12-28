@@ -935,7 +935,7 @@ def japanese_caption_mode(
     found = _other_learners_windows(lab, tools, captions, language, into=into)
     found.set_look(
         CaptionLook(
-            # as the app's look makes it (`main.reading_lines_of`): no line
+            # as the app's look makes it (`main.settings_projection.reading_lines_of`): no line
             # when Japanese is off - Japanese isn't learned here, and the
             # pack alone reads it
             reading_lines=() if mode is JapaneseReading.OFF else ("ja",),

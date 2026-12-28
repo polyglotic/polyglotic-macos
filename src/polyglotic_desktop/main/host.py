@@ -158,7 +158,7 @@ class OsAdapters:
     (decision 0056)."""
     read_fonts: Callable[[], bool] = lambda: False
     """Has Qt read the OS's fonts now, on the calling thread, without
-    holding Python's interpreter (`ui_next.fonts_ahead`, decision 0112)."""
+    holding Python's interpreter (`ui_next.kit.fonts_ahead`, decision 0112)."""
     make_native_window: Callable[[int], bool] = lambda _widget: False
     """Gives the QWidget at an address its window of the OS's, on the
     calling thread, without holding the interpreter

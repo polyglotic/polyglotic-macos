@@ -1,8 +1,7 @@
 """Standard controls for the interface: cards, setting rows, switches, combos, dots.
 
-Object names match `ui.widgets` without importing it so the window stylesheet
-applies to both. Nothing sets a fixed width; switches and dots paint theme
-colours at paint time.
+Object names are shared with the window stylesheet. Nothing sets a fixed
+width; switches and dots paint theme colours at paint time.
 """
 
 from __future__ import annotations

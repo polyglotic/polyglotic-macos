@@ -4118,8 +4118,8 @@ Klik kanan mana-mana perkataan untuk tanda diketahui · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>bukannya apl (buat masa ini satu-satunya pilihan pada Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>bukannya apl (satu-satunya pilihan pada sistem Linux ini)</translation>
     </message>
     <message>
         <location/>

@@ -4118,8 +4118,8 @@ Nhấp chuột phải vào bất kỳ từ nào để đánh dấu đã biết �
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>thay cho ứng dụng (hiện là lựa chọn duy nhất trên Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>thay cho ứng dụng (lựa chọn duy nhất trên hệ thống Linux này)</translation>
     </message>
     <message>
         <location/>

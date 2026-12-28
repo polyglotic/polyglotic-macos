@@ -4156,8 +4156,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>замість програм (поки що єдиний варіант у Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>замість програм (єдиний варіант у цій системі Linux)</translation>
     </message>
     <message>
         <location/>

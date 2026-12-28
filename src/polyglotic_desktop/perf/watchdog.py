@@ -271,16 +271,22 @@ def where_in(thread_id: int) -> str:
     the outermost if it's another (leaving out `main`, which runs the event
     loop) - `file.py:function` only."""
     frame: FrameType | None = sys._current_frames().get(thread_id)
-    ours: list[str] = []
+    ours: list[tuple[str, bool]] = []
     while frame is not None:
         path = Path(frame.f_code.co_filename)
         if PACKAGE in path.parts:
-            ours.append(f"{path.name}:{frame.f_code.co_name}")
+            name = frame.f_code.co_name
+            is_entry = path.parent.name == "main" and (
+                (path.name == "__init__.py" and name == "main")
+                or (path.name == "__main__.py" and name == "<module>")
+            )
+            ours.append((f"{path.name}:{name}", is_entry))
         frame = frame.f_back
-    if ours and ours[-1] == "main.py:main":
+    while ours and ours[-1][1]:
         ours.pop()
     if not ours:
         return "Qt or a library, outside the app's code"
-    if len(ours) == 1 or ours[0] == ours[-1]:
-        return ours[0]
-    return f"{ours[0]} (from {ours[-1]})"
+    inner, outer = ours[0][0], ours[-1][0]
+    if len(ours) == 1 or inner == outer:
+        return inner
+    return f"{inner} (from {outer})"

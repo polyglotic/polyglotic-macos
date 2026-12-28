@@ -4137,8 +4137,8 @@ Clic droit sur un mot pour le marquer connu · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>au lieu des applications (pour l&apos;instant, le seul choix sous Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>au lieu des applications (le seul choix sur ce système Linux)</translation>
     </message>
     <message>
         <location/>

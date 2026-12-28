@@ -7,16 +7,16 @@ Review the interface offscreen, fix defects and check the fixes in the UI lab.
 `uv run python -m tools.ui_lab judge` runs every state of the new
 interface offscreen and writes `build/ui-lab/judge/`:
 
-| File | What it is |
-|---|---|
-| `judge.md` | Start here. Each surface's states and verdicts, missing expected states, the interface's own words on screen (with any the glossary avoids), the checks' notes (Tab order, exemptions, elided text), and the checklist. |
-| `sheets/<surface>.png` | The contact sheet: every state of a surface on one image, labelled with its verdict, scaled down. |
-| `<state>.png` | Each state full size. Open one when a detail matters: a sheet halves the text. |
+| File                    | What it is                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `judge.md`              | Start here. Each surface's states and verdicts, missing expected states, the interface's own words on screen (with any the glossary avoids), the checks' notes (Tab order, exemptions, elided text), and the checklist.                                                                                              |
+| `sheets/<surface>.png`  | The contact sheet: every state of a surface on one image, labelled with its verdict, scaled down.                                                                                                                                                                                                                    |
+| `<state>.png`           | Each state full size. Open one when a detail matters: a sheet halves the text.                                                                                                                                                                                                                                       |
 | `annotated/<state>.png` | A state's picture with its findings drawn on it: a numbered box around each one that has a place (the design detector's), and every finding listed under the picture by its number. Only for states with findings. Read it beside `design.md`: the box shows at once whether a finding is the thing you think it is. |
-| `findings.md` | The code checks' findings: clipped and small text, contrast, accessible names, keyboard reach, horizontal scrollbars, squashed layouts. |
-| `design.md` | The design detector's findings (Impeccable's rules for Qt, `design.py`), by rule; **new** marks findings absent from the reference machine’s baseline. The rest are the backlog to work down: fix one, then `design --accept` in the same pull request. |
-| `timings.md` | Every timed action against its budget. |
-| `goldens.md` | Each picture against its approved golden. |
+| `findings.md`           | The code checks' findings: clipped and small text, contrast, accessible names, keyboard reach, horizontal scrollbars, squashed layouts.                                                                                                                                                                              |
+| `design.md`             | The design detector's findings (Impeccable's rules for Qt, `design.py`), by rule; **new** marks findings absent from the reference machine’s baseline. The rest are the backlog to work down: fix one, then `design --accept` in the same pull request.                                                              |
+| `timings.md`            | Every timed action against its budget.                                                                                                                                                                                                                                                                               |
+| `goldens.md`            | Each picture against its approved golden.                                                                                                                                                                                                                                                                            |
 
 The judge reports findings without failing the run. With `--gate`, a
 recognized machine checks timings and code findings. Picture and design
@@ -25,6 +25,7 @@ Missing pictures only gate on the CI machine. An unknown machine reports
 findings and timings without comparing against a reference machine.
 
 **Review these alongside the automated checks**
+
 - the design principles in `checklist.md`;
 - consistency of spacing and alignment, and hierarchy;
 - the glossary's words;
@@ -52,7 +53,7 @@ findings and timings without comparing against a reference machine.
    - Never quote caption text. The lab's captions are made up, but the habit matters.
 5. **Fix,** blockers first, then shoulds:
    - one concern per pull request, in `ui_next` only (`ui`'s dialogs and tray are out of scope);
-   - start from ENGINEERING.md's checklist, with a test where the fix is behaviour (a size, a colour, a name) and not only looks.
+   - start from `polyglotic-docs/engineering/standards.md`'s checklist, with a test where the fix is behaviour (a size, a colour, a name) and not only looks.
 6. **Re-run.**
    - Run `uv run python -m tools.ui_lab --gate`: the budgets and the checks must pass.
    - Then `uv run python -m tools.ui_lab approve --reason "<the change and its commit>" --only <state>...` for the pictures you changed on purpose (names, or patterns such as `ui_next.w4_words_*`; omitting `--only` runs every visual state). The reason goes with the changed states into that machine's approval log, `goldens/<machine>/APPROVALS.md`; approve only for a change you can name. Approving never removes a golden; `uv run python -m tools.ui_lab prune` removes those whose state is gone.

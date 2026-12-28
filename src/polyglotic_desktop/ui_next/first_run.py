@@ -1,4 +1,4 @@
-"""Navigate the setup steps supplied by `main.first_run`.
+"""Navigate the setup steps supplied by `main.first_window`.
 
 Back revisits a step without accepting its answers. Each step decides
 whether closing its dialog ends setup or continues to the next step.

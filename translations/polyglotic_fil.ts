@@ -4137,8 +4137,8 @@ I-right-click ang anumang salita para markahang alam · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>sa halip na mga app (sa ngayon, tanging pagpipilian sa Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>sa halip na mga app (tanging pagpipilian sa sistemang ito ng Linux)</translation>
     </message>
     <message>
         <location/>

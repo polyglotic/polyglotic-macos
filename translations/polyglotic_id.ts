@@ -4118,8 +4118,8 @@ Klik kanan kata mana pun untuk menandai dikenal · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>alih-alih aplikasi (untuk sekarang satu-satunya pilihan di Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>alih-alih aplikasi (satu-satunya pilihan di sistem Linux ini)</translation>
     </message>
     <message>
         <location/>
