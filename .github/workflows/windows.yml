@@ -6,7 +6,6 @@ on:
   workflow_call:
   workflow_dispatch:
   pull_request:
-    branches-ignore: ["sandbox/**"]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       # Linux tests cover the caller in ci.yml (decision 0312).
