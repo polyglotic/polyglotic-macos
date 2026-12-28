@@ -1,7 +1,6 @@
 # 0223 Captions are drawn in faces chosen per language, the small ones carried by the app
 
-- **Status:** Accepted. The script and fallback rules remain. [0249](0249-chinese-captions-default-to-calligraphy.md)
-  covers the Chinese default changes and fallback for brush faces.
+- **Status:** accepted
 - **Date:** 2026-11-18
 
 ## Situation
@@ -19,8 +18,16 @@ mid-session.
 - [Caption families](../../src/polyglotic_desktop/ui_next/kit/fonts.py)
   follow the row's script, including the chosen Mandarin script. The
   Simplified and Traditional Chinese defaults are now the operating
-  system's plain CJK faces. The old Look font choices stay on disk for
-  rollback.
+  system's plain CJK faces for legibility and OCR. They replaced the
+  earlier brush defaults: Ma Shan Zheng covers GB2312's 6,763 characters
+  (including every HSK character in the test set) but lacks some General
+  Standard characters and the tone-marked vowels used in pinyin, and
+  Traditional Chinese used LXGW WenKai TC. Keep Noto Sans SC or TC behind
+  a brushed face for missing characters, and draw readings in the sans
+  face so accented vowels and consonants come from the same family.
+  [Profile tests](../../tests/ui/test_chinese_default_font.py) check that
+  stored brush choices survive on disk for rollback while captions draw
+  with the plain default.
 - Carry small script defaults and a Simplified Chinese fallback in the
   app. Large faces such as Japanese and Korean can arrive separately.
   Use the platform's fonts until a face is available.
@@ -47,4 +54,5 @@ pay for large fonts used by only some learners.
 
 Revisit the split if installer size or offline coverage changes. Removing
 a bundled font requires updating the family order, build inputs and
-coverage tests together.
+coverage tests together. Reconsider a Chinese brush default only with
+evidence of readability at caption sizes and coverage for readings.

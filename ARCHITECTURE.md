@@ -221,7 +221,6 @@ stylesheet.
 - [0099 Limit how long shown words can change](docs/decisions/0099-how-long-shown-text-may-change-is-the-learners-choice.md)
 - [0101 One copy per user and data folder: a named mutex holds it, a local socket asks it to show](docs/decisions/0101-one-copy-per-data-folder-a-named-mutex-and-a-local-socket.md)
 - [0102 A consent choice is dated after the one it replaces, and goes again at most once a day](docs/decisions/0102-a-consent-choice-is-dated-after-the-one-it-replaces.md)
-- [0100 Keep a text layout for each clause side](docs/decisions/0100-a-poured-caption-keeps-a-layout-per-row.md)
 - [0122 Dictionary packs arrive by a signed list on the update storage, downloaded when a language is added](docs/decisions/0122-dictionary-packs-arrive-by-a-signed-list.md)
 - [0123 The installed app splits a pack's words without simplemma; Sudachi stays out](docs/decisions/0123-the-installed-app-splits-pack-words-without-simplemma.md)
 - [0124 Chosen dictionary packs can ride in the installer, by a build switch, off by default](docs/decisions/0124-chosen-packs-can-ride-in-the-installer.md)

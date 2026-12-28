@@ -1,5 +1,6 @@
 # 0289 Declare tunables beside their readers and resolve them at startup
 
+- **Status:** accepted
 - **Date:** 2026-11-21
 
 Tune caption motion without rebuilding the app. Each

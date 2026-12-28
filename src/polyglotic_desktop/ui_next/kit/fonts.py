@@ -164,7 +164,7 @@ BUNDLED = (
 )
 """Faces bundled by `tools.caption_fonts`. Ma Shan Zheng is a brush
 option. Simplified Chinese defaults to the OS's plain CJK interface
-font (decision 0249). Noto Sans SC includes a SemiBold subset for
+font (decision 0223). Noto Sans SC includes a SemiBold subset for
 readings so Qt never has to simulate bold pinyin.
 
 Modified faces need distinct family names. If the bundled Noto Sans SC

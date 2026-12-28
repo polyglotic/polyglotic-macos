@@ -1,8 +1,7 @@
 # 0132 Use one caption model and composer for every layout
 
+- **Status:** accepted. Each clause side keeps its own Qt layout.
 - **Date:** 2026-11-15
-- **Status:** Replaced the pour in [0100](0100-a-poured-caption-keeps-a-layout-per-row.md). Each clause side still
-  keeps its own Qt layout.
 
 ## Situation
 
@@ -20,8 +19,18 @@ measured widths can be reused. The listening model owns the text and
 links. The interface overlays Learning marks at the same positions,
 keeping the two core contexts independent.
 
+A short clause can share a visual line with another clause. Concatenating
+their text into one Qt layout would require translating every lookup,
+selection, link and underline back to a clause. Keep a `QTextLayout` for
+each clause side so a row's text and character offsets stay stable across
+line breaks. Draw continuation marks separately so a lookup never includes
+one.
+
 [One composer](../../src/polyglotic_desktop/ui_next/views/flow.py)
 fits measured units in order and reserves room for continuation marks.
+Measurement and drawing stay separate without a second rendering path
+(the original pour measured words first because Qt could split a word to
+fill a narrow space left on a line).
 First-fit wrapping keeps earlier words still as more arrive. A best-fit
 algorithm could rearrange a whole paragraph for one new clause. Paired
 lines prefer cuts between links and can still split when word order
