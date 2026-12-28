@@ -272,7 +272,7 @@ def test_homes_note_says_why_apps_are_off(
     assert commands.calls == [("try_apps_again", ())]  # not where it didn't fail
 
 
-LINUX_NOTE = "instead of apps (the only choice on Linux for now)"
+LINUX_NOTE = "instead of apps (the only choice on this Linux system)"
 
 
 def test_on_linux_homes_note_names_linux_not_windows(

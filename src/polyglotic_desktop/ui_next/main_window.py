@@ -240,8 +240,9 @@ class SidebarQuitButton(QToolButton):
 @runtime_checkable
 class InParts(Protocol):
     """A page that takes the window's stylesheet on its parts, not on
-    itself: Settings shows one section in six, and a stylesheet on the page
-    restyled all 481 of its widgets (decision 0152)."""
+    itself: Settings shows one section in five (nine rows across five
+    accordion groups), and a stylesheet on the page restyled all 481 of
+    its widgets (decision 0152)."""
 
     def use_sheet(self, sheet: str) -> None:
         """Apply `sheet` to visible parts and defer the rest until shown."""

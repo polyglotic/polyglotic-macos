@@ -125,7 +125,9 @@ Dispatch extra checks as needed (decision 0311). Full CI runs on demand
 and on `v*` tags. Windows CI also runs on PRs changing its own workflow
 or tooling. Keep caller checks in the Linux suite so edits to `ci.yml` alone
 don't start Windows. Dispatch Windows CI to check native wheels when needed.
-Dictionary packs (`dictionary-packs.yml`) run on demand (`workflow_dispatch`).
+Dictionary packs (`dictionary-packs.yml`) and dictionary releases
+(`dictionaries-release.yml`) run on demand (`workflow_dispatch`); ordinary
+PRs use synthetic dictionaries.
 Run the Windows-only tests you touch and the UI lab for interface changes
 before opening the pull request. With [uv](https://docs.astral.sh/uv/) installed:
 

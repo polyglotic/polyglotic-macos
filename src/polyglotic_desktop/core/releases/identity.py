@@ -29,7 +29,7 @@ SERVER = "https://api.polyglotic.io"
 UPDATES = "https://updates.polyglotic.io/"
 PACKS = UPDATES
 FEED_KEYS: tuple[str, ...] = ("T9JEreM5nPkehQOMIfPbjUz1+UoZ73pUJ7rslb72xBs=",)
-"""The release's addresses and feed keys (main.py says what each is)."""
+"""The release's addresses and feed keys (`main/` says what each is)."""
 
 STAMP = "release.json"
 HISTORY_NOTICE_REVISION = "3.5"

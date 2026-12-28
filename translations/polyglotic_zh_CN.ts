@@ -4118,8 +4118,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>只能捕获所有声音（Linux 目前仅支持这种方式）</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>只能捕获所有声音（这个 Linux 系统仅支持这种方式）</translation>
     </message>
     <message>
         <location/>

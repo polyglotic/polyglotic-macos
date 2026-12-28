@@ -31,7 +31,7 @@ name, its language, and its riders. An app from before them doesn't read
 it, and the packs are read as before (`read_built_in`).
 
 Plain Python: bytes in, choices out. Fetching the list, its signature,
-the download and the files are `adapters.dictionary_packs`'.
+the download and the files are in `adapters.pack_downloads` and `adapters.pack_list`.
 """
 
 import json

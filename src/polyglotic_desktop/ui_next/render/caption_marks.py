@@ -32,9 +32,7 @@ which change with every finished caption, don't: a caption keeps the
 highlights it was shown with.
 
 Links "On hover" are the caption window's: the hovered word and its
-counterpart, tinted. Not yet: the curves between rows for "Arrows" -
-underlined in their link's colour for now. Holds caption text: never log
-it.
+counterpart, tinted. Holds caption text: never log it.
 """
 
 from __future__ import annotations

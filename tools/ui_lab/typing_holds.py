@@ -1,4 +1,4 @@
-"""The caption window as fresh captions arrive during mic and F8 holds."""
+"""The caption window as fresh captions arrive during mic holds."""
 
 from tests.ui.test_dictating import StandInMic
 

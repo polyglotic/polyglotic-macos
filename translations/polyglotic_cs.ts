@@ -4156,8 +4156,8 @@ Pravý klik na slovo pro označení jako známé · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>místo aplikací (zatím jediná možnost na Linuxu)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>místo aplikací (jediná možnost na tomto systému Linux)</translation>
     </message>
     <message>
         <location/>

@@ -91,7 +91,7 @@ records timings and counts without recording speech or caption content.
 | `platform` | Turning one app's audio, the whole system's or the mic into speech segments | Caption rules; imports of `ui` or `connection` |
 | `connection` | The WebSocket per listening session, the handshake, protocol messages <-> core, reconnecting, the offline event buffer; usage events only with consent; the server's address checked (TLS to anything but this PC, `addresses.py`) | Caption rules; imports of `ui` or `platform` |
 | `ui` | Showing core's state in Qt and passing the user's actions to core | Domain rules; imports of `platform` or `connection` |
-| `ui_next` | The new interface (decision 0031): what `ui` owns, rebuilt; `views` is plain Python | Domain rules; imports of `ui`, `platform` or `connection`; Qt in `views` |
+| `ui_next` | The active interface (decisions 0031, 0032): windows, widgets and stylesheets; `views` is plain Python | Domain rules; imports of `ui`, `platform` or `connection`; Qt in `views` |
 | `perf` | The interface's budgets, and measuring its time - names and durations only; each caption update's timeline (times, counts, fixed words) | Caption text or words; imports of the interface |
 | `ports` | Every interface core needs from outside (`typing.Protocol`s: `AppList`, `AudioCapture`, `MicBleedCheck`, `DictionaryFile`, `LearningStore`, `CredentialStore`, `SettingsStore`, `Outbox`, `ConsentStore`, `Updater`) and the plain value types that cross them (`SourceCategory`, `EntryRecord`, `DeviceCredentials`, `Waiting`, `ConsentChoice`, `Update`) | Imports of anything else in the package; infrastructure libraries |
 | `adapters` | Storage and other infrastructure behind the ports: the dictionary files, the learner's learning data and the outbox (SQLite), the device token (Windows Credential Manager), the user's settings (JSON), updates (Velopack) | Domain rules; imports of `ui`, `connection` or `platform` |
@@ -109,8 +109,8 @@ into startup and the developer CLI. See [decision 0289](docs/decisions/0289-tuna
 |---|---|
 | Layers: `main` (and the developer's `harness`) → `ui` \| `ui_next` \| `connection` \| `platform` \| `adapters` → `app` → `perf` → `core` → `ports`; nothing imports upwards | import-linter `layers` |
 | `ui`, `ui_next`, `connection`, `platform` and `adapters` don't import each other | import-linter `layers` (the `\|`) |
-| The new interface's views use no Qt | import-linter `views-no-qt` |
-| The new caption surfaces keep to their budgets at 1,000 captions | `tests/ui_next/test_budgets.py`, `test_transcript_budgets.py`; CI's UI lab job (`tools/ui_lab`, every new part's state) |
+| The interface's views use no Qt | import-linter `views-no-qt` |
+| The caption surfaces keep to their budgets at 1,000 captions | `tests/ui_next/test_budgets.py`, `test_transcript_budgets.py`; CI's UI lab job (`tools/ui_lab`, every part's state) |
 | An hour of captions, once the windows and transcripts are full, grows the app's private memory by at most 3 MB (`perf.budgets.MEMORY_HOUR`) | `tests/ui/test_memory_over_an_evening.py`, a synthetic evening on the interface as `main` wires it (Windows; decision 0049) |
 | Words opens, and its first search answers, within budget (50 ms) for a learner with 10,000 words met | CI's UI lab job: the `words_met_*` states (`tools/ui_lab/pages.py`; 30,000 recorded, not held); `tests/ui/test_words_read_ahead.py` (the first search reads nothing) |
 | Every string the interface shows reaches the translation files; English's counts read as English; translations keep their placeholders, counts, tags and forms; every language offered has its file, and every file is offered | `tests/ui/test_translations.py` (`tools/i18n`, decision 0034) |
@@ -151,8 +151,8 @@ stylesheet.
   contrast, accessible names, keyboard reach, horizontal scrollbars,
   squashed layouts), and compares each new part's picture with its
   approved golden (`goldens.py`; `goldens/` holds the PNGs, made on the
-  user's PC where CI runs); CI gates the new parts' budgets, checks and
-  goldens and records today's interface's numbers and findings. A
+  user's PC where CI runs); CI gates the lab's budgets, checks and
+  goldens. A
   timing over budget is retried once, and up to twice more while the PC
   measures saturated (`tools/busy_pc.py`, decision 0040). On a pull
   request, a timing still over but not 1.5x slower than main's record on
@@ -192,7 +192,7 @@ stylesheet.
 - [0016 The app is packed by PyInstaller as one folder, built and checked by `tools/package/build.py`](docs/decisions/0016-pyinstaller-one-folder-build.md)
 - [0017 Updates: Velopack behind a port; core decides when; applied at the next start](docs/decisions/0017-updates-through-velopack.md)
 - [0018 Releases are built, packed and published by a tag-only workflow](docs/decisions/0018-release-workflow.md)
-- [0019 The signed update feed: Ed25519, checked by the app before Velopack reads it - built, switched off](docs/decisions/0019-signed-update-feed.md)
+- [0019 The signed update feed: Ed25519, checked by the app before Velopack reads it (enabled in 0.1.1)](docs/decisions/0019-signed-update-feed.md)
 - [0020 The update feed is signed and recorded as the storage serves it, with its channel inside the signature](docs/decisions/0020-feed-signed-as-served.md)
 - [0022 The app's rules are written down as shared test cases, in JSON, for any later port to pass](docs/decisions/0022-rules-as-shared-test-cases.md)
 - [0023 Learning done after a deletion counts as after it, whatever the PC's clock](docs/decisions/0023-learning-after-a-deletion-whatever-the-clock.md)

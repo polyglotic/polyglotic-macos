@@ -12,25 +12,27 @@ Reads the records `perf.trace` makes (as JSON) - the session's, the last
   decision 0104, less its `processing_ms` only - its queue counted in
   here), `server_queue` (waiting behind other frames on the
   server), `server_work`, `interface_queue` (the answer waiting for the
-  interface thread), `apply`, `pace` (a paced mode's playout keeping it
-  for its words' moments: Steady's own delay),
+  interface thread), `apply`, `pace` (in historical 0.1.x paced/Steady
+  traces, playout holding an update for its words' moments),
   `window_hold` (a caption window keeping it: the mouse over it, the
   Lab's gap) and `paint`; and `total`, from the sound to the screen.
 - **Hangs:** a source showing nothing new for over `HANG_SEC` while its
   speech went on - from the last update shown, or from the next one's
-  speech starting if that came later, until the next one shows. In a
-  paced mode a word is meant to show its pace after it was said: the
-  speech's start counts from then, so a hang is only what's beyond the
-  pace (Steady's 1.75 s at the start of every utterance had made
-  2.0-2.8 s "hangs" of the window's). A source's first update, with none
+  speech starting if that came later, until the next one shows. In
+  historical 0.1.x paced traces a word was meant to show its pace after
+  it was said: the speech's start counts from then, so a hang is only
+  what's beyond the pace (Steady's 1.75 s at the start of every
+  utterance had made 2.0-2.8 s "hangs" of the window's). A source's first
+  update, with none
   before it, is measured from its speech's start, and is a hang only when
   something held it - any cause but `not_asked` (a
   problem report's first update on a source, held 20.8 s under the mouse,
   was missed). Each is put down to one **cause**: `dropped` (an update in
   between never showed: overtaken in the app or on the server, or lost),
   `not_asked` (nothing was asked in between - the next one showed within
-  `QUICK_SEC` of its decision, its pace aside: the speech paused, or the
-  caption mode's schedule, as Steady's whole sentences), or the segment
+  `QUICK_SEC` of its decision, its pace aside: the speech paused, or in
+  historical 0.1.x traces the caption mode's schedule, as Steady's whole
+  sentences), or the segment
   that held the next one longest - never the pace. A stretch of **sound
   without speech** (`perf.trace.Unheard`) is a hang of
   its own, put down to `sound_unheard`: sound went on and nothing was

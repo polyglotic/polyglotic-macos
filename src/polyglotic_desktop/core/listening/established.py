@@ -9,9 +9,9 @@ before the caption is finished:
 
 - **Drawn as final:** the established part of a live caption is drawn as a
   finished caption is - full ink, where the rest of the line is drawn as
-  text still being spoken (Live updates' a little dim; Steady's and Quick
-  preview's provisional line dim and italic). A clause established to its
-  end has its translation drawn as final too.
+  text still being spoken (live updates a little dim; provisional lines in
+  the retired 0.1.x Steady and Quick preview modes dim and italic). A clause
+  established to its end has its translation drawn as final too.
 - **A quiet correction:** when an update - the finished caption, or a live
   update the speech model heard differently - changes words that were
   shown as established, the words that took their place are recoloured for
@@ -78,8 +78,8 @@ def kept_established(
     the count carried over the text the two share, to where it ends in
     `shown`, never ending inside a word. A settled word the update heard
     differently is passed over, not a stop: cut there, everything after it
-    stayed unestablished until the caption finished - on Steady's cards,
-    until every caption on the card had."""
+    stayed unestablished until the caption finished (in historical 0.1.x
+    Steady cards, until every caption on the card had)."""
     heard, now = said(update), said(shown)
     count = max(0, min(established, len(heard)))
     if now[:count] == heard[:count]:

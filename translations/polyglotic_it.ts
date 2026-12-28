@@ -4137,8 +4137,8 @@ Clic destro su una parola per segnarla come nota · Ctrl+Z</translation>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>al posto delle app (per ora l&apos;unica scelta su Linux)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>al posto delle app (l&apos;unica scelta su questo sistema Linux)</translation>
     </message>
     <message>
         <location/>

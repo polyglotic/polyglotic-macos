@@ -1,5 +1,5 @@
 """The first run's screens - Your data (the consent screen), language, and
-the code - as `main.first_run` shows them: today's dialogs, each in the
+the code - as `main.first_window` shows them: today's dialogs, each in the
 window theme's stylesheet (the consent screen's check
 boxes, drawn for Windows' mode, were unseen on a window in the other).
 Your data in each theme, light and dark, a choice ticked; a tester's, its
@@ -75,7 +75,7 @@ def _shown[Widget: QWidget](
     focus: QWidget | None = None,
 ) -> Widget:
     """`dialog` in theme `name`'s `mode`, as the first run styles it - its
-    heading face loaded, as `main.first_run` has it (`theme.apply`), not
+    heading face loaded, as `main.first_window` has it (`theme.apply`), not
     only if a state before happened to load it (train
     10's first-run titles came out in Margin's Literata, the goldens' in
     the fallback sans); the theme back to the lab's (Margin, dark) once

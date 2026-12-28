@@ -133,7 +133,9 @@ def start_dictation(
         )
 
         def typing_not_allowed(state: str, _level: float) -> None:
-            if state == Said.NOT_ALLOWED.value:  # Settings > Dictation says where
+            if (
+                state == Said.NOT_ALLOWED.value
+            ):  # Settings > Shortcuts & Dictation says where
                 settings_page.show_typing_permission()
 
         dictating.sign_changed.connect(typing_not_allowed)

@@ -4137,8 +4137,8 @@ Right-click any word to mark known · Ctrl+Z</source>
     </message>
     <message>
         <location/>
-        <source>instead of apps (the only choice on Linux for now)</source>
-        <translation>ऐप की जगह (अभी Linux पर एकमात्र विकल्प)</translation>
+        <source>instead of apps (the only choice on this Linux system)</source>
+        <translation>ऐप की जगह (इस Linux सिस्टम पर एकमात्र विकल्प)</translation>
     </message>
     <message>
         <location/>

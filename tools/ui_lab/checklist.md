@@ -18,7 +18,6 @@ them; look for what they can't see.
    copy?
 4. **Honest and quiet.** Is a state (paused, reconnecting, the limit) one
    line where the learner is looking - never a modal, never over a game?
-5. **Nothing new.** Is anything shown that today's app doesn't do?
 
 ## The rules every window follows
 
@@ -28,7 +27,7 @@ them; look for what they can't see.
    stay where the eye is?
 3. **Nothing moves on hover:** comparing idle with hovered, does anything
    shift? Controls drawn over the content, in a reserved band?
-4. **One place for each setting** (the owner table in STRUCTURE.md 1.1).
+4. **One place for each setting** (each setting lives once, in its owning accordion section or window).
 5. **Per-window things on the window; session things on Home and the
    rail** - is anything in the wrong place?
 6. **Plain words from the glossary** - see "The interface's words here"
@@ -89,7 +88,7 @@ redo them. Then judge what it can't, in Impeccable's words:
 ## The glossary's words
 
 - Every word on screen is the glossary's: caption, original,
-  translation, finished caption, live update, Steady, lookup, deck, saved
+  translation, finished caption, live update, lookup, deck, saved
   word, category, known, source, "You", "Everything the PC plays",
   locked, Back to live, caption window (not "overlay"), app, Original
   only, Show my speech here, lookup card, transcript.

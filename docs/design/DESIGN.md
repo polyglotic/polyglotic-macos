@@ -142,7 +142,7 @@ components:
 
 This describes the visual system in `ui_next`. **The code is the
 source:** colours are `ui/theme.py`'s Margin palettes (dark, the default,
-and light), sizes and radii are `ui_next/style.py`'s stylesheet at a text
+and light), sizes and radii are `ui_next/kit/style.py`'s stylesheet at a text
 size factor of 1.0 (Windows' 100 % and the app's Smaller; the default,
 Normal, is 1.3 since desktop decision 0244). This file names them for people and agents; the UI lab's design
 detector holds the code to the type scale and radii (`TYPE_SCALE`,
@@ -171,6 +171,7 @@ text colour); `SUCCESS`, `WARNING`, `DANGER` states, always with words;
 backgrounds. Glaze and Signal swap the palette.
 
 ### Named Rules
+
 - **One accent per window.** The accent is for the primary action, the
   current choice and state; the lab flags more than three saturated hues.
 - **Captions are the learner's.** Their colours are presets the learner
@@ -187,6 +188,7 @@ titles), 28 (stats). Every size is multiplied by the text size
 (`style.px`) and never drawn under 12 px.
 
 ### Named Rules
+
 - **Section labels** are 12 px, semibold, letter-spaced 0.6 px, faint.
 - **Wrapped notes** should keep to about 80 characters (the lab's
   `line_length`; today's 720 px content column runs longer: a known gap).
@@ -214,35 +216,42 @@ buttons stay circular with a 10 px radius at the base size.
 ## Components
 
 ### Buttons
+
 Default and quiet buttons use a `SURFACE_2` fill and a subtle top edge.
 Hover raises the fill to `SURFACE_3`. Reserve the semibold accent fill for
 the primary action. Ghost buttons have dim text and no frame.
 
 ### Cards
+
 `#Card` groups controls with spacing. Home and Words panels use a solid
 `SURFACE` fill without an outline. Never nest cards.
 
 ### Fields
+
 `SURFACE_2`, 1 px border turning `FOCUS` on focus, 8 px radius; a visible
 label above or beside each.
 
 ### Navigation
+
 The rail's `#NavButton`s: dim text, the current page `SURFACE_3` and
 semibold.
 
 ### The lookup card
+
 The word large (26 px) in its script's face, pinyin, meanings, then the
 actions; never takes the keyboard.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - Use the palette's roles and the stylesheet's sizes; add to the scale in
   `style.py` (and the detector's `TYPE_SCALE`) before using a new size.
 - Keep every target 24 px or spaced from its neighbours.
 - Say a state in one line where the learner is looking.
 
 ### Don't:
+
 - Colour a caption window with the brand.
 - Put a card in a card, or a coloured stripe on one side as decoration.
 - Open a modal where an inline line would do.

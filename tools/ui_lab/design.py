@@ -232,7 +232,7 @@ def corner_radius(path: QPainterPath) -> float | None:
     a curve from one side to the next, as far across as it is down. None
     for a path with no curves, a circle or a pill (a radius of half its
     height: a shape, not a corner) - and for a drawing that isn't one box
-    with four corners: an icon's outline (`ui_next.glyphs`: a lock, a
+    with four corners: an icon's outline (`ui_next.kit.glyphs`: a lock, a
     speaker and its wave, two chain links) has curves, and no corner to
     hold to the scale (25 of the first run's 34 radius
     findings were the caption window's icons)."""

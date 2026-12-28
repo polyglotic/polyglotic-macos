@@ -480,9 +480,7 @@ class WindowChecks:
         yield from guarded("caption fonts", font_sheet(self.evidence, home))
         yield from guarded("email sign-in", sign_in(self.evidence, self.pointer, home))
         yield from guarded("permission screens", permissions(self.evidence, home))
-        yield from guarded(
-            "F8 and dictation", keyboard(self.evidence, self.pointer, home)
-        )
+        yield from guarded("dictation", keyboard(self.evidence, self.pointer, home))
         home.hide()
         activate()
         kit.STATE["interface"].transcripts.show(kit.PLAYER)

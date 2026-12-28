@@ -4,13 +4,13 @@ Polyglotic's own words - menus, buttons, help, notes - in each interface
 language (decision 0034). Not the captions: those are translated by the
 server.
 
-| File | What it holds |
-|---|---|
-| `polyglotic_en.ts` | English's counts only: two forms each ("1 caption", "3 captions") |
-| `polyglotic_zh_CN.ts` | Simplified Chinese. A tick marks a confident translation and "?" marks one awaiting native review. |
-| `GLOSSARY-zh_CN.md` | Our Chinese words for the app's own terms, and how the Chinese is written - use them every time |
-| `polyglotic_zh_TW.ts` | Traditional Chinese as written in Taiwan, for Taiwan, Hong Kong and Macau. The review marks match Simplified Chinese. |
-| `GLOSSARY-zh_TW.md` | Where Taiwan's words differ from the Simplified glossary, and how the draft was made |
+| File                                         | What it holds                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `polyglotic_en.ts`                           | English's counts only: two forms each ("1 caption", "3 captions")                                                                                                                                                                                                                                                                                                                                   |
+| `polyglotic_zh_CN.ts`                        | Simplified Chinese. A tick marks a confident translation and "?" marks one awaiting native review.                                                                                                                                                                                                                                                                                                  |
+| `GLOSSARY-zh_CN.md`                          | Our Chinese words for the app's own terms, and how the Chinese is written - use them every time                                                                                                                                                                                                                                                                                                     |
+| `polyglotic_zh_TW.ts`                        | Traditional Chinese as written in Taiwan, for Taiwan, Hong Kong and Macau. The review marks match Simplified Chinese.                                                                                                                                                                                                                                                                               |
+| `GLOSSARY-zh_TW.md`                          | Where Taiwan's words differ from the Simplified glossary, and how the draft was made                                                                                                                                                                                                                                                                                                                |
 | `polyglotic_<code>.ts`, `GLOSSARY-<code>.md` | Spanish (es), French (fr), German (de), Portuguese as Brazil writes it (pt_BR, for Portugal too), Italian (it), Japanese (ja), Korean (ko), Vietnamese (vi), Indonesian (id), Turkish (tr), Russian (ru), Polish (pl), Dutch (nl), Ukrainian (uk), Filipino (fil), Thai (th), Hindi (hi), Malay (ms), Czech (cs): every string, machine drafts for a native reader's review, each with its glossary |
 
 The app loads the compiled `.qm` files from
@@ -136,6 +136,7 @@ uv run python -m tools.i18n draft de --answers answers.tsv # the answers in, che
 4. Offer it: the language's code and own name in
    `ui/interface_language.py`'s `OFFERED` (a `.ts` that isn't offered fails
    `check`, and so does an offered language without one).
+
 - Two pull requests changing the same `.ts`: merge `main`, keep both
   sides' translations, and run `update` again (it rewrites the file from
   the code and the translations in it). There's no `.qm` to merge.
@@ -145,19 +146,19 @@ uv run python -m tools.i18n draft de --answers answers.tsv # the answers in, che
 Each language decides word order, plural forms and spacing, so the whole
 phrase is one string - never a number glued to a translated word.
 
-| What | Write | English | Chinese |
-|---|---|---|---|
-| a count | `_trn("%Ln word(s)", n)` | 1 word · 1,243 words | 1 个词 · 1,243 个词 |
-| a count, irregular in English | `_trn("heard %Ln time(s)", n)`, then fix `polyglotic_en.ts` | heard once · heard 14 times | 听到 14 次 |
-| a count beside another number | `_trn("%Ln day(s) of {total}", days).format(total=QLocale().toString(7))` | 1 day of 7 · 6 days of 7 | 7 天中的 6 天 |
-| a ratio as a sentence | `_trn("%Ln word in {total} was new", ...)` - the count decides the verb too | 1 word in 11 was new · 3 words in 11 were new | 每 11 个词中有 1 个是生词 |
-| a number on its own | `QLocale().toString(n)` (never `f"{n:,}"`) | 1,243 | 1,243 |
-| a percentage | `_tr("{percent}%").format(percent=QLocale().toString(91))` - the language places the sign (French "91 %") | 91% | 91% |
-| a duration | `_tr("{hours} h {minutes} min")`, `_tr("{minutes} min")` - abbreviations don't take plurals | 12 h 40 min | 12 小时 40 分 |
-| a long duration | `_trn("about %n year(s)", n)` | about 2 years | 大约 2 年 |
-| names in a sentence | `QLocale().createSeparatedList(names)` (`ui_next.languages.name_list`) | Mongolian and Kazakh | 蒙古语和哈萨克语 |
-| a language's name in a sentence | `in_sentence(_tr("Say it in {language}"), language=name)` (`ui_next.languages`; `languages=[...]` for several) | Say it in English | Decirla en inglés (es) |
-| a date, weekdays | `QLocale().toString(date, QLocale.FormatType.LongFormat)`, `QLocale().dayName(n)`, `QLocale().firstDayOfWeek()` | (Windows' regional format) | 2026年11月2日星期一 |
+| What                            | Write                                                                                                              | English                                       | Chinese                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------- |
+| a count                         | `_trn("%Ln word(s)", n)`                                                                                           | 1 word · 1,243 words                          | 1 个词 · 1,243 个词       |
+| a count, irregular in English   | `_trn("heard %Ln time(s)", n)`, then fix `polyglotic_en.ts`                                                        | heard once · heard 14 times                   | 听到 14 次                |
+| a count beside another number   | `_trn("%Ln day(s) of {total}", days).format(total=QLocale().toString(7))`                                          | 1 day of 7 · 6 days of 7                      | 7 天中的 6 天             |
+| a ratio as a sentence           | `_trn("%Ln word in {total} was new", ...)` - the count decides the verb too                                        | 1 word in 11 was new · 3 words in 11 were new | 每 11 个词中有 1 个是生词 |
+| a number on its own             | `QLocale().toString(n)` (never `f"{n:,}"`)                                                                         | 1,243                                         | 1,243                     |
+| a percentage                    | `_tr("{percent}%").format(percent=QLocale().toString(91))` - the language places the sign (French "91 %")          | 91%                                           | 91%                       |
+| a duration                      | `_tr("{hours} h {minutes} min")`, `_tr("{minutes} min")` - abbreviations don't take plurals                        | 12 h 40 min                                   | 12 小时 40 分             |
+| a long duration                 | `_trn("about %n year(s)", n)`                                                                                      | about 2 years                                 | 大约 2 年                 |
+| names in a sentence             | `QLocale().createSeparatedList(names)` (`ui_next.kit.languages.name_list`)                                         | Mongolian and Kazakh                          | 蒙古语和哈萨克语          |
+| a language's name in a sentence | `in_sentence(_tr("Say it in {language}"), language=name)` (`ui_next.kit.languages`; `languages=[...]` for several) | Say it in English                             | Decirla en inglés (es)    |
+| a date, weekdays                | `QLocale().toString(date, QLocale.FormatType.LongFormat)`, `QLocale().dayName(n)`, `QLocale().firstDayOfWeek()`    | (Windows' regional format)                    | 2026年11月2日星期一       |
 
 Numbers, dates and the week's first day follow Windows' regional format
 when it's in the interface's language (an Australian English Windows keeps
@@ -168,7 +169,7 @@ only if a screen ever shows large rounded counts - not yet.
 ## Language names in a sentence
 
 A string with `{language}` or `{languages}` is filled by
-`ui_next.languages.in_sentence`, never `.format()` (a test fails on a
+`ui_next.kit.languages.in_sentence`, never `.format()` (a test fails on a
 `.format(language=...)` in `ui_next` or `main`). It writes the name as the
 interface's language writes it there:
 

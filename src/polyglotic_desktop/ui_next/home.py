@@ -518,7 +518,7 @@ class PickerCard(QWidget):
                 _tr("instead of apps: this PC couldn't caption one app alone"),
             )
         elif not value.per_app and on_linux():
-            note = _tr("instead of apps (the only choice on Linux for now)")
+            note = _tr("instead of apps (the only choice on this Linux system)")
         elif not value.per_app:
             note = pc_or_mac(
                 _tr("instead of apps (the only choice on this version of Windows)"),
