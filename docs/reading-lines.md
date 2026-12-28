@@ -10,14 +10,14 @@ copying, lookups and word links use the original character offsets
 ## Languages and settings
 
 [Language rules](../src/polyglotic_desktop/core/shared/language_rules.py)
-choose the kind of reading. The [reader](../src/polyglotic_desktop/ui_next/reading_lines.py)
+choose the kind of reading. The [reader](../src/polyglotic_desktop/ui_next/render/reading_lines.py)
 works on the device.
 
-| Source | Readings |
-|---|---|
-| Learner's dictionaries | Mandarin pinyin or zhuyin, English respelling |
-| Installed language packs | [Cantonese Jyutping](decisions/0160-cantonese-is-its-own-language-with-its-own-pack.md), Japanese kana or romaji, Russian stress marks |
-| Rules without a dictionary | Korean Revised Romanization and Hindi in Latin letters |
+| Source                     | Readings                                                                                                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Learner's dictionaries     | Mandarin pinyin or zhuyin, English respelling                                                                                          |
+| Installed language packs   | [Cantonese Jyutping](decisions/0160-cantonese-is-its-own-language-with-its-own-pack.md), Japanese kana or romaji, Russian stress marks |
+| Rules without a dictionary | Korean Revised Romanization and Hindi in Latin letters                                                                                 |
 
 The [Readings panel](../src/polyglotic_desktop/ui_next/panels.py) controls
 languages and scripts. [Defaults](../src/polyglotic_desktop/main/settings_projection.py)
@@ -37,7 +37,7 @@ counting along a separate sentence. A wide reading can use spare room over
 a narrower neighbour. Extra space after the last syllable marks the word
 boundary. Russian stress marks sit on the letters themselves.
 
-The [layout engine](../src/polyglotic_desktop/ui_next/caption_layout.py)
+The [layout engine](../src/polyglotic_desktop/ui_next/render/caption_layout.py)
 distinguishes two results from a reading source.
 
 - An empty sequence keeps the space above the text for a reading line,
