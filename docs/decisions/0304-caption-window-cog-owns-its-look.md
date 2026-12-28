@@ -1,5 +1,8 @@
 # 0304 The caption-window cog owns that window's look
 
+- **Status:** accepted
+- **Date:** 2026-11-24
+
 **Decision.** A caption window (a source, or a source column while windows are
 joined) owns the settings edited in its cog: the text size for each language
 and **Panel: how solid**. It also owns its position and size, which are edited

@@ -1,7 +1,7 @@
 # 0303 Dictionary sense classes
 
-- **Status** accepted
-- **Date** 2026-11-23
+- **Status:** accepted
+- **Date:** 2026-11-23
 
 A sense is one displayed gloss on a dictionary entry. Its word classes
 describe the lexical uses supported by that sense. A reviewed sense can

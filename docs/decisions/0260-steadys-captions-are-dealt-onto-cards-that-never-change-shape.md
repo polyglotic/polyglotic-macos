@@ -1,8 +1,9 @@
 # 0260 One continuous motion for arriving captions
 
+- **Status:** accepted. The glide, label rules and depth validation survive.
+  Flat scrolling replaced the drum, and Desktop retired the card stack with
+  [paced modes](0246-steady-is-word-by-word-and-the-default-quick-preview-retires.md).
 - **Date:** 2026-11-20
-- **Status:** The glide, label rules and depth validation survive. [0307](0307-steadys-older-cards-scroll-flat.md) replaced the
-  drum. Desktop retired the card stack with [paced modes](0246-steady-is-word-by-word-and-the-default-quick-preview-retires.md).
 
 ## Decision
 
@@ -12,6 +13,13 @@ reading. Steady once dealt words onto fixed cards with room for the
 translation. Repeated source labels took space on every short line, so
 [labels](../../src/polyglotic_desktop/ui_next/views/captions.py) can name
 a source only when it changes or returns after a pause.
+
+The earlier drum fitted more cards by compressing and fading older ones. Flat
+scrolling shows fewer lines, each readable at its original height, and lets live
+and scrolled-back text share the same motion. The 0.1.x stack clipped a
+partially covered card and reduced its ink in proportion to the visible share;
+fading it out whole left a gap as tall as a card under the toolbar. Desktop no
+longer deals cards or runs Video's separate depth renderer.
 
 [Glide](../../src/polyglotic_desktop/ui_next/views/cards.py) expresses
 motion as an offset from the layout position. A new push adds distance

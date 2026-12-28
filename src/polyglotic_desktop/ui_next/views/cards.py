@@ -1,6 +1,6 @@
 """Caption glides and card depth settings.
 
-`Glide` models a critically damped spring (decision 0307). Its state
+`Glide` models a critically damped spring (decision 0260). Its state
 is an offset from the layout position, so another update can change
 the destination without resetting the velocity.
 
