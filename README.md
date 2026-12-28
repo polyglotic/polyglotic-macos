@@ -305,10 +305,8 @@ Agents dispatch additional checks as needed. No workflows run on a schedule.
   or `tools/timing_record.py`. Linux tests check the Windows call in `ci.yml`.
   Dispatch Windows CI to check native imports after dependency changes.
   Dispatch full CI to exercise the caller.
-- The [Dictionary packs](.github/workflows/dictionary-packs.yml) workflow runs on
-  eligible pull requests changing a listed input or `uv.lock`. It can reuse
-  successful coverage from the same pull request when all inputs match.
-  Manual runs always build and check the packs.
+- [Dictionary packs](.github/workflows/dictionary-packs.yml) runs on demand
+  (`workflow_dispatch`).
 - [Dependency audit](.github/workflows/audit.yml) runs on internal pull
   requests changing the lockfile or the audit workflow.
   You can also run the audit on demand.

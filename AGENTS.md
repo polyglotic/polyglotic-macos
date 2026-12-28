@@ -32,9 +32,6 @@ and the shared handbook disagree, the shared handbook wins. Flag the conflict.
   it's structural, then the code.
 - **Delete as well as add:** dead code, superseded paths, flags that have
   reached everyone.
-- The proof of concept (`../../vc-translator`) is a reference, not the
-  product: bring pieces in deliberately, into the right module, rather
-  than copying files wholesale.
 
 ## Architecture
 
@@ -128,9 +125,7 @@ Dispatch extra checks as needed (decision 0311). Full CI runs on demand
 and on `v*` tags. Windows CI also runs on PRs changing its own workflow
 or tooling. Keep caller checks in the Linux suite so edits to `ci.yml` alone
 don't start Windows. Dispatch Windows CI to check native wheels when needed.
-Dictionary packs run on eligible PRs changing a listed input or `uv.lock`
-and on demand. Reuse successful coverage only within the same PR for
-identical inputs ([decision 0312](docs/decisions/0312-focus-desktop-checks.md)).
+Dictionary packs (`dictionary-packs.yml`) run on demand (`workflow_dispatch`).
 Run the Windows-only tests you touch and the UI lab for interface changes
 before opening the pull request. With [uv](https://docs.astral.sh/uv/) installed:
 
@@ -162,7 +157,7 @@ machine has no reference images or design baseline, so comparing it with
 the CI machine creates false differences.
 
 Keep Linux slot locks, timing priority and memory accounting compatible
-across Desktop, Server, and Site. All four runners share one account, so a job
+across Desktop, Server, and Site. All six runners share one account, so a job
 that ignores a waiting timing lane can repeatedly take its next slot.
 
 Prefer `/var/tmp` for Linux CI scratch and release it as each batch finishes.

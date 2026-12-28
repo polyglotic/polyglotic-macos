@@ -1,6 +1,6 @@
 # How captions reach the screen
 
-Caption windows and transcripts share a [layout engine](../src/polyglotic_desktop/ui_next/caption_layout.py).
+Caption windows and transcripts share a [layout engine](../src/polyglotic_desktop/ui_next/render/caption_layout.py).
 [Decision 0132](decisions/0132-one-model-of-a-caption-one-layout.md)
 explains why links, marks and selection need stable positions in the text
 even when the window changes size.
@@ -64,7 +64,7 @@ focuses the caption window. Right-click a selection to copy it directly
 or use the copy shortcut. With a key-state reader, a held selection can
 also be copied while another app has focus
 ([original decision 0150](decisions/0150-a-caption-window-selects-by-places-and-never-takes-the-keyboard.md)).
-The [window](../src/polyglotic_desktop/ui_next/caption_selection.py) omits
+The [window](../src/polyglotic_desktop/ui_next/render/caption_selection.py) omits
 the live ellipsis. Copy joins the selected pieces of each side into one
 line per caption, in order of first occurrence
 ([decision 0126](decisions/0126-captions-are-copied-as-the-transcript-copies-them.md)).
