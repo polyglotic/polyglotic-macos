@@ -1,6 +1,6 @@
 # 0312 Focus desktop checks on the inputs and scenarios that matter
 
-- **Status:** accepted
+- **Status:** accepted; dictionary pack PR reuse replaced by [0317](0317-dictionary-releases-and-synthetic-pr-ci.md) (manual dispatch)
 - **Date:** 2026-12-16
 - **Refines:** [0311](0311-run-extra-checks-on-demand.md)
 
@@ -19,7 +19,9 @@ the pool to drain. The Actions picker gave little guidance on desktop tests.
   check the caller on edits to CI itself.
 - Reuse successful [dictionary pack coverage](../../.github/workflows/dictionary-packs.yml)
   only for identical inputs on the same pull request. Build and test again
-  on manual dispatch or when a match cannot be established.
+  on manual dispatch or when a match cannot be established. ([0317](0317-dictionary-releases-and-synthetic-pr-ci.md)
+  later moved `dictionary-packs.yml` to manual dispatch, where each run builds
+  and checks fresh.)
 - Use the same [quiet timing lock](../../tools/ci_quiet.py) for CI and
   [Performance](../../.github/workflows/timing.yml) to limit interference
   from shared workers. Keep timing triggers and budgets unchanged.

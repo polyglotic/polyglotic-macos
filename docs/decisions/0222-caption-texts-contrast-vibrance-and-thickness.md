@@ -15,7 +15,7 @@ immediately and save the settled value as `caption_contrast`. The
 [transcript](../../src/polyglotic_desktop/ui_next/transcript_canvas.py)
 follows the same contrast.
 
-[Drawing the text](../../src/polyglotic_desktop/ui_next/caption_layout.py)
+[Drawing the text](../../src/polyglotic_desktop/ui_next/render/caption_layout.py)
 adjusts the ink without rewriting the colours. At the softest setting
 the [calculation](../../src/polyglotic_desktop/ui_next/views/tone.py)
 starts at 60% of the original ink. It limits fading to target 3.7:1 on
@@ -41,7 +41,7 @@ check that this leaves the saved choice alone.
   leaves room for that loss above the [UI lab's 3:1 check](../../tools/ui_lab/lookup.py)
   for soft captions.
 - The original vibrance control adjusted chroma in OKLCH to preserve
-  perceived lightness. The ten [word-link colours](../../src/polyglotic_desktop/ui_next/caption_marks.py)
+  perceived lightness. The ten [word-link colours](../../src/polyglotic_desktop/ui_next/render/caption_marks.py)
   needed at least 13 CIEDE2000 units of separation. Muting reduced
   red and pink to 9.6 on Classic and green and mint to 7.9 on Paper.
   Increasing vibrance reduced green and olive to 12.2 on Paper.

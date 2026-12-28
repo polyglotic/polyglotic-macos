@@ -16,7 +16,7 @@ mid-session.
 
 ## Decision
 
-- [Caption families](../../src/polyglotic_desktop/ui_next/fonts.py)
+- [Caption families](../../src/polyglotic_desktop/ui_next/kit/fonts.py)
   follow the row's script, including the chosen Mandarin script. The
   Simplified and Traditional Chinese defaults are now the operating
   system's plain CJK faces. The old Look font choices stay on disk for

@@ -24,7 +24,7 @@ The [composer](0132-one-model-of-a-caption-one-layout.md) can reuse
 breaks for closed pairs of source and translated rows. Leave the final
 pair open so more words fit. A join names the lines it replaces in
 `Line.replaces`. Keep the visual continuity of that change but
-[drop the old breaks](../../src/polyglotic_desktop/ui_next/caption_layout.py)
+[drop the old breaks](../../src/polyglotic_desktop/ui_next/render/caption_layout.py)
 because the new text spans different units. [Layout tests](../../tests/ui_next/test_caption_flow.py)
 cover joins and corrections.
 

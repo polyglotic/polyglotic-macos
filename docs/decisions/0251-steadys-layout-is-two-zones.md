@@ -16,6 +16,6 @@ defines the original handoff cases.
 
 Two independent readability choices survived the canvases. [Language labels](../../src/polyglotic_desktop/ui_next/views/captions.py)
 can mark a change or a return after silence without repeating over each
-line. [Upright scripts](../../src/polyglotic_desktop/ui_next/display_language_data.py)
+line. [Upright scripts](../../src/polyglotic_desktop/ui_next/views/display_language_data.py)
 include Chinese, Japanese and Korean because synthetic slant makes those
 characters harder to read.

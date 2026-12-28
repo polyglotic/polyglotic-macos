@@ -1,6 +1,6 @@
 # 0035 Basic dictionary packs: one pipeline, a config per language, not shipped yet
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0317](0317-dictionary-releases-and-synthetic-pr-ci.md) (mirrored sources and manual pack workflow)
 - **Date:** 2026-11-07
 
 ## Situation
