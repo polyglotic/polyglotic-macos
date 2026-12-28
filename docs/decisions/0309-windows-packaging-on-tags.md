@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-16
+- **Replaces:** packaging trigger and push-filter rules in [0018](0018-release-workflow.md) and [0050](0050-one-job-builds-and-publishes-a-release.md)
 
 ## Situation
 

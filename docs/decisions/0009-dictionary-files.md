@@ -1,6 +1,6 @@
 # 0009 Dictionary files: SQLite, built from pinned sources, not committed
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0317](0317-dictionary-releases-and-synthetic-pr-ci.md) (mirrored sources, published dictionary prereleases, and synthetic-only PR CI)
 - **Date:** 2026-11-04
 
 ## Situation
@@ -29,15 +29,16 @@ sources give byte-identical files (a test builds twice and compares).
 
 **Sources, each pinned by URL and SHA-256** (`tools/dictionaries/sources.py`):
 
-| Source | Version | Licence | Gives |
-|---|---|---|---|
-| CC-CEDICT | 2026-09-27T12:50:23Z, 125,127 entries; the Wayback Machine's copy of MDBG's file (MDBG serves only the latest) | CC BY-SA 4.0 | Chinese entries |
-| jieba `dict.txt` | commit 67fa2e3 (2020-02-15) | MIT | Chinese frequency ranks |
-| hsk30 (PyPI wheel; its data files are read from the archive, its code never run) | 0.2.1 (2026-09-06) | MIT | HSK 3.0 levels: the 2025 exam syllabus (`hsk-2025`) and the 2021 standard (`hsk-2021`), kept apart |
-| ECDICT `ecdict.csv` | commit 39cfb96 (2026-11-02) | MIT | English entries, IPA, inflections |
-| wordfreq (PyPI wheel; only `large_en.msgpack.gz` is read) | 3.1.1 (2023-11-21) | data CC BY-SA 4.0 (credit SUBTLEX, Google Books Ngram, OpenSubtitles) | English frequency ranks |
+| Source                                                                           | Version                                                                                                        | Licence                                                               | Gives                                                                                              |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| CC-CEDICT                                                                        | 2026-09-27T12:50:23Z, 125,127 entries; the Wayback Machine's copy of MDBG's file (MDBG serves only the latest) | CC BY-SA 4.0                                                          | Chinese entries                                                                                    |
+| jieba `dict.txt`                                                                 | commit 67fa2e3 (2020-02-15)                                                                                    | MIT                                                                   | Chinese frequency ranks                                                                            |
+| hsk30 (PyPI wheel; its data files are read from the archive, its code never run) | 0.2.1 (2026-09-06)                                                                                             | MIT                                                                   | HSK 3.0 levels: the 2025 exam syllabus (`hsk-2025`) and the 2021 standard (`hsk-2021`), kept apart |
+| ECDICT `ecdict.csv`                                                              | commit 39cfb96 (2026-11-02)                                                                                    | MIT                                                                   | English entries, IPA, inflections                                                                  |
+| wordfreq (PyPI wheel; only `large_en.msgpack.gz` is read)                        | 3.1.1 (2023-11-21)                                                                                             | data CC BY-SA 4.0 (credit SUBTLEX, Google Books Ngram, OpenSubtitles) | English frequency ranks                                                                            |
 
 **Rules in the build:**
+
 - **ECDICT cut:** words ranked in either of its corpora (`frq`, about 42,000
   words; `bnc`, about 45,000) or on one of its exam lists, with Chinese
   meanings: 57,841 of 770,611 rows. Its `collins`, `oxford`, `definition`,
@@ -65,15 +66,15 @@ sources give byte-identical files (a test builds twice and compares).
 
 **Measured** (2026-11-04, this PC, Python 3.12, files from the pins above):
 
-| | `cedict.sqlite` | `ecdict.sqlite` | Proof of concept (CC-CEDICT gz) |
-|---|---|---|---|
-| Size | 24.9MB (12.5MB zipped) | 8.9MB (4.5MB zipped) | 4.0MB gz |
-| Ready to use | 75ms (open, then every headword for the word split) | under 1ms (open) | 1.37s (parse, sort, English index, jieba) |
-| Python memory | 21MB | about 0 | 108MB |
-| A lookup | about 0.03ms | about 0.03ms | in memory |
-| Word split, 28-character line | 0.13ms | - | similar (same algorithm) |
-| Reverse lookup | 8-20ms; "to" 205ms | - | in memory |
-| Build | 4.3s | 3.3s | - |
+|                               | `cedict.sqlite`                                     | `ecdict.sqlite`      | Proof of concept (CC-CEDICT gz)           |
+| ----------------------------- | --------------------------------------------------- | -------------------- | ----------------------------------------- |
+| Size                          | 24.9MB (12.5MB zipped)                              | 8.9MB (4.5MB zipped) | 4.0MB gz                                  |
+| Ready to use                  | 75ms (open, then every headword for the word split) | under 1ms (open)     | 1.37s (parse, sort, English index, jieba) |
+| Python memory                 | 21MB                                                | about 0              | 108MB                                     |
+| A lookup                      | about 0.03ms                                        | about 0.03ms         | in memory                                 |
+| Word split, 28-character line | 0.13ms                                              | -                    | similar (same algorithm)                  |
+| Reverse lookup                | 8-20ms; "to" 205ms                                  | -                    | in memory                                 |
+| Build                         | 4.3s                                                | 3.3s                 | -                                         |
 
 ## Why
 
@@ -93,11 +94,11 @@ sources give byte-identical files (a test builds twice and compares).
 - **Bigger to download than the gz** (12.5MB zipped against 4MB). The
   installer compresses it; an app with Qt is far bigger anyway.
 - **Alternatives not taken:**
-  - *The proof of concept's way*, text parsed at startup: smallest
+  - _The proof of concept's way_, text parsed at startup: smallest
     download, but 1.37s and 108MB every start.
-  - *JSON or MessagePack loaded whole:* still parses everything at start.
-  - *pickle:* fast, but runs code when loaded and isn't an open format.
-  - *Committing the files* (with the size check relaxed): history grows by
+  - _JSON or MessagePack loaded whole:_ still parses everything at start.
+  - _pickle:_ fast, but runs code when loaded and isn't an open format.
+  - _Committing the files_ (with the size check relaxed): history grows by
     tens of MB per dictionary update, for files a build makes in seconds.
 
 ## What would make us reverse it

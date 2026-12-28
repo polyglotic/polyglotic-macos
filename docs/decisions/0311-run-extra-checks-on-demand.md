@@ -1,6 +1,6 @@
 # 0311 Run extra checks on demand
 
-- **Status:** accepted, refined by [0312](0312-focus-desktop-checks.md)
+- **Status:** accepted, refined by [0312](0312-focus-desktop-checks.md) and [0317](0317-dictionary-releases-and-synthetic-pr-ci.md) (dictionary pack PR triggers replaced by manual dispatch)
 - **Date:** 2026-12-16
 - **Replaces:** the daily feed check in [0018](0018-release-workflow.md)
 
@@ -52,7 +52,7 @@ Dispatch Windows to check a wheel before merging if needed.
 Keep the existing pull request filters for the
 [dependency audit](../../.github/workflows/audit.yml) and
 [dictionary packs](../../.github/workflows/dictionary-packs.yml),
-including `uv.lock`. Agents can dispatch these workflows, the
+including `uv.lock` ([0317](0317-dictionary-releases-and-synthetic-pr-ci.md) later moved dictionary packs to manual dispatch). Agents can dispatch these workflows, the
 [feed check](../../.github/workflows/feed-check.yml), standalone
 [performance checks](../../.github/workflows/timing.yml) and
 [Linux desktop integration scenarios](../../.github/workflows/linux.yml) when needed.

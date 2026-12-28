@@ -12,7 +12,7 @@ characters, including every HSK character in the test set. It lacks
 some General Standard characters and the tone-marked vowels used in
 pinyin. Traditional Chinese used LXGW WenKai TC.
 
-[Font selection](../../src/polyglotic_desktop/ui_next/fonts.py) keeps Noto
+[Font selection](../../src/polyglotic_desktop/ui_next/kit/fonts.py) keeps Noto
 Sans SC or TC behind a brushed face for missing characters. Draw readings
 in the sans face so accented vowels and consonants come from the same
 family.

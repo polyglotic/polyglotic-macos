@@ -12,7 +12,7 @@ as caption key, clause, side and character position. A resize changes
 line breaks and pixels but leaves these positions meaningful. A shorter
 revision clips the range. A withdrawn caption drops out.
 
-[Highlighting and copying](../../src/polyglotic_desktop/ui_next/caption_selection.py)
+[Highlighting and copying](../../src/polyglotic_desktop/ui_next/render/caption_selection.py)
 use the same displayed rows, excluding hidden translations and the live
 ellipsis. Right-click the selection to copy. [An explicit click](../../src/polyglotic_desktop/ui_next/caption_copy.py)
 can focus the window. Where a key-state reader is available, a held
