@@ -5,9 +5,13 @@ Tests that intentionally exercise real filesystem I/O must either carry
 frozen ratchet allowlist `tests/real_fs_allowlist.txt`.
 
 Environment controls:
-- `POLYGLOTIC_FS_GUARD=0`: explicit escape hatch disabling enforcement (default ON).
+- `POLYGLOTIC_FS_GUARD=0`: explicit escape hatch disabling general enforcement (default ON).
 - `POLYGLOTIC_FS_GUARD_RECORD=<file>`: record offending repo-relative test files
   instead of failing, for empirical allowlist generation.
+
+`install_real_profile_guard` enforces unconditional in-process blocking of
+writes to real learner `Polyglotic*` profile folders regardless of
+`POLYGLOTIC_FS_GUARD`, `@pytest.mark.real_fs`, or session fixtures.
 """
 
 from __future__ import annotations
@@ -15,7 +19,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, TypeVar
 from urllib.parse import unquote
@@ -48,6 +52,18 @@ _MUTATION_EVENTS = frozenset(
     }
 )
 _SYSTEM_PREFIXES = ("/dev/", "/proc/", "/sys/", "//./")
+_CASE_INSENSITIVE = sys.platform in ("win32", "darwin")
+_REAL_PROFILE_SUBDIRS = (
+    "AppData/Roaming",
+    "AppData/Local",
+    ".local/share",
+    ".local/state",
+    ".config",
+    ".cache",
+    "Library/Application Support",
+    "Library/Caches",
+    "Library/Preferences",
+)
 _HARNESS_MARKERS = (
     "/_pytest/",
     "/pluggy/",
@@ -84,6 +100,7 @@ _record_path: Path | None = None
 _allowlist: frozenset[str] = frozenset()
 _allowed_prefixes: tuple[str, ...] = ()
 _allowed_exact: frozenset[str] = frozenset()
+_real_profile_bases: tuple[str, ...] = ()
 _violations: list[str] = []
 _recorded: set[str] = set()
 
@@ -123,13 +140,13 @@ def _is_allowed_sqlite(target: str) -> bool:
         return True
     if not target.startswith("file:"):
         return False
-    _, sep, tail = target.partition("?")
+    _, sep, tail = target.split("#", 1)[0].partition("?")
     if not sep:
         return False
     # SQLite applies duplicate URI query parameters last-value-wins and
     # percent-decodes keys/values without treating '+' as a space.
     params: dict[str, str] = {}
-    for part in tail.split("#", 1)[0].split("&"):
+    for part in tail.split("&"):
         if "=" in part:
             key, value = part.split("=", 1)
             params[unquote(key)] = unquote(value)
@@ -209,7 +226,100 @@ def _record_violation(detail: str) -> None:
             _violations.append(detail)
 
 
+def _profile_base_prefixes(real_profile: Mapping[str, str | None]) -> tuple[str, ...]:
+    candidates = [
+        value
+        for key, value in real_profile.items()
+        if value and key not in ("HOME", "USERPROFILE")
+    ]
+    home_text = real_profile.get("USERPROFILE") or real_profile.get("HOME")
+    if home_text:
+        home = Path(home_text)
+        candidates.extend(str(home / sub) for sub in _REAL_PROFILE_SUBDIRS)
+    prefixes: set[str] = set()
+    for candidate in candidates:
+        try:
+            resolved = os.path.realpath(candidate).replace("\\", "/").rstrip("/") + "/"
+        except (OSError, ValueError):
+            continue
+        prefixes.add(resolved.casefold() if _CASE_INSENSITIVE else resolved)
+    return tuple(sorted(prefixes))
+
+
+def _sqlite_fs_path(target: str) -> str:
+    if not target.startswith("file:"):
+        return target
+    path = target[5:].split("#", 1)[0].split("?", 1)[0]
+    if path.startswith("//localhost/"):
+        path = path[len("//localhost") :]
+    elif path.startswith("//"):
+        path = path[2:]
+    path = unquote(path)
+    if (
+        sys.platform == "win32"
+        and len(path) >= 3
+        and path[0] == "/"
+        and path[2] == ":"
+        and path[1].isalpha()
+    ):
+        path = path[1:]
+    return path
+
+
+def _is_real_profile_polyglotic_path(raw: str) -> bool:
+    if (
+        not _real_profile_bases
+        or not raw
+        or raw.lower() == "nul"
+        or raw.startswith(_SYSTEM_PREFIXES)
+    ):
+        return False
+    try:
+        resolved = os.path.realpath(raw).replace("\\", "/")
+    except (OSError, ValueError):
+        return False
+    cmp_path = resolved.casefold() if _CASE_INSENSITIVE else resolved
+    for base in _real_profile_bases:
+        if cmp_path.startswith(base):
+            first = cmp_path[len(base) :].split("/", 1)[0]
+            if first.casefold().startswith("polyglotic"):
+                return True
+    return False
+
+
+def _block_real_profile(event: str, args: tuple[Any, ...]) -> None:
+    paths: list[str] = []
+    if event == "open":
+        if len(args) >= 3 and _is_writable_open(args[1], args[2]):
+            path = _norm(args[0])
+            if path is not None:
+                paths.append(path)
+    elif event == "sqlite3.connect":
+        if args:
+            target = _norm(args[0])
+            if target is not None and not _is_allowed_sqlite(target):
+                paths.append(_sqlite_fs_path(target))
+    elif event in _MUTATION_EVENTS and args:
+        if event in ("shutil.copyfile", "os.symlink"):
+            selected = args[1:2]
+        elif event in ("os.rename", "os.link"):
+            selected = args[:2]
+        else:
+            selected = args[:1]
+        for arg in selected:
+            path = _norm(arg)
+            if path is not None:
+                paths.append(path)
+    for path in paths:
+        if _is_real_profile_polyglotic_path(path):
+            raise PermissionError(
+                f"Blocked write to real learner Polyglotic folder ({event}): {path}"
+            )
+
+
 def _audit_hook(event: str, args: tuple[Any, ...]) -> None:
+    if _real_profile_bases:
+        _block_real_profile(event, args)
     if not _active or _exempt:
         return
     if event == "open":
@@ -246,6 +356,13 @@ def _install_hook() -> None:
     if not _hook_installed:
         sys.addaudithook(_audit_hook)
         _hook_installed = True
+
+
+def install_real_profile_guard(real_profile: Mapping[str, str | None]) -> None:
+    """Block in-process writes to real learner `Polyglotic*` profile folders."""
+    global _real_profile_bases
+    _real_profile_bases = _profile_base_prefixes(real_profile)
+    _install_hook()
 
 
 def _repo_relative(item: pytest.Item) -> str:

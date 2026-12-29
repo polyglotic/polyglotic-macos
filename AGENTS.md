@@ -192,6 +192,9 @@ filters for pull requests and pushes. Most prose edits skip CI.
 - `tools/pytest_fs_guard.py` enforces in-memory test I/O via a pytest audit
   hook; mark intentional disk tests with `@pytest.mark.real_fs(reason="...")`
   and shrink `tests/real_fs_allowlist.txt` rather than adding new entries.
+  `tests/conftest.py` redirects profile env vars to `TEST_PROFILE` and calls
+  `install_real_profile_guard` to block in-process writes to real `Polyglotic*`
+  profile folders with `PermissionError` before touching disk.
 - No coverage target. Each pull request says what was tested and what
   wasn't.
 
