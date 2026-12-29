@@ -208,6 +208,9 @@ def test_memory_sqlite_helpers_respect_last_value_wins_and_uri_decoding() -> Non
     assert _is_allowed_sqlite("file:///tmp/seed.db?mode=ro") is True
     assert _is_allowed_sqlite("file:///tmp/seed.db?mode=ro&%6dode=rwc") is False
     assert _is_allowed_sqlite("file:///tmp/seed.db?mode=ro+") is False
+    assert _is_allowed_sqlite("file:///tmp/bypass.db#?mode=ro") is False
+    assert _is_allowed_sqlite("file:///tmp/bypass.db#?mode=memory") is False
+    assert _is_allowed_sqlite("file:///tmp/bypass.db#?vfs=memdb") is False
 
 
 @pytest.mark.real_fs(reason="writes isolated probe file for guard subprocess")
