@@ -21,11 +21,11 @@ and the shared handbook disagree, the shared handbook wins. Flag the conflict.
   `polyglotic-docs/product/mvp.md`. Fix small things in the files you
   touch and note bigger ones in the pull request.
 - **One outcome per change**, on its own branch, as a pull request. Never
-  commit or push to `main`. Maintainer acceptance gates every merge once
-  required CI passes on the exact head commit; independent review is used
-  when a change carries higher risk
-  (`polyglotic-docs/engineering/working-with-agents.md`). Merge each pull
-  request directly into `main` (decision 0311).
+  commit or push to `main`. Non-trivial changes require independent review
+  (PASS) and maintainer acceptance once required CI passes on the exact head
+  commit (`polyglotic-docs/engineering/working-with-agents.md`,
+  `engineering/standards.md#change-review`). Merge each pull request directly
+  into `main` (decision 0311).
 - **When requirements change, the domain changes first:** the glossary
   and domain rules (`polyglotic-docs/glossary.md`,
   `polyglotic-docs/architecture/desktop.md`), a decision record here if
@@ -251,8 +251,8 @@ manual latency, CPU, or measured ratio checks.
 ## Pull requests
 
 No review checklist is pasted into pull requests: automatic checks run on
-their own (`polyglotic-docs/engineering/ci.md`) and maintainer acceptance
-(with independent review when risk warrants it) checks the change against
+their own (`polyglotic-docs/engineering/ci.md`) and independent review (for
+non-trivial changes) plus maintainer acceptance check the change against
 `polyglotic-docs/engineering/standards.md` and
 `polyglotic-docs/engineering/working-with-agents.md` before merging. Say
 what the change's one outcome is, what was and wasn't tested, and any
